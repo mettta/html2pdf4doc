@@ -1,0 +1,71 @@
+# Developer notes
+
+Short notes for working on html2pdf4doc. The user-facing overview is in the
+root [README.md](../../README.md).
+
+## Setup
+
+```sh
+npm install                       # JS dependencies
+pip install -r requirements.txt   # Invoke and the end-to-end test tools
+```
+
+## Build and run
+
+- `npm run build`: production bundle in `dist/bundle.js`, with a
+  `/*! Version: x.y.z */` banner.
+- `npm run start`: webpack dev server with the pages from `examples/`, for
+  example `index.html`, `table.html`, `grid.html`, `strictdoc.html`. The list
+  is in `webpack.dev.js`.
+
+The bundle runs in a browser only. Load it with a classic `<script>` tag, not
+`type="module"`: it reads its options from `document.currentScript`.
+
+## Tests
+
+- `npm test`: Mocha, all `test/**/*.test.js`. Also `npm run test:unit` and
+  `npm run test:integration`.
+- `invoke te --headless`: end-to-end tests in `test/end2end` (builds the
+  bundle first). Options:
+  - `--browser firefox` (default `chrome`)
+  - `--focus <name>`: run the tests that match a name
+  - `--exit-first`
+  - `--headed` to watch the browser
+- Without a mode flag, the end-to-end tests open a visible browser.
+  `--headless2` is an alternate headless backend.
+- `invoke test-end2end-random` runs the randomized suite with the same flags.
+- `npm run test_server`: a static server for the repository, by default at
+  `http://localhost:8080`. The Mocha browser page is
+  `test/unit/examples/test.html`.
+- `invoke --list` shows all tasks.
+
+## Release a new version
+
+1. Create a branch from an up-to-date `main`, for example `version_0.4.0`.
+2. Run `npm version minor` (or `patch`, `major`). It updates `package.json`
+   and `package-lock.json`, writes `src/version.js` through the `version`
+   script in `package.json`, commits with the message `0.4.0` and creates the
+   annotated tag `v0.4.0`.
+3. Push the branch and the tag: `git push -u origin version_0.4.0 --follow-tags`.
+4. Open a PR "Bump version to 0.4.0" and put the release notes in its
+   description. Merge it with a merge commit, not a squash, so that the tag
+   stays on a commit in `main`.
+5. Optional: create a GitHub Release from the existing tag `v0.4.0`, with the
+   same notes.
+
+Notes:
+
+- A GitHub Release needs a tag that is already on GitHub. If the tag exists
+  only locally, GitHub creates a new tag on the target branch instead. This
+  happened with `v0.2.3`: its tag is on the merge commit, not on the version
+  commit.
+- Write release notes from the merged PRs since the previous tag, not from the
+  commits: `git log --merges --oneline v0.3.0..main`. Group them as upgrade
+  notes, new features and fixes. List what changed for the user.
+
+## Repository
+
+- GitHub: `mettta/html2pdf4doc`. It was renamed from `mettta/html2pdf`; the
+  old URL redirects.
+- Python API: `strictdoc-project/html2pdf4doc_python`.
+- `.agents/` is a local, git-ignored folder for agent scripts and notes.

@@ -16,73 +16,27 @@ Key features of HTML2PDF4DOC include:
   document: avoiding hanging lines, accurate printing of multipage tables, etc.
 - The tool accurately renders HTML pages, showcasing exactly how they will
   appear on the printed page.
-- It also offers a Python API, allowing you to programmatically print HTML to
-  PDF.
+- It also offers a
+  [Python API](https://github.com/strictdoc-project/html2pdf4doc_python),
+  allowing you to programmatically print HTML to PDF.
 
 With HTML2PDF4DOC, you can achieve high-quality printed outputs of your HTML content
 while maintaining control over the formatting and layout.
 
-## Building and running on localhost
-
-First install dependencies:
+## Building
 
 ```sh
 npm install
-```
-
-To create a production build:
-
-```sh
 npm run build
 ```
 
-To create a development build:
+The build creates `dist/bundle.js`. It runs in a browser only: include it in a
+page with a classic `<script>` tag, not `type="module"`. The examples below call
+it `html2pdf4doc.min.js`, the name used by the
+[Python API](https://github.com/strictdoc-project/html2pdf4doc_python).
 
-```sh
-npm run start
-```
-
-## Running
-
-```sh
-node dist/bundle.js
-```
-
-## Testing
-
-To run unit tests:
-
-```sh
-npm test
-```
-
-End-to-end tests are orchestrated through the Python Invoke tasks in `tasks.py`.
-Run them with:
-
-```sh
-invoke test-end2end
-```
-
-Pass exactly one of the browser mode flags when you need to control how the
-tests launch the browser:
-
-- `invoke test-end2end --headless` — default headless mode (no visible window).
-- `invoke test-end2end --headless2` — alternate headless backend used on some CI
-  setups.
-- `invoke test-end2end --headed` — run with a visible browser for debugging.
-
-The same flags are available for the randomized suite (`invoke
-test-end2end-random`) and the short alias (`invoke te`).
-
-## Testing web server
-
-To run the web server:
-
-```sh
-npm run test_server
-```
-
-Open server at http://192.168.0.10:8080/test/unit/test.html.
+For development, tests and releases, see
+[docs/developer/README.md](docs/developer/README.md).
 
 ## HTML2PDF4DOC API
 
@@ -161,15 +115,17 @@ Users can choose specific content for printing, and if nothing is selected, the
 whole page will be prepared for printing. To mark a particular HTML block as
 printable, add the html2pdf4doc attribute to its tag.
 
-### Two layers
+### Three layers
 
-When HTML2PDF4DOC processes an HTML page, it creates two layers:
+When HTML2PDF4DOC processes an HTML page, it creates three layers:
 
 1. **Paper flow** which is a layer with pages that visualizes the preview of the
    page for printing. The pages in this layer are blank white pages showing the
    geometry of the printed output.
 2. **Content flow** which is a content layer with the user content that is split
    and arranged according to the pages of the layer 1.
+3. **Overlay flow** which holds the running headers and footers of each page,
+   on top of the content.
 
 The algorithm does the following:
 
