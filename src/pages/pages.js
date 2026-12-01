@@ -134,14 +134,15 @@ export default class Pages {
   // * "Must not be the last element on a page" is only the means to that end:
   // * the element must not be separated from what comes after it.
   // *
-  // * When the rule cannot be kept in full, it should be broken as close as
+  // * When the rule cannot be kept in full, it is broken as close as
   // * possible to its purpose. If a chain of no-hanging elements cannot go to
   // * the next page whole together with the content after it, the break goes
   // * above the last no-hanging element of the chain, not after the whole chain:
   // * the last one, which introduces the content, stays with that content.
   // * A break higher in the chain is also allowed when needed.
-  // * The grid splitter follows this for no-hanging grid rows;
-  // * see _placeRowAfterNoHangingRows in node/elements/grid.js.
+  // * The main flow does this in findBetterPageStart (node/modules/pagebreaks.js),
+  // * and the grid splitter does it for no-hanging grid rows
+  // * in _placeRowAfterNoHangingRows (node/elements/grid.js).
   // *
   // * Each matching element gets the noHanging mark. If the element ends
   // * its parent (it is the last child, possibly through several levels),

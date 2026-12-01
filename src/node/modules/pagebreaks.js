@@ -99,6 +99,8 @@ export function findBetterPageStart(pageStart, lastPageStart, root) {
   _isDebug(this) && console.log("betterCandidate:", betterCandidate,);
 
   let currentCandidate = betterCandidate;
+  // ** Set when the left pass stops at the page start; see below.
+  let lastNoHangingBeforeCandidate = null;
 
   // ** Improvement passes: try left (no-hanging) then up (first-child parent)
   while (true) {
@@ -111,6 +113,24 @@ export function findBetterPageStart(pageStart, lastPageStart, root) {
     if (previousCandidate === undefined) {
       _isDebug(this) && console.warn('🫥 previousCandidate', previousCandidate);
       interruptedWithUndefined = true;
+      // * The chain of no-hanging elements before the candidate reaches
+      // * the start of the page, so the whole chain cannot move to the next page:
+      // * there it would meet the same situation.
+      // * The no-hanging rule exists to keep an element with the content it
+      // * introduces (see _prepareNoHangingElements in pages.js), so the break
+      // * goes above the last no-hanging element of the chain: that element
+      // * moves to the next page with the content, and the rest of the chain stays.
+      // * The step is taken only if that element is not the page start itself,
+      // * and only if the candidate is the content and not a no-hanging element:
+      // * a no-hanging candidate already goes to the next page with the content.
+      lastNoHangingBeforeCandidate = this.isNoHanging(currentCandidate)
+        ? null
+        : this.findPreviousNonHangingsFromPage(
+          currentCandidate,
+          topLimit,
+          root,
+          { maxSteps: 1 },
+        ) || null;
       break;
     }
     _isDebug(this) && console.log('• previousCandidate', { previousCandidate });
@@ -168,7 +188,8 @@ export function findBetterPageStart(pageStart, lastPageStart, root) {
   let result = currentCandidate;
 
   if (interruptedWithUndefined || interruptedWithLimit) {
-    result = betterCandidate;
+    // * Keep at least the last no-hanging element with the content, if found.
+    result = lastNoHangingBeforeCandidate || betterCandidate;
   } else if (reachedLeftLimit && (currentCandidate === betterCandidate || currentCandidate === lastPageStart)) {
     // * Left limit tells us there is no neighbor to move to, but it should not discard
     // * a better candidate unless we effectively stayed at the baseline.
@@ -182,7 +203,18 @@ export function findBetterPageStart(pageStart, lastPageStart, root) {
 
   // ** Normalize 2/3: don't start immediately after the content flow start marker
   if (this.isAfterContentFlowStart(result)) {
-    result = pageStart;
+    // * The whole chain from the start of the content would move, which gives
+    // * nothing: the next page would start with the same chain. As when the chain
+    // * reaches a page start (see the left pass above), the break goes above
+    // * the last no-hanging element, unless that element starts the content itself.
+    const lastNoHanging = lastNoHangingBeforeCandidate
+      || (this.isNoHanging(betterCandidate)
+        ? null
+        : this.findPreviousNonHangingsFromPage(betterCandidate, topLimit, root, { maxSteps: 1 }))
+      || null;
+    result = (lastNoHanging && !this.isAfterContentFlowStart(lastNoHanging))
+      ? lastNoHanging
+      : pageStart;
   }
 
   // ** Normalize 3/3: avoid returning a skipped/hidden wrapper; prefer baseline fallback.
@@ -356,14 +388,18 @@ export function findFirstChildParentFromPage(element, topLimit, root) {
  * @param {Element} element - Current element to scan from.
  * @param {number} topLimit - Y threshold; anything above (smaller than) this is out of bounds.
  * @param {Element} root - Pagination root; used for coordinate calculations.
+ * @param {Object} [options]
+ * @param {number} [options.maxSteps] - Stop after this many no-hanging siblings.
+ *   With 1, returns only the nearest one, which is the last element of the chain.
  * @returns {Element|null|undefined}
  */
-export function findPreviousNonHangingsFromPage(element, topLimit, root) {
+export function findPreviousNonHangingsFromPage(element, topLimit, root, { maxSteps = Infinity } = {}) {
   _isDebug(this) && console.group('⬅ findPreviousNonHangingsFromPage');
 
   let suitableSibling = null;
   let current = element;
   let interruptedByPageStart = false;
+  let steps = 0;
 
   while (true) {
     const prev = getFlowLeftNeighbor.call(this, current, 'findPreviousNonHangingsFromPage:left');
@@ -401,6 +437,8 @@ export function findPreviousNonHangingsFromPage(element, topLimit, root) {
     // * I'm looking at the previous element:
     suitableSibling = semanticPrev;
     current = semanticPrev;
+    steps += 1;
+    if (steps >= maxSteps) break;
   }
 
   const res = interruptedByPageStart ? undefined : suitableSibling;
