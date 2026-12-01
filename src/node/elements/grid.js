@@ -285,6 +285,8 @@ export default class Grid {
       this._createAndInsertGridFinalSlice({ node: gridNode, entries, startId: finalStartId }),
     ];
 
+    this._disableGridPartsScrolling(splits, nodeComputedStyle);
+
     this.log('grid.split', {
       splitStartRowIndexes,
       splits,
@@ -786,6 +788,23 @@ export default class Grid {
       rows: telemetryRows,
     });
     return finalPart;
+  }
+
+  // * Each grid part keeps the `overflow` value of the original grid.
+  // * A part may end on a row whose content sticks out a little below the row box,
+  // * for example a label with `line-height: 1` and no bottom padding.
+  // * Inside the whole grid the next row covers this; in a part nothing follows,
+  // * so with `overflow: auto` or `scroll` the browser adds scrollbars to the part.
+  // * Scrollbars make the part taller than the space the split was measured for,
+  // * so the part no longer fits on its page, and they are printed as grey bars.
+  // * There is nothing to scroll on paper, so the parts let such content stay visible.
+  // * `hidden` and `clip` are kept: they never add scrollbars and may be part of the design.
+  _disableGridPartsScrolling(parts, nodeComputedStyle) {
+    const scrolls = (value) => value === 'auto' || value === 'scroll';
+    if (!scrolls(nodeComputedStyle.overflowX) && !scrolls(nodeComputedStyle.overflowY)) {
+      return;
+    }
+    parts.forEach(part => this._DOM.setStyles(part, { overflow: 'visible' }));
   }
 
   // TODO(grid/table): evaluate moving telemetry collection into a shared helper (see docs/_Grid_Table_Refactor_Roadmap.md).
