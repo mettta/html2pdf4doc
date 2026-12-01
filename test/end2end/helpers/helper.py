@@ -575,6 +575,32 @@ class Helper:
         elementWidth = self._get_element_width(element)
         assert elementWidth < printAreaWidth
 
+    def assert_elements_have_no_scrollbars(self, element_xpath) -> None:
+        # Check that no matching element shows scrollbars.
+        # A scrollbar takes space inside the border box, so the space
+        # between the border box and the client box grows beyond the borders.
+        elements = self.test_case.find_elements(
+            f'{_content_flow_}{element_xpath}',
+            by=By.XPATH,
+        )
+        assert elements, f'No elements found: {element_xpath}'
+        for element in elements:
+            scrollbars = self.test_case.execute_script(
+                """
+                const el = arguments[0];
+                const style = getComputedStyle(el);
+                const bordersX = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+                const bordersY = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+                return {
+                  vertical: el.offsetWidth - el.clientWidth - bordersX,
+                  horizontal: el.offsetHeight - el.clientHeight - bordersY,
+                };
+                """,
+                element,
+            )
+            assert scrollbars['vertical'] < 1 and scrollbars['horizontal'] < 1, \
+                f'Element has scrollbars: {scrollbars}'
+
     def _get_element_width(self, element) -> int:
         return element.size['width']
 

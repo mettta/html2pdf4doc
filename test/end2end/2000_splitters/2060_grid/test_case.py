@@ -150,3 +150,22 @@ class Test(BaseCase):
         self.helper.assert_document_has_pages(14)
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-80"]', 14)
+
+    def test_24(self):
+        # * The grid has overflow: auto, like the StrictDoc requirement view.
+        # * The first part ends on a label row whose text sticks out
+        # * a little below the label box. The parts must not show
+        # * scrollbars: they would make the first part taller than
+        # * the space left on page 1 and push the whole grid to page 2.
+        self.helper.open_case(path_to_this_test_file_folder, '24')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="pusher"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+        self.helper.assert_elements_have_no_scrollbars('//*[@data-testid="grid-under-test"]')
