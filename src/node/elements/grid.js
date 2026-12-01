@@ -593,6 +593,11 @@ export default class Grid {
   // *    no-hanging row, the one that introduces the row, goes to the next page
   // *    with it. The split loop measures them again there, with step 1, 3 or 5.
   // *    This needs at least one row above the last no-hanging row in this part.
+  // *    TODO: The rows above may stay almost alone on the page, for example
+  // *    a tall title over a nearly empty page when the image after the chain
+  // *    does not fit under it within the usual limit. Consider reducing
+  // *    the image further to keep it under the whole chain when the break
+  // *    would leave more than half of the page empty.
   // * 5. One no-hanging row starts the window, and the row does not fit under it
   // *    even with the usual reduction. This happens with a tall no-hanging row,
   // *    or a row that starts with a block followed by more content.
