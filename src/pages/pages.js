@@ -128,6 +128,25 @@ export default class Pages {
     this._debug._ && console.groupEnd('🗂️ prepare config selector constraints');
   }
 
+  // * No-hanging elements.
+  // * A no-hanging element (a heading, a field label) introduces the content
+  // * that follows it, and the rule exists to keep the two together for the reader.
+  // * "Must not be the last element on a page" is only the means to that end:
+  // * the element must not be separated from what comes after it.
+  // *
+  // * When the rule cannot be kept in full, it should be broken as close as
+  // * possible to its purpose. If a chain of no-hanging elements cannot go to
+  // * the next page whole together with the content after it, the break goes
+  // * above the last no-hanging element of the chain, not after the whole chain:
+  // * the last one, which introduces the content, stays with that content.
+  // * A break higher in the chain is also allowed when needed.
+  // * The grid splitter follows this for no-hanging grid rows;
+  // * see _placeRowAfterNoHangingRows in node/elements/grid.js.
+  // *
+  // * Each matching element gets the noHanging mark. If the element ends
+  // * its parent (it is the last child, possibly through several levels),
+  // * the outermost such parent gets the mark too, so that it is not left
+  // * at the end of a page either (see findLastChildParent).
   _prepareNoHangingElements(selectors) {
     if (selectors.length) {
       const elements = this._node.resolveConfigSelectorConstraints(selectors, this._contentFlow, 'noHangings');

@@ -62,6 +62,8 @@ export default function createConfig(params) {
     // * Left for code navigation purposes.
     // initialRoot: '[html2pdf4doc]', // TODO: make the config dependent on SELECTOR
 
+    // * Elements that must stay with the content after them,
+    // * see _prepareNoHangingElements in pages/pages.js.
     noHangingSelectors: '',
     forcedPageBreakSelectors: '',
     pageBreakBeforeSelectors: '',
