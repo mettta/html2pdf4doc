@@ -55,6 +55,12 @@ export default class Table {
     // * From config:
     // - if null is set - the element is not created in createSignpost().
     this._signpostHeight = parseFloat(this._splitLabelHeightFromConfig) || 0;
+    // * Signposts are drawn a little lower than the height reserved for them
+    // * in the split budget (_signpostHeight). The difference absorbs small
+    // * layout differences between the split and the page layout, such as
+    // * rounding, so that a table part and its signposts still fit on the page.
+    // * Larger differences are handled in pages.js (_fitTablePartAboveBottomSignpost).
+    this._signpostDrawnHeight = this._signpostHeight - Math.min(4, this._signpostHeight / 4);
 
     // TODO(table): consider moving `_minPartLines` to paragraph/general splitting policy
     this._minPartLines = 2; // Minimum lines required for a row part
@@ -889,13 +895,15 @@ export default class Table {
   _createTopSignpost() {
     // 🤖 Build the continuation label shown above intermediate table parts.
     // TODO(config): move signpost text/height to external config
-    return this._node.createSignpost('(table continued)', this._signpostHeight)
+    return this._node.createSignpost('(table continued)', this._signpostDrawnHeight)
   }
 
   _createBottomSignpost() {
     // 🤖 Build the continuation label shown below non-final parts to hint at more rows ahead.
     // TODO(config): move signpost text/height to external config
-    return this._node.createSignpost('(table continues on the next page)', this._signpostHeight)
+    const signpost = this._node.createSignpost('(table continues on the next page)', this._signpostDrawnHeight);
+    signpost && this._node.markBottomSignpost(signpost);
+    return signpost
   }
 
   _replaceRowInDOM(row, newRows) {

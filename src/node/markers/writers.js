@@ -26,6 +26,16 @@ export function markNoHanging(element, value) {
 }
 
 /**
+ * Marks the label below a non-final part of a split table
+ * ("table continues on the next page"). It belongs to the part above it
+ * and must never start a page; see _fitTablePartAboveBottomSignpost in pages.js.
+ * @this {Node}
+ */
+export function markBottomSignpost(element) {
+  this.setMark(element, 'bottomSignpost');
+}
+
+/**
  * @this {Node}
  */
 export function markSlice(element) {

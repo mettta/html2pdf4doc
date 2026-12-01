@@ -11,6 +11,7 @@ export const MARK_DEFS = {
   noBreak: { kind: 'runtime', selectorKey: 'flagNoBreak' },
   noHanging: { kind: 'runtime', selectorKey: 'flagNoHanging' },
   slice: { kind: 'runtime', selectorKey: 'flagSlice' },
+  bottomSignpost: { kind: 'runtime', selectorKey: 'flagBottomSignpost' },
   split: { kind: 'runtime', selectorKey: 'split' },
   // ✴️ debug-only
   // * DOM attributes are written only when markupDebugMode is enabled.

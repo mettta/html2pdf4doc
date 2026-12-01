@@ -71,6 +71,9 @@ export default class Pages {
     this._minBreakableGridRows = 4;
 
     this._imageReductionRatio = 0.8;
+    // * Base font size in px; used as the limit for layout differences
+    // * that are still treated as small (see _fitTablePartAboveBottomSignpost).
+    this._baseFontSize = parseFloat(config.printFontSize) || 16;
 
     // TODO make function
     // * From config:
@@ -160,6 +163,59 @@ export default class Pages {
       });
       this._debug._ && elements.length && console.log('✓ noHangings got the flag');
     }
+  }
+
+  // * A bottom signpost ("table continues on the next page") belongs to the table
+  // * part above it and must never start a page: that page would hold only the label,
+  // * because the next part starts a new page anyway (after a forced page break).
+  // *
+  // * The table splitter sizes each part so that the part and its signposts fit
+  // * on the page, and draws the signposts a little lower than it reserves for them.
+  // * If the part and the bottom signpost still do not fit, the layout differs from
+  // * the measurements made during the split: for example, rounding, or text that
+  // * wraps differently with other fonts. Splitting the table again would be costly,
+  // * so the part is drawn smaller by the overflow instead, and the signpost moves up
+  // * to where the splitter planned it. Only the part is reduced, not the signpost.
+  // *
+  // * An overflow up to the base font size is treated as a small difference.
+  // * A larger one means a real difference, such as a line that wrapped differently:
+  // * the part is still reduced, so that no page is left almost empty,
+  // * and a failed assertion reports it (seen in our tests, not by users).
+  // *
+  // * This applies only when the part itself fits on the page and only the signpost
+  // * does not. A part that does not fit by itself, such as a part with a row taller
+  // * than a page, is a different case: it overflows the page by design,
+  // * and the signpost goes on as any other element.
+  // *
+  // * Returns true when the part was reduced and the signpost stays on the page.
+  _fitTablePartAboveBottomSignpost(signpost, signpostBottom) {
+    const pageBottom = this.pages.at(-1).pageBottom;
+    const overflow = signpostBottom - pageBottom;
+    const tablePart = this._DOM.getLeftNeighbor(signpost);
+    if (!tablePart || this._DOM.getElementTagName(tablePart) !== 'TABLE') {
+      this.strictAssert(false, '[pages] A table bottom signpost does not fit on the page, and there is no table part right before it.', { signpost, tablePart });
+      return false;
+    }
+    if (this._node.getBottom(tablePart, this._root) > pageBottom) {
+      return false;
+    }
+    const scale = this._node.scaleElementDownInPlace(tablePart, overflow);
+    if (scale === 1) {
+      this.strictAssert(false, '[pages] A table bottom signpost does not fit on the page, and the table part above it could not be reduced.', { signpost, tablePart, overflow });
+      return false;
+    }
+    // * The part keeps its box in the layout, and only its drawing is smaller.
+    // * The signpost moves up into the freed space with a negative top margin.
+    // * The bottom margin of the part is not used for this: the preview resets
+    // * the bottom margins of the last elements on a page.
+    this._DOM.setStyles(signpost, { 'margin-top': [`${-overflow}px`, 'important'] });
+    this.strictAssert(
+      overflow <= this._baseFontSize,
+      '[pages] A table part with its bottom signpost was taller than planned by more than the base font size, and was reduced to fit the page.',
+      { tablePart, overflow, scale },
+    );
+    this._debug._parseNode && console.log('[pages] table part reduced to keep its bottom signpost on the page', { tablePart, overflow, scale });
+    return true;
   }
 
   _prepareNoBreakElements(selectors) {
@@ -476,6 +532,19 @@ export default class Pages {
     }
 
     const currentElementBottom = this._node.getBottom(currentElement, this._root);
+
+    // ✴️ BOTTOM SIGNPOST of a split table part that does not fit on the page.
+    if (
+      this._node.isBottomSignpost(currentElement)
+      && currentElementBottom > this.pages.at(-1).pageBottom
+      && this._fitTablePartAboveBottomSignpost(currentElement, currentElementBottom)
+    ) {
+      this._node.markProcessed(currentElement, 'bottom signpost: the table part above it was reduced');
+      this._debug._parseNode && console.log('%c END _parseNode (bottom signpost)', CONSOLE_CSS_END_LABEL);
+      this._debug._parseNode && console.groupEnd();
+      return
+    }
+
     const arrayParentBottomEdge = arrayBottomParent ? this._node.getBottom(arrayBottomParent, this._root) : undefined;
 
     // * We want to keep the passed 'arrayParentBottomEdge' value so that we can pass it
