@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Short text under no-hanging grid rows at the top of a page is reduced</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Mirrors the StrictDoc "simple" requirement view:
+   * a one-column grid where labels and fields are separate rows.
+   * Labels are no-hanging: they must not end a page.
+   */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 8px 16px;
+  }
+
+  .title {
+    font-weight: bold;
+  }
+
+  .label {
+    padding-top: 14px;
+    padding-bottom: 0;
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  .field p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The grid starts at the top of page 1.
+    A chain of no-hanging rows leaves space for less than two lines,
+    and the STATEMENT field is a paragraph of three lines.
+    A paragraph of up to three lines is never split, so the field is one piece,
+    like an image. Its bottom margin must count when it is reduced.
+    Expected: the field is reduced to fit under the chain on page 1
+    (it keeps more than 80% of its height).
+  -->
+  <div class="grid" data-testid="grid-under-test">
+    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 44px">Requirement title</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-1">LABEL 1:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-2">LABEL 2:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-3">LABEL 3:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-4">LABEL 4:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-5">LABEL 5:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-6">LABEL 6:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-7">LABEL 7:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-8">LABEL 8:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-9">LABEL 9:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-10">LABEL 10:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-11">LABEL 11:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-12">LABEL 12:</div>
+    <div class="field" data-testid="field-statement">
+      <p data-testid="chunk-1">Chunk 1. Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud.</p>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

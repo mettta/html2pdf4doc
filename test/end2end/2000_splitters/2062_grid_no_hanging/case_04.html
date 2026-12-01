@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Chain of no-hanging grid rows at the top of a page stays in place</title>
+  <title>Chain of no-hanging grid rows at the top of a page breaks above its last row</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -74,11 +74,11 @@
 <body>
   <!--
     The grid starts at the top of page 1.
-    A chain of no-hanging rows (the title and many labels) fills almost
+    A chain of no-hanging rows (the title and 13 labels) fills almost
     the whole page and leaves no space for the start of the STATEMENT field.
-    Expected: the chain stays on page 1 and the field starts on page 2.
-    Moving the whole grid would put it at the top of page 2 in the same
-    situation, and the split loop would move it again and again.
+    The chain cannot move: on page 2 it would meet the same situation.
+    Expected: the chain breaks above its last label. Label 13 moves to page 2
+    with the field it introduces, and the rest of the chain stays on page 1.
   -->
   <div class="grid" data-testid="grid-under-test">
     <div class="title html2pdf4doc-no-hanging" data-testid="title">Requirement title</div>

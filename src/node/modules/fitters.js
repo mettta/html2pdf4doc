@@ -111,6 +111,10 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
 
     if (onlyOneElementChild && firstChildEl && this.isNeutral(firstChildEl)) {
       contentWrapper = firstChildEl;
+      // See the note on flow-root below: measure with the margins inside.
+      if (contentWrapper.style.display === 'block') {
+        contentWrapper.style.display = 'flow-root';
+      }
       contentH = this._DOM.getElementOffsetHeight(contentWrapper) || 0;
     } else if (shellsOpt) {
       // When caller provides shell heights (grid path), infer content height from
@@ -127,11 +131,25 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
         // Wrap dynamic content once and remeasure via offsetHeight so repeated
         // scaling avoids offsetParent churn.
         contentWrapper = this.wrapNodeChildrenWithNeutralBlock(cell);
-        contentH = this._DOM.getElementOffsetHeight(contentWrapper) || contentH;
       }
-      this.fitElementWithinHeight(contentWrapper, target);
-      scaled = true;
-      _isDebug(this) && console.warn('💢 scaleCellsToHeight: resized cell content', { cell, target });
+      // The margins of the content must stay inside the wrapper.
+      // A plain block lets the top margin of its first child and the bottom
+      // margin of its last child pass through it, so its height would miss them:
+      // a paragraph with a bottom margin measures 8px less in the wrapper
+      // than in the cell. Then the wrapper may look small enough already,
+      // no scaling happens, and the cell still does not fit.
+      // flow-root keeps the margins inside. The cell is a table cell or a
+      // grid item, which keeps the margins inside the cell anyway,
+      // so the layout of the cell does not change.
+      if (contentWrapper.style.display === 'block') {
+        contentWrapper.style.display = 'flow-root';
+      }
+      contentH = this._DOM.getElementOffsetHeight(contentWrapper) || contentH;
+      if (contentH > target) {
+        this.fitElementWithinHeight(contentWrapper, target);
+        scaled = true;
+        _isDebug(this) && console.warn('💢 scaleCellsToHeight: resized cell content', { cell, target });
+      }
     }
   }
 
