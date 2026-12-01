@@ -163,7 +163,9 @@ class Test(BaseCase):
         # * than the space, so the field moves to page 2 alone,
         # * and the label stays on page 1, as without the no-hanging rule.
         # * This is a known limit: reducing only the first block
-        # * of a field is not supported.
+        # * of a field is not supported. When it is, this test must change:
+        # * the label moves to page 2, and the block is reduced under it.
+        # * Case 12 is the same situation with the label at the top of a page.
         self.helper.open_case(path_to_this_test_file_folder, '08')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(4)
@@ -230,3 +232,28 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
         # * The console warning is not checked here: opening the case
         # * already reads the browser log, and reading it again returns nothing.
+
+    def test_12(self):
+        # * The grid starts at the top of page 1 with a no-hanging label.
+        # * The STATEMENT field starts with a block that fits on a full page,
+        # * but not in the space under the label; long text follows the block.
+        # * The field can be split only after the block, so its first piece
+        # * is the block, and it does not fit under the label.
+        # * Moving the label gives nothing: on page 2 the space is the same.
+        # * Only the whole field could be reduced, and it is much taller
+        # * than the space, so the field moves alone, with a console warning.
+        # * This records a known limit: the label stays alone on page 1.
+        # * When the first piece of a row can be reduced on its own,
+        # * this test must change: the block reduced under the label on page 1.
+        # * Case 08 is the same situation with the label in the middle of a page.
+        self.helper.open_case(path_to_this_test_file_folder, '12')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(4)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 3)
+        # 4 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 4)
