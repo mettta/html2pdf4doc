@@ -85,21 +85,21 @@ class Test(BaseCase):
         # * A chain of no-hanging rows (the title and 13 labels)
         # * fills almost the whole page and leaves no space
         # * for the start of the STATEMENT field.
-        # * The chain stays on page 1, and the field starts on page 2.
-        # * This is a guard test for the rule that a grid at the top
+        # * The chain cannot move: on page 2 it would meet the same situation.
+        # * So the chain breaks above its last label: label 13 moves to page 2
+        # * with the field it introduces, and the rest stays on page 1.
+        # * This is also a guard test for the rule that a grid at the top
         # * of a page never moves as a whole. Without that rule
         # * the grid moves to the next page again and again,
         # * until the loop guard of grid.split stops the render with an error.
-        # * The same layout is produced without the no-hanging rule.
-        # * With 12 labels the field starts on page 1,
-        # * and with 15 labels the chain itself does not fit on page 1.
         self.helper.open_case(path_to_this_test_file_folder, '04')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(3)
         # 1 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
-        self.helper.assert_element_on_the_page('//*[@data-testid="label-13"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-12"]', 1)
         # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-13"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
@@ -176,3 +176,57 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 3)
         # 4 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 4)
+
+    def test_09(self):
+        # * The grid starts at the top of page 1.
+        # * A chain of no-hanging rows leaves space for less than two lines,
+        # * and the STATEMENT field is a paragraph of three lines.
+        # * A paragraph of up to three lines is never split, so the field
+        # * is one piece, like an image, and it is reduced to fit under
+        # * the chain on page 1. It keeps more than 80% of its height.
+        # * The paragraph has a bottom margin. If the reduction does not count it,
+        # * nothing is reduced, and the field moves to page 2.
+        self.helper.open_case(path_to_this_test_file_folder, '09')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-12"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
+
+    def test_10(self):
+        # * The grid starts at the top of page 1.
+        # * The no-hanging title is tall, and a no-hanging label follows it.
+        # * The image does not fit under both, even reduced by 20%,
+        # * but it fits under the label alone on a page.
+        # * The chain breaks above the label: the title stays on page 1,
+        # * and the label moves to page 2 with the image it introduces.
+        self.helper.open_case(path_to_this_test_file_folder, '10')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-image"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+
+    def test_11(self):
+        # * The grid starts at the top of page 1.
+        # * A tall no-hanging title is followed by an image that does not fit
+        # * under it, even reduced by 20%. There is nothing to break above
+        # * the title, and moving it would leave the same situation on page 2.
+        # * The image is one piece, so it is reduced beyond the usual limit
+        # * and stays under the title on page 1, with a warning in the console.
+        self.helper.open_case(path_to_this_test_file_folder, '11')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
+        # * The console warning is not checked here: opening the case
+        # * already reads the browser log, and reading it again returns nothing.
