@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>No-hanging grid row moves, and the block under it is reduced</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Mirrors the StrictDoc "simple" requirement view:
+   * a one-column grid where labels and fields are separate rows.
+   * Labels are no-hanging: they must not end a page.
+   */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 8px 16px;
+  }
+
+  .title {
+    font-weight: bold;
+  }
+
+  .label {
+    padding-top: 14px;
+    padding-bottom: 0;
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  .field p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The STATEMENT field is a single block that cannot be split.
+    It does not fit on page 1, and on page 2 it is a little taller
+    than the space under the label.
+    Expected: the label moves to page 2 with the field,
+    and the block is reduced to fit under the label
+    (it keeps more than 80% of its height).
+  -->
+  <div class="pusher" data-testid="pusher" style="height: 250px"></div>
+
+  <div class="grid" data-testid="grid-under-test">
+    <div class="title" data-testid="title">Requirement title</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-uid">UID:</div>
+    <div class="field" data-testid="field-uid">REQ-001</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-statement">STATEMENT:</div>
+    <div class="field" data-testid="field-statement">
+      <div data-testid="like_image" filler="blue" style="width: 300px; height: 480px"></div>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

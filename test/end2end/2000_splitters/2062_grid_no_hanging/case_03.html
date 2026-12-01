@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Grid row that cannot be split leaves no-hanging rows at the top of a page</title>
+  <title>Grid row that cannot be split is reduced under no-hanging rows at the top of a page</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -74,10 +74,11 @@
 <body>
   <!--
     The grid starts at the top of page 1.
-    The image row cannot be split and does not fit after the no-hanging
-    title and label, so it moves to page 2.
-    Expected: the title and the label stay on page 1.
+    The image row cannot be split and is a little taller than the space
+    under the no-hanging title and label.
     Moving the whole grid would put it at the top of page 2 in the same situation.
+    Expected: the image is reduced to fit under the label on page 1
+    (it keeps more than 80% of its height).
   -->
   <div class="grid" data-testid="grid-under-test">
     <div class="title html2pdf4doc-no-hanging" data-testid="title">Requirement title</div>

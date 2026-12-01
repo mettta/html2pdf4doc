@@ -18,7 +18,10 @@ class Test(BaseCase):
         #   one column, where each label is a separate row
         #   and is marked as no-hanging.
 
-        #   In cases 01 and 02 an empty "pusher" block above the grid
+        #   Blocks marked like_image stand in for images:
+        #   they cannot be split and can only be reduced.
+
+        #   In cases 01, 02 and 05-08 an empty "pusher" block above the grid
         #   places the page break at the point under test.
         #   Its height is chosen in the middle of the range where
         #   the result differs with and without the no-hanging rule,
@@ -60,24 +63,21 @@ class Test(BaseCase):
 
     def test_03(self):
         # * The grid starts at the top of page 1.
-        # * The image row cannot be split and does not fit after
-        # * the no-hanging title and label, so it moves to page 2.
-        # * The title and the label stay on page 1, although the label hangs:
-        # * moving the whole grid would put it at the top of page 2
-        # * in the same situation.
-        # * This row goes through the split failure path, where the
-        # * no-hanging rule is checked. The result is the same as without
-        # * the rule. Even if images learn to shrink under their label,
-        # * a chain of no-hanging rows can leave too little space for them,
-        # * so this expectation stays.
+        # * The image row cannot be split and is a little taller than
+        # * the space under the no-hanging title and label.
+        # * Moving the whole grid would put it at the top of page 2
+        # * in the same situation, so the image is reduced to fit
+        # * under the label on page 1. It keeps more than 80% of its height.
+        # * Without the reduction, the image moves to page 2
+        # * and the label hangs at the bottom of page 1.
         self.helper.open_case(path_to_this_test_file_folder, '03')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
         # 1 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="label-image"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
         # 2 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
 
     def test_04(self):
@@ -103,3 +103,76 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+
+    def test_05(self):
+        # * The STATEMENT field starts with a block that cannot be split
+        # * and does not fit on page 1; text follows the block.
+        # * The slicer finds no first piece for page 1, so the field
+        # * starts on page 2, and its label moves there with it.
+        # * The block fits under the label without changes.
+        self.helper.open_case(path_to_this_test_file_folder, '05')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="field-uid"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+
+    def test_06(self):
+        # * The STATEMENT field is a single block that cannot be split.
+        # * It does not fit on page 1, and on page 2 it is a little taller
+        # * than the space under the label.
+        # * The label moves to page 2 with the field, and the block
+        # * is reduced to fit under the label. It keeps more than 80% of its height.
+        self.helper.open_case(path_to_this_test_file_folder, '06')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="field-uid"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+
+    def test_07(self):
+        # * The STATEMENT field is a single block taller than a full page,
+        # * so it is reduced to a page in any case.
+        # * The label moves to page 2 with the field, and the block
+        # * is reduced to the space under the label instead of a full page.
+        # * Compared with a full page, it keeps more than 80% of that height.
+        self.helper.open_case(path_to_this_test_file_folder, '07')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="field-uid"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+
+    def test_08(self):
+        # * The STATEMENT field starts with a block that fits on a full page,
+        # * but not in the space under the label; long text follows the block.
+        # * Only the whole field could be reduced, and it is much taller
+        # * than the space, so the field moves to page 2 alone,
+        # * and the label stays on page 1, as without the no-hanging rule.
+        # * This is a known limit: reducing only the first block
+        # * of a field is not supported.
+        self.helper.open_case(path_to_this_test_file_folder, '08')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(4)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="field-uid"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 3)
+        # 4 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 4)
