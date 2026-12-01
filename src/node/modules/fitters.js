@@ -71,6 +71,38 @@ export function fitElementWithinHeight(element, targetHeight) {
 }
 
 /**
+ * Draws the element `reduceBy` pixels lower, scaled from its top left corner.
+ *
+ * Only the drawing changes: the element keeps its place in the DOM and its box
+ * in the layout, so its top edge and its outer margins stay as they were.
+ * The freed space at its bottom is left to the caller, which can move
+ * the next element up into it. Unlike fitElementWithinHeight, the element
+ * is not wrapped, so the margins around it still collapse as before.
+ *
+ * Returns the scale that was applied, or 1 when nothing changed.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {number} reduceBy - pixels to take from the element's drawn height
+ * @returns {number}
+ */
+export function scaleElementDownInPlace(element, reduceBy) {
+  const height = this._DOM.getElementBCR(element).height;
+  if (!(reduceBy > 0) || !(height > reduceBy)) {
+    return 1;
+  }
+  const scale = (height - reduceBy) / height;
+
+  this._DOM.setStyles(element, {
+    'transform-origin': 'top left',
+    'transform': `scale(${scale})`,
+  });
+
+  _isDebug(this) && console.warn('💢 scaleElementDownInPlace', { element, reduceBy, scale });
+  return scale;
+}
+
+/**
  * Scales only those cell contents that overflow their per-cell height budget
  * to fit totalRowHeight.
  *

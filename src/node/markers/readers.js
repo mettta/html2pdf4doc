@@ -22,6 +22,13 @@ export function isNoHanging(element) {
 /**
  * @this {Node}
  */
+export function isBottomSignpost(element) {
+  return this.hasMark(element, 'bottomSignpost');
+}
+
+/**
+ * @this {Node}
+ */
 export function isSlice(element) {
   return this.hasMark(element, 'slice');
 } // todo: check after migrate to all-split strategy
