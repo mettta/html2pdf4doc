@@ -46,6 +46,9 @@ case20_html_file_url = (
 case21_html_file_url = (
     "file:///" + os.path.join(path_to_this_test_file_folder, "case21.html")
 )
+case22_html_file_url = (
+    "file:///" + os.path.join(path_to_this_test_file_folder, "case22.html")
+)
 
 
 class Test(BaseCase):
@@ -284,3 +287,21 @@ class Test(BaseCase):
         self.helper.assert_document_has_pages(3)
         self.helper.assert_element_on_the_page('//*[@data-testid="row-1"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="row-40"]', 3)
+
+
+    def test_22(self):
+        # * After the split, a CSS rule makes the last row of every
+        # * non-final part 20px taller, so the part and its bottom signpost
+        # * no longer fit on the page. This stands for any difference between
+        # * the split and the page layout, such as other fonts.
+        # * Before the fix, each bottom signpost moved to a page of its own,
+        # * and the document had 7 pages. Now the part is drawn a little
+        # * smaller, and the signpost stays under it on the same page.
+        self.helper.do_open(case22_html_file_url)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="row-1"]', 1)
+        self.helper.assert_text_on_the_page('(table continues on the next page)', 1, element_order=1)
+        self.helper.assert_text_on_the_page('(table continues on the next page)', 2, element_order=2)
+        self.helper.assert_text_on_the_page('(table continues on the next page)', 3, element_order=3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="row-40"]', 4)
