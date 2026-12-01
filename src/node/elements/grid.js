@@ -377,6 +377,17 @@ export default class Grid {
   }
 
   _forwardGridOverflowFallback({ evaluation, splitStartRowIndexes, availableRowHeight, fullPageHeight = this._currentGridFullPartHeight, branch, reasonTail, reasonFull }) {
+    // * With less than a full page, the overflow handler moves the row to the next page.
+    // * No-hanging rows before it move there first.
+    // * An already sliced row comes here without availableRowHeight and is skipped:
+    // * the row before it is its own previous slice, which is never no-hanging.
+    if (availableRowHeight < fullPageHeight) {
+      const movedIndex = this._moveNoHangingRowsWithRow(evaluation.rowIndex, splitStartRowIndexes);
+      if (movedIndex != null) {
+        return movedIndex;
+      }
+    }
+
     const helpers = this._composeGridOverflowHelpers();
     const payload = {
       ownerLabel: `grid:${branch}` ,
@@ -510,6 +521,21 @@ export default class Grid {
       debug: this._debug,
     });
 
+    // * The row does not start on this page.
+    // * No-hanging rows before it move to the next page first,
+    // * and the row is measured again after them, before any slicing.
+    // * The order matters: slices are sized for the window they are cut for.
+    // * If the rows moved after slicing, the first slice would carry their height
+    // * on top of a full page, overflow, and the overflow handler
+    // * would cut the no-hanging rows off again.
+    if (budget.insufficientRemainingWindow) {
+      const movedIndex = this._moveNoHangingRowsWithRow(rowIndex, splitStartRowIndexes);
+      if (movedIndex != null) {
+        this.logGroupEnd('[grid.split] Stage5 — splittable row');
+        return movedIndex;
+      }
+    }
+
     const splitResult = this._node.paginationSplitRow({
       rowIndex,
       row: evaluation.row,
@@ -537,6 +563,77 @@ export default class Grid {
 
     this.logGroupEnd('[grid.split] Stage5 — splittable row');
     return updatedIndex;
+  }
+
+  // * A no-hanging row (for example, a field label) must not be the last row on a page.
+  // * Called when the row at rowIndex is about to start on the next page.
+  // * Moves the page start up to the first of the no-hanging rows right before it,
+  // * so they go to the next page together with the row they introduce.
+  // * Returns the index for the split loop to continue from,
+  // * or null when no rows need to move.
+  // *
+  // * Not covered: the slicer may return an empty first piece although the window
+  // * looked big enough, for example for a field that begins with a large block
+  // * that cannot be split. Such a row moves to the next page through the shared
+  // * placement code (paginationHandleRowSlicesPlacement), and the no-hanging rows stay.
+  _moveNoHangingRowsWithRow(rowIndex, splitStartRowIndexes) {
+    const pageStartIndex = this._findNoHangingPageStart(rowIndex, splitStartRowIndexes);
+    if (pageStartIndex == null) {
+      return null;
+    }
+    this._registerPageStartAt(pageStartIndex, splitStartRowIndexes, 'No-hanging rows move to the next page with the row after them');
+    // * The loop goes on from pageStartIndex and measures these rows
+    // * in the new window.
+    return pageStartIndex - 1;
+  }
+
+  _findNoHangingPageStart(rowIndex, splitStartRowIndexes) {
+    const rows = this._currentGridRows;
+    if (!Array.isArray(rows) || !(rowIndex > 0)) {
+      return null;
+    }
+
+    // * The part that ends on this page must keep at least one row.
+    // * The first part may become empty only while the grid sits in the short window
+    // * at the end of a page: then the whole grid moves to the next page.
+    // * The first window is shorter than a full page only when the grid starts
+    // * below the top of a page.
+    // * A grid that already starts at the top of a page must stay there.
+    // * Moved to the next page, it would meet the same situation at the top
+    // * of that page and move again and again. This happens, for example,
+    // * when a chain of no-hanging rows fills almost a whole page
+    // * and leaves no space for even the start of the next row.
+    // * The no-hanging rows then stay where they are.
+    // * After the whole grid moves once, the window is a full page,
+    // * so it cannot move a second time.
+    const lastPageStart = splitStartRowIndexes.at(-1);
+    const canMoveWholeGrid = lastPageStart == null
+      && this._currentGridSplitBottom < this._currentGridFullPartHeight;
+    const lowestStart = lastPageStart != null
+      ? lastPageStart + 1
+      : (canMoveWholeGrid ? 0 : 1);
+
+    let start = rowIndex;
+    while (start > lowestStart && this._isGridRowNoHanging(rows[start - 1])) {
+      start -= 1;
+    }
+
+    if (start === rowIndex) {
+      return null;
+    }
+    // * Every row of the part is no-hanging, so there is no better place for the break.
+    if (start > 0 && this._isGridRowNoHanging(rows[start - 1])) {
+      return null;
+    }
+    return start;
+  }
+
+  _isGridRowNoHanging(row) {
+    // * A row is no-hanging only when all its cells are.
+    // * A label next to its field in the same row (table-like view) does not hang.
+    return Array.isArray(row)
+      && row.length > 0
+      && row.every(cell => this._node.isNoHanging(cell));
   }
 
   _createGridRowSliceAdapter({ row, rowIndex, cellStyles }) {
