@@ -17,6 +17,12 @@ index3_html_file_url = (
 index4_html_file_url = (
     "file:///" + os.path.join(path_to_this_test_file_folder, "index4.html")
 )
+index6_html_file_url = (
+    "file:///" + os.path.join(path_to_this_test_file_folder, "index6.html")
+)
+index7_html_file_url = (
+    "file:///" + os.path.join(path_to_this_test_file_folder, "index7.html")
+)
 
 title1 = '//*[@data-testid="title1"]'
 title2 = '//*[@data-testid="title2"]'
@@ -86,3 +92,34 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(title7, 2)
         self.helper.assert_element_on_the_page(title8, 2)
         self.helper.assert_element_on_the_page(p1, 2)
+
+    def test_05(self):
+        # * A chain of six no-hanging titles starts the document and fills
+        # * page 1, with less than two lines of space left for the paragraph.
+        # * Moving the whole chain gives nothing: page 2 would start with it.
+        # * The chain breaks above its last title: title 6 moves to page 2
+        # * with the paragraph it introduces, and titles 1-5 stay on page 1.
+        helper = Helper(self)
+        helper.do_open(index6_html_file_url)
+
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(title5, 1)
+        self.helper.assert_element_starts_page(title6, 2)
+        self.helper.assert_element_on_the_page(title6, 2)
+        self.helper.assert_element_on_the_page(p1, 2)
+
+    def test_06(self):
+        # * The same chain at the top of page 2, after a filler on page 1.
+        # * Here the chain reaches the start of page 2, not the start
+        # * of the document, which is a different path in the code.
+        # * Titles 1-5 stay on page 2, and title 6 moves to page 3
+        # * with the paragraph.
+        helper = Helper(self)
+        helper.do_open(index7_html_file_url)
+
+        self.helper.assert_document_has_pages(3)
+        self.helper.assert_element_starts_page(title1, 2)
+        self.helper.assert_element_on_the_page(title5, 2)
+        self.helper.assert_element_starts_page(title6, 3)
+        self.helper.assert_element_on_the_page(title6, 3)
+        self.helper.assert_element_on_the_page(p1, 3)

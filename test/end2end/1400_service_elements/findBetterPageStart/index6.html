@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <style>
+    .wrapper { border:1px solid green; }
+    .wrapper .wrapper { border:1px solid orange; margin: 4px; }
+    .wrapper .wrapper .wrapper { border: 1px solid red; }
+    .after { border-bottom-width:4px; border-style: dashed; }
+    .before { border: 1px solid red; border-top-width:4px; border-style: dashed; }
+    .forced { border: 1px solid red; border-top-width:4px; }
+    .no-hang { background-color: cyan ;}
+  </style>
+
+  <script
+    defer
+    data-markup-debug-mode="true"
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-print-height='100mm'
+    data-print-font-size='12pt'
+    data-page-break-after-selectors='.after'
+    data-page-break-before-selectors='.before'
+    data-forced-page-break-selectors='.forced'
+    data-no-break-selectors=''
+    data-no-hanging-selectors='.no-hang'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <!--
+    A chain of six no-hanging titles starts the document and fills page 1.
+    Less than two lines of space are left under it, so the paragraph
+    cannot start on page 1.
+    Moving the whole chain gives nothing: page 2 would start with it again.
+    Expected: the chain breaks above its last title. Title 6 moves to page 2
+    with the paragraph it introduces, and titles 1-5 stay on page 1.
+  -->
+  <H2 class="no-hang" data-testid="title1">
+    No hanging title: I am on the 1st page
+  </H2>
+  <H3 class="no-hang" data-testid="title2">
+    No hanging title: I am on the 1st page
+  </H3>
+  <H3 class="no-hang" data-testid="title3">
+    No hanging title: I am on the 1st page
+  </H3>
+  <H3 class="no-hang" data-testid="title4">
+    No hanging title: I am on the 1st page
+  </H3>
+  <H3 class="no-hang" data-testid="title5">
+    No hanging title: I am on the 1st page
+  </H3>
+  <H3 class="no-hang" data-testid="title6">
+    No hanging title: I am on the 2nd page
+  </H3>
+  <p data-testid="p1">
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+    And add some test text. And add some test text. And add some test text. And add some test text.
+  </p>
+</body>
+
+</html>
