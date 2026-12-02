@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Image moves on when less than half of a page is left</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+</style>
+
+<body>
+  <!--
+    The pusher leaves 200px on page 1, less than half of the page.
+    The image is 300px tall: to fit there, it must be reduced
+    by more than 20%.
+    Expected: the image moves to page 2 and keeps its size.
+  -->
+  <div data-testid="pusher" style="height: 300px"></div>
+  <img data-testid="image" src="../assets/star600.png" width="300" height="300" alt="star">
+  <p data-testid="after">The paragraph after the image.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
