@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table row parts are not sliced again</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  td {
+    border: 1px solid #006;
+  }
+
+  p {
+    margin: 16px 0;
+  }
+</style>
+
+<body>
+  <!--
+    The second row does not start on page 1 and is cut into parts,
+    each sized for a full page: the block, then text up to the next page.
+    The parts are placed one per page. A part must not be cut again
+    to fill the space left under the part before it: the result would be
+    two parts of the same row on one page, with a row border through the text.
+  -->
+  <div data-testid="pusher" style="height: 300px"></div>
+
+  <table>
+    <tr data-testid="row-1"><td>Row 1</td></tr>
+    <tr data-testid="row-2">
+      <td>
+        <div data-testid="block" filler="blue" style="width: 300px; height: 400px"></div>
+        <p data-testid="chunk-1">Chunk 1. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-2">Chunk 2. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-3">Chunk 3. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-4">Chunk 4. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-5">Chunk 5. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-6">Chunk 6. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-7">Chunk 7. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-8">Chunk 8. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-9">Chunk 9. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-10">Chunk 10. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-11">Chunk 11. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-12">Chunk 12. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-13">Chunk 13. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-14">Chunk 14. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-15">Chunk 15. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-16">Chunk 16. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-17">Chunk 17. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-18">Chunk 18. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-19">Chunk 19. Lorem ipsum dolor sit amet.</p>
+        <p data-testid="chunk-20">Chunk 20. Lorem ipsum dolor sit amet.</p>
+      </td>
+    </tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

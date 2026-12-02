@@ -234,6 +234,12 @@ function createDefaultRowAdapter({ row, rowIndex, decorateRowSlice }) {
         return { cells: [] };
       }
       const rowWrapper = self._DOM.cloneNodeWrapper(originalRow);
+      // * Each slice is marked on its own: marks are kept outside the DOM,
+      // * so the clone does not inherit the mark of the original row.
+      // * The split loop must know that the row is already sliced:
+      // * a slice that does not fit moves on or is scaled as a whole,
+      // * and is never sliced again (its size was chosen for a full page).
+      self.markSlice(rowWrapper);
       decorateRowSlice?.({ rowWrapper, rowIndex, sliceIndex, originalRow });
       return { rowWrapper };
     },
