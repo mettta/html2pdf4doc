@@ -442,6 +442,40 @@ class Helper:
         )
         self._assert_element_position_on_page(element, page_number, report=report)
 
+    def assert_every_table_part_has_rows(self, count: int) -> None:
+        # A table that is cut across pages becomes several tables, one per part.
+        # For a table of one long row, one row per part means that each page
+        # holds one piece of that row, and no piece was cut again.
+        tables = self.test_case.find_elements(f'{_content_flow_}//table', by=By.XPATH)
+        assert tables, 'No tables found'
+        for index, table in enumerate(tables):
+            rows = table.find_elements(By.XPATH, './tr | ./tbody/tr')
+            assert len(rows) == count, \
+                f'Table part {index + 1} has {len(rows)} rows, expected {count}'
+
+    def assert_elements_share_page_with_next(self, element_xpath) -> None:
+        # Each matching element must be on the same page as the element
+        # that follows it, for example a heading that must not end a page.
+        elements = self.test_case.find_elements(f'{_content_flow_}{element_xpath}', by=By.XPATH)
+        assert elements, f'No elements found: {element_xpath}'
+        for element in elements:
+            following = element.find_elements(By.XPATH, './following-sibling::*[1]')
+            assert following, f'No element after: {element.get_attribute("outerHTML")[:80]}'
+            page = self._get_page_number(element)
+            next_page = self._get_page_number(following[0])
+            assert page == next_page, \
+                f'"{element.text}" is on page {page}, the element after it on page {next_page}'
+
+    def _get_page_number(self, element) -> int:
+        # Pages after the first one start with a gap element;
+        # the page number is 1 + the number of gaps above the element.
+        gaps = self.test_case.find_elements(
+            f'{_page_start_}/html2pdf4doc-virtual-paper-gap',
+            by=By.XPATH,
+        )
+        element_y = element.location["y"]
+        return 1 + sum(1 for gap in gaps if gap.location["y"] < element_y)
+
     def assert_elements_order(self, element1_xpath, element2_xpath) -> None:
         element1 = self.test_case.find_element(
             f'{_content_flow_}{element1_xpath}',
