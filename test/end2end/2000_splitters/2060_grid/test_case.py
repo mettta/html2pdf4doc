@@ -114,8 +114,9 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(chunk_2, 2)
 
     def test_21(self):
-        # * The block of the second row does not fit in the space left on page 2,
-        # * even reduced by 20%, so the row moves to page 3.
+        # * The block of the second row is taller than a full page. Such a block
+        # * is not squeezed into the space left on page 2: the row moves
+        # * to page 3, and the block takes the whole page.
         # * Case 25 is the same grid with a block that fits there reduced.
         chunk_1 = '//*[@data-testid="root-element"][1]'
         chunk_2 = '//*[@data-testid="root-element"][2]'

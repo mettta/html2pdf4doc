@@ -68,10 +68,12 @@
   <!--
     The second table row starts with a block that cannot be split,
     followed by text. The block does not fit in the space left on page 1
-    even reduced by 20%.
+    even reduced by 20%, and that space is less than half of a page.
+    (With half of a page or more, the block would be reduced to fit
+    anyway, see case 10.)
     Expected: the row moves to page 2, and the block is not reduced.
   -->
-  <div class="pusher" data-testid="pusher" style="height: 200px"></div>
+  <div class="pusher" data-testid="pusher" style="height: 290px"></div>
 
   <table class="table" data-testid="table-under-test">
     <tr><td>Row 1</td></tr>

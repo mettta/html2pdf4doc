@@ -564,9 +564,10 @@ export default class Grid {
   // *    the row is sliced as usual, and nothing is separated.
   // *    The slicer may reduce the element the row starts with to make it fit,
   // *    if it is an element that cannot be split (an image, a block with a set
-  // *    height, the first lines of a paragraph) and keeps more than
-  // *    _imageReductionRatio of its height, the same limit as for images
-  // *    in the main flow (see getSplitPointsPerCells).
+  // *    height, the first lines of a paragraph) and either keeps more than
+  // *    _imageReductionRatio of its height (the same limit as for images
+  // *    in the main flow) or gets at least half of a page
+  // *    (see getSplitPointsPerCells).
   // * 2. The no-hanging rows can move: the whole chain of them moves
   // *    to the next page, and the split loop measures the chain and the row
   // *    again in the new window. There the chain starts the window,
@@ -590,11 +591,15 @@ export default class Grid {
   // *    no-hanging row, the one that introduces the row, goes to the next page
   // *    with it. The split loop measures them again there, with step 1, 3 or 5.
   // *    This needs at least one row above the last no-hanging row in this part.
-  // *    TODO: The rows above may stay almost alone on the page, for example
-  // *    a tall title over a nearly empty page when the image after the chain
-  // *    does not fit under it within the usual limit. Consider reducing
-  // *    the image further to keep it under the whole chain when the break
-  // *    would leave more than half of the page empty.
+  // *    When half of a page or more is left under the chain, step 1 has already
+  // *    reduced the image into that space, so the break happens only with less
+  // *    than half of a page under the chain. Then the space left under the rows
+  // *    above is less than half of a page plus the last no-hanging row that moves.
+  // *    TODO: An image taller than a full page is not reduced into the space
+  // *    under the chain (it waits for a whole page), so the chain may still
+  // *    break and leave a tall title almost alone on a page. Whether such
+  // *    an image should also be reduced into half of a page or more is
+  // *    an open question.
   // * 5. One no-hanging row starts the window, and the row does not fit under it
   // *    even with the usual reduction. This happens with a tall no-hanging row.
   // *    Keeping the row with the no-hanging row is worth more than the size

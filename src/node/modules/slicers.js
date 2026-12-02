@@ -553,12 +553,22 @@ export function getSplitPoints({
  *
  * A cell often has an empty first part because the element it starts with
  * cannot be split (an image, a block with a set height, the first lines
- * of a paragraph) and is a little taller than the window. As in the main flow
- * of the page, such an element is reduced to fit instead of moving it on:
+ * of a paragraph) and is taller than the window. Such an element may be
+ * reduced to fit instead of moving it on:
  * - After the first pass, the elements are reduced if every cell with
- *   an empty first part has one, and each keeps more than minReductionRatio
- *   of the height it would have otherwise (see planFirstPartBlockerReduction).
- *   Only then the row can start in this window. Those cells are measured again.
+ *   an empty first part has one, and each of them may be reduced:
+ *   - it keeps more than minReductionRatio of the height it would have
+ *     otherwise (see planFirstPartBlockerReduction), as images in the main flow;
+ *   - or the element fits on a full page, and the space it is reduced into
+ *     is at least half of the full height of the cell on a new page.
+ *     Moving the element on would leave at least half of a page empty,
+ *     and that is worse than a smaller element. The element then keeps
+ *     at least half of its height.
+ *     An element taller than a full page is not reduced this way:
+ *     it moves on and takes a whole page, where it is reduced as little
+ *     as possible (see the second pass).
+ *   Only when all of them are reduced can the row start in this window.
+ *   Those cells are measured again.
  * - After the second pass, an element taller than a full page is reduced
  *   to the page, as it would be in any case. Only that element is reduced,
  *   not the content of the whole cell after it.
@@ -578,7 +588,8 @@ export function getSplitPoints({
  * @param {Element} parentItem - parent row/container (for getSplitChildren)
  * @param {Object} [options]
  * @param {number} [options.minReductionRatio] - reduce an element in the first window
- *   only if it keeps more than this share of its height; 0 allows any reduction.
+ *   if it keeps more than this share of its height (or if it gets at least half
+ *   of the page, see above); 0 allows any reduction.
  */
 export function getSplitPointsPerCells(
   cells,
@@ -635,13 +646,25 @@ export function getSplitPointsPerCells(
   let isFirstPartReduced = false;
   const firstPassEmpty = emptyFirstPartIndexes(firstPass);
   if (firstPassEmpty.length) {
-    const plans = firstPassEmpty.map(ind => planFirstPartBlockerReduction.call(this, {
-      blocker: firstPass[ind].blocker,
-      cell: cells[ind],
-      // * How much more room the element gets at the top of a full page.
-      fullPageExtra: rowFullPageHeight - rowFirstPartHeight,
-    }));
-    const canReduceAll = plans.every(plan => plan && plan.ratio > minReductionRatio);
+    const plans = firstPassEmpty.map(ind => {
+      const plan = planFirstPartBlockerReduction.call(this, {
+        blocker: firstPass[ind].blocker,
+        cell: cells[ind],
+        // * How much more room the element gets at the top of a full page.
+        fullPageExtra: rowFullPageHeight - rowFirstPartHeight,
+      });
+      if (!plan) return null;
+      // * The space the element is reduced into is its reduced height.
+      // * Half of the page is taken from the full height of this cell
+      // * on a new page (without its padding and borders).
+      const halfPage = (rowFullPageHeight - (shells[ind] || 0)) / 2;
+      return {
+        ...plan,
+        getsHalfPage: plan.fitsFullPage && plan.reducedHeight >= halfPage,
+      };
+    });
+    const canReduceAll = plans.every(plan => plan
+      && (plan.ratio > minReductionRatio || plan.getsHalfPage));
     _isDebug(this) && console.log('[•] first part blockers', { plans, canReduceAll, minReductionRatio });
     if (canReduceAll) {
       plans.forEach(plan => this.fitElementWithinHeight(plan.target, plan.reducedHeight));
@@ -725,6 +748,8 @@ function planFirstPartBlockerReduction({ blocker, cell, fullPageExtra }) {
     target,
     reducedHeight,
     ratio: reducedHeight / heightOtherwise,
+    // * The element keeps its own height at the top of a full page.
+    fitsFullPage: heightOtherwise >= height,
   };
 }
 
