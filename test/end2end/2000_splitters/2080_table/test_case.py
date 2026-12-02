@@ -49,6 +49,12 @@ case21_html_file_url = (
 case22_html_file_url = (
     "file:///" + os.path.join(path_to_this_test_file_folder, "case22.html")
 )
+case23_html_file_url = (
+    "file:///" + os.path.join(path_to_this_test_file_folder, "case23.html")
+)
+case24_html_file_url = (
+    "file:///" + os.path.join(path_to_this_test_file_folder, "case24.html")
+)
 
 
 class Test(BaseCase):
@@ -305,3 +311,43 @@ class Test(BaseCase):
         self.helper.assert_text_on_the_page('(table continues on the next page)', 2, element_order=2)
         self.helper.assert_text_on_the_page('(table continues on the next page)', 3, element_order=3)
         self.helper.assert_element_on_the_page('//*[@data-testid="row-40"]', 4)
+
+    def test_23(self):
+        # * The second row is cut into parts sized for a full page,
+        # * and each part takes its own page. Each part ends a little above
+        # * the bottom of its page, because the slicer keeps space for
+        # * the padding that the cut removes.
+        # * A part that does not fit in the space left on a page moves
+        # * to the next page and is not cut again: two parts of the same row
+        # * on one page would show a row border through the text.
+        self.helper.do_open(case23_html_file_url)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(5)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="block"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-8"]', 3)
+        # 4 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-9"]', 4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-16"]', 4)
+        # 5 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-17"]', 5)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 5)
+
+    def test_24(self):
+        # * Under the block, page 2 has space for the first paragraph,
+        # * but not for its bottom margin. The cut removes the bottom margin
+        # * of the last element of a part, so the paragraph stays on page 2.
+        self.helper.do_open(case24_html_file_url)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(4)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="block"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-2"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-13"]', 3)
+        # 4 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-14"]', 4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 4)

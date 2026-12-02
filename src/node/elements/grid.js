@@ -325,12 +325,12 @@ export default class Grid {
   _getGridSplittableHandlers({ evaluation, splitStartRowIndexes }) {
     return {
       getRowSliceAdapter: ({ row }) => this._createGridRowSliceAdapter({ row, rowIndex: evaluation.rowIndex }),
-      onReplaceRow: ({ newRows }) => {
+      // * The cells of the slices are already in the grid (see finalizeRow
+      // * in _createGridRowSliceAdapter), so only the original cells are removed here.
+      // * The list of rows is updated once, in onRefreshRows: updating it twice
+      // * would put the slices into the list twice.
+      onReplaceRow: () => {
         this._removeOriginalGridRowCells(evaluation.row);
-        this._node.paginationRefreshRowsAfterSplit(this._getSplitterAdapter(), {
-          rowIndex: evaluation.rowIndex,
-          rowSlices: newRows,
-        });
       },
       onAbsorbTail: () => {},
       onRefreshRows: ({ newRows }) => {

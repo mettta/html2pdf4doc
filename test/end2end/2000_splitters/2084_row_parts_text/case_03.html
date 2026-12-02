@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid with labels and rich text fields</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+
+  .grid {
+    display: grid;
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid.one-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid.two-columns {
+    grid-template-columns: 100px minmax(0, 1fr);
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 4px 8px;
+  }
+
+  .label {
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  /*
+   * A section ends with padding and a border at the bottom,
+   * so a part that ends with a section ends with its wrapper.
+   */
+  .section {
+    padding: 0 0 8px 0;
+    border-bottom: 1px solid #99a;
+    margin: 0 0 12px 0;
+  }
+
+  h3 {
+    font-size: 15px;
+    margin: 12px 0 6px 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 1.35;
+  }
+
+  ul {
+    margin: 0 0 8px 0;
+    padding-left: 20px;
+  }
+
+  blockquote {
+    margin: 0 0 4px 16px;
+    font-style: italic;
+  }
+
+  code {
+    font-size: 13px;
+  }
+</style>
+
+<body>
+  <!--
+    A one-column grid like the StrictDoc requirement view: each field label
+    is a row of its own and is no-hanging, each field holds sections
+    of real text (see case 01). The fields are cut across pages.
+    Expected: no part goes past the bottom of its page, a label is on
+    the same page as the start of its field, and a heading is never
+    the last element on a page.
+  -->
+  <div class="grid one-column" data-testid="grid-under-test">
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-1">FIELD 1:</div>
+    <div class="field">
+        <div class="section">
+          <h3 data-testid="field-1-heading-1">1. Section heading number 1</h3>
+          <p>A value outside the range is <em>rejected</em>; the form shows the reason next to the field and keeps the rest of the input, see <a href="#ref">the input rules</a>.</p>
+          <ul>
+            <li>First item of the list in section 1.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>Short notes stay on one line.</p>
+          <blockquote>Quoted note for section 1: keep it short and clear.</blockquote>
+        </div>
+        <div class="section">
+          <h3 data-testid="field-1-heading-2">2. Section heading number 2</h3>
+          <p>The export runs <code>html2pdf4doc</code> in a headless browser and stores the result as <code>output/document.pdf</code>, overwriting an older file with the same name.</p>
+          <ul>
+            <li>First item of the list in section 2.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>Each section may refer to other sections, to tables, and to images; the reference is shown as a link with the title of its target and a page number when printed.</p>
+          <blockquote>Quoted note for section 2: keep it short and clear.</blockquote>
+        </div>
+        <div class="section">
+          <h3 data-testid="field-1-heading-3">3. Section heading number 3</h3>
+          <p>Short notes stay on one line.</p>
+          <ul>
+            <li>First item of the list in section 3.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>The system shall record every <strong>change of state</strong> together with the time and the user who made it, so that an auditor can follow the history of a requirement later.</p>
+          <blockquote>Quoted note for section 3: keep it short and clear.</blockquote>
+        </div>
+    </div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-2">FIELD 2:</div>
+    <div class="field">
+        <div class="section">
+          <h3 data-testid="field-2-heading-1">1. Section heading number 1</h3>
+          <p>A value outside the range is <em>rejected</em>; the form shows the reason next to the field and keeps the rest of the input, see <a href="#ref">the input rules</a>.</p>
+          <ul>
+            <li>First item of the list in section 1.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>Short notes stay on one line.</p>
+          <blockquote>Quoted note for section 1: keep it short and clear.</blockquote>
+        </div>
+        <div class="section">
+          <h3 data-testid="field-2-heading-2">2. Section heading number 2</h3>
+          <p>The export runs <code>html2pdf4doc</code> in a headless browser and stores the result as <code>output/document.pdf</code>, overwriting an older file with the same name.</p>
+          <ul>
+            <li>First item of the list in section 2.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>Each section may refer to other sections, to tables, and to images; the reference is shown as a link with the title of its target and a page number when printed.</p>
+          <blockquote>Quoted note for section 2: keep it short and clear.</blockquote>
+        </div>
+        <div class="section">
+          <h3 data-testid="field-2-heading-3">3. Section heading number 3</h3>
+          <p>Short notes stay on one line.</p>
+          <ul>
+            <li>First item of the list in section 3.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>The system shall record every <strong>change of state</strong> together with the time and the user who made it, so that an auditor can follow the history of a requirement later.</p>
+          <blockquote>Quoted note for section 3: keep it short and clear.</blockquote>
+        </div>
+    </div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-3">FIELD 3:</div>
+    <div class="field">
+        <div class="section">
+          <h3 data-testid="field-3-heading-1">1. Section heading number 1</h3>
+          <p>A value outside the range is <em>rejected</em>; the form shows the reason next to the field and keeps the rest of the input, see <a href="#ref">the input rules</a>.</p>
+          <ul>
+            <li>First item of the list in section 1.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>Short notes stay on one line.</p>
+          <blockquote>Quoted note for section 1: keep it short and clear.</blockquote>
+        </div>
+        <div class="section">
+          <h3 data-testid="field-3-heading-2">2. Section heading number 2</h3>
+          <p>The export runs <code>html2pdf4doc</code> in a headless browser and stores the result as <code>output/document.pdf</code>, overwriting an older file with the same name.</p>
+          <ul>
+            <li>First item of the list in section 2.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>Each section may refer to other sections, to tables, and to images; the reference is shown as a link with the title of its target and a page number when printed.</p>
+          <blockquote>Quoted note for section 2: keep it short and clear.</blockquote>
+        </div>
+        <div class="section">
+          <h3 data-testid="field-3-heading-3">3. Section heading number 3</h3>
+          <p>Short notes stay on one line.</p>
+          <ul>
+            <li>First item of the list in section 3.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>The system shall record every <strong>change of state</strong> together with the time and the user who made it, so that an auditor can follow the history of a requirement later.</p>
+          <blockquote>Quoted note for section 3: keep it short and clear.</blockquote>
+        </div>
+    </div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-4">FIELD 4:</div>
+    <div class="field">
+        <div class="section">
+          <h3 data-testid="field-4-heading-1">1. Section heading number 1</h3>
+          <p>A value outside the range is <em>rejected</em>; the form shows the reason next to the field and keeps the rest of the input, see <a href="#ref">the input rules</a>.</p>
+          <ul>
+            <li>First item of the list in section 1.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>Short notes stay on one line.</p>
+          <blockquote>Quoted note for section 1: keep it short and clear.</blockquote>
+        </div>
+        <div class="section">
+          <h3 data-testid="field-4-heading-2">2. Section heading number 2</h3>
+          <p>The export runs <code>html2pdf4doc</code> in a headless browser and stores the result as <code>output/document.pdf</code>, overwriting an older file with the same name.</p>
+          <ul>
+            <li>First item of the list in section 2.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>Each section may refer to other sections, to tables, and to images; the reference is shown as a link with the title of its target and a page number when printed.</p>
+          <blockquote>Quoted note for section 2: keep it short and clear.</blockquote>
+        </div>
+        <div class="section">
+          <h3 data-testid="field-4-heading-3">3. Section heading number 3</h3>
+          <p>Short notes stay on one line.</p>
+          <ul>
+            <li>First item of the list in section 3.</li>
+            <li>Second item, a little longer, with <strong>bold</strong> and <em>italic</em> words in it.</li>
+          </ul>
+          <p>The system shall record every <strong>change of state</strong> together with the time and the user who made it, so that an auditor can follow the history of a requirement later.</p>
+          <blockquote>Quoted note for section 3: keep it short and clear.</blockquote>
+        </div>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
