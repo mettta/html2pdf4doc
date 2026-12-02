@@ -1218,6 +1218,30 @@ export default class Pages {
         });
         this._node.markProcessed(currentElement, `getSplitChildren and _parseNodes`);
       } else {
+        // * Splitting may change the element in place without cutting it.
+        // * For example, a table or a grid whose first row starts with an image
+        // * a little taller than the space left on the page: the image is reduced
+        // * to fit (see getSplitPointsPerCells), and then the whole table fits
+        // * and needs no cut. The measurements above were taken before that,
+        // * so the element is parsed again instead of being moved to the next page
+        // * whole, which would leave the space on this page empty.
+        // * This happens only when the element became shorter, so it cannot repeat
+        // * without end.
+        if (this._node.getBottom(currentElement, this._root) < currentElementBottom) {
+          this._debug._parseNode && console.log('%c END _parseNode (shorter after splitting, parse again)', CONSOLE_CSS_END_LABEL);
+          this._debug._parseNode && console.groupEnd();
+          this._parseNode({
+            isFirstChild,
+            isLastChild,
+            previousElement,
+            currentElement,
+            nextElement,
+            arrayTopParent,
+            arrayBottomParent,
+          });
+          return;
+        }
+
         // * If no children,
         // * move element to the next page.
         // ** But,

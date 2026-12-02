@@ -116,3 +116,26 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image_1"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image_2"]', 2)
         self.helper.assert_elements_attribute_not_contains('data-testid', 'style', 'scale(')
+
+    def test_08(self):
+        # * The last row of the table is only a block, a little taller than
+        # * the space left on page 1. It is reduced, and then the whole table
+        # * fits there and needs no cut. The table must stay on page 1:
+        # * moving it whole to page 2 would leave page 1 empty under the pusher.
+        self.helper.open_case(path_to_this_test_file_folder, '08')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(1)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="table-under-test"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
+        self.helper.assert_element_attribute_contains('//*[@data-testid="like_image"]', 'style', 'scale(')
+
+    def test_09(self):
+        # * The same as case 08 with a grid: the grid stays on page 1
+        # * with the block reduced.
+        self.helper.open_case(path_to_this_test_file_folder, '09')
+        self.helper.assert_html2pdf4doc_success()
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="grid-under-test"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
+        self.helper.assert_element_attribute_contains('//*[@data-testid="like_image"]', 'style', 'scale(')
