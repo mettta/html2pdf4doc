@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>No-hanging grid row stays when the next row cannot start under it</title>
+  <title>No-hanging grid row moves with a field whose first block is reduced</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -75,11 +75,11 @@
   <!--
     The STATEMENT field starts with a block that fits on a full page,
     but not in the space under the label; long text follows the block.
-    The row cannot be reduced: only the whole field could be reduced,
-    and it is much taller than the space.
-    Expected: the label stays on page 1, and the field moves to page 2 alone.
-    Moving the label would leave it alone on page 2,
-    with the field on page 3.
+    The field can be split only after the block, so its first piece is the block.
+    Expected: the label moves to page 2 with the field. There the block
+    is a little taller than the space under the label, and only the block
+    is reduced to fit (it keeps more than 80% of its height).
+    The text after it starts on page 3 and is not reduced.
   -->
   <div class="pusher" data-testid="pusher" style="height: 250px"></div>
 

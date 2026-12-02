@@ -15,6 +15,10 @@ const _isDebug = debugFor('slicers');
  * @param {number} firstPartHeight - Available height for the first part.
  * @param {number} fullPageHeight - Available height for full page parts.
  * @param {Element[]} points - Collected split points.
+ * @param {Object} [firstPartBlocker] - Filled when the first part is empty
+ *   because an element that cannot be split does not fit in it:
+ *   `element` is that element, `overflow` is how far its bottom goes
+ *   past the first part, in pixels.
  * @returns {Element[]|null[]} - Array of elements marking split points (can include null).
  *
  * @this {Node}
@@ -26,6 +30,7 @@ export function getSplitPoints({
   firstPartHeight,
   fullPageHeight,
   firstChild,
+  firstPartBlocker,
 
   points = [],
 }) {
@@ -232,6 +237,8 @@ export function getSplitPoints({
 
     let shouldSplitCurrent = false;
     let currentElementBottom;
+    // * The bottom that went past the floater and made us split the current element.
+    let overflowingBottom;
 
     if (nextElement && isNextElementTopFinite && nextElementTop <= floater) {
       currentElementBottom = getNormalizedBottomWithMarginCached(currentElement); // ⚠️ See comment above about normalization.
@@ -254,6 +261,7 @@ export function getSplitPoints({
         nextElementTop,
       });
       shouldSplitCurrent = true;
+      overflowingBottom = currentElementBottom;
     }
 
     if (!shouldSplitCurrent && nextElement && (!isNextElementTopFinite || nextElementTop > floater)) {
@@ -303,6 +311,7 @@ export function getSplitPoints({
         );
 
         shouldSplitCurrent = true;
+        overflowingBottom = currentElementBottom;
       }
     }
 
@@ -348,6 +357,7 @@ export function getSplitPoints({
 
       // * Try to split it. 🔪🥒.  🍉
       shouldSplitCurrent = true;
+      overflowingBottom = containerBottom;
     }
 
 
@@ -382,6 +392,7 @@ export function getSplitPoints({
         firstPartHeight,
         fullPageHeight,
         firstChild,
+        firstPartBlocker,
 
         points,
       });
@@ -462,6 +473,16 @@ export function getSplitPoints({
           !localPoints.length ||
           (localPoints.length === 1 && localPoints[0] === null)
         );
+      // * When the first part stays empty because of this element,
+      // * the caller may reduce the element so that it fits there
+      // * (see getSplitPointsPerCells). It needs to know how much.
+      const noteFirstPartBlocker = () => {
+        if (firstPartBlocker) {
+          firstPartBlocker.element = currentElement;
+          firstPartBlocker.overflow = overflowingBottom - floater;
+        }
+      };
+
       if (isUnbreakableOversized) {
         _isDebug(this) && console.warn(
           '%c⚠️ UNSPLITTABLE OVERSIZED ELEMENT — SCALE IT',
@@ -469,12 +490,15 @@ export function getSplitPoints({
           currentElement,
           `height: ${currentElementHeight}`
         );
+      }
+
+      if (isUnbreakableOversized && !points.length && currentElement === firstChild) {
         _isDebug(this) && console.warn('🅾️ (2) points.push(null) in isUnbreakableOversized');
-        if (!points.length && currentElement === firstChild) {
-          points.push(null);
-          // 🤖 Early abort after placing sentinel: proceed to second pass.
-          return finalize();
-        }
+        noteFirstPartBlocker();
+        points.push(null);
+        // 🤖 Early abort after placing sentinel: proceed to second pass.
+        return finalize();
+      } else if (isUnbreakableOversized && points.length) {
         // 🤖 Keep scaling disabled here for the same reason as above: avoid early
         //     visual transform before the paginator repositions the window.
         // this.fitElementWithinHeight(currentElement, capacity)
@@ -488,17 +512,19 @@ export function getSplitPoints({
           }
         }
       } else {
-
-
         // * If no children,
         // * move element to the next page.
+        // * In the first part this also applies to an element taller than
+        // * the window that sits inside wrappers (it is not firstChild itself):
+        // * left in the first part, it would make that part taller than its window.
         const pushedNull = registerPoint(currentElement);
         // 🤖 Case: Move Current To Next Page — `pushedNull` here means even the first inline block must start on the next page, leaving the current slice blank.
         // 🤖 Geometrically we cannot consume height in the tail, so we bail out to let the fallback choose scaling/full-page flow.
-        if (pushedNull) return finalize();
-        // ** But,
-
-    }
+        if (pushedNull) {
+          noteFirstPartBlocker();
+          return finalize();
+        }
+      }
 
     } // *** END of 'no children'
 
@@ -509,16 +535,34 @@ export function getSplitPoints({
 
 /**
  * Compute split points per cell for a row-like item.
- * Performs two passes:
+ *
+ * The cells of a row are cut at the same place, so the first part of the row
+ * exists only if every cell has content for it. A cell reports an empty first
+ * part with the [null] sentinel. Performs up to two passes:
  * 1) First pass with (firstPartHeight, fullPageHeight) per cell (minus shell).
- * 2) If any cell reports an empty first part ([null] sentinel), rerun with
- *    fullPageHeight for both budgets. After second pass, sanitize [null] → []
- *    and set needsScalingInFullPage=true if any persisted.
+ * 2) If any cell still reports an empty first part, rerun with
+ *    fullPageHeight for both budgets: the row starts on the next page.
+ *    After the second pass, sanitize [null] → [] and set
+ *    needsScalingInFullPage=true if any persisted.
+ *
+ * A cell often has an empty first part because the element it starts with
+ * cannot be split (an image, a block with a set height, the first lines
+ * of a paragraph) and is a little taller than the window. As in the main flow
+ * of the page, such an element is reduced to fit instead of moving it on:
+ * - After the first pass, the elements are reduced if every cell with
+ *   an empty first part has one, and each keeps more than minReductionRatio
+ *   of the height it would have otherwise (see planFirstPartBlockerReduction).
+ *   Only then the row can start in this window. Those cells are measured again.
+ * - After the second pass, an element taller than a full page is reduced
+ *   to the page, as it would be in any case. Only that element is reduced,
+ *   not the content of the whole cell after it.
  *
  * Returns:
  *  - splitPointsPerCell: Element[][] per cell
  *  - isFirstPartEmptyInAnyCell: boolean
  *  - needsScalingInFullPage: boolean
+ *  - isFirstPartReduced: boolean, elements were reduced to fit the first window.
+ *    The whole row may fit there now, and then there are no split points.
  *
  * @this {Node}
  * @param {Element[]} cells
@@ -526,27 +570,32 @@ export function getSplitPoints({
  * @param {number} rowFirstPartHeight
  * @param {number} rowFullPageHeight
  * @param {Element} parentItem - parent row/container (for getSplitChildren)
+ * @param {Object} [options]
+ * @param {number} [options.minReductionRatio] - reduce an element in the first window
+ *   only if it keeps more than this share of its height; 0 allows any reduction.
  */
 export function getSplitPointsPerCells(
   cells,
   shells,
   rowFirstPartHeight,
   rowFullPageHeight,
-  parentItem
+  parentItem,
+  { minReductionRatio = this._imageReductionRatio } = {},
 ) {
   _isDebug(this) && console.group('[✖️] getSplitPointsPerCells');
 
-  const firstPass = cells.map((cell, ind) => {
-    _isDebug(this) && console.group(`(•) Split CELL.${ind} in:`, parentItem);
+  const splitCell = (ind, partHeight, passLabel) => {
+    const cell = cells[ind];
+    _isDebug(this) && console.group(`(${passLabel}) Split CELL.${ind} in:`, parentItem);
 
+    const firstH = partHeight - (shells[ind] || 0);
+    const fullH = rowFullPageHeight - (shells[ind] || 0);
+    const firstPartBlocker = {};
     let pts = [];
 
-    const firstH = rowFirstPartHeight - (shells[ind] || 0);
-    const fullH = rowFullPageHeight - (shells[ind] || 0);
-
     // * Prepare children splitting long nodes
-    let ch = this.getSplitChildren(cell, firstH, fullH, parentItem);
-    if(ch.length) {
+    const ch = this.getSplitChildren(cell, rowFirstPartHeight - (shells[ind] || 0), fullH, parentItem);
+    if (ch.length) {
       const firstChild = ch[0];
       _isDebug(this) && console.log('firstChild', firstChild);
       // * Find split points
@@ -555,45 +604,75 @@ export function getSplitPointsPerCells(
         children: ch,
         firstPartHeight: firstH,
         fullPageHeight: fullH,
-        firstChild: firstChild,
+        firstChild,
+        firstPartBlocker,
       });
     } else {
-      _isDebug(this) && console.log(`(•) empty cell #${ind}`);
+      _isDebug(this) && console.log(`(${passLabel}) empty cell #${ind}`);
     }
 
-    _isDebug(this) && console.log(`(•) return splitPoints for CELL#${ind}`, pts);
+    _isDebug(this) && console.log(`(${passLabel}) return splitPoints for CELL#${ind}`, pts);
     _isDebug(this) && console.groupEnd();
-    return pts;
-  });
+    return {
+      points: pts,
+      blocker: firstPartBlocker.element ? firstPartBlocker : null,
+    };
+  };
 
-  const isFirstPartEmptyInAnyCell = firstPass.some(isFirstSliceEmpty);
+  const emptyFirstPartIndexes = (results) => results
+    .map((result, ind) => (isFirstSliceEmpty(result.points) ? ind : -1))
+    .filter(ind => ind >= 0);
+
+  // * 1st pass: the first part in the given window.
+  const firstPass = cells.map((cell, ind) => splitCell(ind, rowFirstPartHeight, '•'));
+
+  let isFirstPartReduced = false;
+  const firstPassEmpty = emptyFirstPartIndexes(firstPass);
+  if (firstPassEmpty.length) {
+    const plans = firstPassEmpty.map(ind => planFirstPartBlockerReduction.call(this, {
+      blocker: firstPass[ind].blocker,
+      cell: cells[ind],
+      // * How much more room the element gets at the top of a full page.
+      fullPageExtra: rowFullPageHeight - rowFirstPartHeight,
+    }));
+    const canReduceAll = plans.every(plan => plan && plan.ratio > minReductionRatio);
+    _isDebug(this) && console.log('[•] first part blockers', { plans, canReduceAll, minReductionRatio });
+    if (canReduceAll) {
+      plans.forEach(plan => this.fitElementWithinHeight(plan.target, plan.reducedHeight));
+      isFirstPartReduced = true;
+      firstPassEmpty.forEach(ind => {
+        firstPass[ind] = splitCell(ind, rowFirstPartHeight, '•+');
+      });
+      this.strictAssert(
+        !emptyFirstPartIndexes(firstPass).length,
+        '[getSplitPointsPerCells] the first part is still empty after reducing the elements that blocked it',
+      );
+    }
+  }
+
+  const isFirstPartEmptyInAnyCell = emptyFirstPartIndexes(firstPass).length > 0;
   _isDebug(this) && console.log('🧽🧽🧽🧽🧽🧽🧽 isFirstPartEmptyInAnyCell', isFirstPartEmptyInAnyCell);
 
-  let splitPointsPerCell = firstPass;
+  let splitPointsPerCell = firstPass.map(result => result.points);
   let needsScalingInFullPage = false;
 
   if (isFirstPartEmptyInAnyCell) {
-    splitPointsPerCell = cells.map((cell, ind) => {
-      _isDebug(this) && console.group(`(••) Split CELL.${ind} in:`, parentItem);
-      const firstH = rowFirstPartHeight - (shells[ind] || 0); // for symmetry
-      const fullH = rowFullPageHeight - (shells[ind] || 0);
-      const ch = this.getSplitChildren(cell, firstH, fullH, parentItem);
-      const firstChild = ch[0];
-      _isDebug(this) && console.log('firstChild', firstChild);
-      let pts = [];
-      if (ch.length) {
-        pts = this.getSplitPoints({
-        rootNode: cell,
-        children: ch,
-        firstPartHeight: fullH,
-        fullPageHeight: fullH,
-        firstChild: firstChild,
-        });
+    // * 2nd pass: the row starts on a full page.
+    const secondPass = cells.map((cell, ind) => splitCell(ind, rowFullPageHeight, '••'));
+
+    emptyFirstPartIndexes(secondPass).forEach(ind => {
+      const plan = planFirstPartBlockerReduction.call(this, {
+        blocker: secondPass[ind].blocker,
+        cell: cells[ind],
+        fullPageExtra: 0,
+      });
+      if (plan) {
+        this.fitElementWithinHeight(plan.target, plan.reducedHeight);
+        secondPass[ind] = splitCell(ind, rowFullPageHeight, '••+');
       }
-      _isDebug(this) && console.log(`(••) return splitPoints for CELL#${ind}`, pts);
-      _isDebug(this) && console.groupEnd();
-      return pts;
     });
+
+    splitPointsPerCell = secondPass.map(result => result.points);
     _isDebug(this) && console.log('[••] splitPointsPerCell', splitPointsPerCell);
 
     for (let i = 0; i < splitPointsPerCell.length; i++) {
@@ -607,7 +686,56 @@ export function getSplitPointsPerCells(
   }
 
   _isDebug(this) && console.groupEnd('[✖️] getSplitPointsPerCells');
-  return { splitPointsPerCell, isFirstPartEmptyInAnyCell, needsScalingInFullPage };
+  return { splitPointsPerCell, isFirstPartEmptyInAnyCell, needsScalingInFullPage, isFirstPartReduced };
+}
+
+/**
+ * Plans how to reduce an element that cannot be split and keeps the first part
+ * of a cell empty (see firstPartBlocker in getSplitPoints), so that it fits there.
+ *
+ * The element is reduced together with its wrappers that hold nothing else:
+ * their padding and borders belong to it on the page.
+ * The ratio compares the reduced height with the height the element would have
+ * otherwise, at the top of a full page: its own height, or less when it is taller
+ * than a full page and will be reduced to the page in any case.
+ * This is the same comparison as for images in the main flow.
+ *
+ * Returns null when there is nothing to reduce or it cannot fit.
+ *
+ * @this {Node}
+ */
+function planFirstPartBlockerReduction({ blocker, cell, fullPageExtra }) {
+  if (!blocker || !(blocker.overflow > 0)) {
+    return null;
+  }
+  const target = getOuterOnlyChildWrapper.call(this, blocker.element, cell);
+  const height = this._DOM.getElementOffsetHeight(target);
+  const reducedHeight = height - blocker.overflow;
+  const heightOtherwise = height - Math.max(0, blocker.overflow - fullPageExtra);
+  if (!(reducedHeight > 0) || !(heightOtherwise > 0)) {
+    return null;
+  }
+  return {
+    target,
+    reducedHeight,
+    ratio: reducedHeight / heightOtherwise,
+  };
+}
+
+/**
+ * Climbs from the element through the parents that have no other flow children,
+ * up to the root (not including it). Returns the outermost of them.
+ *
+ * @this {Node}
+ */
+function getOuterOnlyChildWrapper(element, root) {
+  let current = element;
+  let parent = this._DOM.getParentNode(current);
+  while (parent && parent !== root && this.getFlowChildren(parent).length === 1) {
+    current = parent;
+    parent = this._DOM.getParentNode(current);
+  }
+  return current;
 }
 
 /**

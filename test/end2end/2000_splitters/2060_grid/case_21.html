@@ -118,13 +118,16 @@
     <!--
       To make the first row split, you need to escalate the second row to a full page.
       FIXME: Otherwise, the grid will be transferred to a new page without splitting.
+      The block of the second row does not fit in the space left on page 2,
+      even reduced by 20%, so the row moves to page 3.
+      Case 25 is the same grid with a block that fits there reduced.
     -->
     <div class="grid-cell col1" data-testid="L111-1">
       <div class="content key">key FULL -></div>
     </div>
     <div class="grid-cell col2" data-testid="L111-2">
       <div class="content value">
-        <div filler="red" style="width: 300px; height: 400px"></div>
+        <div filler="red" style="width: 300px; height: 470px"></div>
       </div>
     </div>
 
