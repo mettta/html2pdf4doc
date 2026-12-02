@@ -36,8 +36,14 @@
     border: 1px solid #006;
   }
 
+  /*
+   * The cut removes this padding at the edges of a part, but the slicer
+   * keeps space for it (see getSplitPoints), so each part ends a little
+   * above the bottom of its page.
+   */
   p {
-    margin: 16px 0;
+    margin: 0;
+    padding: 16px 0;
   }
 </style>
 
@@ -45,9 +51,10 @@
   <!--
     The second row does not start on page 1 and is cut into parts,
     each sized for a full page: the block, then text up to the next page.
-    The parts are placed one per page. A part must not be cut again
-    to fill the space left under the part before it: the result would be
-    two parts of the same row on one page, with a row border through the text.
+    The parts are placed one per page. Each part ends a little above
+    the bottom of its page. A part must not be cut again to fill
+    the space left under the part before it: the result would be two parts
+    of the same row on one page, with a row border through the text.
   -->
   <div data-testid="pusher" style="height: 300px"></div>
 

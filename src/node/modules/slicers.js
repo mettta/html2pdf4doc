@@ -278,7 +278,13 @@ export function getSplitPoints({
         _isDebug(this) && console.log('%cIMAGE', 'color:red;text-weight:bold')
       }
 
-      currentElementBottom = getNormalizedBottomWithMarginCached(currentElement); // ⚠️ See comment above about normalization.
+      // * If the current element fits, it is the last one of this part.
+      // * The cut removes the bottom margin of the last element of a part
+      // * (see normalizeContentCuts), so the margin does not need space here.
+      // * Its padding and border are counted: they are removed too, but with
+      // * a set height and box-sizing: border-box the element keeps its size.
+      // ⚠️ See comment above about normalization.
+      currentElementBottom = getNormalizedTopCached(currentElement) + getOffsetHeightCached(currentElement);
 
       if (currentElementBottom <= floater) {
         if (isNextElementTopFinite) {
