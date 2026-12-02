@@ -159,20 +159,18 @@ class Test(BaseCase):
     def test_08(self):
         # * The STATEMENT field starts with a block that fits on a full page,
         # * but not in the space under the label; long text follows the block.
-        # * Only the whole field could be reduced, and it is much taller
-        # * than the space, so the field moves to page 2 alone,
-        # * and the label stays on page 1, as without the no-hanging rule.
-        # * This is a known limit: reducing only the first block
-        # * of a field is not supported. When it is, this test must change:
-        # * the label moves to page 2, and the block is reduced under it.
+        # * The field can be split only after the block, so its first piece
+        # * is the block. The label moves to page 2 with the field.
+        # * There the block is a little taller than the space under the label,
+        # * and only the block is reduced to fit; the text starts on page 3.
         # * Case 12 is the same situation with the label at the top of a page.
         self.helper.open_case(path_to_this_test_file_folder, '08')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(4)
         # 1 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="field-uid"]', 1)
-        self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 1)
         # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 3)
@@ -238,22 +236,17 @@ class Test(BaseCase):
         # * The STATEMENT field starts with a block that fits on a full page,
         # * but not in the space under the label; long text follows the block.
         # * The field can be split only after the block, so its first piece
-        # * is the block, and it does not fit under the label.
-        # * Moving the label gives nothing: on page 2 the space is the same.
-        # * Only the whole field could be reduced, and it is much taller
-        # * than the space, so the field moves alone, with a console warning.
-        # * This records a known limit: the label stays alone on page 1.
-        # * When the first piece of a row can be reduced on its own,
-        # * this test must change: the block reduced under the label on page 1.
+        # * is the block. Moving the label gives nothing: on page 2 the space
+        # * under it is the same. Only the block is reduced to fit under
+        # * the label on page 1, and the text goes on from page 2.
         # * Case 08 is the same situation with the label in the middle of a page.
         self.helper.open_case(path_to_this_test_file_folder, '12')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_document_has_pages(4)
+        self.helper.assert_document_has_pages(3)
         # 1 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
         # 2 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
         # 3 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 3)
-        # 4 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)

@@ -114,6 +114,9 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(chunk_2, 2)
 
     def test_21(self):
+        # * The block of the second row does not fit in the space left on page 2,
+        # * even reduced by 20%, so the row moves to page 3.
+        # * Case 25 is the same grid with a block that fits there reduced.
         chunk_1 = '//*[@data-testid="root-element"][1]'
         chunk_2 = '//*[@data-testid="root-element"][2]'
         chunk_3 = '//*[@data-testid="root-element"][3]'
@@ -169,3 +172,21 @@ class Test(BaseCase):
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
         self.helper.assert_elements_have_no_scrollbars('//*[@data-testid="grid-under-test"]')
+
+    def test_25(self):
+        # * The second row starts with a block that cannot be split
+        # * and is a little taller than the space left on page 2.
+        # * Reduced, it keeps more than 80% of its height, so it is reduced
+        # * and stays on page 2 instead of moving to page 3.
+        # * Case 21 is the same grid with a block that moves to page 3.
+        chunk_1 = '//*[@data-testid="root-element"][1]'
+        chunk_2 = '//*[@data-testid="root-element"][2]'
+        self.helper.open_case(path_to_this_test_file_folder, '25')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="pusher"]', 1)
+        self.helper.assert_element_on_the_page(chunk_1, 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page(chunk_2, 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="block-wrapper"]', 2)

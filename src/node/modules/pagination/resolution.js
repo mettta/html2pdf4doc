@@ -162,6 +162,7 @@ export function paginationSplitRow({
   const splitPointsPerCell = computed.splitPointsPerCell || [];
   const isFirstPartEmptyInAnyTD = computed.isFirstPartEmptyInAnyCell;
   const needsScalingInFullPage = computed.needsScalingInFullPage;
+  const isFirstPartReduced = computed.isFirstPartReduced;
 
   const sliceCell = adapter.sliceCell || (({ cell, index, splitPoints }) => this.sliceNodeBySplitPoints({ index, rootNode: cell, splitPoints }));
   const beginRow = adapter.beginRow || (({ originalRow, sliceIndex }) => {
@@ -199,7 +200,7 @@ export function paginationSplitRow({
 
   debug && debug._ && console.log('%c newRows \n', 'color:magenta; font-weight:bold', newRows);
 
-  return { newRows, isFirstPartEmptyInAnyTD, needsScalingInFullPage };
+  return { newRows, isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced };
 }
 
 function createDefaultRowAdapter({ row, rowIndex, decorateRowSlice }) {
@@ -267,7 +268,7 @@ export function paginationProcessRowSplitResult({
   handlers = {},
 }) {
   // * Shared post-processing: coordinates DOM replacement, recorder updates, placement, and fallback.
-  const { newRows, isFirstPartEmptyInAnyTD, needsScalingInFullPage } = splitResult || {};
+  const { newRows, isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced } = splitResult || {};
   const { rowIndex, row, isLastRow, tailWindowHeight } = evaluation;
 
   const {
@@ -292,6 +293,14 @@ export function paginationProcessRowSplitResult({
       needsScalingInFullPage,
       splitStartRowIndexes,
     }) ?? evaluation.rowIndex;
+  }
+
+  // * The slicer reduced the element the row starts with, and now the whole row
+  // * fits in the first window: there is nothing to split.
+  // * Roll back the index so that the split loop measures the row again.
+  if (isFirstPartReduced) {
+    _isDebug(this) && console.log(`%c The row fits after reducing its first element. (ROW.${rowIndex})`, 'color:green', row);
+    return rowIndex - 1;
   }
 
   // * If the split failed and the array of new rows is empty,

@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>No-hanging grid row at the top of a page stays alone before a large block and text</title>
+  <title>No-hanging grid row at the top of a page keeps a large block and text under it</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -78,11 +78,9 @@
     but not in the space under the label; long text follows the block.
     The field can be split only after the block, so its first piece is the block.
     Moving the label gives nothing: on page 2 the space under it is the same.
-    Only the whole field could be reduced, and it is much taller than the space.
-    Expected now (a known limit): the label stays alone on page 1,
-    the block starts page 2, and a warning is written to the console.
-    Expected later: only the block is reduced to fit under the label on page 1,
-    and the text goes on after it.
+    Expected: only the block is reduced to fit under the label on page 1
+    (it keeps more than 80% of its height), and the text goes on
+    from page 2 without being reduced.
   -->
   <div class="grid" data-testid="grid-under-test">
     <div class="label html2pdf4doc-no-hanging" data-testid="label-statement">STATEMENT:</div>
