@@ -55,12 +55,12 @@ part shows above and below ("continued on the next page" and the like).
 The rule applies in the main flow of the page and in table and grid rows,
 so a block behaves the same inside and outside a table.
 
-## What users will be able to change (planned)
+## What users can change
 
-These options build on the base rule. They do not replace it. Names are
-not final, except `noScaleSelectors`.
+These options build on the base rule. They do not replace it. Item 1 is
+done. The others are planned, and their names are not final.
 
-1. **Do not reduce some blocks.** `data-no-scale-selectors` in the config
+1. **Do not reduce some blocks (done).** `data-no-scale-selectors` in the config
    (`noScaleSelectors`) lists selectors. Matching elements, and everything
    inside them, are not reduced to fit the space left on a page. Such a
    block moves to the next page and keeps its size there. It is reduced
@@ -78,6 +78,13 @@ not final, except `noScaleSelectors`.
    the next page with the block, and the rest of the chain stays.
    A small reduction of a few pixels is allowed, so that a tiny difference
    does not leave an empty space on a page.
+
+   This works in the main flow of the page and in table and grid rows.
+   Tests: `test/end2end/5000_media/5008_no_scale` and
+   `test/end2end/2000_splitters/2087_row_no_scale`. In table and grid rows,
+   only a block that a row starts with is reduced to stay in the space
+   left; a block after other content in a cell starts the next part of
+   the row instead. So for now the rule matters only for the first block.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image
    is shown at the largest size the page allows.
@@ -95,25 +102,30 @@ Items 3 and 4 change the document before pagination: the flow then holds
 only small previews, and the library pages are added at the end. Items 1
 and 2 change the decisions made during pagination.
 
-## How the code is meant to be organized
+## How the code is organized
 
-Today the decision "reduce or move" is made in several places:
+One function decides whether a block that cannot be split is reduced
+into the space left or moved on: `canReduceBlockIntoSpace` in
+`src/node/modules/media.js`. The main flow of the page
+(`src/pages/pages.js`) and the slicer of table and grid rows
+(`getSplitPointsPerCells` in `src/node/modules/slicers.js`) use it. It
+takes the kind of block, with its parameters (`_blockReductionParams` in
+`src/node/node.js`), and applies the no-scale rule.
 
-- the main flow of the page: images, and blocks with a set height
-  (`src/pages/pages.js`);
-- the first part of a table or grid row (`getSplitPointsPerCells` in
-  `src/node/modules/slicers.js`);
-- the grid steps for rows that must not be left alone at the bottom of a
-  page (`src/node/elements/grid.js`);
-- the handling of table rows that do not fit
-  (`src/node/modules/pagination/`).
+Where a block that must keep its size moves to is found by
+`findNoScalePageStart` in the main flow, and by the steps for rows after
+no-hanging rows in the grid splitter (`src/node/elements/grid.js`).
 
-To let the user options above work everywhere in the same way, the
-decision should be made in one place, by one policy. Given a block, the
-space left, and the full window it would get on a new page, the policy
-answers: reduce it to a given height here, or move it on (and how much to
-reduce it there).
+Some reductions are not decided by the policy:
 
-For tables and grids, this policy needs the splitting to be done in
+- the grid may reduce a whole row of text under no-hanging rows, within
+  the same 80% limit (`_getGridRowReductionRatio`); this is skipped for
+  a row with a block that must keep its size;
+- a block or row taller than a full page is reduced to fit the page, since
+  there is no larger room;
+- small corrections of a few pixels, when a table part and its signpost
+  are a little taller than planned.
+
+For tables and grids, the decision needs the splitting to be done in
 stages, so that the page is changed only after the decision is made.
 See [developer/ROW_SPLITTING.md](developer/ROW_SPLITTING.md).
