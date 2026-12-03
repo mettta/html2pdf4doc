@@ -533,7 +533,15 @@ export function getSplitPoints({
         // * In the first part this also applies to an element taller than
         // * the window that sits inside wrappers (it is not firstChild itself):
         // * left in the first part, it would make that part taller than its window.
-        const point = this.findBetterPageStart(currentElement, points.at(-1), rootNode);
+        // * A block that must keep its size moves with at most one element
+        // * before it, as in the main flow of the page (see findNoScalePageStart).
+        const isMediaLike = this.isMediaLikeBlock(currentElement);
+        const noScaleStart = isMediaLike && this.isNoScaleBlock(currentElement)
+          ? this.findNoScalePageStart(currentElement, points.at(-1), rootNode)
+          : null;
+        const point = noScaleStart
+          ? noScaleStart.pageStart
+          : this.findBetterPageStart(currentElement, points.at(-1), rootNode);
         const isAtPartStart = !points.length && point === firstChild;
 
         // * A block treated like an image, with content above it in this part,
@@ -541,12 +549,13 @@ export function getSplitPoints({
         // * the main flow of the page. The content after it starts the next part.
         // * The block at the start of the first part is decided by the caller
         // * (see firstPartBlocker).
-        if (!isAtPartStart && nextElement && reductions) {
+        if (isMediaLike && !isAtPartStart && nextElement && reductions) {
           const plan = planMiddleBlockReduction.call(this, {
             element: currentElement,
             rootNode,
             floater,
             fullPageHeight,
+            isBestWindow: noScaleStart?.isBestWindow,
             top: getNormalizedTopCached,
             height: getOffsetHeightCached,
           });
@@ -851,24 +860,23 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  *   left is at least half of a full part. Otherwise it moves on, and the
  *   space above stays empty.
  * The block is reduced together with its wrappers that hold nothing else.
- * Here the block is never at the top of a part, so the space is not the
- * largest it can get, and a block that must keep its size moves on.
+ * A block that must keep its size moves on, unless the element that would
+ * move with it already starts the part (isBestWindow, see
+ * findNoScalePageStart): then moving gives it no more room.
  *
  * Returns { target, reducedHeight }, or null when the block moves on.
  *
  * @this {Node}
  * @param {Object} params
- * @param {Element} params.element - the block
+ * @param {Element} params.element - the block, treated like an image (isMediaLikeBlock)
  * @param {Element} params.rootNode - the cell
  * @param {number} params.floater - the bottom of the current part, in the cell
  * @param {number} params.fullPageHeight - the height of a full part
+ * @param {boolean} [params.isBestWindow] - the space is the largest the block can get
  * @param {Function} params.top - measures the top of an element in the cell
  * @param {Function} params.height - measures the height of an element
  */
-function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, top, height }) {
-  if (!this.isMediaLikeBlock(element)) {
-    return null;
-  }
+function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, isBestWindow, top, height }) {
   const target = getOuterOnlyChildWrapper.call(this, element, rootNode);
   const targetHeight = height(target);
   const space = floater - top(target);
@@ -881,6 +889,7 @@ function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, 
     fullWindow: fullPageHeight,
     kind: this.getBlockReductionKind(element),
     element,
+    isBestWindow,
   });
   return mayReduce ? { target, reducedHeight: space } : null;
 }

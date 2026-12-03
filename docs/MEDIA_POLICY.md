@@ -95,9 +95,9 @@ done. The others are planned, and their names are not final.
 
    This works in the main flow of the page and in table and grid rows.
    Tests: `test/end2end/5000_media/5008_no_scale` and
-   `test/end2end/2000_splitters/2087_row_no_scale`, and case 05 of
-   `test/end2end/2000_splitters/2088_row_middle_block` for a block in the
-   middle of a cell.
+   `test/end2end/2000_splitters/2087_row_no_scale`, and cases 05 and 08
+   of `test/end2end/2000_splitters/2088_row_middle_block` for a block in
+   the middle of a cell.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image
    is shown at the largest size the page allows.

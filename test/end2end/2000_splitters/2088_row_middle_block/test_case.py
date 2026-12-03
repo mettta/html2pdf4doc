@@ -98,3 +98,13 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(p(7), 2)
         self.helper.assert_element_on_the_page(p(1, 'q'), 1)
         self.helper.assert_element_on_the_page(p(24, 'q'), 2)
+
+    def test_08(self):
+        # * A block that must keep its size moves with only the last link
+        # * of a chain of no-hanging elements before it, as in the main flow.
+        self.helper.open_case(path_to_this_test_file_folder, '08')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label"]', 2)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 298, 302)
