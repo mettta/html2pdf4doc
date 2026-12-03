@@ -926,26 +926,24 @@ export default class Pages {
           ? this._node.getTop(arrayTopParent, this._root)
           : undefined;
 
-        // * CASE: inline media near the page cut.
-        // * Paragraph wrappers (even block-level ones) still lay out inline descendants in a line box.
-        // * The line descender + half-leading pushes the wrapper’s visual bottom a few px below the image.
-        // * When we don’t subtract that baseline gap, we overestimate the space left on the page and
-        // * let the next block start before the page actually ends. We therefore sample the inline
-        // * formatting parent (prefer arrayTopParent for first children, otherwise fall back to the DOM parent),
-        // * ask it for the gap estimate, and shrink the available space accordingly.
-        // * display:contents parents still provide inherited line-height/fonts via getComputedStyle,
-        // * so the estimate stays valid even when they don’t create boxes.
+        // * The space below the image that must stay on the same page with it:
+        // * the gap under an inline image in its line, and the padding and border
+        // * of its wrapper (see getMediaGapBelow).
         const _imageParent = arrayTopParent || this._DOM.getParentNode(currentImage);
-        const imgGapBelow = this._node.estimateInlineImgGapBelow(_imageParent);
+        const imgGapBelow = this._node.getMediaGapBelow({
+          media: currentImage,
+          element: currentElement,
+          lineParent: _imageParent,
+        });
 
         // include the wrapper's top margin only for the first child; otherwise
         // measure from the current image top.
-        let availableImageNodeSpace = this.pages.at(-1).pageBottom - currentImageTop - imgGapBelow;
         // if arrayParentBottomEdge: the node is last,
-        // so let's subtract the probable margins at the bottom of the node,
-        // which take away the available space for image-node placement:
-        availableImageNodeSpace -= (
-           arrayParentBottomEdge
+        // so the bottom edges of its parents also take away the space for the image.
+        // They are below the image's own gap, so the larger of the two counts.
+        let availableImageNodeSpace = this.pages.at(-1).pageBottom - currentImageTop - Math.max(
+          imgGapBelow,
+          arrayParentBottomEdge
             ? (arrayParentBottomEdge - currentImageBottom)
             : 0
         );
@@ -1068,18 +1066,19 @@ export default class Pages {
         // * `this.pages.at(-1).pageBottom - currentImageTop` is not equal to this._referenceHeight
         // * because it is likely that a semantic improvement was made when the new page was registered,
         // * and the page starts somewhere above the image itself.
-        let fullPageImageNodeSpace = this.pages.at(-1).pageBottom - currentImageTop - imgGapBelow;
         // * Rebuild the lower boundary for wrappers where the image stays the last child.
         // * arrayParentBottomEdge only exists when the current element is the last child in the loop.
+        // * The wrappers' edges are below the image's own gap, so the larger of the two counts.
         const tailParent = arrayParentBottomEdge
           ? null
           : this._node.findLastChildParent(currentElement, this._contentFlow);
         const tailBottomEdge = arrayParentBottomEdge
           ? arrayParentBottomEdge
           : this._node.getBottom((tailParent || currentElement), this._root);
-        if (tailBottomEdge > currentImageBottom) {
-          fullPageImageNodeSpace -= (tailBottomEdge - currentImageBottom);
-        }
+        const fullPageImageNodeSpace = this.pages.at(-1).pageBottom - currentImageTop - Math.max(
+          imgGapBelow,
+          tailBottomEdge - currentImageBottom
+        );
 
         // and avoid page overflow if the picture is too big to fit on the page as a whole
         if (currentImageHeight > fullPageImageNodeSpace) {

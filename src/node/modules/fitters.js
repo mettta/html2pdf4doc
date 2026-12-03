@@ -284,3 +284,54 @@ export function estimateInlineImgGapBelow(parentEl, opt = {}) {
   // Return integer px, rounded up (conservative).
   return Math.ceil(raw);
 }
+
+/**
+ * The space below a media element that belongs to the same block and must
+ * stay on the same page with it.
+ *
+ * An inline image stands on the baseline of its line, so its line ends a few
+ * pixels below it, where the descenders of letters would be. A wrapper of the
+ * media may add its own padding and border below it. A block image has no
+ * such gap.
+ *
+ * The gap is measured when it can be: when the element that wraps the media
+ * (the current element of the layout) is a block, its bottom is below the
+ * media by exactly this space, because a block contains the whole line.
+ * An inline wrapper does not: its box ends where the letters end, above the
+ * bottom of the line. So for an inline wrapper, or when the media is itself
+ * the current element, an inline baseline-aligned media gets the estimate by
+ * the font (estimateInlineImgGapBelow). The estimate is a pixel or two larger
+ * than the real gap, which is the safe side.
+ *
+ * The gap is often a fraction of a pixel (for example 7.6px), and the layout
+ * positions (offsetTop, offsetHeight) are whole pixels. The difference of
+ * two rounded edges can be a pixel short and let the page overflow, so the
+ * gap is measured with exact boxes and rounded up.
+ *
+ * @this {Node}
+ *
+ * @param {Object} params
+ * @param {Element} params.media - the image or other replaced element
+ * @param {Element} params.element - the element that wraps it, or the media itself
+ * @param {Element} params.lineParent - the element whose font sets the line of an inline media
+ * @returns {number} px
+ */
+export function getMediaGapBelow({ media, element, lineParent }) {
+  if (element !== media) {
+    const display = this._DOM.getComputedStyle(element)?.display || '';
+    const isBlockWrapper = !display.startsWith('inline') && display !== 'contents';
+    if (isBlockWrapper) {
+      const gap = this._DOM.getElementBCR(element).bottom - this._DOM.getElementBCR(media).bottom;
+      return Math.max(0, Math.ceil(gap));
+    }
+  }
+  // * A media in a flex or grid container gets display: block in its
+  // * computed style, so this check also covers those layouts.
+  const style = this._DOM.getComputedStyle(media);
+  const isInline = style?.display?.startsWith('inline');
+  const isOnBaseline = style?.verticalAlign === 'baseline';
+  if (!isInline || !isOnBaseline || !lineParent) {
+    return 0;
+  }
+  return this.estimateInlineImgGapBelow(lineParent);
+}

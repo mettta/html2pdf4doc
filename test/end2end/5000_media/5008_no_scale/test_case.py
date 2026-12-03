@@ -48,7 +48,7 @@ class Test(BaseCase):
         self.helper.open_case(path_to_this_test_file_folder, '03')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(IMAGE, 1)
-        self.helper.assert_element_height_between(IMAGE, 474, 480)
+        self.helper.assert_element_height_between(IMAGE, 476, 479)
 
     def test_04(self):
         # * The image moves with the heading; under the heading it is
