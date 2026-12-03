@@ -13,6 +13,7 @@ import * as Fitters from './modules/fitters.js';
 import * as PageBreaks from './modules/pagebreaks.js';
 import * as Children from './modules/children.js';
 import * as Media from './modules/media.js';
+import * as Unsupported from './modules/unsupported.js';
 import * as Normalizer from './modules/normalizer.js';
 import * as Slicers from './modules/slicers.js';
 import * as FlowFilters from './modules/flowfilters.js';
@@ -56,10 +57,24 @@ export default class Node {
     });
     this._marks = this._markers.marks;
     this._cache = new CacheState();
-    // * An element that cannot be split may be reduced to stay in the space left
-    // * on a page, if it keeps more than this share of its height
-    // * (see canReduceBlockIntoSpace).
-    this._imageReductionRatio = 0.8;
+    // * How a block that cannot be split is reduced to stay in the space left
+    // * on a page, for each kind of block (see canReduceBlockIntoSpace
+    // * and docs/MEDIA_POLICY.md):
+    // * - minRatio: reduce the block if it keeps more than this share of the
+    // *   height it would have on a new page. This keeps a small block from
+    // *   moving on and leaving a gap for the sake of a small reduction;
+    // * - halfPage: also reduce it when the space is at least half of a page,
+    // *   so that a large block does not leave half of a page empty;
+    // * - readableScale (tables): the smallest scale at which the text of the
+    // *   block stays readable. A nested table that needs more reduction to fit
+    // *   on a page is not supported (see unsupported.js).
+    // *   TODO: The half-page rule may reduce a table below readableScale.
+    // *   Check on real tables whether the text stays readable, and limit
+    // *   the rule for tables if it does not.
+    this._blockReductionParams = {
+      media: { minRatio: 0.8, halfPage: true },
+      nestedTable: { minRatio: 0.8, halfPage: true, readableScale: 0.8 },
+    };
 
     Object.assign(this, Logging);
 
@@ -77,6 +92,7 @@ export default class Node {
     Object.assign(this, PageBreaks);
     Object.assign(this, Children);
     Object.assign(this, Media);
+    Object.assign(this, Unsupported);
     Object.assign(this, Normalizer);
     Object.assign(this, Slicers);
     Object.assign(this, FlowFilters);

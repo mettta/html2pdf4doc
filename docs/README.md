@@ -9,7 +9,9 @@ from them later. They are of two kinds:
   at page breaks. The reasons come from the subject: a document printed on
   paper to be read by people. These notes are the base for a user guide and
   for the requirements of the project.
-  Example: [MEDIA_POLICY.md](MEDIA_POLICY.md).
+  Examples: [MEDIA_POLICY.md](MEDIA_POLICY.md), and
+  [UNSUPPORTED.md](UNSUPPORTED.md) for the cases that are not supported
+  yet.
 - **How the code works and how to change it.** Design of the algorithm,
   principles for writing code and solving problems in it.
   These notes are in [developer/](developer/).

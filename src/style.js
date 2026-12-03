@@ -354,6 +354,15 @@ ${SELECTOR.printForcedPageBreak} {
   height: 0;
   overflow: hidden;
 }
+
+${SELECTOR.unsupported} {
+  display: block;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 1px dashed #999;
+  color: #555;
+  font: italic 12px/1.4 sans-serif;
+}
     `;
 
     const print = `

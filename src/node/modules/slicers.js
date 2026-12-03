@@ -601,7 +601,8 @@ export function getSplitPoints({
  * @param {Object} [options]
  * @param {number} [options.minReductionRatio] - reduce an element in the first window
  *   if it keeps more than this share of its height (or if it gets at least half
- *   of the page, see above); 0 allows any reduction.
+ *   of the page, see above); 0 allows any reduction. By default, the limit
+ *   of the kind of the element (see canReduceBlockIntoSpace).
  */
 export function getSplitPointsPerCells(
   cells,
@@ -609,7 +610,7 @@ export function getSplitPointsPerCells(
   rowFirstPartHeight,
   rowFullPageHeight,
   parentItem,
-  { minReductionRatio = this._imageReductionRatio } = {},
+  { minReductionRatio } = {},
 ) {
   _isDebug(this) && console.group('[✖️] getSplitPointsPerCells');
 
@@ -676,6 +677,7 @@ export function getSplitPointsPerCells(
           space: plan.reducedHeight,
           height: plan.height,
           fullWindow: plan.reducedHeight + (rowFullPageHeight - rowFirstPartHeight),
+          kind: this.getBlockReductionKind(firstPass[ind].blocker.element),
           minRatio: minReductionRatio,
         }),
       };

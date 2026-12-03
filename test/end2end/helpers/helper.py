@@ -260,6 +260,9 @@ class Helper:
     def assert_element(self, element_xpath) -> None:
         self.test_case.assert_element_present(element_xpath, by=By.XPATH)
 
+    def assert_element_absent(self, element_xpath) -> None:
+        self.test_case.assert_element_absent(element_xpath, by=By.XPATH)
+
     def assert_element_has_text(self, element_xpath, text: str) -> None:
         self.test_case.assert_element(
             f"{element_xpath}"

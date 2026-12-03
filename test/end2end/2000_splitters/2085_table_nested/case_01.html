@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A table in a cell of a table that is split</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    A short table inside a table cell is kept as a block that cannot
+    be split, like an image. The outer table is split across pages as usual.
+    Expected: the nested table whole on page 1, no note,
+    the outer table on pages 1 and 2.
+  -->
+  <div class="pusher" data-testid="pusher" filler style="height: 200px"></div>
+
+  <table class="table" data-testid="outer">
+    <tr><td data-testid="A0">Row 0</td><td>Value 0</td></tr>
+    <tr><td data-testid="A1">Row 1</td><td>Value 1</td></tr>
+    <tr><td data-testid="A2">Row 2</td><td>Value 2</td></tr>
+    <tr><td data-testid="A3">Row 3</td><td>Value 3</td></tr>
+    <tr><td data-testid="A4">Row 4</td><td>Value 4</td></tr>
+    <tr><td>Row with a nested table</td><td data-testid="cell">
+        <table class="table" data-testid="inner">
+          <tr><td>Inner 1</td><td>Inner value 1</td></tr>
+          <tr><td>Inner 2</td><td>Inner value 2</td></tr>
+        </table>
+    </td></tr>
+    <tr><td data-testid="B0">Row 0</td><td>Value 0</td></tr>
+    <tr><td data-testid="B1">Row 1</td><td>Value 1</td></tr>
+    <tr><td data-testid="B2">Row 2</td><td>Value 2</td></tr>
+    <tr><td data-testid="B3">Row 3</td><td>Value 3</td></tr>
+    <tr><td data-testid="B4">Row 4</td><td>Value 4</td></tr>
+    <tr><td data-testid="B5">Row 5</td><td>Value 5</td></tr>
+    <tr><td data-testid="B6">Row 6</td><td>Value 6</td></tr>
+    <tr><td data-testid="B7">Row 7</td><td>Value 7</td></tr>
+    <tr><td data-testid="B8">Row 8</td><td>Value 8</td></tr>
+    <tr><td data-testid="B9">Row 9</td><td>Value 9</td></tr>
+    <tr><td data-testid="B10">Row 10</td><td>Value 10</td></tr>
+    <tr><td data-testid="B11">Row 11</td><td>Value 11</td></tr>
+    <tr><td data-testid="B12">Row 12</td><td>Value 12</td></tr>
+    <tr><td data-testid="B13">Row 13</td><td>Value 13</td></tr>
+    <tr><td data-testid="B14">Row 14</td><td>Value 14</td></tr>
+    <tr><td data-testid="B15">Row 15</td><td>Value 15</td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+</body>
+</html>

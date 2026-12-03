@@ -93,6 +93,7 @@ export default class Pages {
 
   calculate() {
     this._removeGarbageElements();
+    this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();
     this._calculatePageStarts();
     this._resolvePageEnds();
