@@ -514,25 +514,7 @@ export function getSplitPoints({
         points.push(null);
         // 🤖 Early abort after placing sentinel: proceed to second pass.
         return finalize();
-      } else if (isUnbreakableOversized && points.length) {
-        // 🤖 Keep scaling disabled here for the same reason as above: avoid early
-        //     visual transform before the paginator repositions the window.
-        // this.fitElementWithinHeight(currentElement, capacity)
-        if (nextElement) {
-          _isDebug(this) && console.warn('🅾️🅾️🅾️🅾️🅾️🅾️🅾️🅾️ registerPoint(nextElement)');
-          const pushedNull = registerPoint(nextElement);
-          // 🤖 Case: Unbreakable Oversized Without Children — `pushedNull` bubbles up when even the next sibling would start at the first child.
-          // 🤖 Geometrically this declares the first page empty; we stop so the fallback logic can reschedule layout.
-          if (pushedNull) {
-            return finalize();
-          }
-        }
       } else {
-        // * If no children,
-        // * move element to the next page.
-        // * In the first part this also applies to an element taller than
-        // * the window that sits inside wrappers (it is not firstChild itself):
-        // * left in the first part, it would make that part taller than its window.
         // * A block that must keep its size moves with at most one element
         // * before it, as in the main flow of the page (see findNoScalePageStart).
         const isMediaLike = this.isMediaLikeBlock(currentElement);
@@ -542,26 +524,31 @@ export function getSplitPoints({
         const point = noScaleStart
           ? noScaleStart.pageStart
           : this.findBetterPageStart(currentElement, points.at(-1), rootNode);
-        const isAtPartStart = !points.length && point === firstChild;
+        // * The block (with the elements that go with it) starts the first part:
+        // * that is decided by the caller (see firstPartBlocker).
+        const isAtFirstPartStart = !points.length && point === firstChild;
+        // * The block (with the elements that go with it) starts a later part:
+        // * moving it on gives it no more room.
+        const startsItsPart = points.length > 0 && point === points.at(-1);
 
-        // * A block treated like an image, with content above it in this part,
-        // * may be reduced to end the part instead, by the same rule as in
-        // * the main flow of the page. The content after it starts the next part.
-        // * The block at the start of the first part is decided by the caller
-        // * (see firstPartBlocker).
-        if (isMediaLike && !isAtPartStart && reductions) {
-          // * The next part starts with the first content of the cell after
-          // * the block. When the block is the last child of its wrappers,
-          // * that content is after them; when there is none, the cell ends
-          // * with the block, and the bottom edges of its wrappers
-          // * (overflowingBottom) must fit in the part too.
+        // * A block treated like an image is placed by the same rule as in
+        // * the main flow of the page (see planMiddleBlockReduction): it is
+        // * reduced to end this part, or it moves to the next part, and there
+        // * it is reduced if it is taller than the room it gets.
+        // * The content after it starts the next part. When the block is the
+        // * last child of its wrappers, that content is after them; when there
+        // * is none, the cell ends with the block, and the bottom edges of its
+        // * wrappers (overflowingBottom) must fit in the part too.
+        if (isMediaLike && reductions && !isAtFirstPartStart) {
           const nextStart = nextElement || findNextContentInRoot.call(this, currentElement, rootNode);
+          const tailBottom = nextElement ? undefined : overflowingBottom;
           const plan = planMiddleBlockReduction.call(this, {
             element: currentElement,
             rootNode,
             floater,
             fullPageHeight,
-            tailBottom: nextElement ? undefined : overflowingBottom,
+            tailBottom,
+            mustFit: startsItsPart,
             isBestWindow: noScaleStart?.isBestWindow,
             top: getNormalizedTopCached,
             height: getOffsetHeightCached,
@@ -574,8 +561,50 @@ export function getSplitPoints({
             if (nextStart && registerPoint(nextStart)) return finalize();
             continue;
           }
+          if (registerPoint(currentElement, point)) {
+            noteFirstPartBlocker();
+            return finalize();
+          }
+          // * In the next part, the block gets the room under the elements
+          // * that go with it. If it is taller, it is reduced to that room,
+          // * as it would be at the top of a new page in the main flow.
+          const roomPlan = planMiddleBlockReduction.call(this, {
+            element: currentElement,
+            rootNode,
+            floater: getNormalizedTopCached(point) + fullPageHeight,
+            fullPageHeight,
+            tailBottom,
+            mustFit: true,
+            top: getNormalizedTopCached,
+            height: getOffsetHeightCached,
+          });
+          if (roomPlan) {
+            reductions.push({ ...roomPlan, inFirstPart: false });
+          }
+          continue;
         }
 
+        if (isUnbreakableOversized && points.length) {
+          // 🤖 Keep scaling disabled here for the same reason as above: avoid early
+          //     visual transform before the paginator repositions the window.
+          // this.fitElementWithinHeight(currentElement, capacity)
+          if (nextElement) {
+            _isDebug(this) && console.warn('🅾️🅾️🅾️🅾️🅾️🅾️🅾️🅾️ registerPoint(nextElement)');
+            const pushedNull = registerPoint(nextElement);
+            // 🤖 Case: Unbreakable Oversized Without Children — `pushedNull` bubbles up when even the next sibling would start at the first child.
+            // 🤖 Geometrically this declares the first page empty; we stop so the fallback logic can reschedule layout.
+            if (pushedNull) {
+              return finalize();
+            }
+          }
+          continue;
+        }
+
+        // * If no children,
+        // * move element to the next page.
+        // * In the first part this also applies to an element taller than
+        // * the window that sits inside wrappers (it is not firstChild itself):
+        // * left in the first part, it would make that part taller than its window.
         const pushedNull = registerPoint(currentElement, point);
         // 🤖 Case: Move Current To Next Page — `pushedNull` here means even the first inline block must start on the next page, leaving the current slice blank.
         // 🤖 Geometrically we cannot consume height in the tail, so we bail out to let the fallback choose scaling/full-page flow.
@@ -863,9 +892,11 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
 }
 
 /**
- * Plans how to reduce a block that cannot be split, has content above it in
- * the same part of a cell, and does not fit in the rest of that part, so that
- * the block ends the part instead of moving to the next one.
+ * Plans how to reduce a block that cannot be split and does not fit in the
+ * rest of a part of a cell, so that the block ends the part. This is asked
+ * for a block with content above it in the part (it may move on instead),
+ * and, with mustFit, for a block that starts its part or has moved to it
+ * (there is no larger room for it).
  *
  * For the reader, the content of a cell is a flow like the main flow of the
  * page, so the block follows the same media policy (canReduceBlockIntoSpace):
@@ -889,11 +920,13 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  * @param {number} params.floater - the bottom of the current part, in the cell
  * @param {number} params.fullPageHeight - the height of a full part
  * @param {number} [params.tailBottom] - the bottom of the wrappers that end with the block
+ * @param {boolean} [params.mustFit] - the block is reduced to the space without the policy:
+ *   it starts its part, or it has moved to the part, and there is no larger room for it
  * @param {boolean} [params.isBestWindow] - the space is the largest the block can get
  * @param {Function} params.top - measures the top of an element in the cell
  * @param {Function} params.height - measures the height of an element
  */
-function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, tailBottom, isBestWindow, top, height }) {
+function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, tailBottom, mustFit, isBestWindow, top, height }) {
   const target = getOuterOnlyChildWrapper.call(this, element, rootNode);
   const targetTop = top(target);
   const targetHeight = height(target);
@@ -902,7 +935,7 @@ function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, 
   if (!(space > 0) || !(space < targetHeight)) {
     return null;
   }
-  const mayReduce = this.canReduceBlockIntoSpace({
+  const mayReduce = mustFit || this.canReduceBlockIntoSpace({
     space,
     height: targetHeight,
     fullWindow: fullPageHeight,

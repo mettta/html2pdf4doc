@@ -39,7 +39,8 @@ class Test(BaseCase):
         #   - where the cell is in the row and what is next to it (01-10);
         #   - where the row is in the table (11, 12);
         #   - which rule decides (13-19);
-        #   - how the block is nested in the cell (20-23).
+        #   - how the block is nested in the cell (20-23);
+        #   - the block is on a later page of a long row (24, 25).
         #   Blocks marked like_image stand in for images. In most cases about
         #   300px are left under six paragraphs on page 1 for a block of 480px.
 
@@ -229,3 +230,25 @@ class Test(BaseCase):
         self.helper.open_case(path_to_this_test_file_folder, '23')
         self.helper.assert_html2pdf4doc_success()
         self.assert_reduced_on_page_1()
+
+    # * On a later page of the row.
+
+    def test_24(self):
+        # * The block is in the second part of a long table row: it is
+        # * reduced into the space left on page 2. Only the block is reduced,
+        # * the paragraphs above it keep their size.
+        self.helper.open_case(path_to_this_test_file_folder, '24')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(p(22), 2)
+        self.helper.assert_element_height_between(p(22), 19, 21)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 250, 340)
+
+    def test_25(self):
+        # * The same in a grid.
+        self.helper.open_case(path_to_this_test_file_folder, '25')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(p(22), 2)
+        self.helper.assert_element_height_between(p(22), 19, 21)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 250, 360)
