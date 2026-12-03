@@ -660,7 +660,7 @@ export function getSplitPointsPerCells(
       const halfPage = (rowFullPageHeight - (shells[ind] || 0)) / 2;
       return {
         ...plan,
-        getsHalfPage: plan.fitsFullPage && plan.reducedHeight >= halfPage,
+        getsHalfPage: plan.reducedHeight >= halfPage,
       };
     });
     const canReduceAll = plans.every(plan => plan
@@ -748,8 +748,6 @@ function planFirstPartBlockerReduction({ blocker, cell, fullPageExtra }) {
     target,
     reducedHeight,
     ratio: reducedHeight / heightOtherwise,
-    // * The element keeps its own height at the top of a full page.
-    fitsFullPage: heightOtherwise >= height,
   };
 }
 

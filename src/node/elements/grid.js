@@ -595,11 +595,6 @@ export default class Grid {
   // *    reduced the image into that space, so the break happens only with less
   // *    than half of a page under the chain. Then the space left under the rows
   // *    above is less than half of a page plus the last no-hanging row that moves.
-  // *    TODO: An image taller than a full page is not reduced into the space
-  // *    under the chain (it waits for a whole page), so the chain may still
-  // *    break and leave a tall title almost alone on a page. Whether such
-  // *    an image should also be reduced into half of a page or more is
-  // *    an open question.
   // * 5. One no-hanging row starts the window, and the row does not fit under it
   // *    even with the usual reduction. This happens with a tall no-hanging row.
   // *    Keeping the row with the no-hanging row is worth more than the size

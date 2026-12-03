@@ -118,10 +118,11 @@
     <!--
       To make the first row split, you need to escalate the second row to a full page.
       FIXME: Otherwise, the grid will be transferred to a new page without splitting.
-      The block of the second row is taller than a full page. Such a block
-      is not squeezed into the space left on page 2: the row moves to page 3,
-      and the block takes the whole page.
-      Case 25 is the same grid with a block that fits there reduced.
+      The block of the second row is taller than a full page. The space
+      left on page 2 under the first row is more than half of a page,
+      so the block is reduced into it and the row stays on page 2.
+      On page 3 the block would be reduced to the page in any case.
+      Case 25 is the same grid with a block a little taller than the space.
     -->
     <div class="grid-cell col1" data-testid="L111-1">
       <div class="content key">key FULL -></div>

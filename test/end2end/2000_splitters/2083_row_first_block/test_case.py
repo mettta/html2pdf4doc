@@ -71,8 +71,8 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
 
     def test_04(self):
-        # * The block is taller than a full page.
-        # * Only the block is reduced to fit page 2;
+        # * The block is taller than a full page, and less than half of a page
+        # * is left on page 1. Only the block is reduced to fit page 2;
         # * the text after it is not reduced and starts on page 3.
         self.helper.open_case(path_to_this_test_file_folder, '04')
         self.helper.assert_html2pdf4doc_success()
@@ -169,3 +169,19 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
         self.helper.assert_element_attribute_contains('//*[@data-testid="like_image"]', 'style', 'scale(')
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 1)
+
+    def test_12(self):
+        # * The same as case 04 with more than half of a page left on page 1.
+        # * The block is taller than a full page: on page 2 it would be
+        # * reduced to the page in any case, so it is reduced into the space
+        # * left on page 1 instead of leaving it empty.
+        # * The text starts on page 2 without being reduced.
+        self.helper.open_case(path_to_this_test_file_folder, '12')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
+        self.helper.assert_element_attribute_contains('//*[@data-testid="like_image"]', 'style', 'scale(')
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)

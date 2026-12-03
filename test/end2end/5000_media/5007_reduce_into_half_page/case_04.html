@@ -41,10 +41,10 @@
 <body>
   <!--
     The pusher leaves 350px on page 1, more than half of the page.
-    The image is 560px tall, taller than a page. Such an image is not
-    squeezed into the space left: it moves to page 2 and is fitted
-    to the whole page, where it is reduced as little as possible.
-    Expected: the image is on page 2.
+    The image is 560px tall, taller than a page: on page 2 it would be
+    reduced to the page in any case. It is reduced into the space left
+    on page 1 instead of leaving that space empty.
+    Expected: the image is on page 1, the paragraph after it on page 2.
   -->
   <div data-testid="pusher" style="height: 150px"></div>
   <img data-testid="image" src="../assets/star600.png" width="560" height="560" alt="star">
