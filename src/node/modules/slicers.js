@@ -555,30 +555,42 @@ export function getSplitPoints({
  * cannot be split (an image, a block with a set height, the first lines
  * of a paragraph) and is taller than the window. Such an element may be
  * reduced to fit instead of moving it on:
- * - After the first pass, the elements are reduced if every cell with
- *   an empty first part has one, and each of them may be reduced:
+ * - After the first pass, the elements are planned to be reduced if every
+ *   cell with an empty first part has one, and each of them may be reduced:
  *   - it keeps more than minReductionRatio of the height it would have
- *     otherwise (see planFirstPartBlockerReduction), as images in the main flow;
- *   - or the element fits on a full page, and the space it is reduced into
- *     is at least half of the full height of the cell on a new page.
- *     Moving the element on would leave at least half of a page empty,
- *     and that is worse than a smaller element. The element then keeps
- *     at least half of its height.
- *     An element taller than a full page is not reduced this way:
- *     it moves on and takes a whole page, where it is reduced as little
- *     as possible (see the second pass).
+ *     otherwise (see planFirstPartBlockerReduction);
+ *   - or the space it is reduced into is at least half of the full height
+ *     of the cell on a new page. Moving the element on would leave at least
+ *     half of a page empty, and that is worse than a smaller element.
+ *     This holds for an element taller than a full page too: on a new page
+ *     it would be reduced to the page in any case.
  *   Only when all of them are reduced can the row start in this window.
- *   Those cells are measured again.
- * - After the second pass, an element taller than a full page is reduced
- *   to the page, as it would be in any case. Only that element is reduced,
- *   not the content of the whole cell after it.
+ * - After the second pass, an element taller than a full page is planned
+ *   to be reduced to the page, as it would be in any case. Only that element
+ *   is reduced, not the content of the whole cell after it.
+ *
+ * This function does not change the page: it only plans the reductions.
+ * The caller applies them (applyCellReductions) when it decides to cut
+ * the row by these split points, and before cutting it. A caller that only
+ * asks where the row could start, and then moves the row elsewhere,
+ * leaves the elements as they are.
+ * The split points are found as if the elements were already reduced:
+ * a reduced element is wrapped in a block of its reduced height (see
+ * fitElementWithinHeight), so the content after it moves up by the same
+ * amount, and measuring the cell with its first window larger by that
+ * amount finds the same points. If the element has outer margins, the
+ * wrapper takes them in, and the content ends up a little higher than
+ * planned, which is on the safe side.
  *
  * Returns:
  *  - splitPointsPerCell: Element[][] per cell
  *  - isFirstPartEmptyInAnyCell: boolean
  *  - needsScalingInFullPage: boolean
- *  - isFirstPartReduced: boolean, elements were reduced to fit the first window.
- *    The whole row may fit there now, and then there are no split points.
+ *  - isFirstPartReduced: boolean, elements are planned to be reduced to fit
+ *    the first window. The whole row may fit there then, and then there are
+ *    no split points.
+ *  - reductions: { target, reducedHeight }[], the planned reductions,
+ *    for the first window or (after the second pass) for a full page.
  *
  * @this {Node}
  * @param {Element[]} cells
@@ -601,11 +613,12 @@ export function getSplitPointsPerCells(
 ) {
   _isDebug(this) && console.group('[✖️] getSplitPointsPerCells');
 
-  const splitCell = (ind, partHeight, passLabel) => {
+  // * extra: how much a planned reduction frees in the first part of the cell.
+  const splitCell = (ind, partHeight, passLabel, extra = 0) => {
     const cell = cells[ind];
     _isDebug(this) && console.group(`(${passLabel}) Split CELL.${ind} in:`, parentItem);
 
-    const firstH = partHeight - (shells[ind] || 0);
+    const firstH = partHeight - (shells[ind] || 0) + extra;
     const fullH = rowFullPageHeight - (shells[ind] || 0);
     const firstPartBlocker = {};
     let pts = [];
@@ -644,6 +657,7 @@ export function getSplitPointsPerCells(
   const firstPass = cells.map((cell, ind) => splitCell(ind, rowFirstPartHeight, '•'));
 
   let isFirstPartReduced = false;
+  let reductions = [];
   const firstPassEmpty = emptyFirstPartIndexes(firstPass);
   if (firstPassEmpty.length) {
     const plans = firstPassEmpty.map(ind => {
@@ -667,14 +681,14 @@ export function getSplitPointsPerCells(
       && (plan.ratio > minReductionRatio || plan.getsHalfPage));
     _isDebug(this) && console.log('[•] first part blockers', { plans, canReduceAll, minReductionRatio });
     if (canReduceAll) {
-      plans.forEach(plan => this.fitElementWithinHeight(plan.target, plan.reducedHeight));
       isFirstPartReduced = true;
-      firstPassEmpty.forEach(ind => {
-        firstPass[ind] = splitCell(ind, rowFirstPartHeight, '•+');
+      reductions = plans.map(({ target, reducedHeight }) => ({ target, reducedHeight }));
+      firstPassEmpty.forEach((ind, i) => {
+        firstPass[ind] = splitCell(ind, rowFirstPartHeight, '•+', plans[i].overflow);
       });
       this.strictAssert(
         !emptyFirstPartIndexes(firstPass).length,
-        '[getSplitPointsPerCells] the first part is still empty after reducing the elements that blocked it',
+        '[getSplitPointsPerCells] the first part is still empty after planning to reduce the elements that blocked it',
       );
     }
   }
@@ -696,8 +710,8 @@ export function getSplitPointsPerCells(
         fullPageExtra: 0,
       });
       if (plan) {
-        this.fitElementWithinHeight(plan.target, plan.reducedHeight);
-        secondPass[ind] = splitCell(ind, rowFullPageHeight, '••+');
+        reductions.push({ target: plan.target, reducedHeight: plan.reducedHeight });
+        secondPass[ind] = splitCell(ind, rowFullPageHeight, '••+', plan.overflow);
       }
     });
 
@@ -715,7 +729,19 @@ export function getSplitPointsPerCells(
   }
 
   _isDebug(this) && console.groupEnd('[✖️] getSplitPointsPerCells');
-  return { splitPointsPerCell, isFirstPartEmptyInAnyCell, needsScalingInFullPage, isFirstPartReduced };
+  return { splitPointsPerCell, isFirstPartEmptyInAnyCell, needsScalingInFullPage, isFirstPartReduced, reductions };
+}
+
+/**
+ * Applies the reductions planned by getSplitPointsPerCells.
+ *
+ * @this {Node}
+ * @param {{ target: Element, reducedHeight: number }[]} [reductions]
+ */
+export function applyCellReductions(reductions) {
+  (reductions || []).forEach(({ target, reducedHeight }) => {
+    this.fitElementWithinHeight(target, reducedHeight);
+  });
 }
 
 /**
@@ -747,6 +773,7 @@ function planFirstPartBlockerReduction({ blocker, cell, fullPageExtra }) {
   return {
     target,
     reducedHeight,
+    overflow: blocker.overflow,
     ratio: reducedHeight / heightOtherwise,
   };
 }

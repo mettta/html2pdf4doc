@@ -17,14 +17,23 @@ progress.
 3. **Apply.** Reduce the blocks and cut the rows once, after the decision
    is final.
 
-## Why
+## Where the code is now
 
-Today measuring and changing the page are mixed:
+Done:
 
-- The slicer reduces the block a row starts with while it measures the row
-  (`fitElementWithinHeight` in `getSplitPointsPerCells`). The decision
-  whether the row stays on the page comes later, and nothing undoes the
-  reduction if the row moves on after all.
+- Rows are cut once: the slicer only returns cut points, and
+  `paginationBuildBalancedRowSlices` cuts the row after that.
+- The slicer plans reductions and does not apply them
+  (`getSplitPointsPerCells` returns `reductions`). It finds the split
+  points as if the blocks were already reduced, by measuring the cell with
+  a first window larger by the planned reduction. The caller applies the
+  reductions when it decides to cut the row (`paginationSplitRow`), or
+  when the grid decides that a row starts on this page (`_fitGridRowStart`).
+  Before, a grid row that was only asked where it could start had its block
+  reduced for a full page, and then reduced again where it ended up.
+
+Still mixed:
+
 - Measuring a cell asks it for its children (`getSplitChildren`). For a
   nested table or `pre` this cuts it, so a row measured for one window and
   then moved to a larger one keeps nested pieces cut for the smaller window
@@ -34,15 +43,12 @@ Today measuring and changing the page are mixed:
   and has to measure it again when splitting returns no parts
   (`_parseNode` in `pages.js`).
 
-Rows themselves are already cut once: the slicer only returns cut points,
-and `paginationBuildBalancedRowSlices` cuts the row after that.
-
 ## What already exists
 
 - `src/mutations/queue.js`: a queue of DOM changes that are registered
   during pagination and applied in the preview. It suits changes that do
   not affect measurements. A reduction does affect them (the content below
-  moves up), so the plan has to account for it in numbers, not by changing
+  moves up), so the plan accounts for it in numbers instead of changing
   the page.
 - Older plans for the table refactoring are in `docs/2025/__refactor_plans/`
   and `docs/2025/__new_table_plan.md`.

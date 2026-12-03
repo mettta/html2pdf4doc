@@ -687,10 +687,14 @@ export default class Grid {
 
   // * Asks the slicer whether the first piece of the row fits in a window
   // * of the given height, without slicing the row.
-  // * The slicer reduces the element the row starts with when that makes
-  // * the first piece fit and the element keeps more than minReductionRatio
-  // * of its height (see getSplitPointsPerCells). Then the row stays reduced
-  // * and is sliced for this window, unless it fits there whole now.
+  // * The slicer may plan to reduce the element the row starts with, when
+  // * that makes the first piece fit and the element keeps more than
+  // * minReductionRatio of its height or gets at least half of a page
+  // * (see getSplitPointsPerCells). If the row starts in the window,
+  // * this is decided now: the reduction is applied, and the row is sliced
+  // * for this window, unless it fits there whole now.
+  // * If the row does not start in the window, nothing is reduced: the row
+  // * goes elsewhere, and is measured again there.
   // * Returns { startsInWindow, fitsWhole }.
   // * The slicer may also split nested content (tables, PRE) while it measures.
   // * Usually the window measured here is the one the row is then sliced for.
@@ -702,7 +706,7 @@ export default class Grid {
   _fitGridRowStart(evaluation, windowHeight, { minReductionRatio } = {}) {
     const { row, rowIndex, cellStyles } = evaluation;
     const shells = this._getGridShellHeights(row, cellStyles);
-    const { isFirstPartEmptyInAnyCell, isFirstPartReduced } = this._node.getSplitPointsPerCells(
+    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
       row,
       shells,
       windowHeight,
@@ -710,6 +714,10 @@ export default class Grid {
       this._currentGridNode,
       { minReductionRatio },
     ) || {};
+    const startsInWindow = isFirstPartEmptyInAnyCell === false;
+    if (startsInWindow) {
+      this._node.applyCellReductions(reductions);
+    }
     const fitsWhole = Boolean(isFirstPartReduced) && Boolean(this._buildGridRowEvaluation({
       rows: this._currentGridRows,
       rowIndex,
@@ -717,7 +725,7 @@ export default class Grid {
       splitBottom: this._currentGridSplitBottom,
     })?.fitsCurrentWindow);
     return {
-      startsInWindow: isFirstPartEmptyInAnyCell === false,
+      startsInWindow,
       fitsWhole,
     };
   }

@@ -164,6 +164,10 @@ export function paginationSplitRow({
   const needsScalingInFullPage = computed.needsScalingInFullPage;
   const isFirstPartReduced = computed.isFirstPartReduced;
 
+  // * The row is cut by these split points, so the reductions they were
+  // * planned with are applied now, before the cells are cut.
+  this.applyCellReductions(computed.reductions);
+
   const sliceCell = adapter.sliceCell || (({ cell, index, splitPoints }) => this.sliceNodeBySplitPoints({ index, rootNode: cell, splitPoints }));
   const beginRow = adapter.beginRow || (({ originalRow, sliceIndex }) => {
     const rowWrapper = this._DOM.cloneNodeWrapper(originalRow);

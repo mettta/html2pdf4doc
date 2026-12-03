@@ -145,6 +145,8 @@ class Test(BaseCase):
         # * The label moves to page 2 with the field, and the block
         # * is reduced to the space under the label instead of a full page.
         # * Compared with a full page, it keeps more than 80% of that height.
+        # * The block is reduced once, for the space where it ends up: asking
+        # * whether the field starts on page 1 does not reduce it.
         self.helper.open_case(path_to_this_test_file_folder, '07')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(3)
@@ -153,6 +155,7 @@ class Test(BaseCase):
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        self.helper.assert_element_reduced_once('//*[@data-testid="like_image"]')
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
 
