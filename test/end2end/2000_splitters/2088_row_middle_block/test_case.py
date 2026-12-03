@@ -108,3 +108,14 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="label"]', 2)
         self.helper.assert_element_on_the_page(BLOCK, 2)
         self.helper.assert_element_height_between(BLOCK, 298, 302)
+
+    def test_09(self):
+        # * The counterpart of case 08: an ordinary block moves with the whole
+        # * chain before it, the title and the label, as in the main flow.
+        self.helper.open_case(path_to_this_test_file_folder, '09')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(p(4), 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label"]', 2)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 298, 302)

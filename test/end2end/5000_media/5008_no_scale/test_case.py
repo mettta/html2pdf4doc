@@ -108,3 +108,14 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="heading"]', 2)
         self.helper.assert_element_on_the_page(IMAGE, 2)
         self.helper.assert_element_height_between(IMAGE, 400, 470)
+
+    def test_11(self):
+        # * The counterpart of case 05: an ordinary image moves with the whole
+        # * chain before it, the heading and the label.
+        self.helper.open_case(path_to_this_test_file_folder, '11')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="pusher"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="heading"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label"]', 2)
+        self.helper.assert_element_on_the_page(IMAGE, 2)
+        self.helper.assert_element_height_between(IMAGE, 438, 442)
