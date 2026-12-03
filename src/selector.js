@@ -100,6 +100,8 @@ const SELECTOR = {
   textGroup: 'html2pdf4doc-text-group',
   complexTextBlock: 'html2pdf4doc-complex-text-block',
   printForcedPageBreak: 'html2pdf4doc-print-forced-page-break',
+  // * A note in place of an element that cannot be laid out yet.
+  unsupported: 'html2pdf4doc-unsupported',
   // * Service marks (are created in the process):
   split: '[html2pdf4doc-split]',
   processed: '[html2pdf4doc-processed]',

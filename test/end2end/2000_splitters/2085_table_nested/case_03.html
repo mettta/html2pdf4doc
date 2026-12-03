@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A table in a cell of a table that fits on the page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The outer table fits on the page, so it is not split. The nested table
+    is replaced with a note all the same: the case is not supported
+    as a whole, and the result does not depend on where the table is.
+    Expected: no nested table, the note in its place, one page.
+  -->
+  <table class="table" data-testid="outer">
+    <tr><td data-testid="A0">Row 0</td><td>Value 0</td></tr>
+    <tr><td data-testid="A1">Row 1</td><td>Value 1</td></tr>
+    <tr><td data-testid="A2">Row 2</td><td>Value 2</td></tr>
+    <tr><td>Row with a nested table</td><td data-testid="cell">
+        <table class="table" data-testid="inner">
+          <tr><td>Inner 1</td><td>Inner value 1</td></tr>
+          <tr><td>Inner 2</td><td>Inner value 2</td></tr>
+        </table>
+    </td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+</body>
+</html>
