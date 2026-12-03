@@ -564,10 +564,8 @@ export default class Grid {
   // *    the row is sliced as usual, and nothing is separated.
   // *    The slicer may reduce the element the row starts with to make it fit,
   // *    if it is an element that cannot be split (an image, a block with a set
-  // *    height, the first lines of a paragraph) and either keeps more than
-  // *    _imageReductionRatio of its height (the same limit as for images
-  // *    in the main flow) or gets at least half of a page
-  // *    (see getSplitPointsPerCells).
+  // *    height, the first lines of a paragraph) and the media policy allows it,
+  // *    as for images in the main flow (see canReduceBlockIntoSpace).
   // * 2. The no-hanging rows can move: the whole chain of them moves
   // *    to the next page, and the split loop measures the chain and the row
   // *    again in the new window. There the chain starts the window,

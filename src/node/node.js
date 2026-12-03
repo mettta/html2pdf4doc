@@ -57,8 +57,8 @@ export default class Node {
     this._marks = this._markers.marks;
     this._cache = new CacheState();
     // * An element that cannot be split may be reduced to stay in the space left
-    // * on a page, if it keeps more than this share of its height.
-    // * The same limit as for images in the main flow (see Pages).
+    // * on a page, if it keeps more than this share of its height
+    // * (see canReduceBlockIntoSpace).
     this._imageReductionRatio = 0.8;
 
     Object.assign(this, Logging);

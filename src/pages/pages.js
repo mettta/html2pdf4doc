@@ -70,7 +70,6 @@ export default class Pages {
     // Grid:
     this._minBreakableGridRows = 4;
 
-    this._imageReductionRatio = 0.8;
     // * Base font size in px; used as the limit for layout differences
     // * that are still treated as small (see _fitTablePartAboveBottomSignpost).
     this._baseFontSize = parseFloat(config.printFontSize) || 16;
@@ -188,15 +187,6 @@ export default class Pages {
   // * and the signpost goes on as any other element.
   // *
   // * Returns true when the part was reduced and the signpost stays on the page.
-  // * Whether an element that cannot be split may be reduced into the space
-  // * left on the page because that space is at least half of a page.
-  // * Moving the element on would leave the space empty, and that is worse
-  // * than a smaller element. This holds for an element taller than a page too:
-  // * on the next page it would be reduced to the page in any case.
-  _getsHalfPage(availableSpace) {
-    return availableSpace >= this._referenceHeight / 2;
-  }
-
   _fitTablePartAboveBottomSignpost(signpost, signpostBottom) {
     const pageBottom = this.pages.at(-1).pageBottom;
     const overflow = signpostBottom - pageBottom;
@@ -995,12 +985,13 @@ export default class Pages {
         // if not, try to fit it
         const ratio = availableImageNodeSpace / currentImageHeight;
 
-        // * The image is reduced to stay on this page if it keeps more than
-        // * _imageReductionRatio of its height, or if the space left here
-        // * is at least half of a page: moving it on would leave that space
-        // * empty, which is worse than a smaller image.
-        // * Table and grid rows follow the same rule (see getSplitPointsPerCells).
-        if (ratio > this._imageReductionRatio || this._getsHalfPage(availableImageNodeSpace)) {
+        // * Reduce the image to stay on this page, or move it on.
+        // * Table and grid rows follow the same rule (see canReduceBlockIntoSpace).
+        if (this._node.canReduceBlockIntoSpace({
+          space: availableImageNodeSpace,
+          height: currentImageHeight,
+          fullWindow: this._referenceHeight,
+        })) {
           this._debug._parseNode && console.log('Register next elements; 🖼️🖼️🖼️ IMG RESIZE to availableImageNodeSpace:', availableImageNodeSpace, currentElement);
           this._node.markProcessed(currentElement, `IMG with ratio ${ratio}, and next starts on next`);
           // reduce it a bit
@@ -1122,13 +1113,12 @@ export default class Pages {
 
         // Try to fit currentElement into the remaining space
         // on the current(last) page (availableSpace).
-        // * The same rule as for images above: reduce if it keeps more than
-        // * _imageReductionRatio of its height, or if at least half of a page
-        // * is left here.
-        if (
-          availableSpaceFactor > this._imageReductionRatio
-          || this._getsHalfPage(availableSpace)
-        ) {
+        // * The same rule as for images above.
+        if (this._node.canReduceBlockIntoSpace({
+          space: availableSpace,
+          height: currentElementContextualHeight,
+          fullWindow: this._referenceHeight,
+        })) {
           this._debug._parseNode && console.log(
             '🥁 availableSpaceFactor > 0.8: ', availableSpaceFactor
           );

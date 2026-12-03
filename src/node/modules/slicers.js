@@ -558,7 +558,7 @@ export function getSplitPoints({
  * - After the first pass, the elements are planned to be reduced if every
  *   cell with an empty first part has one, and each of them may be reduced:
  *   - it keeps more than minReductionRatio of the height it would have
- *     otherwise (see planFirstPartBlockerReduction);
+ *     otherwise (see canReduceBlockIntoSpace);
  *   - or the space it is reduced into is at least half of the full height
  *     of the cell on a new page. Moving the element on would leave at least
  *     half of a page empty, and that is worse than a smaller element.
@@ -664,21 +664,23 @@ export function getSplitPointsPerCells(
       const plan = planFirstPartBlockerReduction.call(this, {
         blocker: firstPass[ind].blocker,
         cell: cells[ind],
-        // * How much more room the element gets at the top of a full page.
-        fullPageExtra: rowFullPageHeight - rowFirstPartHeight,
       });
       if (!plan) return null;
       // * The space the element is reduced into is its reduced height.
-      // * Half of the page is taken from the full height of this cell
-      // * on a new page (without its padding and borders).
-      const halfPage = (rowFullPageHeight - (shells[ind] || 0)) / 2;
+      // * At the top of a new page, the element would get this space plus
+      // * the extra room of a full page (the cell there has no padding
+      // * and borders above the element, as here).
       return {
         ...plan,
-        getsHalfPage: plan.reducedHeight >= halfPage,
+        mayReduce: this.canReduceBlockIntoSpace({
+          space: plan.reducedHeight,
+          height: plan.height,
+          fullWindow: plan.reducedHeight + (rowFullPageHeight - rowFirstPartHeight),
+          minRatio: minReductionRatio,
+        }),
       };
     });
-    const canReduceAll = plans.every(plan => plan
-      && (plan.ratio > minReductionRatio || plan.getsHalfPage));
+    const canReduceAll = plans.every(plan => plan && plan.mayReduce);
     _isDebug(this) && console.log('[•] first part blockers', { plans, canReduceAll, minReductionRatio });
     if (canReduceAll) {
       isFirstPartReduced = true;
@@ -707,7 +709,6 @@ export function getSplitPointsPerCells(
       const plan = planFirstPartBlockerReduction.call(this, {
         blocker: secondPass[ind].blocker,
         cell: cells[ind],
-        fullPageExtra: 0,
       });
       if (plan) {
         reductions.push({ target: plan.target, reducedHeight: plan.reducedHeight });
@@ -750,31 +751,27 @@ export function applyCellReductions(reductions) {
  *
  * The element is reduced together with its wrappers that hold nothing else:
  * their padding and borders belong to it on the page.
- * The ratio compares the reduced height with the height the element would have
- * otherwise, at the top of a full page: its own height, or less when it is taller
- * than a full page and will be reduced to the page in any case.
- * This is the same comparison as for images in the main flow.
+ * Whether it may be reduced is decided by the caller (see canReduceBlockIntoSpace).
  *
  * Returns null when there is nothing to reduce or it cannot fit.
  *
  * @this {Node}
  */
-function planFirstPartBlockerReduction({ blocker, cell, fullPageExtra }) {
+function planFirstPartBlockerReduction({ blocker, cell }) {
   if (!blocker || !(blocker.overflow > 0)) {
     return null;
   }
   const target = getOuterOnlyChildWrapper.call(this, blocker.element, cell);
   const height = this._DOM.getElementOffsetHeight(target);
   const reducedHeight = height - blocker.overflow;
-  const heightOtherwise = height - Math.max(0, blocker.overflow - fullPageExtra);
-  if (!(reducedHeight > 0) || !(heightOtherwise > 0)) {
+  if (!(reducedHeight > 0)) {
     return null;
   }
   return {
     target,
+    height,
     reducedHeight,
     overflow: blocker.overflow,
-    ratio: reducedHeight / heightOtherwise,
   };
 }
 

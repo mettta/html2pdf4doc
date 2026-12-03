@@ -31,6 +31,11 @@ Done:
   when the grid decides that a row starts on this page (`_fitGridRowStart`).
   Before, a grid row that was only asked where it could start had its block
   reduced for a full page, and then reduced again where it ended up.
+- The decision whether a block that cannot be split is reduced into the
+  space left or moved on is made by one function, `canReduceBlockIntoSpace`
+  (`src/node/modules/media.js`), for the slicer and for the main flow of
+  the page. It is the place where the user options of the media policy
+  will be applied.
 
 Still mixed:
 
