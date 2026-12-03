@@ -930,7 +930,9 @@ function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, 
   const target = getOuterOnlyChildWrapper.call(this, element, rootNode);
   const targetTop = top(target);
   const targetHeight = height(target);
-  const bottom = Math.max(targetTop + targetHeight, tailBottom ?? -Infinity);
+  // * A wrapper with display: contents has no bottom edge to measure,
+  // * and it adds nothing under the block.
+  const bottom = Math.max(targetTop + targetHeight, Number.isFinite(tailBottom) ? tailBottom : -Infinity);
   const space = targetHeight - (bottom - floater);
   if (!(space > 0) || !(space < targetHeight)) {
     return null;
@@ -965,18 +967,24 @@ function findNextContentInRoot(element, root) {
 
 /**
  * Climbs from the element through the parents that have no other flow children,
- * up to the root (not including it). Returns the outermost of them.
+ * up to the root (not including it). Returns the outermost of them that has
+ * a box of its own: a parent with display: contents has no height to measure
+ * and cannot be scaled, so it is passed through but not returned.
  *
  * @this {Node}
  */
 function getOuterOnlyChildWrapper(element, root) {
   let current = element;
+  let outerBox = element;
   let parent = this._DOM.getParentNode(current);
   while (parent && parent !== root && this.getFlowChildren(parent).length === 1) {
     current = parent;
+    if (this._DOM.getComputedStyle(current).display !== 'contents') {
+      outerBox = current;
+    }
     parent = this._DOM.getParentNode(current);
   }
-  return current;
+  return outerBox;
 }
 
 /**
