@@ -10,6 +10,7 @@ export const MARK_DEFS = {
   // * DOM attributes are written only in debug/test.
   noBreak: { kind: 'runtime', selectorKey: 'flagNoBreak' },
   noHanging: { kind: 'runtime', selectorKey: 'flagNoHanging' },
+  noScale: { kind: 'runtime', selectorKey: 'flagNoScale' },
   slice: { kind: 'runtime', selectorKey: 'flagSlice' },
   bottomSignpost: { kind: 'runtime', selectorKey: 'flagBottomSignpost' },
   split: { kind: 'runtime', selectorKey: 'split' },

@@ -22,6 +22,13 @@ export function isNoHanging(element) {
 /**
  * @this {Node}
  */
+export function isNoScale(element) {
+  return this.hasMark(element, 'noScale');
+}
+
+/**
+ * @this {Node}
+ */
 export function isBottomSignpost(element) {
   return this.hasMark(element, 'bottomSignpost');
 }

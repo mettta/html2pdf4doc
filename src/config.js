@@ -69,6 +69,10 @@ export default function createConfig(params) {
     pageBreakBeforeSelectors: '',
     pageBreakAfterSelectors: '',
     noBreakSelectors: '',
+    // * Blocks that must keep their size: they are not reduced to fit
+    // * the space left on a page, only to fit a whole page,
+    // * see _prepareNoScaleElements in pages/pages.js and docs/MEDIA_POLICY.md.
+    noScaleSelectors: '',
 
     // toc
     tocPageNumberSelector: 'html2pdf4doc-toc-page-number', // TODO: make the config dependent on SELECTOR

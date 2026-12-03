@@ -39,6 +39,7 @@ export default class Pages {
       pageBreakAfter: config.pageBreakAfterSelectors,
       forcedPageBreak: config.forcedPageBreakSelectors,
       noBreak: config.noBreakSelectors,
+      noScale: config.noScaleSelectors,
       garbage: config.garbageSelectors,
     }
 
@@ -120,6 +121,7 @@ export default class Pages {
     const _pageBreakAfterSelectors = arrayFromString(this._configSelectors.pageBreakAfter);
     const _forcedPageBreakSelectors = arrayFromString(this._configSelectors.forcedPageBreak);
     const _noBreakSelectors = arrayFromString(this._configSelectors.noBreak);
+    const _noScaleSelectors = arrayFromString(this._configSelectors.noScale);
 
     const _noHangingElements = this._prepareNoHangingElements(_noHangingSelectors);
     const _pageBreakElements = this._prepareForcedPageBreakElements({
@@ -128,6 +130,7 @@ export default class Pages {
       forcedSelectors: _forcedPageBreakSelectors
     });
     const _noBreakElements = this._prepareNoBreakElements(_noBreakSelectors);
+    this._prepareNoScaleElements(_noScaleSelectors);
     this._debug._ && console.groupEnd('🗂️ prepare config selector constraints');
   }
 
@@ -223,6 +226,24 @@ export default class Pages {
       const elements = this._node.resolveConfigSelectorConstraints(selectors, this._contentFlow, 'noBreaks');
       elements.forEach(element => this._node.markNoBreak(element));
       this._debug._ && elements.length && console.log('✓ noBreaks got the flag');
+    }
+  }
+
+  // * No-scale elements.
+  // * A no-scale element must keep its size, for example a diagram the reader
+  // * has to see in detail. It is not reduced to fit the space left on a page:
+  // * it moves to the next page instead. There it is reduced only if it does
+  // * not fit even there, under what must stay with it on that page
+  // * (see isNoScaleBlock and canReduceBlockIntoSpace, docs/MEDIA_POLICY.md).
+  // * Only the matching elements get the noScale mark. Their descendants
+  // * are no-scale too, and so is a block that contains a no-scale element,
+  // * since reducing the block would reduce the element: isNoScaleBlock
+  // * looks for the mark around and inside a block.
+  _prepareNoScaleElements(selectors) {
+    if (selectors.length) {
+      const elements = this._node.resolveConfigSelectorConstraints(selectors, this._contentFlow, 'noScales');
+      elements.forEach(element => this._node.markNoScale(element));
+      this._debug._ && elements.length && console.log('✓ noScales got the flag');
     }
   }
 

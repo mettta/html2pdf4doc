@@ -147,3 +147,25 @@ export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'med
 export function getBlockReductionKind(element) {
   return this._DOM.getElementTagName(element) === 'TABLE' ? 'nestedTable' : 'media';
 }
+
+/**
+ * Whether a block must keep its size (see _prepareNoScaleElements in pages.js):
+ * the block or one of its ancestors up to the root has the noScale mark,
+ * or the block contains an element that has it.
+ * The marks are kept outside the DOM, so the descendants are checked
+ * one by one, only when the page has no-scale elements at all.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {Element} [root] - where to stop looking up
+ * @returns {boolean}
+ */
+export function isNoScaleBlock(element, root) {
+  if (!element || !this._hasNoScaleElements) {
+    return false;
+  }
+  for (let node = element; node && node !== root; node = node.parentElement) {
+    if (this.isNoScale(node)) return true;
+  }
+  return [...element.querySelectorAll('*')].some(child => this.isNoScale(child));
+}

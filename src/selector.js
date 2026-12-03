@@ -109,6 +109,7 @@ const SELECTOR = {
   // * FLAGS (have no styles):
   flagNoBreak: '[html2pdf4doc-flag-no-break]',
   flagNoHanging: '[html2pdf4doc-flag-no-hanging]',
+  flagNoScale: '[html2pdf4doc-flag-no-scale]',
   flagSlice: '[html2pdf4doc-flag-slice]',
   flagBottomSignpost: '[html2pdf4doc-flag-bottom-signpost]',
 

@@ -26,6 +26,15 @@ export function markNoHanging(element, value) {
 }
 
 /**
+ * @this {Node}
+ */
+export function markNoScale(element) {
+  this.setMark(element, 'noScale');
+  // * Lets isNoScaleBlock skip its search on pages without no-scale elements.
+  this._hasNoScaleElements = true;
+}
+
+/**
  * Marks the label below a non-final part of a split table
  * ("table continues on the next page"). It belongs to the part above it
  * and must never start a page; see _fitTablePartAboveBottomSignpost in pages.js.

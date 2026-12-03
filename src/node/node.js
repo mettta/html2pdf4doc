@@ -71,6 +71,8 @@ export default class Node {
     // *   TODO: The half-page rule may reduce a table below readableScale.
     // *   Check on real tables whether the text stays readable, and limit
     // *   the rule for tables if it does not.
+    // * Set when an element gets the noScale mark (see isNoScaleBlock).
+    this._hasNoScaleElements = false;
     this._blockReductionParams = {
       media: { minRatio: 0.8, halfPage: true },
       nestedTable: { minRatio: 0.8, halfPage: true, readableScale: 0.8 },
