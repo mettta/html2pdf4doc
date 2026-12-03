@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Block at the end of a table cell</title>
+  <title>Block in wrappers at the end of a table cell</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -62,6 +62,14 @@
     background: #ccc;
   }
 
+  .grid.one-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid.wide-first {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+
   .grid > * {
     background: #fff;
     padding: 4px 8px;
@@ -70,10 +78,8 @@
 
 <body>
   <!--
-    Six paragraphs, then a block of 480px, and nothing after it in the
-    cell. More than half of a page is left under the paragraphs. The block
-    is reduced into that space and stays on page 1, as in the main flow of
-    the page: the cell ends with the block.
+    The block is inside two wrappers that hold nothing else, at the end
+    of the cell. The wrappers are reduced with the block.
     Expected: the block on page 1, reduced.
   -->
   <table class="table" data-testid="table-under-test">
@@ -84,7 +90,9 @@
       <p data-testid="p-4">Paragraph 4.</p>
       <p data-testid="p-5">Paragraph 5.</p>
       <p data-testid="p-6">Paragraph 6.</p>
+      <div data-testid="wrapper"><div>
       <div data-testid="like_image" filler="blue" style="width: 200px; height: 480px"></div>
+      </div></div>
     </td></tr>
   </table>
   <div data-testid="closer">Closer</div>

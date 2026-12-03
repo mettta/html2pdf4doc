@@ -29,6 +29,7 @@ class Test(BaseCase):
         #   paragraphs after it start the next part. Otherwise it moves to
         #   the next part and keeps its size.
         #   A block that must keep its size (data-no-scale-selectors) moves on.
+        #   The block at the end of a cell is tested in 2089_row_end_block.
 
         #   Blocks marked like_image stand in for images.
         #   The space left under the paragraphs is about 300px in cases 01,
@@ -119,30 +120,3 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="label"]', 2)
         self.helper.assert_element_on_the_page(BLOCK, 2)
         self.helper.assert_element_height_between(BLOCK, 298, 302)
-
-    def test_10(self):
-        # * The block ends the cell: it is reduced into the space left and
-        # * stays on page 1, as in the main flow.
-        self.helper.open_case(path_to_this_test_file_folder, '10')
-        self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_element_on_the_page(p(6), 1)
-        self.helper.assert_element_on_the_page(BLOCK, 1)
-        self.helper.assert_element_height_between(BLOCK, 250, 340)
-
-    def test_11(self):
-        # * The same in a grid cell.
-        self.helper.open_case(path_to_this_test_file_folder, '11')
-        self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_element_on_the_page(p(6), 1)
-        self.helper.assert_element_on_the_page(BLOCK, 1)
-        self.helper.assert_element_height_between(BLOCK, 250, 340)
-
-    def test_12(self):
-        # * The block ends its wrapper, not the cell: the paragraphs after
-        # * the wrapper start the next part.
-        self.helper.open_case(path_to_this_test_file_folder, '12')
-        self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_element_on_the_page(p(6), 1)
-        self.helper.assert_element_on_the_page(BLOCK, 1)
-        self.helper.assert_element_height_between(BLOCK, 250, 340)
-        self.helper.assert_element_on_the_page(p(7), 2)

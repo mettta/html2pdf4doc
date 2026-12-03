@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Block at the end of a grid cell</title>
+  <title>No-scale block at the end of a grid cell</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -62,6 +62,14 @@
     background: #ccc;
   }
 
+  .grid.one-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid.wide-first {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+
   .grid > * {
     background: #fff;
     padding: 4px 8px;
@@ -70,11 +78,13 @@
 
 <body>
   <!--
-    The same content as case 10, in a grid cell.
-    Expected: the block on page 1, reduced.
+    The same as case 16 in a grid.
+    Expected: paragraph 6 on page 1; the block on page 2, not reduced.
   -->
   <div class="grid" data-testid="grid-under-test">
-    <div>Key</div>
+    <div>
+      <p data-testid="other">Short text.</p>
+    </div>
     <div>
       <p data-testid="p-1">Paragraph 1.</p>
       <p data-testid="p-2">Paragraph 2.</p>
@@ -82,7 +92,7 @@
       <p data-testid="p-4">Paragraph 4.</p>
       <p data-testid="p-5">Paragraph 5.</p>
       <p data-testid="p-6">Paragraph 6.</p>
-      <div data-testid="like_image" filler="blue" style="width: 200px; height: 480px"></div>
+      <div class="no-scale" data-testid="like_image" filler="blue" style="width: 200px; height: 420px"></div>
     </div>
   </div>
   <div data-testid="closer">Closer</div>
