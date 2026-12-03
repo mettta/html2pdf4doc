@@ -48,12 +48,21 @@ not final, except `noScaleSelectors`.
 1. **Do not reduce some blocks.** `data-no-scale-selectors` in the config
    (`noScaleSelectors`) lists selectors. Matching elements, and everything
    inside them, are not reduced to fit the space left on a page. Such a
-   block gets the best window it can: a full page, limited only by what
-   must stay with it on the same page, such as a heading before it.
-   It is reduced only if it does not fit even there.
-   Each place in the code that reduces blocks will be reviewed with
-   examples before this option is added, because the right behavior is
-   not the same everywhere.
+   block moves to the next page and keeps its size there. It is reduced
+   only to fit on a page, and that page is limited only by:
+   - one element right before the block that must not be separated from
+     it, such as a heading or a field label;
+   - the frame of a table row the block is in;
+   - another container the block is in, if that container can be cut
+     between pages. The block then moves to the next page in its own piece
+     of the container. A paragraph does not count: it is not cut into
+     pieces that hold a block.
+
+   A chain of elements that must not be separated (for example a title, a
+   label and the block) breaks before its last link. The last link moves to
+   the next page with the block, and the rest of the chain stays.
+   A small reduction of a few pixels is allowed, so that a tiny difference
+   does not leave an empty space on a page.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image
    is shown at the largest size the page allows.
@@ -90,18 +99,6 @@ space left, and the full window it would get on a new page, the policy
 answers: reduce it to a given height here, or move it on (and how much to
 reduce it there).
 
-For tables and grids this goes together with splitting the work into
-three stages:
-
-1. **Plan.** Measure the rows and find where they can be cut, and which
-   blocks would need reducing and to what height. Do not change the page.
-2. **Decide.** The level that knows the whole situation (the row, the
-   rows that must stay with it, the whole table) decides what happens,
-   using the media policy.
-3. **Apply.** Reduce the blocks and cut the rows once, after the decision
-   is final.
-
-Today measuring and changing the page are mixed: a block is reduced while
-the row is being measured, before it is known whether the row stays on
-the page. Splitting the stages removes that, and gives the media policy a
-clear place to work.
+For tables and grids, this policy needs the splitting to be done in
+stages, so that the page is changed only after the decision is made.
+See [developer/ROW_SPLITTING.md](developer/ROW_SPLITTING.md).

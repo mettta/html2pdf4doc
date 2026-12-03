@@ -1,0 +1,22 @@
+# Documentation notes
+
+The project does not have full documentation yet. The notes in this folder
+are written during the work, and the documentation will be put together
+from them later. They are of two kinds:
+
+- **How the product behaves and why.** What the library does with a
+  document: how media is placed, which options a user has, what happens
+  at page breaks. The reasons come from the subject: a document printed on
+  paper to be read by people. These notes are the base for a user guide and
+  for the requirements of the project.
+  Example: [MEDIA_POLICY.md](MEDIA_POLICY.md).
+- **How the code works and how to change it.** Design of the algorithm,
+  principles for writing code and solving problems in it.
+  These notes are in [developer/](developer/).
+  Example: [developer/ROW_SPLITTING.md](developer/ROW_SPLITTING.md).
+
+A product note may refer to a code note for the details of how a rule is
+implemented, and the other way round.
+
+Folders named by date (`2025/`, `2026_04/`) hold older working notes and
+plans. They may be outdated.
