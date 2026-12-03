@@ -22,10 +22,10 @@ const UNSUPPORTED_CASES = [
     // * so splitting the nested table would break the outer split.
     // * Splitting the nested table together with the row it is in
     // * is not implemented either.
-    // * A nested table that fits on a page, if needed reduced within the
-    // * usual limit for media (_imageReductionRatio), is kept as a block that
-    // * cannot be split. Like an image, it then moves to the next page or is
-    // * reduced to fit (see canReduceBlockIntoSpace).
+    // * A nested table that fits on a page, if needed reduced no more than
+    // * the text stays readable (readableScale in _blockReductionParams),
+    // * is kept as a block that cannot be split. Like an image, it then moves
+    // * to the next page or is reduced to fit (see canReduceBlockIntoSpace).
     // * Only a longer nested table is replaced. The page height is used here,
     // * not the exact space of the cell on a page, so a table close to the
     // * limit may be reduced a little more than the limit.
@@ -33,7 +33,7 @@ const UNSUPPORTED_CASES = [
     message: 'A long table inside a table cell is not supported yet.',
     isSupported(element, { fullPageHeight }) {
       const height = this._DOM.getElementOffsetHeight(element);
-      return height * this._imageReductionRatio <= fullPageHeight;
+      return height * this._blockReductionParams.nestedTable.readableScale <= fullPageHeight;
     },
     prepareSupported(element) {
       this.markNoBreak(element);

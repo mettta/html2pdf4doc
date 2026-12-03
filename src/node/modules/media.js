@@ -103,10 +103,14 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * - it keeps more than minRatio of the height it would have otherwise.
  *   Otherwise means at the top of a new page: its own height, or the full
  *   window if it is taller than that, since there it is reduced to the window
- *   in any case;
- * - the space is at least half of the full window. Moving the block on
- *   would leave that space empty, and a smaller block is better than
- *   a half-empty page.
+ *   in any case. This matters for a small block near the bottom of a page:
+ *   a small reduction is better than moving it on and leaving a gap.
+ *   Once the space is less than half of the window, it decides only for
+ *   a block lower than about 5/8 of the window (0.5 / 0.8);
+ * - the space is at least half of the full window (if the kind of block
+ *   allows it). Moving the block on would leave that space empty, and
+ *   a smaller block is better than a half-empty page.
+ * The parameters depend on the kind of block (_blockReductionParams).
  *
  * @this {Node}
  * @param {Object} params
@@ -114,16 +118,32 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * @param {number} params.height - the height of the block
  * @param {number} params.fullWindow - the height the block would get
  *   at the top of a new page
- * @param {number} [params.minRatio] - defaults to _imageReductionRatio;
+ * @param {string} [params.kind] - 'media' (default) or 'nestedTable'
+ * @param {number} [params.minRatio] - overrides the minRatio of the kind;
  *   0 allows any reduction
  * @returns {boolean}
  */
-export function canReduceBlockIntoSpace({ space, height, fullWindow, minRatio = this._imageReductionRatio }) {
+export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'media', minRatio }) {
   if (!(space > 0) || !(height > 0)) {
     return false;
   }
+  const params = this._blockReductionParams[kind] || this._blockReductionParams.media;
+  const ratioLimit = minRatio ?? params.minRatio;
   const heightOtherwise = fullWindow > 0 ? Math.min(height, fullWindow) : height;
-  const keepsEnough = space / heightOtherwise > minRatio;
-  const getsHalfPage = fullWindow > 0 && space >= fullWindow / 2;
+  const keepsEnough = space / heightOtherwise > ratioLimit;
+  const getsHalfPage = params.halfPage && fullWindow > 0 && space >= fullWindow / 2;
   return keepsEnough || getsHalfPage;
+}
+
+/**
+ * The kind of a block that cannot be split, for its reduction parameters
+ * (see canReduceBlockIntoSpace). A table here is a table nested in a cell,
+ * kept as a block that cannot be split (see unsupported.js).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {'media' | 'nestedTable'}
+ */
+export function getBlockReductionKind(element) {
+  return this._DOM.getElementTagName(element) === 'TABLE' ? 'nestedTable' : 'media';
 }

@@ -33,6 +33,21 @@ The rule is the same for blocks taller than a full page. Such a block does
 not keep its own size on the next page either, so moving it on gains less
 than it costs.
 
+The two conditions do different jobs. The 80% limit keeps a small block
+from moving on and leaving a gap for the sake of a small reduction: an
+image of 200px with 170px left near the bottom of a page is reduced a
+little and stays. The half-page rule keeps a large block from leaving
+half of a page empty. Once less than half of a page is left, the 80% limit
+decides only for a block lower than about 5/8 of a page (0.5 / 0.8): a
+taller block would need more reduction than that.
+
+Each kind of block has its own parameters for these rules
+(`_blockReductionParams` in `src/node/node.js`). Images and other media
+use the values above. A table nested in a table cell, kept as a block that
+cannot be split, uses the same values for now, and also has a limit of how
+much it may be reduced and stay readable (see
+[UNSUPPORTED.md](UNSUPPORTED.md)).
+
 "Half of a page" is half of the full window the block would get on a new
 page. For a table row this is the page without the signposts that a table
 part shows above and below ("continued on the next page" and the like).
