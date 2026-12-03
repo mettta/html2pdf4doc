@@ -19,6 +19,10 @@ const _isDebug = debugFor('slicers');
  *   because an element that cannot be split does not fit in it:
  *   `element` is that element, `overflow` is how far its bottom goes
  *   past the first part, in pixels.
+ * @param {Object[]} [reductions] - Collects the planned reductions of blocks
+ *   that are treated like images and do not fit in the rest of a part
+ *   (see planMiddleBlockReduction): `{ target, reducedHeight }`.
+ *   Nothing is reduced here; the caller applies them if it cuts by these points.
  * @returns {Element[]|null[]} - Array of elements marking split points (can include null).
  *
  * @this {Node}
@@ -31,6 +35,7 @@ export function getSplitPoints({
   fullPageHeight,
   firstChild,
   firstPartBlocker,
+  reductions,
 
   points = [],
 }) {
@@ -45,13 +50,12 @@ export function getSplitPoints({
   // * we cannot access the points.push(null) branch because the
   // * knowledge about the firstChild of the root is lost.
 
-  const registerPoint = (element) => {
-
-    const point = this.findBetterPageStart(
-      element,
-      points.at(-1),
-      rootNode,
-    );
+  // * point: the page start found for the element, when the caller has already found it.
+  const registerPoint = (element, point = this.findBetterPageStart(
+    element,
+    points.at(-1),
+    rootNode,
+  )) => {
 
     // * If we try to register the first element as a new page: `point === children[0]`,
     // * it is a something big that does not fit in first (short) tail part.
@@ -380,7 +384,12 @@ export function getSplitPoints({
 
     // TODO: The code below requires further refinement.
 
-    const currentElementChildren = this.getSplitChildren(currentElement, firstPartHeight, fullPageHeight, rootNode);
+    // * A block treated like an image (for example, an image in its wrapper)
+    // * is one block, as in the main flow of the page: it is not split,
+    // * so its children are not walked.
+    const currentElementChildren = this.isMediaLikeBlock(currentElement)
+      ? []
+      : this.getSplitChildren(currentElement, firstPartHeight, fullPageHeight, rootNode);
 
     // * Parse children:
     if (currentElementChildren.length) {
@@ -399,6 +408,7 @@ export function getSplitPoints({
         fullPageHeight,
         firstChild,
         firstPartBlocker,
+        reductions,
 
         points,
       });
@@ -523,7 +533,34 @@ export function getSplitPoints({
         // * In the first part this also applies to an element taller than
         // * the window that sits inside wrappers (it is not firstChild itself):
         // * left in the first part, it would make that part taller than its window.
-        const pushedNull = registerPoint(currentElement);
+        const point = this.findBetterPageStart(currentElement, points.at(-1), rootNode);
+        const isAtPartStart = !points.length && point === firstChild;
+
+        // * A block treated like an image, with content above it in this part,
+        // * may be reduced to end the part instead, by the same rule as in
+        // * the main flow of the page. The content after it starts the next part.
+        // * The block at the start of the first part is decided by the caller
+        // * (see firstPartBlocker).
+        if (!isAtPartStart && nextElement && reductions) {
+          const plan = planMiddleBlockReduction.call(this, {
+            element: currentElement,
+            rootNode,
+            floater,
+            fullPageHeight,
+            top: getNormalizedTopCached,
+            height: getOffsetHeightCached,
+          });
+          if (plan) {
+            reductions.push(plan);
+            // * The content after the block moves up by the same amount
+            // * as all the content of the next part, so the next windows,
+            // * which are measured from their first element, stay right.
+            if (registerPoint(nextElement)) return finalize();
+            continue;
+          }
+        }
+
+        const pushedNull = registerPoint(currentElement, point);
         // 🤖 Case: Move Current To Next Page — `pushedNull` here means even the first inline block must start on the next page, leaving the current slice blank.
         // 🤖 Geometrically we cannot consume height in the tail, so we bail out to let the fallback choose scaling/full-page flow.
         if (pushedNull) {
@@ -569,6 +606,12 @@ export function getSplitPoints({
  *   to be reduced to the page, as it would be in any case. Only that element
  *   is reduced, not the content of the whole cell after it.
  *
+ * A block treated like an image that has content above it in its part and
+ * does not fit in the rest of the part follows the same rule as in the main
+ * flow of the page: it is planned to be reduced to end the part, or it moves
+ * to the next part (see planMiddleBlockReduction). Each cell decides for its
+ * own blocks. The content after the block starts the next part of the cell.
+ *
  * This function does not change the page: it only plans the reductions.
  * The caller applies them (applyCellReductions) when it decides to cut
  * the row by these split points, and before cutting it. A caller that only
@@ -589,8 +632,10 @@ export function getSplitPoints({
  *  - isFirstPartReduced: boolean, elements are planned to be reduced to fit
  *    the first window. The whole row may fit there then, and then there are
  *    no split points.
- *  - reductions: { target, reducedHeight }[], the planned reductions,
- *    for the first window or (after the second pass) for a full page.
+ *  - reductions: { target, reducedHeight }[], the planned reductions of the
+ *    pass whose split points are returned: of the blocks at the start of the
+ *    first part (for the first window, or after the second pass for a full
+ *    page) and of the blocks in the middle of a part.
  *
  * @this {Node}
  * @param {Element[]} cells
@@ -626,6 +671,7 @@ export function getSplitPointsPerCells(
     const firstH = partHeight - (shells[ind] || 0) + extra;
     const fullH = rowFullPageHeight - (shells[ind] || 0);
     const firstPartBlocker = {};
+    const middleReductions = [];
     let pts = [];
 
     // * Prepare children splitting long nodes
@@ -641,6 +687,7 @@ export function getSplitPointsPerCells(
         fullPageHeight: fullH,
         firstChild,
         firstPartBlocker,
+        reductions: middleReductions,
       });
     } else {
       _isDebug(this) && console.log(`(${passLabel}) empty cell #${ind}`);
@@ -651,8 +698,12 @@ export function getSplitPointsPerCells(
     return {
       points: pts,
       blocker: firstPartBlocker.element ? firstPartBlocker : null,
+      middleReductions,
     };
   };
+  // * The reductions of blocks in the middle of the cells, planned while
+  // * finding the points of the pass that is used.
+  const getMiddleReductions = (results) => results.flatMap(result => result.middleReductions);
 
   const emptyFirstPartIndexes = (results) => results
     .map((result, ind) => (isFirstSliceEmpty(result.points) ? ind : -1))
@@ -709,8 +760,12 @@ export function getSplitPointsPerCells(
   let splitPointsPerCell = firstPass.map(result => result.points);
   let needsScalingInFullPage = false;
 
-  if (isFirstPartEmptyInAnyCell) {
+  if (!isFirstPartEmptyInAnyCell) {
+    reductions.push(...getMiddleReductions(firstPass));
+  } else {
     // * 2nd pass: the row starts on a full page.
+    // * Nothing planned in the first pass is used.
+    reductions = [];
     const secondPass = cells.map((cell, ind) => splitCell(ind, rowFullPageHeight, '••'));
 
     emptyFirstPartIndexes(secondPass).forEach(ind => {
@@ -724,6 +779,7 @@ export function getSplitPointsPerCells(
       }
     });
 
+    reductions.push(...getMiddleReductions(secondPass));
     splitPointsPerCell = secondPass.map(result => result.points);
     _isDebug(this) && console.log('[••] splitPointsPerCell', splitPointsPerCell);
 
@@ -781,6 +837,52 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
     reducedHeight,
     overflow: blocker.overflow,
   };
+}
+
+/**
+ * Plans how to reduce a block that cannot be split, has content above it in
+ * the same part of a cell, and does not fit in the rest of that part, so that
+ * the block ends the part instead of moving to the next one.
+ *
+ * For the reader, the content of a cell is a flow like the main flow of the
+ * page, so the block follows the same media policy (canReduceBlockIntoSpace):
+ * - only a block treated like an image is reduced (isMediaLikeBlock);
+ * - it is reduced if it keeps more than 80% of its height, or if the space
+ *   left is at least half of a full part. Otherwise it moves on, and the
+ *   space above stays empty.
+ * The block is reduced together with its wrappers that hold nothing else.
+ * Here the block is never at the top of a part, so the space is not the
+ * largest it can get, and a block that must keep its size moves on.
+ *
+ * Returns { target, reducedHeight }, or null when the block moves on.
+ *
+ * @this {Node}
+ * @param {Object} params
+ * @param {Element} params.element - the block
+ * @param {Element} params.rootNode - the cell
+ * @param {number} params.floater - the bottom of the current part, in the cell
+ * @param {number} params.fullPageHeight - the height of a full part
+ * @param {Function} params.top - measures the top of an element in the cell
+ * @param {Function} params.height - measures the height of an element
+ */
+function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, top, height }) {
+  if (!this.isMediaLikeBlock(element)) {
+    return null;
+  }
+  const target = getOuterOnlyChildWrapper.call(this, element, rootNode);
+  const targetHeight = height(target);
+  const space = floater - top(target);
+  if (!(space > 0) || !(space < targetHeight)) {
+    return null;
+  }
+  const mayReduce = this.canReduceBlockIntoSpace({
+    space,
+    height: targetHeight,
+    fullWindow: fullPageHeight,
+    kind: this.getBlockReductionKind(element),
+    element,
+  });
+  return mayReduce ? { target, reducedHeight: space } : null;
 }
 
 /**

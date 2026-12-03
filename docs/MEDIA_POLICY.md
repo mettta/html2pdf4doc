@@ -53,7 +53,21 @@ page. For a table row this is the page without the signposts that a table
 part shows above and below ("continued on the next page" and the like).
 
 The rule applies in the main flow of the page and in table and grid rows,
-so a block behaves the same inside and outside a table.
+so a block behaves the same inside and outside a table. For the reader,
+the content of a table cell is a flow like the main flow of the page.
+The only difference is in how the page break is made: in the main flow the
+library marks where the next page starts, and a row is cut into parts
+across all its cells. A block in the middle of a cell, after some
+paragraphs, is reduced by the same rule and then ends the part of the row,
+and the content after it starts the next part. Each cell decides on its
+own blocks. Tests: `test/end2end/2000_splitters/2088_row_middle_block`.
+
+Only blocks treated like images are reduced (`isMediaLikeBlock` in
+`src/node/modules/media.js`), the same blocks in the main flow and in
+rows: an image or other replaced element alone in its wrappers, a block
+with a height set in its style, and a short table inside a table cell.
+Such a block is not split, even if it has children. Other content that
+cannot be split, such as a line of text, moves to the next page.
 
 ## What users can change
 
@@ -81,10 +95,9 @@ done. The others are planned, and their names are not final.
 
    This works in the main flow of the page and in table and grid rows.
    Tests: `test/end2end/5000_media/5008_no_scale` and
-   `test/end2end/2000_splitters/2087_row_no_scale`. In table and grid rows,
-   only a block that a row starts with is reduced to stay in the space
-   left; a block after other content in a cell starts the next part of
-   the row instead. So for now the rule matters only for the first block.
+   `test/end2end/2000_splitters/2087_row_no_scale`, and case 05 of
+   `test/end2end/2000_splitters/2088_row_middle_block` for a block in the
+   middle of a cell.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image
    is shown at the largest size the page allows.
@@ -108,7 +121,8 @@ One function decides whether a block that cannot be split is reduced
 into the space left or moved on: `canReduceBlockIntoSpace` in
 `src/node/modules/media.js`. The main flow of the page
 (`src/pages/pages.js`) and the slicer of table and grid rows
-(`getSplitPointsPerCells` in `src/node/modules/slicers.js`) use it. It
+(`getSplitPointsPerCells` and `planMiddleBlockReduction` in
+`src/node/modules/slicers.js`) use it. It
 takes the kind of block, with its parameters (`_blockReductionParams` in
 `src/node/node.js`), and applies the no-scale rule.
 

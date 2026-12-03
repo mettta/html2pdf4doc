@@ -163,6 +163,33 @@ export function getBlockReductionKind(element) {
 }
 
 /**
+ * Whether a block that cannot be split is treated like an image: it may be
+ * reduced to stay in the space left on a page (see canReduceBlockIntoSpace).
+ * These are the blocks that the main flow of the page treats this way
+ * (see _parseNode in pages.js): a replaced element, such as IMG or SVG,
+ * alone in its wrappers; a block with a height set in its style; and a short
+ * table inside a table cell, which is kept whole (see unsupported.js).
+ * Other blocks that cannot be split, such as a line of text, are never
+ * reduced: they move to the next page.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isMediaLikeBlock(element) {
+  if (!element) {
+    return false;
+  }
+  if (this.resolveReplacedElement(element, { prefer: 'first' })) {
+    return true;
+  }
+  if (element.style?.height) {
+    return true;
+  }
+  return this.isNoBreak(element) && this._DOM.getElementTagName(element) === 'TABLE';
+}
+
+/**
  * Whether a block must keep its size (see _prepareNoScaleElements in pages.js):
  * the block or one of its ancestors up to the root has the noScale mark,
  * or the block contains an element that has it.
