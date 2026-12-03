@@ -549,22 +549,29 @@ export function getSplitPoints({
         // * the main flow of the page. The content after it starts the next part.
         // * The block at the start of the first part is decided by the caller
         // * (see firstPartBlocker).
-        if (isMediaLike && !isAtPartStart && nextElement && reductions) {
+        if (isMediaLike && !isAtPartStart && reductions) {
+          // * The next part starts with the first content of the cell after
+          // * the block. When the block is the last child of its wrappers,
+          // * that content is after them; when there is none, the cell ends
+          // * with the block, and the bottom edges of its wrappers
+          // * (overflowingBottom) must fit in the part too.
+          const nextStart = nextElement || findNextContentInRoot.call(this, currentElement, rootNode);
           const plan = planMiddleBlockReduction.call(this, {
             element: currentElement,
             rootNode,
             floater,
             fullPageHeight,
+            tailBottom: nextElement ? undefined : overflowingBottom,
             isBestWindow: noScaleStart?.isBestWindow,
             top: getNormalizedTopCached,
             height: getOffsetHeightCached,
           });
           if (plan) {
-            reductions.push(plan);
+            reductions.push({ ...plan, inFirstPart: !points.length });
             // * The content after the block moves up by the same amount
             // * as all the content of the next part, so the next windows,
             // * which are measured from their first element, stay right.
-            if (registerPoint(nextElement)) return finalize();
+            if (nextStart && registerPoint(nextStart)) return finalize();
             continue;
           }
         }
@@ -639,7 +646,8 @@ export function getSplitPoints({
  *  - isFirstPartEmptyInAnyCell: boolean
  *  - needsScalingInFullPage: boolean
  *  - isFirstPartReduced: boolean, elements are planned to be reduced to fit
- *    the first window. The whole row may fit there then, and then there are
+ *    the first window: the blocks the first part starts with, or blocks in
+ *    the middle of it. The whole row may fit there then, and then there are
  *    no split points.
  *  - reductions: { target, reducedHeight }[], the planned reductions of the
  *    pass whose split points are returned: of the blocks at the start of the
@@ -770,7 +778,13 @@ export function getSplitPointsPerCells(
   let needsScalingInFullPage = false;
 
   if (!isFirstPartEmptyInAnyCell) {
-    reductions.push(...getMiddleReductions(firstPass));
+    const middleReductions = getMiddleReductions(firstPass);
+    reductions.push(...middleReductions);
+    // * A block reduced to end the first part may be the last content
+    // * of its cell, and then the whole row may fit in the first window.
+    if (middleReductions.some(reduction => reduction.inFirstPart)) {
+      isFirstPartReduced = true;
+    }
   } else {
     // * 2nd pass: the row starts on a full page.
     // * Nothing planned in the first pass is used.
@@ -860,6 +874,8 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  *   left is at least half of a full part. Otherwise it moves on, and the
  *   space above stays empty.
  * The block is reduced together with its wrappers that hold nothing else.
+ * When the block is the last content of its wrappers, their bottom edges
+ * (tailBottom) stay in the part too, and the block is reduced so that they fit.
  * A block that must keep its size moves on, unless the element that would
  * move with it already starts the part (isBestWindow, see
  * findNoScalePageStart): then moving gives it no more room.
@@ -872,14 +888,17 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  * @param {Element} params.rootNode - the cell
  * @param {number} params.floater - the bottom of the current part, in the cell
  * @param {number} params.fullPageHeight - the height of a full part
+ * @param {number} [params.tailBottom] - the bottom of the wrappers that end with the block
  * @param {boolean} [params.isBestWindow] - the space is the largest the block can get
  * @param {Function} params.top - measures the top of an element in the cell
  * @param {Function} params.height - measures the height of an element
  */
-function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, isBestWindow, top, height }) {
+function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, tailBottom, isBestWindow, top, height }) {
   const target = getOuterOnlyChildWrapper.call(this, element, rootNode);
+  const targetTop = top(target);
   const targetHeight = height(target);
-  const space = floater - top(target);
+  const bottom = Math.max(targetTop + targetHeight, tailBottom ?? -Infinity);
+  const space = targetHeight - (bottom - floater);
   if (!(space > 0) || !(space < targetHeight)) {
     return null;
   }
@@ -892,6 +911,23 @@ function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, 
     isBestWindow,
   });
   return mayReduce ? { target, reducedHeight: space } : null;
+}
+
+/**
+ * Finds the first element after the given one inside the root, in the order
+ * of the document: its next sibling, or the next sibling of the nearest
+ * parent that has one. Returns null when the element ends the root.
+ *
+ * @this {Node}
+ */
+function findNextContentInRoot(element, root) {
+  for (let current = element; current && current !== root; current = this._DOM.getParentNode(current)) {
+    const next = this._DOM.getRightNeighbor(current);
+    if (next) {
+      return next;
+    }
+  }
+  return null;
 }
 
 /**

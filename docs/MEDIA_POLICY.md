@@ -59,8 +59,10 @@ The only difference is in how the page break is made: in the main flow the
 library marks where the next page starts, and a row is cut into parts
 across all its cells. A block in the middle of a cell, after some
 paragraphs, is reduced by the same rule and then ends the part of the row,
-and the content after it starts the next part. Each cell decides on its
-own blocks. Tests: `test/end2end/2000_splitters/2088_row_middle_block`.
+and the content after it starts the next part. A block at the end of a
+cell is reduced by the same rule too, and then the cell ends with it.
+Each cell decides on its own blocks.
+Tests: `test/end2end/2000_splitters/2088_row_middle_block`.
 
 Only blocks treated like images are reduced (`isMediaLikeBlock` in
 `src/node/modules/media.js`), the same blocks in the main flow and in

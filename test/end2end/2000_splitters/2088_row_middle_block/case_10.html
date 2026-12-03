@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Block at the end of a table cell</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    data-no-hanging-selectors='.label'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+
+  .label {
+    font: 13px/20px monospace;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 4px 8px;
+  }
+</style>
+
+<body>
+  <!--
+    Six paragraphs, then a block of 480px, and nothing after it in the
+    cell. More than half of a page is left under the paragraphs. The block
+    is reduced into that space and stays on page 1, as in the main flow of
+    the page: the cell ends with the block.
+    Expected: the block on page 1, reduced.
+  -->
+  <table class="table" data-testid="table-under-test">
+    <tr><td>
+      <p data-testid="p-1">Paragraph 1.</p>
+      <p data-testid="p-2">Paragraph 2.</p>
+      <p data-testid="p-3">Paragraph 3.</p>
+      <p data-testid="p-4">Paragraph 4.</p>
+      <p data-testid="p-5">Paragraph 5.</p>
+      <p data-testid="p-6">Paragraph 6.</p>
+      <div data-testid="like_image" filler="blue" style="width: 200px; height: 480px"></div>
+    </td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
