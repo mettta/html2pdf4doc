@@ -1007,12 +1007,22 @@ export default class Pages {
         // if not, try to fit it
         const ratio = availableImageNodeSpace / currentImageHeight;
 
+        // * An image that must keep its size moves on with at most one element
+        // * before it, unless it already has the largest room it can get here
+        // * (see findNoScalePageStart).
+        const pageStartElement = isSvgMedia ? currentImage : mediaElement;
+        const noScaleStart = this._node.isNoScaleBlock(currentElement)
+          ? this._node.findNoScalePageStart(pageStartElement, this.pages.at(-1)?.pageStart, this._root)
+          : null;
+
         // * Reduce the image to stay on this page, or move it on.
         // * Table and grid rows follow the same rule (see canReduceBlockIntoSpace).
         if (this._node.canReduceBlockIntoSpace({
           space: availableImageNodeSpace,
           height: currentImageHeight,
           fullWindow: this._referenceHeight,
+          element: currentElement,
+          isBestWindow: noScaleStart?.isBestWindow,
         })) {
           this._debug._parseNode && console.log('Register next elements; 🖼️🖼️🖼️ IMG RESIZE to availableImageNodeSpace:', availableImageNodeSpace, currentElement);
           this._node.markProcessed(currentElement, `IMG with ratio ${ratio}, and next starts on next`);
@@ -1040,12 +1050,16 @@ export default class Pages {
         // *** add the possibility of moving it with the wrap tag
         // *** if it's the first child
         this._node.markProcessed(currentElement, `IMG starts on next`);
-        const pageStartElement = isSvgMedia ? currentImage : mediaElement;
-        this._registerPageStart({
-          element: pageStartElement,
-          improveResult: true,
-          context: 'move IMG it to next page'
-        });
+        this._registerPageStart(noScaleStart
+          ? {
+            element: noScaleStart.pageStart,
+            context: 'move no-scale IMG to next page'
+          }
+          : {
+            element: pageStartElement,
+            improveResult: true,
+            context: 'move IMG it to next page'
+          });
         this._debug._parseNode && console.log('🖼️ register Page Start', currentElement);
 
         // ** Recompute available space after improving page start:
@@ -1135,11 +1149,16 @@ export default class Pages {
 
         // Try to fit currentElement into the remaining space
         // on the current(last) page (availableSpace).
-        // * The same rule as for images above.
+        // * The same rules as for images above.
+        const noScaleStart = this._node.isNoScaleBlock(currentElement)
+          ? this._node.findNoScalePageStart(currentElement, this.pages.at(-1)?.pageStart, this._root)
+          : null;
         if (this._node.canReduceBlockIntoSpace({
           space: availableSpace,
           height: currentElementContextualHeight,
           fullWindow: this._referenceHeight,
+          element: currentElement,
+          isBestWindow: noScaleStart?.isBestWindow,
         })) {
           this._debug._parseNode && console.log(
             '🥁 availableSpaceFactor > 0.8: ', availableSpaceFactor
@@ -1174,11 +1193,16 @@ export default class Pages {
         this._debug._parseNode && console.log(
           '🥁 _registerPageStart', currentElement
         );
-        this._registerPageStart({
-          element: currentElement,
-          improveResult: true,
-          context: 'has height & processed "as a image", has been scaled down, and starts new page'
-        });
+        this._registerPageStart(noScaleStart
+          ? {
+            element: noScaleStart.pageStart,
+            context: 'no-scale element with height starts new page'
+          }
+          : {
+            element: currentElement,
+            improveResult: true,
+            context: 'has height & processed "as a image", has been scaled down, and starts new page'
+          });
         this._node.markProcessed(currentElement, `processed as a image, starts new page`);
         this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
         this._debug._parseNode && console.groupEnd();

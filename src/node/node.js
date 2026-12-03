@@ -73,6 +73,10 @@ export default class Node {
     // *   the rule for tables if it does not.
     // * Set when an element gets the noScale mark (see isNoScaleBlock).
     this._hasNoScaleElements = false;
+    // * A block that must keep its size (see isNoScaleBlock) may still be
+    // * reduced by this many pixels to stay in the space left on a page,
+    // * so that a tiny difference does not move it on and leave a gap.
+    this._noScaleTolerance = 4;
     this._blockReductionParams = {
       media: { minRatio: 0.8, halfPage: true },
       nestedTable: { minRatio: 0.8, halfPage: true, readableScale: 0.8 },

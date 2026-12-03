@@ -112,6 +112,13 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  *   a smaller block is better than a half-empty page.
  * The parameters depend on the kind of block (_blockReductionParams).
  *
+ * A block that must keep its size (isNoScaleBlock) is reduced here only by
+ * a few pixels (_noScaleTolerance). Otherwise it moves on, and the caller
+ * fits it to the window it gets there, which is the largest it can have.
+ * When the block is already in that window, for example at the top of
+ * a page, the caller says so with isBestWindow, and the block is reduced
+ * to fit here: moving it on would give it no more room.
+ *
  * @this {Node}
  * @param {Object} params
  * @param {number} params.space - the height the block would be reduced to
@@ -119,13 +126,20 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * @param {number} params.fullWindow - the height the block would get
  *   at the top of a new page
  * @param {string} [params.kind] - 'media' (default) or 'nestedTable'
+ * @param {Element} [params.element] - the block, to check whether it must
+ *   keep its size
+ * @param {boolean} [params.isBestWindow] - the space is the largest window
+ *   the block can get
  * @param {number} [params.minRatio] - overrides the minRatio of the kind;
  *   0 allows any reduction
  * @returns {boolean}
  */
-export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'media', minRatio }) {
+export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'media', minRatio, element, isBestWindow = false }) {
   if (!(space > 0) || !(height > 0)) {
     return false;
+  }
+  if (element && this.isNoScaleBlock(element)) {
+    return isBestWindow || space >= height - this._noScaleTolerance;
   }
   const params = this._blockReductionParams[kind] || this._blockReductionParams.media;
   const ratioLimit = minRatio ?? params.minRatio;

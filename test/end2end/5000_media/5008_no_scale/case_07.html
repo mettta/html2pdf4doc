@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>No-scale image taller than a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.label'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+
+  h2 {
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .label {
+    margin: 0;
+    font: 13px/20px monospace;
+  }
+</style>
+
+<body>
+  <!--
+    350px are left on page 1, and the image is taller than a page.
+    An ordinary image would be reduced into the space left (see 5007,
+    case 04). This one moves to page 2 and is fitted to the whole page.
+    Expected: the image on page 2.
+  -->
+  <div data-testid="pusher" filler style="height: 150px"></div>
+  <img data-testid="image" class="no-scale" src="../assets/star600.png" width="560" height="560" alt="star">
+  <p data-testid="after">The paragraph after the image.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

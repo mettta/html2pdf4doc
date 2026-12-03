@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>No-scale image under a label at the top of a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.label'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+
+  h2 {
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .label {
+    margin: 0;
+    font: 13px/20px monospace;
+  }
+</style>
+
+<body>
+  <!--
+    The label starts the page, and the image does not fit under it.
+    Moving them on would give the image no more room, so the image is
+    reduced to fit under the label here.
+    Expected: one page for the label and the image, the image reduced.
+  -->
+  <p class="label" data-testid="label">FIGURE:</p>
+  <img data-testid="image" class="no-scale" src="../assets/star600.png" width="560" height="560" alt="star">
+  <p data-testid="after">The paragraph after the image.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

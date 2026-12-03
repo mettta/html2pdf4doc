@@ -613,6 +613,15 @@ class Helper:
         print('elementHeight', elementHeight)
         assert elementHeight <= printAreaHeight
 
+    def assert_element_height_between(self, element_xpath, low: float, high: float) -> None:
+        # The height the element is drawn with, including a transform with
+        # scale(): for example, the natural height of an image that must not
+        # be reduced, or a range for one that must be.
+        element = self.test_case.find_element(f'{_content_flow_}{element_xpath}', by=By.XPATH)
+        height = self._get_element_height(element)
+        assert low <= height <= high, \
+            f'{element_xpath} is drawn {height}px high, expected from {low} to {high}'
+
     def assert_element_fit_width(self, element_xpath) -> None:
         # Check if the element fits in the printable area by width
         element = self.test_case.find_element(
