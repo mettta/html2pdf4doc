@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table: block at the start of a cell, first row, move</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+
+  .table td:first-child {
+    width: 64px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 4px 8px;
+  }
+</style>
+
+<body>
+  <!--
+    A table row. The block starts its cell; its row is the first row, two rows follow it.
+    The pusher puts the top of the block 330px below the top of page 1,
+    so less than half of the page is left for it.
+    Expected: the block moves to page 2 and keeps its size.
+  -->
+  <div data-testid="pusher" filler style="height: 325px"></div>
+  <table class="table" data-testid="table-under-test">
+    <tr><td>Key</td><td data-testid="cell">
+      <div data-testid="like_image" filler="blue" style="width: 200px; height: 300px"></div>
+      <p data-testid="after-1">Paragraph after-1.</p>
+      <p data-testid="after-2">Paragraph after-2.</p>
+    </td></tr>
+    <tr><td>Key</td><td data-testid="row-after-1">Row after 1.</td></tr>
+    <tr><td>Key</td><td data-testid="row-after-2">Row after 2.</td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
