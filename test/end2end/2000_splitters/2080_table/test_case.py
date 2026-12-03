@@ -159,42 +159,43 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="B5"]', 4)
 
     def test_5(self):
-        # 5 pages
+        # 4 pages
         # The service element moves the beginning of the table downwards.
-        # But the first line has a large unbreakable object that will be reduced
-        # (to the minimum extent necessary).
-        # So the whole table is moved to a new page, because the first row with
-        # the object wants to occupy the maximum space (a whole page).
+        # The first row has a large unbreakable object taller than a page.
+        # More than half of a page is left under the service element, so the
+        # object is reduced into that space and the table starts on page 1:
+        # on a new page the object would be reduced to the page in any case,
+        # and moving it on would leave the space on page 1 empty.
+        # Case 04 in 2083_row_first_block has less than half of a page left,
+        # and there the row moves on and the object takes a whole page.
         self.helper.do_open(case5_html_file_url)
-        self.helper.assert_document_has_pages(5)
+        self.helper.assert_document_has_pages(4)
         # 1
         self.helper.assert_element_on_the_page('//*[@data-testid="pusher"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="box"]', 1)
         # 2
-        self.helper.assert_element_on_the_page('//*[@data-testid="box"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="R0"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="R11"]', 2)
         # 3
-        self.helper.assert_element_on_the_page('//*[@data-testid="R0"]', 3)
-        self.helper.assert_element_on_the_page('//*[@data-testid="R11"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="G0"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="G11"]', 3)
         # 4
-        self.helper.assert_element_on_the_page('//*[@data-testid="G0"]', 4)
-        self.helper.assert_element_on_the_page('//*[@data-testid="G11"]', 4)
-        # 5
-        self.helper.assert_element_on_the_page('//*[@data-testid="B0"]', 5)
-        self.helper.assert_element_on_the_page('//*[@data-testid="B5"]', 5)
+        self.helper.assert_element_on_the_page('//*[@data-testid="B0"]', 4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="B5"]', 4)
 
     def test_6(self):
-        # 2 pages
-        # The first line leaves a blank space on the 1st page.
-        # But the second row contains a large unbreakable object.
-        # It is expected that it will be transformed, and the second row
-        # will occupy the entire 2nd page.
+        # 1 page
+        # The first row leaves a blank space on the 1st page, more than half
+        # of a page. The second row contains a large unbreakable object
+        # taller than a page. It is reduced into the space left on page 1
+        # instead of moving on and leaving that space empty.
         self.helper.do_open(case6_html_file_url)
-        self.helper.assert_document_has_pages(2)
+        self.helper.assert_document_has_pages(1)
         # 1
         self.helper.assert_element_on_the_page('//*[@data-testid="B0"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="B5"]', 1)
-        # 2
-        self.helper.assert_element_on_the_page('//*[@data-testid="box"]', 2)
-        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="box"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 1)
 
     # TODO: Not implemented: #unbreakableOversized
         # on the first and last row of the table the element will be scaled

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Block with a set height reduced into half of a page or more</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+</style>
+
+<body>
+  <!--
+    The same as case 01 with a block that has a set height instead
+    of an image: it cannot be split and is treated like an image.
+    Expected: the block is reduced and stays on page 1.
+  -->
+  <div data-testid="pusher" filler style="height: 150px"></div>
+  <div data-testid="image" filler="blue" style="width: 300px; height: 450px"></div>
+  <p data-testid="after">The paragraph after the image.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

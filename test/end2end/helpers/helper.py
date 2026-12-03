@@ -466,6 +466,17 @@ class Helper:
             assert page == next_page, \
                 f'"{element.text}" is on page {page}, the element after it on page {next_page}'
 
+    def assert_element_reduced_once(self, element_xpath) -> None:
+        # A reduced element gets a transform with scale(), on itself or on a
+        # wrapper around it. Reducing it again would add a second transform
+        # around the first one: the result may look the same, but the element
+        # was reduced for a window it did not end up in.
+        elements = self.test_case.find_elements(f'{_content_flow_}{element_xpath}', by=By.XPATH)
+        assert len(elements) == 1, f'Expected one element: {element_xpath}, found {len(elements)}'
+        scaled = elements[0].find_elements(By.XPATH, './ancestor-or-self::*[contains(@style, "scale(")]')
+        assert len(scaled) == 1, \
+            f'{element_xpath} has {len(scaled)} transforms with scale() on it and its wrappers, expected 1'
+
     def _get_page_number(self, element) -> int:
         # Pages after the first one start with a gap element;
         # the page number is 1 + the number of gaps above the element.

@@ -114,21 +114,21 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(chunk_2, 2)
 
     def test_21(self):
-        # * The block of the second row does not fit in the space left on page 2,
-        # * even reduced by 20%, so the row moves to page 3.
-        # * Case 25 is the same grid with a block that fits there reduced.
+        # * The block of the second row is taller than a full page.
+        # * The space left on page 2 under the first row is more than half
+        # * of a page, so the block is reduced into it and the row stays
+        # * on page 2. On page 3 it would be reduced to the page in any case.
+        # * Case 25 is the same grid with a block a little taller than the space.
         chunk_1 = '//*[@data-testid="root-element"][1]'
         chunk_2 = '//*[@data-testid="root-element"][2]'
-        chunk_3 = '//*[@data-testid="root-element"][3]'
         self.helper.open_case(path_to_this_test_file_folder, '21')
-        self.helper.assert_document_has_pages(3)
+        self.helper.assert_document_has_pages(2)
         # 1 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="pusher"]', 1)
         self.helper.assert_element_on_the_page(chunk_1, 1)
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page(chunk_2, 2)
-        # 2 ----------------------------------
-        self.helper.assert_element_on_the_page(chunk_3, 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="L111-2"]', 2)
 
     def test_22(self):
         chunk_1 = '//*[@data-testid="root-element"][1]'
@@ -178,7 +178,7 @@ class Test(BaseCase):
         # * and is a little taller than the space left on page 2.
         # * Reduced, it keeps more than 80% of its height, so it is reduced
         # * and stays on page 2 instead of moving to page 3.
-        # * Case 21 is the same grid with a block that moves to page 3.
+        # * Case 21 is the same grid with a block taller than a full page.
         chunk_1 = '//*[@data-testid="root-element"][1]'
         chunk_2 = '//*[@data-testid="root-element"][2]'
         self.helper.open_case(path_to_this_test_file_folder, '25')

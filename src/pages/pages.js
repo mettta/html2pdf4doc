@@ -70,7 +70,6 @@ export default class Pages {
     // Grid:
     this._minBreakableGridRows = 4;
 
-    this._imageReductionRatio = 0.8;
     // * Base font size in px; used as the limit for layout differences
     // * that are still treated as small (see _fitTablePartAboveBottomSignpost).
     this._baseFontSize = parseFloat(config.printFontSize) || 16;
@@ -986,7 +985,13 @@ export default class Pages {
         // if not, try to fit it
         const ratio = availableImageNodeSpace / currentImageHeight;
 
-        if (ratio > this._imageReductionRatio) {
+        // * Reduce the image to stay on this page, or move it on.
+        // * Table and grid rows follow the same rule (see canReduceBlockIntoSpace).
+        if (this._node.canReduceBlockIntoSpace({
+          space: availableImageNodeSpace,
+          height: currentImageHeight,
+          fullWindow: this._referenceHeight,
+        })) {
           this._debug._parseNode && console.log('Register next elements; 🖼️🖼️🖼️ IMG RESIZE to availableImageNodeSpace:', availableImageNodeSpace, currentElement);
           this._node.markProcessed(currentElement, `IMG with ratio ${ratio}, and next starts on next`);
           // reduce it a bit
@@ -1108,7 +1113,12 @@ export default class Pages {
 
         // Try to fit currentElement into the remaining space
         // on the current(last) page (availableSpace).
-        if(availableSpaceFactor > 0.8) {
+        // * The same rule as for images above.
+        if (this._node.canReduceBlockIntoSpace({
+          space: availableSpace,
+          height: currentElementContextualHeight,
+          fullWindow: this._referenceHeight,
+        })) {
           this._debug._parseNode && console.log(
             '🥁 availableSpaceFactor > 0.8: ', availableSpaceFactor
           );
@@ -1218,6 +1228,30 @@ export default class Pages {
         });
         this._node.markProcessed(currentElement, `getSplitChildren and _parseNodes`);
       } else {
+        // * Splitting may change the element in place without cutting it.
+        // * For example, a table or a grid whose first row starts with an image
+        // * a little taller than the space left on the page: the image is reduced
+        // * to fit (see getSplitPointsPerCells), and then the whole table fits
+        // * and needs no cut. The measurements above were taken before that,
+        // * so the element is parsed again instead of being moved to the next page
+        // * whole, which would leave the space on this page empty.
+        // * This happens only when the element became shorter, so it cannot repeat
+        // * without end.
+        if (this._node.getBottom(currentElement, this._root) < currentElementBottom) {
+          this._debug._parseNode && console.log('%c END _parseNode (shorter after splitting, parse again)', CONSOLE_CSS_END_LABEL);
+          this._debug._parseNode && console.groupEnd();
+          this._parseNode({
+            isFirstChild,
+            isLastChild,
+            previousElement,
+            currentElement,
+            nextElement,
+            arrayTopParent,
+            arrayBottomParent,
+          });
+          return;
+        }
+
         // * If no children,
         // * move element to the next page.
         // ** But,

@@ -145,6 +145,8 @@ class Test(BaseCase):
         # * The label moves to page 2 with the field, and the block
         # * is reduced to the space under the label instead of a full page.
         # * Compared with a full page, it keeps more than 80% of that height.
+        # * The block is reduced once, for the space where it ends up: asking
+        # * whether the field starts on page 1 does not reduce it.
         self.helper.open_case(path_to_this_test_file_folder, '07')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(3)
@@ -153,6 +155,7 @@ class Test(BaseCase):
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="label-statement"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        self.helper.assert_element_reduced_once('//*[@data-testid="like_image"]')
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
 
@@ -199,19 +202,21 @@ class Test(BaseCase):
         # * The grid starts at the top of page 1.
         # * The no-hanging title is tall, and a no-hanging label follows it.
         # * The image does not fit under both, even reduced by 20%,
-        # * but it fits under the label alone on a page.
-        # * The chain breaks above the label: the title stays on page 1,
-        # * and the label moves to page 2 with the image it introduces.
+        # * but more than half of the page is left under them.
+        # * Breaking the chain above the label would leave the title almost
+        # * alone on page 1, so the image is reduced into the space under
+        # * the chain instead, and all three stay on page 1.
+        # * Case 13 is the same with less than half of the page left.
         self.helper.open_case(path_to_this_test_file_folder, '10')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_document_has_pages(3)
+        self.helper.assert_document_has_pages(2)
         # 1 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-image"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
+        self.helper.assert_element_attribute_contains('//*[@data-testid="like_image"]', 'style', 'scale(')
         # 2 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="label-image"]', 2)
-        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
-        # 3 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
 
     def test_11(self):
         # * The grid starts at the top of page 1.
@@ -248,5 +253,23 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+
+    def test_13(self):
+        # * The grid starts at the top of page 1.
+        # * The no-hanging title is very tall, and a no-hanging label follows it.
+        # * The image does not fit under both, even reduced by 20%,
+        # * and less than half of the page is left under them.
+        # * The chain breaks above the label: the title stays on page 1,
+        # * and the label moves to page 2 with the image it introduces.
+        self.helper.open_case(path_to_this_test_file_folder, '13')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-image"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table row that starts with a block taller than a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 4px 8px;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The second table row starts with a block that cannot be split
+    and is taller than a full page, followed by text.
+    More than half of a page is left on page 1.
+    Expected: the block is reduced into the space left on page 1
+    (on page 2 it would be reduced to the page in any case),
+    and the text starts on page 2 without being reduced.
+  -->
+  <div class="pusher" data-testid="pusher" filler style="height: 200px"></div>
+
+  <table class="table" data-testid="table-under-test">
+    <tr><td>Row 1</td></tr>
+    <tr><td>
+      <div data-testid="like_image" filler="blue" style="width: 200px; height: 600px"></div>
+      <p data-testid="chunk-1">Chunk 1. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-2">Chunk 2. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-3">Chunk 3. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-4">Chunk 4. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-5">Chunk 5. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-6">Chunk 6. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-7">Chunk 7. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-8">Chunk 8. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-9">Chunk 9. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-10">Chunk 10. Lorem ipsum dolor sit amet.</p>
+    </td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

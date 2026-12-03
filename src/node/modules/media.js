@@ -92,3 +92,38 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
 
   return null;
 }
+
+/**
+ * Decides whether a block that cannot be split, such as an image, is reduced
+ * to stay in the space left on the page, instead of moving to the next page.
+ * This is the media policy described in docs/MEDIA_POLICY.md, in one place
+ * for the main flow of the page and for table and grid rows.
+ *
+ * The block is reduced if one of these holds:
+ * - it keeps more than minRatio of the height it would have otherwise.
+ *   Otherwise means at the top of a new page: its own height, or the full
+ *   window if it is taller than that, since there it is reduced to the window
+ *   in any case;
+ * - the space is at least half of the full window. Moving the block on
+ *   would leave that space empty, and a smaller block is better than
+ *   a half-empty page.
+ *
+ * @this {Node}
+ * @param {Object} params
+ * @param {number} params.space - the height the block would be reduced to
+ * @param {number} params.height - the height of the block
+ * @param {number} params.fullWindow - the height the block would get
+ *   at the top of a new page
+ * @param {number} [params.minRatio] - defaults to _imageReductionRatio;
+ *   0 allows any reduction
+ * @returns {boolean}
+ */
+export function canReduceBlockIntoSpace({ space, height, fullWindow, minRatio = this._imageReductionRatio }) {
+  if (!(space > 0) || !(height > 0)) {
+    return false;
+  }
+  const heightOtherwise = fullWindow > 0 ? Math.min(height, fullWindow) : height;
+  const keepsEnough = space / heightOtherwise > minRatio;
+  const getsHalfPage = fullWindow > 0 && space >= fullWindow / 2;
+  return keepsEnough || getsHalfPage;
+}
