@@ -70,3 +70,13 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="image"]', 2)
+
+    def test_06(self):
+        # * Less than half of a page is left: the block with a set height
+        # * moves to page 2 with the heading before it, and is reduced to the
+        # * room under the heading, so that the page does not overflow.
+        self.helper.open_case(path_to_this_test_file_folder, '06')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="heading"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="image"]', 2)
+        self.helper.assert_element_height_between('//*[@data-testid="image"]', 400, 470)

@@ -1111,7 +1111,6 @@ export default class Pages {
         const currentElementContextualHeight = nextElementTop - currentElementTop;
 
         const availableSpaceFactor = availableSpace / currentElementContextualHeight;
-        const fullPageFactor = this._referenceHeight / currentElementContextualHeight;
 
         this._debug._parseNode && console.log(
           '\n🥁 currentElementTop', currentElementTop,
@@ -1119,7 +1118,6 @@ export default class Pages {
           '\n🥁 availableSpace', availableSpace,
           '\n🥁 currentElementContextualHeight', currentElementContextualHeight,
           '\n🥁 availableSpaceFactor', availableSpaceFactor,
-          '\n🥁 fullPageFactor', fullPageFactor,
         );
 
         this.strictAssert(availableSpaceFactor < 1);
@@ -1179,30 +1177,46 @@ export default class Pages {
           return
         }
 
-        // Otherwise the element will be placed on the next page.
-        // And now we'll scale it anyway if it doesn't fit in its entirety.
-
-        if(fullPageFactor < 1) {
+        // * Otherwise the element is placed on the next page.
+        // * Elements that must stay with this one, such as a heading, may move
+        // * to the next page with it and start it. The element is reduced if it
+        // * does not fit in the room it has there, under those elements,
+        // * as images are (see above). The room is found from the element that
+        // * will start the next page, before the element is wrapped for the
+        // * reduction: the page is registered after that, so that it starts
+        // * at the wrapper, not inside it.
+        const nextPageStart = noScaleStart
+          ? noScaleStart.pageStart
+          : this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
+        const roomOnNextPage = this._referenceHeight
+          - (currentElementTop - this._node.getTop(nextPageStart, this._root));
+        const nextPageFactor = roomOnNextPage / currentElementContextualHeight;
+        if (nextPageFactor < 1) {
           this._debug._parseNode && console.log(
-            '🥁 fullPageFactor < 1: ', fullPageFactor
+            '🥁 nextPageFactor < 1: ', nextPageFactor
           );
           this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
-          applyScaleWithWrapper(fullPageFactor);
+          applyScaleWithWrapper(nextPageFactor);
         }
 
         this._debug._parseNode && console.log(
           '🥁 _registerPageStart', currentElement
         );
+        const wrapper = this._DOM.getParentNode(currentElement);
         this._registerPageStart(noScaleStart
           ? {
-            element: noScaleStart.pageStart,
+            // * The element itself starts the page: start at its wrapper, if it got one.
+            element: (nextPageStart === currentElement && this._node.isNeutral(wrapper))
+              ? wrapper
+              : nextPageStart,
             context: 'no-scale element with height starts new page'
           }
           : {
             element: currentElement,
             improveResult: true,
-            context: 'has height & processed "as a image", has been scaled down, and starts new page'
+            context: 'has height & processed "as a image", and starts new page'
           });
+
         this._node.markProcessed(currentElement, `processed as a image, starts new page`);
         this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
         this._debug._parseNode && console.groupEnd();

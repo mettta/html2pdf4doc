@@ -99,3 +99,12 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(IMAGE, 2)
         self.helper.assert_element_height_between(IMAGE, 478, 482)
+
+    def test_10(self):
+        # * A block with a set height moves with the heading, and is reduced
+        # * to the room under the heading.
+        self.helper.open_case(path_to_this_test_file_folder, '10')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="heading"]', 2)
+        self.helper.assert_element_on_the_page(IMAGE, 2)
+        self.helper.assert_element_height_between(IMAGE, 400, 470)
