@@ -57,11 +57,11 @@ Other content that cannot be split is not media:
   without the 80% reduction elsewhere.)
 - Formulas (MathJax, KaTeX) are text, not media. They cannot be split
   and must stay readable. They need their own handling (to do).
-- A table kept whole, such as a short table inside a table cell: its
-  text must stay readable, like the text above. A table marked as not to
-  be split at the top level is kept whole too; its kind of block must not
-  depend on whether it is nested (to do: today the kind is chosen by the
-  tag, and is called "nested table").
+- A table that is not cut into rows but kept whole (`unsplitTable` in
+  `_blockReductionParams`): a short table inside a table cell, or a table
+  marked as not to be split. Its text must stay readable, like the text
+  above. In table and grid cells it has its own parameters; the main flow
+  of the page does not use them yet (to do).
 
 ## The base rule (done)
 
@@ -89,10 +89,10 @@ taller block would need more reduction than that.
 
 Each kind of block has its own parameters for these rules
 (`_blockReductionParams` in `src/node/node.js`). Images and other media
-use the values above. A table nested in a table cell, kept as a block that
-cannot be split, uses the same values for now, and also has a limit of how
-much it may be reduced and stay readable (see
-[UNSUPPORTED.md](UNSUPPORTED.md)).
+use the values above. A table that is not cut into rows but kept whole
+(`unsplitTable`), such as a short table inside a table cell, uses the same
+values for now, and also has a limit of how much it may be reduced and
+stay readable (see [UNSUPPORTED.md](UNSUPPORTED.md)).
 
 "Half of a page" is half of the full window the block would get on a new
 page. For a table row this is the page without the signposts that a table

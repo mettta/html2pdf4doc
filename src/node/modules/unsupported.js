@@ -34,7 +34,7 @@ const UNSUPPORTED_CASES = [
     message: 'A long table inside a table cell is not supported yet.',
     isSupported(element, { fullPageHeight }) {
       const height = this._DOM.getElementOffsetHeight(element);
-      return height * this._blockReductionParams.nestedTable.readableScale <= fullPageHeight;
+      return height * this._blockReductionParams.unsplitTable.readableScale <= fullPageHeight;
     },
     prepareSupported(element) {
       this.markNoBreak(element);

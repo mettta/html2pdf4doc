@@ -57,29 +57,38 @@ export default class Node {
     });
     this._marks = this._markers.marks;
     this._cache = new CacheState();
-    // * How a block that cannot be split is reduced to stay in the space left
-    // * on a page, for each kind of block (see canReduceBlockIntoSpace
-    // * and docs/MEDIA_POLICY.md):
-    // * - minRatio: reduce the block if it keeps more than this share of the
-    // *   height it would have on a new page. This keeps a small block from
-    // *   moving on and leaving a gap for the sake of a small reduction;
-    // * - halfPage: also reduce it when the space is at least half of a page,
-    // *   so that a large block does not leave half of a page empty;
-    // * - readableScale (tables): the smallest scale at which the text of the
-    // *   block stays readable. A nested table that needs more reduction to fit
-    // *   on a page is not supported (see unsupported.js).
-    // *   TODO: The half-page rule may reduce a table below readableScale.
-    // *   Check on real tables whether the text stays readable, and limit
-    // *   the rule for tables if it does not.
     // * Set when an element gets the noScale mark (see isNoScaleBlock).
     this._hasNoScaleElements = false;
     // * A block that must keep its size (see isNoScaleBlock) may still be
     // * reduced by this many pixels to stay in the space left on a page,
     // * so that a tiny difference does not move it on and leave a gap.
     this._noScaleTolerance = 4;
+    // * How a block that cannot be split is reduced to stay in the space left
+    // * on a page, for each kind of block (see getBlockReductionKind,
+    // * canReduceBlockIntoSpace and docs/MEDIA_POLICY.md):
+    // * - minRatio: reduce the block if it keeps more than this share of the
+    // *   height it would have on a new page. This keeps a small block from
+    // *   moving on and leaving a gap for the sake of a small reduction;
+    // * - halfPage: also reduce it when the space is at least half of a page,
+    // *   so that a large block does not leave half of a page empty;
+    // * - readableScale (tables): the smallest scale at which the text of the
+    // *   table stays readable. A nested table that needs more reduction to fit
+    // *   on a page is not supported (see unsupported.js).
+    // *   TODO: The half-page rule may reduce a table below readableScale.
+    // *   Check on real tables whether the text stays readable, and limit
+    // *   the rule for tables if it does not.
+    // * The kinds:
+    // * - media: an image, or a block treated like one (isMediaLikeBlock);
+    // * - unsplitTable: a table that the layout does not cut into rows, but
+    // *   moves or reduces whole, like an image. An ordinary table is cut into
+    // *   rows and never gets these parameters. A table is kept whole when it
+    // *   is a short table inside a table cell (see unsupported.js), or when
+    // *   it is marked as not to be split (data-no-break-selectors) and stands
+    // *   in a table or grid cell. Its text must stay readable, so it has its
+    // *   own parameters. The main flow of the page does not use this kind yet.
     this._blockReductionParams = {
       media: { minRatio: 0.8, halfPage: true },
-      nestedTable: { minRatio: 0.8, halfPage: true, readableScale: 0.8 },
+      unsplitTable: { minRatio: 0.8, halfPage: true, readableScale: 0.8 },
     };
 
     Object.assign(this, Logging);

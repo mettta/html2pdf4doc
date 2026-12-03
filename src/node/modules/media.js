@@ -125,7 +125,8 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * @param {number} params.height - the height of the block
  * @param {number} params.fullWindow - the height the block would get
  *   at the top of a new page
- * @param {string} [params.kind] - 'media' (default) or 'nestedTable'
+ * @param {string} [params.kind] - 'media' (default) or 'unsplitTable'
+ *   (see _blockReductionParams in node.js)
  * @param {Element} [params.element] - the block, to check whether it must
  *   keep its size
  * @param {boolean} [params.isBestWindow] - the space is the largest window
@@ -151,15 +152,16 @@ export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'med
 
 /**
  * The kind of a block that cannot be split, for its reduction parameters
- * (see canReduceBlockIntoSpace). A table here is a table nested in a cell,
- * kept as a block that cannot be split (see unsupported.js).
+ * (see _blockReductionParams in node.js and canReduceBlockIntoSpace).
+ * A table that gets here is not cut into rows: it is kept whole, so it is
+ * an unsplitTable. Any other block is media.
  *
  * @this {Node}
  * @param {Element} element
- * @returns {'media' | 'nestedTable'}
+ * @returns {'media' | 'unsplitTable'}
  */
 export function getBlockReductionKind(element) {
-  return this._DOM.getElementTagName(element) === 'TABLE' ? 'nestedTable' : 'media';
+  return this._DOM.getElementTagName(element) === 'TABLE' ? 'unsplitTable' : 'media';
 }
 
 /**
