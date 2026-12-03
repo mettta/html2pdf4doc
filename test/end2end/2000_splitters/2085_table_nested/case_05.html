@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A table in a table cell a little taller than a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The nested table is a little taller than a page, and fits on a page
+    when reduced within the usual limit for media (to 80%).
+    It is kept as a block that cannot be split. Like an image, it does not fit
+    in the space left on page 1 and is too tall to be reduced into it,
+    so its row moves to page 2, where the table is reduced to fit the page.
+    Expected: the nested table is kept, reduced, on page 2; no note.
+  -->
+  <div class="pusher" data-testid="pusher" filler style="height: 300px"></div>
+  <table class="table" data-testid="outer">
+    <tr><td data-testid="A0">Row 0</td><td>Value 0</td></tr>
+    <tr><td data-testid="A1">Row 1</td><td>Value 1</td></tr>
+    <tr><td data-testid="A2">Row 2</td><td>Value 2</td></tr>
+    <tr><td>Row with a nested table</td><td data-testid="cell">
+        <table class="table" data-testid="inner"><tr><td style="height: 30px">Inner 0</td><td>Inner value 0</td></tr><tr><td style="height: 30px">Inner 1</td><td>Inner value 1</td></tr><tr><td style="height: 30px">Inner 2</td><td>Inner value 2</td></tr><tr><td style="height: 30px">Inner 3</td><td>Inner value 3</td></tr><tr><td style="height: 30px">Inner 4</td><td>Inner value 4</td></tr><tr><td style="height: 30px">Inner 5</td><td>Inner value 5</td></tr><tr><td style="height: 30px">Inner 6</td><td>Inner value 6</td></tr><tr><td style="height: 30px">Inner 7</td><td>Inner value 7</td></tr><tr><td style="height: 30px">Inner 8</td><td>Inner value 8</td></tr><tr><td style="height: 30px">Inner 9</td><td>Inner value 9</td></tr><tr><td style="height: 30px">Inner 10</td><td>Inner value 10</td></tr><tr><td style="height: 30px">Inner 11</td><td>Inner value 11</td></tr><tr><td style="height: 30px">Inner 12</td><td>Inner value 12</td></tr><tr><td style="height: 30px">Inner 13</td><td>Inner value 13</td></tr><tr><td style="height: 30px">Inner 14</td><td>Inner value 14</td></tr><tr><td style="height: 30px">Inner 15</td><td>Inner value 15</td></tr></table>
+    </td></tr>
+    <tr><td data-testid="B0">Row 0</td><td>Value 0</td></tr>
+    <tr><td data-testid="B1">Row 1</td><td>Value 1</td></tr>
+    <tr><td data-testid="B2">Row 2</td><td>Value 2</td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+</body>
+</html>

@@ -53,10 +53,9 @@
 
 <body>
   <!--
-    A table inside a table cell is not supported yet: splitting the outer
-    table across pages would break. The nested table is replaced with a note,
-    and the outer table is split across pages as usual.
-    Expected: no nested table, the note in its place on page 1,
+    A short table inside a table cell is kept as a block that cannot
+    be split, like an image. The outer table is split across pages as usual.
+    Expected: the nested table whole on page 1, no note,
     the outer table on pages 1 and 2.
   -->
   <div class="pusher" data-testid="pusher" filler style="height: 200px"></div>

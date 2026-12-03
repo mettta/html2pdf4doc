@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A long table in a table cell</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The nested table is taller than a page even if reduced within the usual
+    limit for media (to 80%). A table this long would have to be split,
+    and that is not supported yet: it is replaced with a note.
+    Expected: no nested table, the note in its place, the outer table
+    is split across pages as usual.
+  -->
+  <table class="table" data-testid="outer">
+    <tr><td data-testid="A0">Row 0</td><td>Value 0</td></tr>
+    <tr><td data-testid="A1">Row 1</td><td>Value 1</td></tr>
+    <tr><td data-testid="A2">Row 2</td><td>Value 2</td></tr>
+    <tr><td>Row with a nested table</td><td data-testid="cell">
+        <table class="table" data-testid="inner"><tr><td style="height: 30px">Inner 0</td><td>Inner value 0</td></tr><tr><td style="height: 30px">Inner 1</td><td>Inner value 1</td></tr><tr><td style="height: 30px">Inner 2</td><td>Inner value 2</td></tr><tr><td style="height: 30px">Inner 3</td><td>Inner value 3</td></tr><tr><td style="height: 30px">Inner 4</td><td>Inner value 4</td></tr><tr><td style="height: 30px">Inner 5</td><td>Inner value 5</td></tr><tr><td style="height: 30px">Inner 6</td><td>Inner value 6</td></tr><tr><td style="height: 30px">Inner 7</td><td>Inner value 7</td></tr><tr><td style="height: 30px">Inner 8</td><td>Inner value 8</td></tr><tr><td style="height: 30px">Inner 9</td><td>Inner value 9</td></tr><tr><td style="height: 30px">Inner 10</td><td>Inner value 10</td></tr><tr><td style="height: 30px">Inner 11</td><td>Inner value 11</td></tr><tr><td style="height: 30px">Inner 12</td><td>Inner value 12</td></tr><tr><td style="height: 30px">Inner 13</td><td>Inner value 13</td></tr><tr><td style="height: 30px">Inner 14</td><td>Inner value 14</td></tr><tr><td style="height: 30px">Inner 15</td><td>Inner value 15</td></tr><tr><td style="height: 30px">Inner 16</td><td>Inner value 16</td></tr><tr><td style="height: 30px">Inner 17</td><td>Inner value 17</td></tr><tr><td style="height: 30px">Inner 18</td><td>Inner value 18</td></tr><tr><td style="height: 30px">Inner 19</td><td>Inner value 19</td></tr><tr><td style="height: 30px">Inner 20</td><td>Inner value 20</td></tr><tr><td style="height: 30px">Inner 21</td><td>Inner value 21</td></tr><tr><td style="height: 30px">Inner 22</td><td>Inner value 22</td></tr><tr><td style="height: 30px">Inner 23</td><td>Inner value 23</td></tr></table>
+    </td></tr>
+    <tr><td data-testid="B0">Row 0</td><td>Value 0</td></tr>
+    <tr><td data-testid="B1">Row 1</td><td>Value 1</td></tr>
+    <tr><td data-testid="B2">Row 2</td><td>Value 2</td></tr>
+    <tr><td data-testid="B3">Row 3</td><td>Value 3</td></tr>
+    <tr><td data-testid="B4">Row 4</td><td>Value 4</td></tr>
+    <tr><td data-testid="B5">Row 5</td><td>Value 5</td></tr>
+    <tr><td data-testid="B6">Row 6</td><td>Value 6</td></tr>
+    <tr><td data-testid="B7">Row 7</td><td>Value 7</td></tr>
+    <tr><td data-testid="B8">Row 8</td><td>Value 8</td></tr>
+    <tr><td data-testid="B9">Row 9</td><td>Value 9</td></tr>
+    <tr><td data-testid="B10">Row 10</td><td>Value 10</td></tr>
+    <tr><td data-testid="B11">Row 11</td><td>Value 11</td></tr>
+    <tr><td data-testid="B12">Row 12</td><td>Value 12</td></tr>
+    <tr><td data-testid="B13">Row 13</td><td>Value 13</td></tr>
+    <tr><td data-testid="B14">Row 14</td><td>Value 14</td></tr>
+    <tr><td data-testid="B15">Row 15</td><td>Value 15</td></tr>
+    <tr><td data-testid="B16">Row 16</td><td>Value 16</td></tr>
+    <tr><td data-testid="B17">Row 17</td><td>Value 17</td></tr>
+    <tr><td data-testid="B18">Row 18</td><td>Value 18</td></tr>
+    <tr><td data-testid="B19">Row 19</td><td>Value 19</td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+</body>
+</html>

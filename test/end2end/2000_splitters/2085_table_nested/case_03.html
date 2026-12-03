@@ -53,10 +53,8 @@
 
 <body>
   <!--
-    The outer table fits on the page, so it is not split. The nested table
-    is replaced with a note all the same: the case is not supported
-    as a whole, and the result does not depend on where the table is.
-    Expected: no nested table, the note in its place, one page.
+    The outer table fits on the page, so it is not split.
+    Expected: the nested table is kept, no note, one page.
   -->
   <table class="table" data-testid="outer">
     <tr><td data-testid="A0">Row 0</td><td>Value 0</td></tr>
