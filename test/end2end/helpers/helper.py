@@ -617,8 +617,13 @@ class Helper:
         # The height the element is drawn with, including a transform with
         # scale(): for example, the natural height of an image that must not
         # be reduced, or a range for one that must be.
+        # Selenium's element size does not include the transforms of the
+        # wrappers around the element, so the height is taken from its
+        # bounding box in the browser.
         element = self.test_case.find_element(f'{_content_flow_}{element_xpath}', by=By.XPATH)
-        height = self._get_element_height(element)
+        height = self.test_case.execute_script(
+            'return arguments[0].getBoundingClientRect().height', element
+        )
         assert low <= height <= high, \
             f'{element_xpath} is drawn {height}px high, expected from {low} to {high}'
 

@@ -603,6 +603,14 @@ export default class Grid {
   // *    If even this does not help, the row is sliced as usual and moves
   // *    to the next page, with a warning. The no-hanging row stays where it was.
   // *
+  // * A row with a block that must keep its size (isNoScaleBlock) moves on
+  // * with only the last no-hanging row before it (see findNoScalePageStart
+  // * for the same rule in the main flow): the block is not reduced in step 1
+  // * unless the window is already the largest it can get, steps 2 and 3 are
+  // * skipped, and the chain breaks in step 4. Under a no-hanging row that
+  // * starts the window (step 5), the block is reduced to fit: moving on
+  // * would give it no more room.
+  // *
   // * When the no-hanging rows have moved (step 2 or 4) and the row then
   // * moves alone anyway (the last case of step 5), the moved rows form
   // * a part of their own. The page layout places grid parts by their size,
@@ -636,8 +644,10 @@ export default class Grid {
       return rowStart.fitsWhole ? rowIndex - 1 : null;
     }
 
+    const keepsSize = row.some(cell => this._node.isNoScaleBlock(cell));
+
     // * 2. Move the no-hanging rows with the row.
-    const pageStartIndex = this._findNoHangingPageStart(rowIndex, splitStartRowIndexes);
+    const pageStartIndex = keepsSize ? null : this._findNoHangingPageStart(rowIndex, splitStartRowIndexes);
     if (pageStartIndex != null) {
       this._registerPageStartAt(pageStartIndex, splitStartRowIndexes, 'No-hanging rows move to the next page with the row after them');
       return pageStartIndex - 1;
@@ -646,6 +656,7 @@ export default class Grid {
     // * 3. Reduce the row to fit under the no-hanging rows.
     if (
       !canAskSlicer
+      && !keepsSize
       && this._getGridRowReductionRatio(evaluation, tailWindowHeight) > this._imageReductionRatio
       && this._scaleGridCellsToHeight(row, tailWindowHeight)
     ) {
@@ -662,7 +673,7 @@ export default class Grid {
 
     // * 5. One no-hanging row starts the window.
     const reducedRowStart = canAskSlicer
-      ? this._fitGridRowStart(evaluation, tailWindowHeight, { minReductionRatio: 0 })
+      ? this._fitGridRowStart(evaluation, tailWindowHeight, { minReductionRatio: 0, isBestWindow: true })
       : null;
     const reducedWholeRow = !canAskSlicer
       && rowBottom - rowTop <= this._currentGridFullPartHeight
@@ -701,7 +712,7 @@ export default class Grid {
   // * so nested content may keep pieces sized for the smaller window.
   // * The slicer works the same way when it measures a row twice
   // * after finding an empty first piece.
-  _fitGridRowStart(evaluation, windowHeight, { minReductionRatio } = {}) {
+  _fitGridRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow } = {}) {
     const { row, rowIndex, cellStyles } = evaluation;
     const shells = this._getGridShellHeights(row, cellStyles);
     const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
@@ -710,7 +721,7 @@ export default class Grid {
       windowHeight,
       this._currentGridFullPartHeight,
       this._currentGridNode,
-      { minReductionRatio },
+      { minReductionRatio, isBestWindow },
     ) || {};
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
     if (startsInWindow) {

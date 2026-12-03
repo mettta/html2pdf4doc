@@ -603,6 +603,10 @@ export function getSplitPoints({
  *   if it keeps more than this share of its height (or if it gets at least half
  *   of the page, see above); 0 allows any reduction. By default, the limit
  *   of the kind of the element (see canReduceBlockIntoSpace).
+ * @param {boolean} [options.isBestWindow] - the first window is the largest
+ *   the row can get, so an element that must keep its size (isNoScaleBlock)
+ *   may be reduced to fit it. By default, true when the first window is
+ *   a full window.
  */
 export function getSplitPointsPerCells(
   cells,
@@ -610,7 +614,7 @@ export function getSplitPointsPerCells(
   rowFirstPartHeight,
   rowFullPageHeight,
   parentItem,
-  { minReductionRatio } = {},
+  { minReductionRatio, isBestWindow } = {},
 ) {
   _isDebug(this) && console.group('[✖️] getSplitPointsPerCells');
 
@@ -679,6 +683,8 @@ export function getSplitPointsPerCells(
           fullWindow: plan.reducedHeight + (rowFullPageHeight - rowFirstPartHeight),
           kind: this.getBlockReductionKind(firstPass[ind].blocker.element),
           minRatio: minReductionRatio,
+          element: plan.target,
+          isBestWindow: isBestWindow ?? rowFirstPartHeight >= rowFullPageHeight,
         }),
       };
     });
