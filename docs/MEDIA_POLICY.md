@@ -7,15 +7,61 @@ planned. Each part says which.
 
 ## What counts as media
 
-A block that cannot be split is treated like an illustration. This covers:
+The library lays out any HTML, so it recognizes media by the content and
+the geometry of a block. Selectors in the config are an extra option for
+the cases where this is not enough, not the main way.
 
-- images and other replaced elements (`img`, `svg`, `canvas`, `video` and so on);
-- blocks with a set height, which the layout treats like an image;
-- any other block that the splitter cannot cut, found by its geometry.
-
-The library does not cut such a block between pages. It can only move it
-or reduce it. Reducing means scaling the block down (for an image, by
+The library does not cut media between pages. It can only move it or
+reduce it. Reducing means scaling the block down (for an image, by
 changing its size; for other blocks, by a CSS transform).
+
+A block is treated like an illustration when:
+
+- it is an image or another replaced element (`img`, `svg`, `canvas`,
+  `video`, `iframe`, `object` and so on), alone in its wrappers (done).
+  Icons and buttons are images or `svg` too: they are small and never
+  need to be split.
+  Inline `svg` is not recognized yet: the code compares its tag name in
+  the wrong case, and an `svg` element has no layout offsets to measure
+  (to do: wrap each inline `svg` in an HTML box before the layout).
+- it has a set height: it is scaled with a CSS transform when it must be
+  reduced. Done for a height in the `style` attribute. To do: a height set
+  by a stylesheet, as for a chart container or a place for a diagram.
+  It must be found by the content and the geometry of the block, for
+  example a block that is taller than its content needs.
+- to do: it holds one illustration and its caption, such as a `figure` or
+  a card with an image and a caption text. It is one picture with a
+  caption, and it is placed as one block.
+- to do: it is in the flow and has a height, but all its content is out of
+  the flow (absolutely positioned layers, as in many charts). There is
+  nothing in it to split, and it is a picture.
+- to do: it is a row of cards or other blocks laid out side by side (for
+  example a flex row) that the library does not split. Like a table or
+  a grid that is not split, it is placed as one illustration.
+
+Each of the "to do" kinds must be recognized precisely, by the content
+and the geometry, with tests for each, so that ordinary content is not
+taken for media by mistake.
+
+Other content that cannot be split is not media:
+
+- Text that cannot be split: a short paragraph that is kept in one piece,
+  the lines at the edge of a cut paragraph, a text block marked as not to
+  be split. To stay readable, it is reduced into the space left on a page
+  only by a little (it keeps more than 80% of its height). Otherwise it
+  moves to the next page, and if it does not fit there either, it is
+  reduced to fit that page or that part of a table row. A very long text
+  marked as not to be split is the author's choice; it is reduced to fit
+  a page like any other block. (Decided; not done yet: today such text is
+  reduced by the media rules at the start of a table cell, and moves on
+  without the 80% reduction elsewhere.)
+- Formulas (MathJax, KaTeX) are text, not media. They cannot be split
+  and must stay readable. They need their own handling (to do).
+- A table kept whole, such as a short table inside a table cell: its
+  text must stay readable, like the text above. A table marked as not to
+  be split at the top level is kept whole too; its kind of block must not
+  depend on whether it is nested (to do: today the kind is chosen by the
+  tag, and is called "nested table").
 
 ## The base rule (done)
 
@@ -65,12 +111,12 @@ Each cell decides on its own blocks.
 Tests: `test/end2end/2000_splitters/2088_row_middle_block` and
 `test/end2end/2000_splitters/2089_row_end_block`.
 
-Only blocks treated like images are reduced (`isMediaLikeBlock` in
-`src/node/modules/media.js`), the same blocks in the main flow and in
-rows: an image or other replaced element alone in its wrappers, a block
-with a height set in its style, and a short table inside a table cell.
-Such a block is not split, even if it has children. Other content that
-cannot be split, such as a line of text, moves to the next page.
+In a table cell, the blocks recognized as media today
+(`isMediaLikeBlock` in `src/node/modules/media.js`) are: an image or other
+replaced element alone in its wrappers, a block with a height set in its
+style, and a short table inside a table cell. Such a block is not split,
+even if it has children. See "What counts as media" for the kinds that
+are still to be recognized.
 
 ## What users can change
 
