@@ -20,8 +20,9 @@ const UNSUPPORTED_CASES = [
     // * The nested table is not split: the outer table is split with the same
     // * splitter object, and the state of a split is kept in that object,
     // * so splitting the nested table would break the outer split.
-    // * Splitting the nested table together with the row it is in
-    // * is not implemented either.
+    // * This is the only reason: cutting a cell between the parts of a nested
+    // * table works, as it does for a table in a grid cell (a grid is split
+    // * by another object).
     // * A nested table that fits on a page, if needed reduced no more than
     // * the text stays readable (readableScale in _blockReductionParams),
     // * is kept as a block that cannot be split. Like an image, it then moves

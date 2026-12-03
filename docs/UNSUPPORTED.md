@@ -33,13 +33,21 @@ and it may reduce a table into half of a page, below the limit of
 readability. This needs checking on real tables; if the text becomes hard
 to read, the rule will be limited for tables.
 
-Why longer tables are not supported: to split a row across pages, the
-library splits the content of each cell, and a nested table would have to
-be split together with the row it is in. This is not implemented.
-Splitting the outer table and the nested one at the same time also breaks
-the outer split, because both are split by the same object, which keeps
-the state of a split.
+Why longer tables are not supported: the reason is in the code, not in
+the layout. To split a row across pages, the library splits the content
+of each cell, and a nested table in a cell is split by the usual table
+splitter. All tables are split by one object, and it keeps the state of
+the current split in its own fields. When the outer table is being split
+and the nested table is split in the middle of it, the nested split
+overwrites the state of the outer one, and the outer split fails.
+To support longer nested tables, the splitter must keep the state of each
+split separately.
 
-A table inside a grid, or a grid inside a table, is supported.
+The same splitting of a nested table already works in a grid: a table
+inside a grid cell is split into parts across pages, because a grid is
+split by another object. A grid inside a table is supported too.
+
+The note that the reader sees only says that the case is not supported
+yet; the reason above is for the developers.
 
 Tests: `test/end2end/2000_splitters/2085_table_nested`.
