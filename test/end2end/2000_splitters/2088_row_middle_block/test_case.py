@@ -120,3 +120,14 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="label"]', 2)
         self.helper.assert_element_on_the_page(BLOCK, 2)
         self.helper.assert_element_height_between(BLOCK, 298, 302)
+
+    def test_10(self):
+        # * The block is in the second part of a long row: it is reduced into
+        # * the space left on page 2, and the paragraphs keep their size.
+        self.helper.open_case(path_to_this_test_file_folder, '10')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(p(22), 2)
+        self.helper.assert_element_height_between(p(22), 19, 21)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 250, 340)
+        self.helper.assert_element_on_the_page(p(23), 3)
