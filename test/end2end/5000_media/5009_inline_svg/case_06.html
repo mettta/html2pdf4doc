@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>SVG with a width in percent</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    An SVG with width: 100% alone in a block. The wrapper takes the place of
+    its line, so the width is taken from the same block as before.
+    Expected: the SVG is as wide as the page, and it is on page 1.
+  -->
+  <div data-testid="pusher" filler style="height: 100px"></div>
+  <div data-testid="holder"><svg data-testid="picture" width="100%" height="200" viewBox="0 0 10 10" preserveAspectRatio="none"><rect x="0" y="0" width="10" height="10" fill="lightblue"/><circle cx="5" cy="5" r="4" fill="steelblue"/></svg></div>
+  <p data-testid="after">The paragraph after the picture.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

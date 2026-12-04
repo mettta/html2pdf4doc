@@ -40,7 +40,9 @@ export function isReplacedElement(element) {
     return type === 'image';
   }
 
-  return REPLACED_TAGS.has(tag);
+  // * The tag name of an element in the SVG namespace, such as an inline
+  // * <svg>, is in lower case.
+  return REPLACED_TAGS.has(tag.toUpperCase());
 }
 
 /**
@@ -254,4 +256,63 @@ export function isNoScaleBlock(element, root) {
     if (this.isNoScale(node)) return true;
   }
   return [...element.querySelectorAll('*')].some(child => this.isNoScale(child));
+}
+
+/**
+ * Wraps each inline SVG that stands on its own in a neutral block, so that
+ * the layout can measure it: an SVG element has no layout offsets
+ * (offsetTop, offsetHeight), and all the measurements of the layout are
+ * built on them. With the wrapper, the SVG is placed like any image.
+ * Runs before the pages are calculated, so the wrappers are in place before
+ * anything is measured, and the browser lays the page out once for them.
+ *
+ * An SVG stands on its own when it is a block, or when nothing else is in
+ * its parent but white space. Then the wrapper, a plain block, takes the
+ * place of the line the SVG was in, and the page looks the same; a width in
+ * percent is still taken from the same width. An SVG inside a line of text,
+ * such as an icon, is small and never needs to be cut, so it is left as it
+ * is. An SVG inside another SVG is part of it.
+ *
+ * @this {Node}
+ * @param {Element} root
+ * @returns {Element[]} the wrappers
+ */
+export function wrapStandaloneSvgs(root) {
+  const wrappers = [];
+  this._DOM.getAll('svg', root).forEach(svg => {
+    const parent = this._DOM.getParentNode(svg);
+    if (!parent || parent.closest('svg')) return;
+    const display = this._DOM.getComputedStyle(svg).display;
+    if (display === 'none') return;
+    const parentDisplay = this._DOM.getComputedStyle(parent).display;
+    if (parentDisplay.startsWith('inline')) return;
+    const standsAlone = !display.startsWith('inline') || [...parent.childNodes].every(node => (
+      node === svg
+      || node.nodeType === 8 // * a comment
+      || (node.nodeType === 3 && !node.textContent.trim()) // * white space
+    ));
+    if (!standsAlone) return;
+    const wrapper = this.createNeutral();
+    wrapper.style.display = 'block';
+    this._DOM.wrap(svg, wrapper);
+    wrappers.push(wrapper);
+  });
+  return wrappers;
+}
+
+/**
+ * The box to measure and to reduce for a media element: the element itself,
+ * or for an inline SVG, its wrapper (see wrapStandaloneSvgs).
+ * Returns null for an SVG that was not wrapped: it cannot be measured.
+ *
+ * @this {Node}
+ * @param {Element} media
+ * @returns {Element|null}
+ */
+export function getMediaBox(media) {
+  if (!this.isSVG(media)) {
+    return media;
+  }
+  const parent = this._DOM.getParentNode(media);
+  return parent && this.isNeutral(parent) ? parent : null;
 }

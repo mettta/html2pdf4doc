@@ -94,6 +94,7 @@ export default class Pages {
 
   calculate() {
     this._removeGarbageElements();
+    this._node.wrapStandaloneSvgs(this._contentFlow);
     this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();
     this._calculatePageStarts();
@@ -532,6 +533,27 @@ export default class Pages {
     this._node.markProcessed(currentElement, `processed as a image, starts new page`);
     this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
     this._debug._parseNode && console.groupEnd();
+  }
+
+  /**
+   * Reduces a media element to fit the given height and the width of a page.
+   * An image gets a new size. An SVG is scaled with a CSS transform through
+   * its wrapper instead: an SVG without a viewBox would be cut, not scaled,
+   * by a new size.
+   */
+  _fitMediaElement({ mediaElement, currentImage, height, width, vspace }) {
+    if (this._node.isSVG(mediaElement)) {
+      const ratio = Math.min(vspace / height, this._referenceWidth / width, 1);
+      this._node.fitElementWithinHeight(currentImage, Math.trunc(height * ratio));
+      return;
+    }
+    this._node.fitElementWithinBoundaries({
+      element: mediaElement,
+      height,
+      width,
+      vspace,
+      hspace: this._referenceWidth,
+    });
   }
 
   _registerPageStart({
@@ -1029,7 +1051,10 @@ export default class Pages {
       // IMAGE with optional resizing
       // TODO float images
 
-      const mediaElement = this._node.resolveReplacedElement(currentElement, { prefer: 'first' });
+      const resolvedMedia = this._node.resolveReplacedElement(currentElement, { prefer: 'first' });
+      // * An SVG that was not wrapped (inside a line of text) cannot be measured:
+      // * it is not placed as media here.
+      const mediaElement = resolvedMedia && this._node.getMediaBox(resolvedMedia) ? resolvedMedia : null;
 
       if (mediaElement) {
         // * CASE: a node is (or wraps) a single replaced element (IMG/SVG/OBJECT/…).
@@ -1043,13 +1068,10 @@ export default class Pages {
 
         // TODO needs testing
 
-        // svg has not offset props
+        // * An SVG element has no layout offsets: it is measured and reduced
+        // * through its wrapper (see wrapStandaloneSvgs and getMediaBox).
         const isSvgMedia = this._node.isSVG(mediaElement);
-        const currentImage = isSvgMedia
-        // TODO replace with setMark... and remove wrapper function
-        // TODO process at the beginning, find all SVG and set Flag
-          ? this._node.createSignpost(mediaElement)
-          : mediaElement;
+        const currentImage = this._node.getMediaBox(mediaElement);
 
         const currentImageTop = this._node.getTop(currentImage, this._root);
         const currentImageBottom = this._node.getBottom(currentImage, this._root);
@@ -1156,12 +1178,12 @@ export default class Pages {
           this._debug._parseNode && console.log('Register next elements; 🖼️🖼️🖼️ IMG RESIZE to availableImageNodeSpace:', availableImageNodeSpace, currentElement);
           this._node.markProcessed(currentElement, `IMG with ratio ${ratio}, and next starts on next`);
           // reduce it a bit
-          this._node.fitElementWithinBoundaries({
-            element: mediaElement,
+          this._fitMediaElement({
+            mediaElement,
+            currentImage,
             height: currentImageHeight,
             width: currentImageWidth,
             vspace: availableImageNodeSpace,
-            hspace: this._referenceWidth
           });
           // and leave it on the current page
           this._registerPageStart({
@@ -1213,12 +1235,12 @@ export default class Pages {
 
         // and avoid page overflow if the picture is too big to fit on the page as a whole
         if (currentImageHeight > fullPageImageNodeSpace) {
-          this._node.fitElementWithinBoundaries({
-            element: mediaElement,
+          this._fitMediaElement({
+            mediaElement,
+            currentImage,
             height: currentImageHeight,
             width: currentImageWidth,
             vspace: fullPageImageNodeSpace,
-            hspace: this._referenceWidth
           });
           this._node.markProcessed(currentElement, `IMG starts on next and resized`);
           this._debug._parseNode && console.log('🖼️ ..and fit it to full page', currentElement);

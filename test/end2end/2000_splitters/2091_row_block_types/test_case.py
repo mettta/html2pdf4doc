@@ -19,7 +19,7 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #   little, so here they move to page 2.
 #   The cases are made by claude/cases/gen_row_block_types.py.
 
-MEDIA_KINDS = ['height', 'img', 'img_wrapped', 'img_contents', 'canvas']
+MEDIA_KINDS = ['height', 'img', 'img_wrapped', 'img_contents', 'canvas', 'svg']
 POSITIONS = ['start', 'middle', 'end']
 
 BLOCK = '//*[@data-testid="like_image"]'

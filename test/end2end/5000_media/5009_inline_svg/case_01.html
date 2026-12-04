@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Block SVG reduced into half of a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    An SVG with display: block, 480px tall, under a pusher of 180px.
+    More than half of the page is left, so it is reduced into that space
+    and stays on page 1, like an image.
+    Expected: the SVG on page 1, reduced; the next paragraph on page 2.
+  -->
+  <div data-testid="pusher" filler style="height: 180px"></div>
+  <svg data-testid="picture" width="480" height="480" viewBox="0 0 10 10" preserveAspectRatio="none" style="display: block"><rect x="0" y="0" width="10" height="10" fill="lightblue"/><circle cx="5" cy="5" r="4" fill="steelblue"/></svg>
+  <p data-testid="after">The paragraph after the picture.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

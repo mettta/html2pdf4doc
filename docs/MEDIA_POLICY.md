@@ -21,9 +21,13 @@ A block is treated like an illustration when:
   `video`, `iframe`, `object` and so on), alone in its wrappers (done).
   Icons and buttons are images or `svg` too: they are small and never
   need to be split.
-  Inline `svg` is not recognized yet: the code compares its tag name in
-  the wrong case, and an `svg` element has no layout offsets to measure
-  (to do: wrap each inline `svg` in an HTML box before the layout).
+  An inline `svg` that stands on its own (a block, or the only content of
+  its parent) is wrapped in a plain block before the layout, so that it can
+  be measured (an `svg` element has no layout offsets), and is placed like
+  an image. It is reduced with a CSS transform, so an `svg` without
+  a `viewBox` is scaled, not cut (done: `wrapStandaloneSvgs`; tests in
+  `test/end2end/5000_media/5009_inline_svg`). An `svg` inside a line of
+  text, such as an icon, is left as it is.
 - it has a set height: it is scaled with a CSS transform when it must be
   reduced. Done for a height in the `style` attribute. To do: a height set
   by a stylesheet, as for a chart container or a place for a diagram.
