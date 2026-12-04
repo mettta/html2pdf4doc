@@ -28,9 +28,9 @@ class Test(BaseCase):
         #   The purpose of this group of tests is to check blocks that are
         #   recognized as media by their CSS and their content
         #   (isMediaLikeBlock, docs/MEDIA_POLICY.md "What counts as media"):
-        #   a block with a height set by a stylesheet, a block whose content
-        #   is all out of the flow, and a figure with its caption (the tags
-        #   figure and figcaption).
+        #   a block with a height set by a stylesheet (also one that holds
+        #   layers out of the flow, as a chart does), and a figure with its
+        #   caption (the tags figure and figcaption).
         #   They are placed like an image, in the main flow of the page and
         #   in a table cell.
         #   The cases are made by claude/cases/gen_media_recognition.py.
@@ -52,7 +52,7 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(BLOCK, 478, 482)
 
     def test_03(self):
-        # * All content out of the flow: placed like an image.
+        # * A box with a set height that holds layers out of the flow: an image.
         self.helper.open_case(path_to_this_test_file_folder, '03')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(BLOCK, 1)
@@ -70,7 +70,7 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(tid('before'), 19, 21)
 
     def test_05(self):
-        # * Content out of the flow in the middle of a table cell.
+        # * The same box in the middle of a table cell.
         self.helper.open_case(path_to_this_test_file_folder, '05')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(BLOCK, 1)
@@ -133,6 +133,41 @@ class Test(BaseCase):
         self.check_figure('11', (280, 380))
         self.helper.assert_element_on_the_page(tid('in-cell-after'), 2)
         self.helper.assert_element_height_between(tid('before'), 19, 21)
+
+    # * A height that does not describe the block in the document: the block
+    # * is not a picture, and its text is laid out as text.
+
+    def check_text_block(self, name):
+        self.helper.open_case(path_to_this_test_file_folder, name)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_height_between('//*[@data-testid="block"]/p[1]', 19, 21)
+        self.helper.assert_element_height_between('//*[@data-testid="block"]/p[40]', 19, 21)
+        # * 40 lines of 28px: the last one is on page 3.
+        self.helper.assert_element_on_the_page('//*[@data-testid="block"]/p[40]', 3)
+
+    def test_12(self):
+        self.check_text_block('12')
+
+    def test_13(self):
+        self.check_text_block('13')
+
+    def test_14(self):
+        self.check_text_block('14')
+
+    def test_15(self):
+        # * A box whose text goes past its edge: one picture, as it is.
+        self.helper.open_case(path_to_this_test_file_folder, '15')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 300, 304)
+        self.assert_block_not_cut()
+
+    def test_16(self):
+        # * A height in units of the font: a picture.
+        self.helper.open_case(path_to_this_test_file_folder, '16')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 250, 345)
 
     def test_17(self):
         # * A figure with a long caption above the image: a caption is known

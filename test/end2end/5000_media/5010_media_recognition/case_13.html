@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Block with a height in percent is not media</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .chart {
+    height: 480px;
+    width: 300px;
+    background: #eef;
+  }
+
+  .layers {
+    position: relative;
+    height: 480px;
+    width: 300px;
+    background: #efe;
+  }
+
+  .layers > div {
+    position: absolute;
+    left: 20px;
+    width: 100px;
+    height: 40px;
+    background: #8a8;
+  }
+
+  .box {
+    height: 300px;
+    width: 300px;
+    border: 1px solid #888;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A block with height: 100%, a frame of a page layout, with long text.
+    Expected: the text keeps its size, and the document has several pages.
+  -->
+  <div data-testid="block" style="height: 100%"><p>Line 1 of a long text.</p><p>Line 2 of a long text.</p><p>Line 3 of a long text.</p><p>Line 4 of a long text.</p><p>Line 5 of a long text.</p><p>Line 6 of a long text.</p><p>Line 7 of a long text.</p><p>Line 8 of a long text.</p><p>Line 9 of a long text.</p><p>Line 10 of a long text.</p><p>Line 11 of a long text.</p><p>Line 12 of a long text.</p><p>Line 13 of a long text.</p><p>Line 14 of a long text.</p><p>Line 15 of a long text.</p><p>Line 16 of a long text.</p><p>Line 17 of a long text.</p><p>Line 18 of a long text.</p><p>Line 19 of a long text.</p><p>Line 20 of a long text.</p><p>Line 21 of a long text.</p><p>Line 22 of a long text.</p><p>Line 23 of a long text.</p><p>Line 24 of a long text.</p><p>Line 25 of a long text.</p><p>Line 26 of a long text.</p><p>Line 27 of a long text.</p><p>Line 28 of a long text.</p><p>Line 29 of a long text.</p><p>Line 30 of a long text.</p><p>Line 31 of a long text.</p><p>Line 32 of a long text.</p><p>Line 33 of a long text.</p><p>Line 34 of a long text.</p><p>Line 35 of a long text.</p><p>Line 36 of a long text.</p><p>Line 37 of a long text.</p><p>Line 38 of a long text.</p><p>Line 39 of a long text.</p><p>Line 40 of a long text.</p></div>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

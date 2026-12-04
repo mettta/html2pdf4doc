@@ -28,14 +28,23 @@ A block is treated like an illustration when:
   a `viewBox` is scaled, not cut (done: `wrapStandaloneSvgs`; tests in
   `test/end2end/5000_media/5009_inline_svg`). An `svg` inside a line of
   text, such as an icon, is left as it is.
-- it has a set height: it is scaled with a CSS transform when it must be
-  reduced. Done for a height in the `style` attribute and for a height set
-  by a stylesheet, as for a chart container or a place for a diagram
-  (`hasSetHeight`). The height from a stylesheet is read with
-  `computedStyleMap()`, which tells `auto` from a set value; a browser
-  without it (Firefox) checks only the `style` attribute. A minimum height
-  does not count. Temporary: any set height counts, except on tables and
-  grids, which are cut by their own rules.
+- it is a box of a set size: its height is set in the `style` attribute
+  or by a stylesheet, as for the place of a chart or of a diagram. The
+  author made a box of this size, so it is printed as it is, with whatever
+  is drawn in it, even past its edges, and it is scaled as a whole, with a
+  CSS transform, to fit the page (done: `hasSetHeight`). Only a height
+  that describes the block in the document counts: a length in absolute
+  units (px, cm, mm, pt...) or in units of the font (em, rem, lh...).
+  A height in percents or in units of the screen (`100%`, `100vh`) makes
+  a block fill a screen or a frame of a site layout and says nothing about
+  the printed document; a keyword (`fit-content`, `min-content`) follows
+  the content; a minimum height does not count. Such blocks are laid out
+  by their content. Tables and grids are cut by their own rules.
+  The height from a stylesheet is read with `computedStyleMap()`; a browser
+  without it (Firefox) checks only the `style` attribute. To do: the
+  browser gives a height in units of the screen from a stylesheet only in
+  pixels, so such a block still counts as a box. To do: a box wider than
+  the page is to be fitted to its width too.
 - it is a figure with its caption: a `figure` that holds one block
   treated like an image and a `figcaption` right before or after it. It
   is one picture with a caption, and it is placed as one block, so the
@@ -46,14 +55,10 @@ A block is treated like an illustration when:
   image in an ordinary block is not a caption, since such markup is common
   in documents: that block is laid out as usual. To do: a figure with
   several images and one caption.
-- it is in the flow, but all its content is out of the flow (absolutely
-  positioned layers, as in many charts). There is nothing in it to split,
-  and it is a picture (done: `hasOnlyOutOfFlowContent`; temporary: one or
-  more children, all positioned absolute or fixed, and no text of its
-  own).
-- to do: it is a row of cards or other blocks laid out side by side (for
-  example a flex row) that the library does not split. Like a table or
-  a grid that is not split, it is placed as one illustration.
+- Content out of the flow (absolutely positioned elements) is skipped:
+  where it is drawn is up to the author. A block in the flow that holds
+  such layers, as many charts do, takes space only through the height set
+  for it, so it is a box with a set height (see above).
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
@@ -82,8 +87,8 @@ Other content that cannot be split is not media:
   `cutPiece` mark).
 - Formulas (MathJax, KaTeX, MathML) are text, not media. A formula is not
   cut, and a formula on its own line is placed whole by the rules for
-  text above: reduced only a little, otherwise moved on, and fitted to the
-  next page if it is taller. An SVG that draws a MathJax formula is part of
+  text above: moved on, and fitted to the next page only if it is taller
+  than that page. An SVG that draws a MathJax formula is part of
   the formula, not a picture. A MathML formula on its own line is wrapped
   in a block before the layout, since a MathML element, like an SVG one,
   has no layout offsets. A formula inside a line of text is part of the

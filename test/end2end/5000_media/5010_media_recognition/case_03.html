@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Block whose content is all out of the flow</title>
+  <title>Block with layers out of the flow</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -54,6 +54,12 @@
     background: #8a8;
   }
 
+  .box {
+    height: 300px;
+    width: 300px;
+    border: 1px solid #888;
+  }
+
   .table {
     width: 100%;
     border-collapse: collapse;
@@ -69,7 +75,8 @@
 <body>
   <!--
     A block in the flow, 480px tall by a stylesheet, whose children are all
-    absolutely positioned, as the layers of a chart are. It is a picture.
+    absolutely positioned, as the layers of a chart are. The layers are out
+    of the flow; the block is a box with a set height, so it is a picture.
     Expected: the block on page 1, reduced.
   -->
   <div data-testid="pusher" filler style="height: 180px"></div>

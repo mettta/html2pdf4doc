@@ -246,8 +246,7 @@ export function isMediaLikeBlock(element) {
   if (this.isNoBreak(element) && !this.isCutPiece(element) && this._DOM.getElementTagName(element) === 'TABLE') {
     return true;
   }
-  return this.hasSetHeight(element) || this.hasOnlyOutOfFlowContent(element)
-    || this.isMediaWithCaption(element);
+  return this.hasSetHeight(element) || this.isMediaWithCaption(element);
 }
 
 /**
@@ -279,65 +278,53 @@ export function isMediaWithCaption(element) {
   return Boolean(caption && media && this.isMediaLikeBlock(media));
 }
 
+// * Units of a height that do not describe the block in the document:
+// * percents and the units of the screen or of a container (vh, svh, cqh...).
+const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|max))\b/;
+
 /**
- * Whether a block has a height set by CSS, in its style attribute or by
- * a stylesheet, such as a container of a chart or a place for a diagram.
- * Its height does not follow its content, so it is placed like an image.
- * The height set by a stylesheet is read with computedStyleMap(), which
- * tells "auto" from a set value. In a browser without it, only the style
+ * Whether a block is a box of a set size: its height is set by CSS, in its
+ * style attribute or by a stylesheet, as for the place of a chart or of a
+ * diagram. The author made a box of this size, so it is placed like an
+ * image: printed as it is, and reduced as a whole, by a CSS transform, to
+ * fit the page. Whatever is drawn in it, even content that goes past its
+ * edges, is part of the picture.
+ *
+ * Only a height that describes the block in the document counts: a length
+ * in absolute units (px, cm, mm, in, pt...) or in units of the font (em,
+ * rem, lh...). A height that does not:
+ * - in percents or in units of the screen or of a container (100%, 100vh):
+ *   it makes the block fill a screen or a frame of a page layout, such as
+ *   the main area of a site; for a printed document it says nothing;
+ * - a keyword (auto, fit-content, min-content...): the height follows the
+ *   content.
+ * Tables and grids are not counted: they are cut by their own rules.
+ *
+ * The height in the style attribute is read as it was written. The height
+ * set by a stylesheet is read with computedStyleMap(), which tells a set
+ * value from "auto" and keeps percents and keywords, but gives a height in
+ * units of the screen in pixels: such a height from a stylesheet counts as
+ * a box (to do). In a browser without computedStyleMap(), only the style
  * attribute is checked.
- * TEMPORARY: any set height counts. Tables and grids are not counted: they
- * are cut by their own rules.
  *
  * @this {Node}
  * @param {Element} element
  * @returns {boolean}
  */
 export function hasSetHeight(element) {
-  if (element.style?.height) {
-    return true;
-  }
-  if (typeof element.computedStyleMap !== 'function' || this.isNeutral(element)) {
-    return false;
-  }
-  const height = element.computedStyleMap().get('height');
-  if (!height || height.toString() === 'auto') {
+  // * The style attribute keeps the value as it was written. The computed
+  // * value from computedStyleMap() keeps percents and keywords, but turns
+  // * the units of the screen into pixels.
+  const height = element.style?.height
+    || ((typeof element.computedStyleMap === 'function' && !this.isNeutral(element))
+      ? element.computedStyleMap().get('height')?.toString()
+      : '');
+  if (!height || !/\d/.test(height) || LAYOUT_HEIGHT_UNIT.test(height)) {
     return false;
   }
   const style = this._DOM.getComputedStyle(element);
   return !this.isTableNode(element, style) && !this.isTableLikeNode(element, style)
     && style.display !== 'grid' && style.display !== 'inline-grid';
-}
-
-/**
- * Whether a block in the flow has all its content out of the flow:
- * every child element is absolutely positioned, as the layers of many
- * charts are. There is nothing in it to cut, and its height comes from CSS,
- * so it is placed like an image.
- * TEMPORARY: one or more children, all with position absolute or fixed,
- * and no text of its own.
- *
- * @this {Node}
- * @param {Element} element
- * @returns {boolean}
- */
-export function hasOnlyOutOfFlowContent(element) {
-  const children = [...element.children].filter(child => this._DOM.getComputedStyle(child).display !== 'none');
-  if (!children.length) {
-    return false;
-  }
-  const position = this._DOM.getComputedStyle(element).position;
-  if (position === 'absolute' || position === 'fixed') {
-    return false;
-  }
-  const hasText = [...element.childNodes].some(node => node.nodeType === 3 && node.textContent.trim());
-  if (hasText) {
-    return false;
-  }
-  return children.every(child => {
-    const childPosition = this._DOM.getComputedStyle(child).position;
-    return childPosition === 'absolute' || childPosition === 'fixed';
-  });
 }
 
 /**
