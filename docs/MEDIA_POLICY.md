@@ -36,9 +36,16 @@ A block is treated like an illustration when:
   without it (Firefox) checks only the `style` attribute. A minimum height
   does not count. Temporary: any set height counts, except on tables and
   grids, which are cut by their own rules.
-- to do: it holds one illustration and its caption, such as a `figure` or
-  a card with an image and a caption text. It is one picture with a
-  caption, and it is placed as one block.
+- it is a figure with its caption: a `figure` that holds one block
+  treated like an image and a `figcaption` right before or after it. It
+  is one picture with a caption, and it is placed as one block, so the
+  caption stays with the picture (done: `isMediaWithCaption`). This is the
+  HTML standard, and docutils and Sphinx make this markup from an RST
+  figure. A caption is known only by its tag, not by its length: in RST a
+  caption can hold a legend of several paragraphs. A short text next to an
+  image in an ordinary block is not a caption, since such markup is common
+  in documents: that block is laid out as usual. To do: a figure with
+  several images and one caption.
 - it is in the flow, but all its content is out of the flow (absolutely
   positioned layers, as in many charts). There is nothing in it to split,
   and it is a picture (done: `hasOnlyOutOfFlowContent`; temporary: one or
@@ -135,9 +142,9 @@ Tests: `test/end2end/2000_splitters/2088_row_middle_block` and
 
 In a table cell, the blocks recognized as media today
 (`isMediaLikeBlock` in `src/node/modules/media.js`) are: an image or other
-replaced element alone in its wrappers, a block with a height set in its
-style, and a short table inside a table cell. Such a block is not split,
-even if it has children. See "What counts as media" for the kinds that
+replaced element alone in its wrappers, a block with a height set by CSS,
+a figure with its caption, and a short table inside a table cell. Such a
+block is not split, even if it has children. See "What counts as media" for the kinds that
 are still to be recognized.
 
 ## What users can change
@@ -172,19 +179,26 @@ done. The others are planned, and their names are not final.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image
    is shown at the largest size the page allows.
-3. **A media library at the end of the document.** Media is taken out of
+3. **Media and caption selectors.** Two options, which can be set
+   separately. One lists selectors of blocks to be treated as media, for
+   the markup that the library does not recognize by itself. The other
+   lists selectors of captions, for markup without the tags of a figure,
+   such as `div.figure` with `p.caption` made by older versions of docutils
+   and Sphinx. A caption takes effect only right before or right after a
+   media block: then the two are placed as one block.
+4. **A media library at the end of the document.** Media is taken out of
    the flow. In its place stays a small preview, possibly with a caption,
    that links to the full copy. The full copies go to the end of the
    document, one per page, each taking the whole page.
-4. **A full-size media library.** Like item 3, but each image is printed
+5. **A full-size media library.** Like item 4, but each image is printed
    at a set size in millimeters or pixels (with conversion between units),
    and an image larger than a sheet is cut across as many sheets as it
    needs. This is not planned for now. It is listed to show where the code
    may go.
 
-Items 3 and 4 change the document before pagination: the flow then holds
-only small previews, and the library pages are added at the end. Items 1
-and 2 change the decisions made during pagination.
+Items 4 and 5 change the document before pagination: the flow then holds
+only small previews, and the library pages are added at the end. Items 1,
+2 and 3 change the decisions made during pagination.
 
 ## How the code is organized
 

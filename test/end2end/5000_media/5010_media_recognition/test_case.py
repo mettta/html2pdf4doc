@@ -28,9 +28,11 @@ class Test(BaseCase):
         #   The purpose of this group of tests is to check blocks that are
         #   recognized as media by their CSS and their content
         #   (isMediaLikeBlock, docs/MEDIA_POLICY.md "What counts as media"):
-        #   a block with a height set by a stylesheet, and a block whose
-        #   content is all out of the flow. They are placed like an image,
-        #   in the main flow of the page and in a table cell.
+        #   a block with a height set by a stylesheet, a block whose content
+        #   is all out of the flow, and a figure with its caption (the tags
+        #   figure and figcaption).
+        #   They are placed like an image, in the main flow of the page and
+        #   in a table cell.
         #   The cases are made by claude/cases/gen_media_recognition.py.
 
     def test_01(self):
@@ -84,3 +86,56 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(1)
         self.helper.assert_element_height_between(BLOCK, 39, 41)
+
+    # * An illustration with its caption is placed as one block.
+
+    def check_figure(self, case, block_range):
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, *block_range)
+        # * The caption stays with the picture, reduced with it.
+        self.helper.assert_element_on_the_page(tid('caption'), 1)
+        self.assert_block_not_cut()
+
+    def test_07(self):
+        # * A figure with a caption.
+        self.check_figure('07', (300, 380))
+        self.helper.assert_element_on_the_page(tid('after'), 2)
+
+    def test_08(self):
+        # * An image and a short line of text in an ordinary block are not
+        # * a figure: the image is reduced alone, and the text keeps its size
+        # * and moves on.
+        self.helper.open_case(path_to_this_test_file_folder, '08')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('picture'), 1)
+        self.helper.assert_element_height_between(tid('picture'), 300, 380)
+        self.helper.assert_element_on_the_page(tid('caption'), 2)
+        self.helper.assert_element_height_between(tid('caption'), 19, 21)
+
+    def test_09(self):
+        # * An image with a long paragraph is not one illustration: the image
+        # * is reduced alone, and the paragraph keeps its size.
+        self.helper.open_case(path_to_this_test_file_folder, '09')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('picture'), 1)
+        self.helper.assert_element_height_between(tid('caption'), 118, 122)
+
+    def test_10(self):
+        # * A heading is not a caption: it keeps its size.
+        self.helper.open_case(path_to_this_test_file_folder, '10')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_height_between(tid('caption'), 29, 31)
+
+    def test_11(self):
+        # * A figure in the middle of a table cell.
+        self.check_figure('11', (280, 380))
+        self.helper.assert_element_on_the_page(tid('in-cell-after'), 2)
+        self.helper.assert_element_height_between(tid('before'), 19, 21)
+
+    def test_17(self):
+        # * A figure with a long caption above the image: a caption is known
+        # * by its tag, not by its length.
+        self.check_figure('17', (300, 380))
+        self.helper.assert_element_on_the_page(tid('after'), 2)

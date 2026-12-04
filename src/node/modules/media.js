@@ -214,8 +214,9 @@ export function isWholeTextBlock(element) {
  * reduced to stay in the space left on a page (see canReduceBlockIntoSpace).
  * These are the blocks that the main flow of the page treats this way
  * (see _parseNode in pages.js): a replaced element, such as IMG or SVG,
- * alone in its wrappers; a block with a height set in its style; and a short
- * table inside a table cell, which is kept whole (see unsupported.js).
+ * alone in its wrappers; a block with a height set by CSS (hasSetHeight);
+ * a figure with its caption (isMediaWithCaption); and a short table inside
+ * a table cell, which is kept whole (see unsupported.js).
  * Other blocks that cannot be split, such as a line of text, are never
  * reduced: they move to the next page.
  *
@@ -235,7 +236,37 @@ export function isMediaLikeBlock(element) {
   if (this.isNoBreak(element) && !this.isCutPiece(element) && this._DOM.getElementTagName(element) === 'TABLE') {
     return true;
   }
-  return this.hasSetHeight(element) || this.hasOnlyOutOfFlowContent(element);
+  return this.hasSetHeight(element) || this.hasOnlyOutOfFlowContent(element)
+    || this.isMediaWithCaption(element);
+}
+
+/**
+ * Whether a block is one illustration with its caption. It is placed as one
+ * block, so that the caption is not separated from the picture.
+ *
+ * A caption is known only by its tag: a FIGURE that holds one media block
+ * and a FIGCAPTION right before or after it. This is the HTML standard, and
+ * docutils and Sphinx make this markup from an RST figure. A short text next
+ * to an image in an ordinary block is not a caption: such markup is common
+ * in documents, and that block is laid out as usual. The length of the
+ * caption does not matter: in RST, a caption can hold a legend of several
+ * paragraphs.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isMediaWithCaption(element) {
+  if (this._DOM.getElementTagName(element) !== 'FIGURE') {
+    return false;
+  }
+  const children = this.getFlowChildren(element);
+  if (children.length !== 2) {
+    return false;
+  }
+  const caption = children.find(child => this._DOM.getElementTagName(child) === 'FIGCAPTION');
+  const media = children.find(child => child !== caption);
+  return Boolean(caption && media && this.isMediaLikeBlock(media));
 }
 
 /**
