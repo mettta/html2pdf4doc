@@ -182,7 +182,8 @@ export function getBlockReductionKind(element) {
  *   a grid row; see the cutPiece mark): they are only a way to cut the
  *   element, and they move on as they are;
  * - an element that must not be left at the bottom of a page (no-hanging,
- *   such as a heading): it goes to the next page with the content after it.
+ *   such as a heading): it goes to the next page with the content after it;
+ * - a table or a grid that could not be cut: it is not text.
  *
  * @this {Node}
  * @param {Element} element - a block that cannot be split
@@ -193,6 +194,14 @@ export function isWholeTextBlock(element) {
     return false;
   }
   if (this.isWrappedTextLine(element) || this.isWrappedTextGroup(element) || this.isCutPiece(element)) {
+    return false;
+  }
+  // * A table or a grid is not text, even when it could not be cut
+  // * (for example, a row taller than a page, or grid features that are not
+  // * supported): it keeps the way such a container is placed.
+  const style = this._DOM.getComputedStyle(element);
+  if (this.isTableNode(element, style) || this.isTableLikeNode(element, style)
+    || style.display === 'grid' || style.display === 'inline-grid') {
     return false;
   }
   return !this.isNoHanging(element);
