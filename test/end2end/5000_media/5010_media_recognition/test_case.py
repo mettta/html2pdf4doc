@@ -1,0 +1,86 @@
+import os
+
+from selenium.webdriver.common.by import By
+from seleniumbase import BaseCase
+
+from test.end2end.helpers.helper import Helper
+
+path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
+
+BLOCK = '//*[@data-testid="block"]'
+# * Each part of a cut element keeps its attributes, so a block that is
+# * placed whole is found once in the laid out document.
+BLOCK_PARTS = '//html2pdf4doc-content-flow//*[@data-testid="block"]'
+
+
+def tid(name):
+    return f'//*[@data-testid="{name}"]'
+
+
+class Test(BaseCase):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = Helper(self)
+
+    def assert_block_not_cut(self):
+        assert len(self.find_elements(BLOCK_PARTS, by=By.XPATH)) == 1, 'the block is cut into parts'
+
+        #   The purpose of this group of tests is to check blocks that are
+        #   recognized as media by their CSS and their content
+        #   (isMediaLikeBlock, docs/MEDIA_POLICY.md "What counts as media"):
+        #   a block with a height set by a stylesheet, and a block whose
+        #   content is all out of the flow. They are placed like an image,
+        #   in the main flow of the page and in a table cell.
+        #   The cases are made by claude/cases/gen_media_recognition.py.
+
+    def test_01(self):
+        # * A height from a stylesheet: reduced into more than half of a page.
+        self.helper.open_case(path_to_this_test_file_folder, '01')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 280, 330)
+        self.helper.assert_element_on_the_page(tid('after'), 2)
+        self.assert_block_not_cut()
+
+    def test_02(self):
+        # * Less than half of a page left: it moves and keeps its size.
+        self.helper.open_case(path_to_this_test_file_folder, '02')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 478, 482)
+
+    def test_03(self):
+        # * All content out of the flow: placed like an image.
+        self.helper.open_case(path_to_this_test_file_folder, '03')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 280, 330)
+
+    def test_04(self):
+        # * A height from a stylesheet in the middle of a table cell.
+        self.helper.open_case(path_to_this_test_file_folder, '04')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 250, 330)
+        self.helper.assert_element_on_the_page(tid('in-cell-after'), 2)
+        self.assert_block_not_cut()
+        # * Only the block is reduced: the text above it keeps its size.
+        self.helper.assert_element_height_between(tid('before'), 19, 21)
+
+    def test_05(self):
+        # * Content out of the flow in the middle of a table cell.
+        self.helper.open_case(path_to_this_test_file_folder, '05')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 250, 330)
+        self.helper.assert_element_on_the_page(tid('in-cell-after'), 2)
+        self.assert_block_not_cut()
+        # * Only the block is reduced: the text above it keeps its size.
+        self.helper.assert_element_height_between(tid('before'), 19, 21)
+
+    def test_06(self):
+        # * A minimum height is not a set height: the paragraph is text.
+        self.helper.open_case(path_to_this_test_file_folder, '06')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(1)
+        self.helper.assert_element_height_between(BLOCK, 39, 41)

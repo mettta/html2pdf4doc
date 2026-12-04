@@ -1251,10 +1251,11 @@ export default class Pages {
       }
 
       // ... in case nextElementTop > this.pages.at(-1).pageBottom
-      // * A block with a set height is placed whole, like an image.
-      if (currentElement.style.height) {
+      // * A block treated like an image that is not an image itself, such as
+      // * a block with a set height, is placed whole (see isMediaLikeBlock).
+      if (this._node.isMediaLikeBlock(currentElement)) {
         this._debug._parseNode && console.log(
-          '🥁 currentElement has HEIGHT', currentElement.style.height
+          '🥁 currentElement is placed like an image', currentElement
         );
         this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
         return

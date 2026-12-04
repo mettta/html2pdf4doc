@@ -29,23 +29,30 @@ A block is treated like an illustration when:
   `test/end2end/5000_media/5009_inline_svg`). An `svg` inside a line of
   text, such as an icon, is left as it is.
 - it has a set height: it is scaled with a CSS transform when it must be
-  reduced. Done for a height in the `style` attribute. To do: a height set
-  by a stylesheet, as for a chart container or a place for a diagram.
-  It must be found by the content and the geometry of the block, for
-  example a block that is taller than its content needs.
+  reduced. Done for a height in the `style` attribute and for a height set
+  by a stylesheet, as for a chart container or a place for a diagram
+  (`hasSetHeight`). The height from a stylesheet is read with
+  `computedStyleMap()`, which tells `auto` from a set value; a browser
+  without it (Firefox) checks only the `style` attribute. A minimum height
+  does not count. Temporary: any set height counts, except on tables and
+  grids, which are cut by their own rules.
 - to do: it holds one illustration and its caption, such as a `figure` or
   a card with an image and a caption text. It is one picture with a
   caption, and it is placed as one block.
-- to do: it is in the flow and has a height, but all its content is out of
-  the flow (absolutely positioned layers, as in many charts). There is
-  nothing in it to split, and it is a picture.
+- it is in the flow, but all its content is out of the flow (absolutely
+  positioned layers, as in many charts). There is nothing in it to split,
+  and it is a picture (done: `hasOnlyOutOfFlowContent`; temporary: one or
+  more children, all positioned absolute or fixed, and no text of its
+  own).
 - to do: it is a row of cards or other blocks laid out side by side (for
   example a flex row) that the library does not split. Like a table or
   a grid that is not split, it is placed as one illustration.
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
-taken for media by mistake.
+taken for media by mistake. Tests of the kinds that are done:
+`test/end2end/5000_media/5010_media_recognition`, and in table cells
+`test/end2end/2000_splitters/2091_row_block_types`.
 
 Other content that cannot be split is not media:
 
@@ -72,8 +79,9 @@ Other content that cannot be split is not media:
   `_blockReductionParams`): a short table inside a table cell, or a table
   marked as not to be split. Its text must stay readable, like the text
   above, so it follows the same rule: it is never reduced into the space
-  left, it moves on (done in table and grid cells). The main flow of the
-  page does not use this kind yet (to do).
+  left, it moves on (done in table and grid cells, and in the main flow
+  of the page). The parts of a table
+  that the library cut are not such tables.
 
 ## The base rule (done)
 

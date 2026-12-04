@@ -81,8 +81,9 @@ export default class Node {
     // *   rows and never gets these parameters. A table is kept whole when it
     // *   is a short table inside a table cell (see unsupported.js), or when
     // *   it is marked as not to be split (data-no-break-selectors) and stands
-    // *   in a table or grid cell. Its text must stay readable, so it has its
-    // *   own parameters.
+    // *   in a table or grid cell, or in the main flow of the page. Its text
+    // *   must stay readable, so it has its own parameters. A part of a table
+    // *   cut by the layout is not such a table.
     // * - text: a block of text kept in one piece (see isWholeTextBlock).
     // * Text, and a table kept whole, must stay readable, so they are never
     // * reduced into the space left (minRatio 1: the block would have to keep

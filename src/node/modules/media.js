@@ -230,10 +230,73 @@ export function isMediaLikeBlock(element) {
   if (this.resolveReplacedElement(element, { prefer: 'first' })) {
     return true;
   }
+  // * A table of the document kept whole; not a part of a cut table
+  // * (see the cutPiece mark).
+  if (this.isNoBreak(element) && !this.isCutPiece(element) && this._DOM.getElementTagName(element) === 'TABLE') {
+    return true;
+  }
+  return this.hasSetHeight(element) || this.hasOnlyOutOfFlowContent(element);
+}
+
+/**
+ * Whether a block has a height set by CSS, in its style attribute or by
+ * a stylesheet, such as a container of a chart or a place for a diagram.
+ * Its height does not follow its content, so it is placed like an image.
+ * The height set by a stylesheet is read with computedStyleMap(), which
+ * tells "auto" from a set value. In a browser without it, only the style
+ * attribute is checked.
+ * TEMPORARY: any set height counts. Tables and grids are not counted: they
+ * are cut by their own rules.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasSetHeight(element) {
   if (element.style?.height) {
     return true;
   }
-  return this.isNoBreak(element) && this._DOM.getElementTagName(element) === 'TABLE';
+  if (typeof element.computedStyleMap !== 'function' || this.isNeutral(element)) {
+    return false;
+  }
+  const height = element.computedStyleMap().get('height');
+  if (!height || height.toString() === 'auto') {
+    return false;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  return !this.isTableNode(element, style) && !this.isTableLikeNode(element, style)
+    && style.display !== 'grid' && style.display !== 'inline-grid';
+}
+
+/**
+ * Whether a block in the flow has all its content out of the flow:
+ * every child element is absolutely positioned, as the layers of many
+ * charts are. There is nothing in it to cut, and its height comes from CSS,
+ * so it is placed like an image.
+ * TEMPORARY: one or more children, all with position absolute or fixed,
+ * and no text of its own.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasOnlyOutOfFlowContent(element) {
+  const children = [...element.children].filter(child => this._DOM.getComputedStyle(child).display !== 'none');
+  if (!children.length) {
+    return false;
+  }
+  const position = this._DOM.getComputedStyle(element).position;
+  if (position === 'absolute' || position === 'fixed') {
+    return false;
+  }
+  const hasText = [...element.childNodes].some(node => node.nodeType === 3 && node.textContent.trim());
+  if (hasText) {
+    return false;
+  }
+  return children.every(child => {
+    const childPosition = this._DOM.getComputedStyle(child).position;
+    return childPosition === 'absolute' || childPosition === 'fixed';
+  });
 }
 
 /**
