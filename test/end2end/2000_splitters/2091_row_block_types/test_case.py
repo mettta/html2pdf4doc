@@ -14,11 +14,12 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #   with one kind. Here, one geometry: more than half of page 1 is left for
 #   a block of about 480px, at the start, in the middle or at the end of its
 #   cell. A block treated like an image is reduced into that space and stays
-#   on page 1. A block that is not, such as text that must not be split,
-#   is not reduced: it moves to page 2.
+#   on page 1. A table kept whole, and text that must not be split, keep
+#   their text readable: they are reduced into the space left only by a
+#   little, so here they move to page 2.
 #   The cases are made by claude/cases/gen_row_block_types.py.
 
-MEDIA_KINDS = ['height', 'img', 'img_wrapped', 'img_contents', 'canvas', 'nested_table']
+MEDIA_KINDS = ['height', 'img', 'img_wrapped', 'img_contents', 'canvas']
 POSITIONS = ['start', 'middle', 'end']
 
 BLOCK = '//*[@data-testid="like_image"]'
@@ -46,12 +47,39 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(BLOCK, 250, 345)
         self.check_neighbours(position, 1)
 
-    # * Text that must not be split is not like an image: it moves on.
-    # * It is taller than a full part of the row, so on page 2 it is fitted
-    # * to the part.
-    # TODO: At the start of a cell, such a block is reduced now (see
-    # planFirstPartBlockerReduction), unlike in the middle or at the end,
-    # and unlike in the main flow. The case is left out until it is decided.
+    # * A table kept whole (a short table inside the cell) is reduced into
+    # * the space left only by a little, so that its text stays readable:
+    # * the half-page rule does not apply to it. Here it would keep less
+    # * than 80%, so it moves to page 2, and it is fitted to the part there.
+
+    def check_unsplit_table(self, position):
+        self.helper.open_case(path_to_this_test_file_folder, f'nested_table_{position}')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        if position != 'start':
+            self.helper.assert_element_on_the_page(tid('before-2'), 1)
+        if position != 'end':
+            self.helper.assert_element_on_the_page(tid('after-1'), 3)
+
+    def test_nested_table_start(self):
+        self.check_unsplit_table('start')
+
+    def test_nested_table_middle(self):
+        self.check_unsplit_table('middle')
+
+    def test_nested_table_end(self):
+        self.check_unsplit_table('end')
+
+    # * Text that must not be split is not like an image: it is reduced into
+    # * the space left only by a little. Here it would keep less than 80%,
+    # * so it moves on. It is taller than a full part of the row, so on
+    # * page 2 it is fitted to the part.
+
+    def test_no_break_text_start(self):
+        self.helper.open_case(path_to_this_test_file_folder, 'no_break_text_start')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_on_the_page(tid('after-1'), 3)
 
     def test_no_break_text_middle(self):
         self.helper.open_case(path_to_this_test_file_folder, 'no_break_text_middle')

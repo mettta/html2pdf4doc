@@ -272,10 +272,18 @@ class Test(BaseCase):
 
     def test_14(self):
         # 3 pages.
+        # * Row R14 misses the bottom of page 1 by a little. Its line is a div
+        # * with a height set by the stylesheet, so it is taken for a picture
+        # * (hasSetHeight, a temporary rule in docs/MEDIA_POLICY.md): it is
+        # * reduced a little and stays there. Page 2 then ends after R26.
         self.helper.do_open(case14_html_file_url)
         self.helper.assert_document_has_pages(3)
+        # 1
+        self.helper.assert_element_on_the_page('//*[@data-testid="R14"]', 1)
+        # 2
+        self.helper.assert_element_on_the_page('//*[@data-testid="R26"]', 2)
         # 3
-        self.helper.assert_element_on_the_page('//*[@data-testid="R26"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="R27"]', 3)
         self.helper.assert_element_on_the_page('//*[@data-testid="R39"]', 3)
 
     def test_20(self):

@@ -76,10 +76,11 @@
     The grid starts at the top of page 1.
     A chain of no-hanging rows leaves space for less than two lines,
     and the STATEMENT field is a paragraph of three lines.
-    A paragraph of up to three lines is never split, so the field is one piece,
-    like an image. Its bottom margin must count when it is reduced.
-    Expected: the field is reduced to fit under the chain on page 1
-    (it keeps more than 80% of its height).
+    A paragraph of up to three lines is never split, so the field is one piece.
+    It is text, so it is not reduced into the space left: it moves on, and
+    the last label of the chain goes with it.
+    Expected: labels up to 11 on page 1; label 12 and the field on page 2,
+    the field not reduced.
   -->
   <div class="grid" data-testid="grid-under-test">
     <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 44px">Requirement title</div>

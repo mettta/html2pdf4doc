@@ -12,6 +12,9 @@ export const MARK_DEFS = {
   noHanging: { kind: 'runtime', selectorKey: 'flagNoHanging' },
   noScale: { kind: 'runtime', selectorKey: 'flagNoScale' },
   slice: { kind: 'runtime', selectorKey: 'flagSlice' },
+  // * A piece made by cutting an element: a line of a PRE, a part of a grid
+  // * row, a wrapper of a part. It is not a block of its own (see isWholeTextBlock).
+  cutPiece: { kind: 'runtime', selectorKey: 'flagCutPiece' },
   bottomSignpost: { kind: 'runtime', selectorKey: 'flagBottomSignpost' },
   split: { kind: 'runtime', selectorKey: 'split' },
   // ✴️ debug-only

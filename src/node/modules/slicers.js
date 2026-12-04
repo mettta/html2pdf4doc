@@ -546,7 +546,10 @@ export function getSplitPoints({
         // * last child of its wrappers, that content is after them; when there
         // * is none, the cell ends with the block, and the bottom edges of its
         // * wrappers (overflowingBottom) must fit in the part too.
-        if (isMediaLike && reductions && !isAtFirstPartStart) {
+        // * A block of text kept in one piece follows the same steps by the
+        // * rules for text (see isWholeTextBlock).
+        const isPlacedWhole = isMediaLike || this.isWholeTextBlock(currentElement);
+        if (isPlacedWhole && reductions && !isAtFirstPartStart) {
           const nextStart = nextElement || findNextContentInRoot.call(this, currentElement, rootNode);
           const tailBottom = nextElement ? undefined : overflowingBottom;
           const plan = planMiddleBlockReduction.call(this, {
@@ -907,6 +910,12 @@ export function moveSplitPointsToReductionWrappers(splitPointsPerCell, wrappers)
  */
 function planFirstPartBlockerReduction({ blocker, cell }) {
   if (!blocker || !(blocker.overflow > 0)) {
+    return null;
+  }
+  // * Only a block placed whole is reduced: one treated like an image, or
+  // * a block of text kept in one piece. The lines of a paragraph that is
+  // * cut, and a no-hanging element, move on as they are.
+  if (!this.isMediaLikeBlock(blocker.element) && !this.isWholeTextBlock(blocker.element)) {
     return null;
   }
   const target = getOuterOnlyChildWrapper.call(this, blocker.element, cell);

@@ -74,9 +74,6 @@ export default class Node {
     // * - readableScale (tables): the smallest scale at which the text of the
     // *   table stays readable. A nested table that needs more reduction to fit
     // *   on a page is not supported (see unsupported.js).
-    // *   TODO: The half-page rule may reduce a table below readableScale.
-    // *   Check on real tables whether the text stays readable, and limit
-    // *   the rule for tables if it does not.
     // * The kinds:
     // * - media: an image, or a block treated like one (isMediaLikeBlock);
     // * - unsplitTable: a table that the layout does not cut into rows, but
@@ -85,10 +82,16 @@ export default class Node {
     // *   is a short table inside a table cell (see unsupported.js), or when
     // *   it is marked as not to be split (data-no-break-selectors) and stands
     // *   in a table or grid cell. Its text must stay readable, so it has its
-    // *   own parameters. The main flow of the page does not use this kind yet.
+    // *   own parameters.
+    // * - text: a block of text kept in one piece (see isWholeTextBlock).
+    // * Text, and a table kept whole, must stay readable, so they are never
+    // * reduced into the space left (minRatio 1: the block would have to keep
+    // * more than all of its height). They move on, and only when they are
+    // * taller than the page they move to are they reduced to fit it.
     this._blockReductionParams = {
       media: { minRatio: 0.8, halfPage: true },
-      unsplitTable: { minRatio: 0.8, halfPage: true, readableScale: 0.8 },
+      unsplitTable: { minRatio: 1, halfPage: false, readableScale: 0.8 },
+      text: { minRatio: 1, halfPage: false },
     };
 
     Object.assign(this, Logging);

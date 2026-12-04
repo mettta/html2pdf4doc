@@ -125,7 +125,7 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * @param {number} params.height - the height of the block
  * @param {number} params.fullWindow - the height the block would get
  *   at the top of a new page
- * @param {string} [params.kind] - 'media' (default) or 'unsplitTable'
+ * @param {string} [params.kind] - 'media' (default), 'unsplitTable' or 'text'
  *   (see _blockReductionParams in node.js)
  * @param {Element} [params.element] - the block, to check whether it must
  *   keep its size
@@ -154,14 +154,48 @@ export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'med
  * The kind of a block that cannot be split, for its reduction parameters
  * (see _blockReductionParams in node.js and canReduceBlockIntoSpace).
  * A table that gets here is not cut into rows: it is kept whole, so it is
- * an unsplitTable. Any other block is media.
+ * an unsplitTable. A block treated like an image is media. Any other block
+ * that is placed whole (see isWholeTextBlock) is text.
  *
  * @this {Node}
  * @param {Element} element
- * @returns {'media' | 'unsplitTable'}
+ * @returns {'media' | 'unsplitTable' | 'text'}
  */
 export function getBlockReductionKind(element) {
-  return this._DOM.getElementTagName(element) === 'TABLE' ? 'unsplitTable' : 'media';
+  if (this._DOM.getElementTagName(element) === 'TABLE') {
+    return 'unsplitTable';
+  }
+  return this.isMediaLikeBlock(element) ? 'media' : 'text';
+}
+
+/**
+ * Whether a block that is not an image but cannot be split is placed whole,
+ * like an image, by the rules for text (see the "text" kind in
+ * _blockReductionParams): never reduced into the space left on a page,
+ * but moved on, and reduced to fit the page it moves to only when it is
+ * taller than that page.
+ * These are blocks of text kept in one piece, such as a short paragraph or
+ * a block marked as not to be split.
+ * Not such blocks:
+ * - the lines of a paragraph that is cut between pages, and their groups,
+ *   and other pieces made by cutting an element (a line of a PRE, a part of
+ *   a grid row; see the cutPiece mark): they are only a way to cut the
+ *   element, and they move on as they are;
+ * - an element that must not be left at the bottom of a page (no-hanging,
+ *   such as a heading): it goes to the next page with the content after it.
+ *
+ * @this {Node}
+ * @param {Element} element - a block that cannot be split
+ * @returns {boolean}
+ */
+export function isWholeTextBlock(element) {
+  if (!element || this.isMediaLikeBlock(element)) {
+    return false;
+  }
+  if (this.isWrappedTextLine(element) || this.isWrappedTextGroup(element) || this.isCutPiece(element)) {
+    return false;
+  }
+  return !this.isNoHanging(element);
 }
 
 /**

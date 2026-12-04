@@ -981,6 +981,7 @@ export default class Grid {
     const part = this._DOM.cloneNodeWrapper(node);
     this._node.copyNodeWidth(part, node);
     this._node.markNoBreak(part);
+    this._node.markCutPiece(part);
 
     if (startId) {
       // * normalize top cut for table slices
@@ -1043,6 +1044,7 @@ export default class Grid {
     // todo: include in user config
     this._node.markTopCut(finalPart);
     this._node.markNoBreak(finalPart);
+    this._node.markCutPiece(finalPart);
 
     const currentRows = entries?.currentRows || this._currentGridRows || [];
     const telemetryRows = this._collectGridTelemetryRows(currentRows, startId);

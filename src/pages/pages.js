@@ -1257,6 +1257,15 @@ export default class Pages {
 
       // TODO TEST ME: #fewLines
       if (this._DOM.getElementOffsetHeight(currentElement) < this._minimumBreakableHeight) {
+        // * A block of text kept in one piece, such as a short paragraph,
+        // * is placed whole by the rules for text (see isWholeTextBlock).
+        // * Only in the usual flow, where the next element is below it:
+        // * items side by side, such as grid items that are not split,
+        // * move as they are.
+        if (this._node.isWholeTextBlock(currentElement) && nextElementTop >= currentElementBottom) {
+          this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
+          return
+        }
         this._registerPageStart({
           element: currentElement,
           improveResult: true,
@@ -1325,6 +1334,14 @@ export default class Pages {
             arrayBottomParent,
           });
           return;
+        }
+
+        // * A block of text kept in one piece, such as a block marked as not
+        // * to be split, is placed whole by the rules for text
+        // * (see isWholeTextBlock), if the next element is below it.
+        if (this._node.isWholeTextBlock(currentElement) && nextElementTop >= currentElementBottom) {
+          this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
+          return
         }
 
         // * If no children,

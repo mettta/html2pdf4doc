@@ -185,17 +185,18 @@ class Test(BaseCase):
         # * A chain of no-hanging rows leaves space for less than two lines,
         # * and the STATEMENT field is a paragraph of three lines.
         # * A paragraph of up to three lines is never split, so the field
-        # * is one piece, like an image, and it is reduced to fit under
-        # * the chain on page 1. It keeps more than 80% of its height.
-        # * The paragraph has a bottom margin. If the reduction does not count it,
-        # * nothing is reduced, and the field moves to page 2.
+        # * is one piece. It is text, so it is not reduced into the space
+        # * left (docs/MEDIA_POLICY.md): it moves to page 2, and the last
+        # * label of the chain goes with it.
         self.helper.open_case(path_to_this_test_file_folder, '09')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
         # 1 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="label-12"]', 1)
-        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-11"]', 1)
         # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-12"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        self.helper.assert_element_height_between('//*[@data-testid="chunk-1"]', 59, 61)
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
 
     def test_10(self):

@@ -72,7 +72,7 @@
   <!--
     The block is a short table inside the cell, kept whole, about 480px tall. It starts its cell in a table row.
     More than half of page 1 is left for it.
-    Expected: it is treated like an image and reduced into the space left, on page 1.
+    Expected: its text must stay readable, so it is reduced into the space left only by a little; here it would keep less than 80%, so it moves to page 2.
   -->
   <div data-testid="pusher" filler style="height: 175px"></div>
   <table class="table" data-testid="table-under-test">

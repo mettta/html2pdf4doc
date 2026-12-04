@@ -52,6 +52,14 @@ export function markSlice(element) {
 }
 
 /**
+ * Marks a piece made by cutting an element (see the cutPiece mark).
+ * @this {Node}
+ */
+export function markCutPiece(element) {
+  this.setMark(element, 'cutPiece');
+}
+
+/**
  * @this {Node}
  */
 export function markPageStart(element, pageNum) {

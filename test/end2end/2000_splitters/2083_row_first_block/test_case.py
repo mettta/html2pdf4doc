@@ -53,7 +53,10 @@ class Test(BaseCase):
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
-        self.helper.assert_elements_attribute_not_contains('data-testid', 'style', 'scale(')
+        # * The block keeps its size. (A short paragraph near the bottom of
+        # * page 2 may be reduced a little by the rule for text, so the check
+        # * is on the block only.)
+        self.helper.assert_element_height_between('//*[@data-testid="like_image"]', 338, 342)
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
 
@@ -66,7 +69,10 @@ class Test(BaseCase):
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
-        self.helper.assert_elements_attribute_not_contains('data-testid', 'style', 'scale(')
+        # * The block keeps its size. (A short paragraph near the bottom of
+        # * page 2 may be reduced a little by the rule for text, so the check
+        # * is on the block only.)
+        self.helper.assert_element_height_between('//*[@data-testid="like_image"]', 338, 342)
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
 

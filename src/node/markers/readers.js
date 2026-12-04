@@ -39,3 +39,10 @@ export function isBottomSignpost(element) {
 export function isSlice(element) {
   return this.hasMark(element, 'slice');
 } // todo: check after migrate to all-split strategy
+
+/**
+ * @this {Node}
+ */
+export function isCutPiece(element) {
+  return this.hasMark(element, 'cutPiece');
+}

@@ -46,22 +46,30 @@ taken for media by mistake.
 Other content that cannot be split is not media:
 
 - Text that cannot be split: a short paragraph that is kept in one piece,
-  the lines at the edge of a cut paragraph, a text block marked as not to
-  be split. To stay readable, it is reduced into the space left on a page
-  only by a little (it keeps more than 80% of its height). Otherwise it
-  moves to the next page, and if it does not fit there either, it is
-  reduced to fit that page or that part of a table row. A very long text
-  marked as not to be split is the author's choice; it is reduced to fit
-  a page like any other block. (Decided; not done yet: today such text is
-  reduced by the media rules at the start of a table cell, and moves on
-  without the 80% reduction elsewhere.)
+  a text block marked as not to be split. To stay readable, it is never
+  reduced into the space left on a page: it moves to the next page. Only
+  when it is taller than that whole page, or that whole part of a table
+  row, is it reduced to fit it, since there is no larger room for it.
+  A very long text marked as not to be split is the author's choice.
+  (Done, in the main flow of the page and in table and grid cells:
+  `isWholeTextBlock` and the `text` kind in `_blockReductionParams`.
+  A whole text block is fitted in the main flow only when the next
+  element is below it; items side by side, such as grid items that are
+  not split, move as they are.)
+  The lines of a paragraph that is cut between pages are not such blocks.
+  The library groups them (the first and the last lines are kept together)
+  only to cut the paragraph well. These groups are never reduced: they
+  move to the next page. The same holds for other pieces made by cutting
+  an element: the lines of a `pre`, the parts of a grid row (the
+  `cutPiece` mark).
 - Formulas (MathJax, KaTeX) are text, not media. They cannot be split
   and must stay readable. They need their own handling (to do).
 - A table that is not cut into rows but kept whole (`unsplitTable` in
   `_blockReductionParams`): a short table inside a table cell, or a table
   marked as not to be split. Its text must stay readable, like the text
-  above. In table and grid cells it has its own parameters; the main flow
-  of the page does not use them yet (to do).
+  above, so it follows the same rule: it is never reduced into the space
+  left, it moves on (done in table and grid cells). The main flow of the
+  page does not use this kind yet (to do).
 
 ## The base rule (done)
 
@@ -90,9 +98,11 @@ taller block would need more reduction than that.
 Each kind of block has its own parameters for these rules
 (`_blockReductionParams` in `src/node/node.js`). Images and other media
 use the values above. A table that is not cut into rows but kept whole
-(`unsplitTable`), such as a short table inside a table cell, uses the same
-values for now, and also has a limit of how much it may be reduced and
-stay readable (see [UNSUPPORTED.md](UNSUPPORTED.md)).
+(`unsplitTable`), such as a short table inside a table cell, and a text
+kept in one piece (`text`) are never reduced into the space left: they
+use only rule 3. A table kept whole also has a limit of how much it may
+be reduced to fit a page and stay readable (see
+[UNSUPPORTED.md](UNSUPPORTED.md)).
 
 "Half of a page" is half of the full window the block would get on a new
 page. For a table row this is the page without the signposts that a table
