@@ -35,7 +35,7 @@ export function fitElementWithinBoundaries({ element, height, width, vspace, hsp
 /**
  * Scales element visually to fit target height using transform: scale.
  * Since this doesn't reduce layout height, wraps element in a fixed-height block
- * to constrain flow.
+ * to constrain flow. Returns that block, or null if nothing was reduced.
  *
  * @this {Node}
  */
@@ -46,7 +46,7 @@ export function fitElementWithinHeight(element, targetHeight) {
   //  stays the same — so the parent doesn’t shrink or grow based on the scaled size.
   const actualHeight = this._DOM.getElementOffsetHeight(element);
 
-  if (actualHeight <= targetHeight) return;
+  if (actualHeight <= targetHeight) return null;
 
   const scale = targetHeight / actualHeight;
 
@@ -68,6 +68,7 @@ export function fitElementWithinHeight(element, targetHeight) {
     `scale: ${scale}`,
     element
   );
+  return scaler;
 }
 
 /**

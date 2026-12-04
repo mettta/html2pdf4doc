@@ -159,14 +159,15 @@ export function paginationSplitRow({
   ) || {};
   debug && debug._ && console.log('[✖️] getSplitPointsPerCells result:', computed);
 
-  const splitPointsPerCell = computed.splitPointsPerCell || [];
+  let splitPointsPerCell = computed.splitPointsPerCell || [];
   const isFirstPartEmptyInAnyTD = computed.isFirstPartEmptyInAnyCell;
   const needsScalingInFullPage = computed.needsScalingInFullPage;
   const isFirstPartReduced = computed.isFirstPartReduced;
 
   // * The row is cut by these split points, so the reductions they were
   // * planned with are applied now, before the cells are cut.
-  this.applyCellReductions(computed.reductions);
+  const reductionWrappers = this.applyCellReductions(computed.reductions);
+  splitPointsPerCell = this.moveSplitPointsToReductionWrappers(splitPointsPerCell, reductionWrappers);
 
   const sliceCell = adapter.sliceCell || (({ cell, index, splitPoints }) => this.sliceNodeBySplitPoints({ index, rootNode: cell, splitPoints }));
   const beginRow = adapter.beginRow || (({ originalRow, sliceIndex }) => {

@@ -858,14 +858,39 @@ export function getSplitPointsPerCells(
 
 /**
  * Applies the reductions planned by getSplitPointsPerCells.
+ * Each reduced block is wrapped in a block of its reduced height
+ * (see fitElementWithinHeight). Returns these wrappers.
  *
  * @this {Node}
  * @param {{ target: Element, reducedHeight: number }[]} [reductions]
+ * @returns {Element[]}
  */
 export function applyCellReductions(reductions) {
-  (reductions || []).forEach(({ target, reducedHeight }) => {
-    this.fitElementWithinHeight(target, reducedHeight);
-  });
+  return (reductions || [])
+    .map(({ target, reducedHeight }) => this.fitElementWithinHeight(target, reducedHeight))
+    .filter(Boolean);
+}
+
+/**
+ * A split point may be a reduced block, or an element inside it: a block
+ * that moves to the next part of a row starts that part. After the
+ * reduction, the block is inside a wrapper of a fixed height
+ * (applyCellReductions), and the part must start at that wrapper.
+ * Otherwise the cut would leave an empty copy of the wrapper, with its
+ * height, at the end of the part before it.
+ *
+ * @this {Node}
+ * @param {(Element|null)[][]} splitPointsPerCell
+ * @param {Element[]} wrappers - the wrappers of the reduced blocks
+ * @returns {(Element|null)[][]}
+ */
+export function moveSplitPointsToReductionWrappers(splitPointsPerCell, wrappers) {
+  if (!wrappers.length) {
+    return splitPointsPerCell;
+  }
+  return splitPointsPerCell.map(points => (points || []).map(point => (
+    point && wrappers.find(wrapper => wrapper.contains(point))
+  ) || point));
 }
 
 /**
