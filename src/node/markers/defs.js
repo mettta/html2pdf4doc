@@ -30,4 +30,9 @@ export const MARK_DEFS = {
   cleanBottomCut: { kind: 'style', selectorKey: 'cleanBottomCut' },
   topCut: { kind: 'style', selectorKey: 'topCutPart' },
   bottomCut: { kind: 'style', selectorKey: 'bottomCutPart' },
+  // * An element whose width is fixed before cutting (see lockNodesWidths).
+  // * Its width is measured only once, before anything in it is scaled.
+  // * The attribute is always written, like a style mark, so that a copy of
+  // * the element made by cutting keeps it along with the fixed width.
+  widthLocked: { kind: 'style', selectorKey: 'flagWidthLocked' },
 };

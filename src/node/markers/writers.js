@@ -52,6 +52,14 @@ export function markSlice(element) {
 }
 
 /**
+ * Marks an element whose width is fixed (see the widthLocked mark).
+ * @this {Node}
+ */
+export function markWidthLocked(element) {
+  this.setMark(element, 'widthLocked');
+}
+
+/**
  * Marks a piece made by cutting an element (see the cutPiece mark).
  * @this {Node}
  */

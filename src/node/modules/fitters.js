@@ -190,41 +190,64 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
 }
 
 /**
+ * Fixes the width of `clone` to the width of `node`, or to `width` when the
+ * caller has measured it already.
+ *
+ * The width is exact, with its fraction of a pixel. offsetWidth is rounded
+ * to whole pixels, and a cell fixed a little narrower than its text wraps
+ * the text to a new line, so the cell and the row become taller.
+ * The width is read from getBoundingClientRect, which costs the same as
+ * offsetWidth. It includes transforms, so it is read before any scaling.
+ *
  * @this {Node}
  */
-export function copyNodeWidth(clone, node) {
+export function copyNodeWidth(clone, node, width = this._DOM.getElementBCR(node).width) {
   this._DOM.setStyles(clone, {
     'box-sizing': 'border-box', // * to prevent the effects of borders etc.
-    'width': `${this._DOM.getElementOffsetWidth(node)}px`,
+    'width': `${width}px`,
     // * if in COLGROUP/COL were set 'width',
     // * it defines a minimum width for the columns within the column group,
     // * as if min-width were set.
     // * And this COLGROUP/COL rule has precedence in CSS rules,
     // * so just 'width' in TD won't be able to override the one set in COL.
-    'min-width': `${this._DOM.getElementOffsetWidth(node)}px`,
+    'min-width': `${width}px`,
   });
 }
 
 /**
- * @this {Node}
- */
-export function lockTableWidths(table) {
-  this.copyNodeWidth(table, table);
-  this._DOM.getAll('td', table).forEach(
-    td => this.copyNodeWidth(td, td)
-  )
-}
-
-/**
+ * Fixes the widths of the given nodes as they are now.
+ *
+ * A node is fixed only once. The same table is prepared again for each
+ * part that is cut from it, and by then a block in it may be scaled.
+ * A scaled block is narrower on screen, and its measured width would make
+ * it narrower in the layout too, so the text in it would wrap.
+ * The first width, taken before any scaling, is kept.
+ *
+ * All widths are read first, and then all are written. Each written width
+ * changes the layout, so a width read after it would come from a new layout
+ * (and the browser would have to compute it again for each node).
+ *
  * @this {Node}
  */
 export function lockNodesWidths(nodes) {
   if (!Array.isArray(nodes)) return;
-  nodes.forEach(node => {
-    if (node) {
-      this.copyNodeWidth(node, node);
-    }
+  const unlocked = nodes.filter(node => node && !this.isWidthLocked(node));
+  const widths = unlocked.map(node => this._DOM.getElementBCR(node).width);
+  unlocked.forEach((node, index) => {
+    this.copyNodeWidth(node, node, widths[index]);
+    this.markWidthLocked(node);
   });
+}
+
+/**
+ * Fixes the widths of a table and of all cells in it, so that the parts made
+ * by cutting it keep the same columns. The cells of nested tables are fixed
+ * too, so that their parts also keep their columns if they are cut.
+ *
+ * @this {Node}
+ */
+export function lockTableWidths(table) {
+  this.lockNodesWidths([table, ...this._DOM.getAll('td', table)]);
 }
 
 /**

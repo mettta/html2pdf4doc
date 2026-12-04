@@ -43,6 +43,15 @@ export function isSlice(element) {
 /**
  * @this {Node}
  */
+export function isWidthLocked(element) {
+  // * A copy of a fixed element has the attribute but not the runtime mark.
+  return this.hasMark(element, 'widthLocked')
+    || Boolean(element?.matches?.(this._selector.flagWidthLocked));
+}
+
+/**
+ * @this {Node}
+ */
 export function isCutPiece(element) {
   return this.hasMark(element, 'cutPiece');
 }
