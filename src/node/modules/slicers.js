@@ -413,6 +413,13 @@ export function getSplitPoints({
         points,
       });
 
+      // * The children found that the first part is empty (the null sentinel)
+      // * and stopped: the caller runs the second pass. Stop here too,
+      // * so that no points are added after the sentinel.
+      if (points.length === 1 && points[0] === null) {
+        return finalize();
+      }
+
       // *** END of 'has children'
 
       if (localPoints.length === 0) {
