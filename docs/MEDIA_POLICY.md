@@ -80,8 +80,17 @@ Other content that cannot be split is not media:
   move to the next page. The same holds for other pieces made by cutting
   an element: the lines of a `pre`, the parts of a grid row (the
   `cutPiece` mark).
-- Formulas (MathJax, KaTeX) are text, not media. They cannot be split
-  and must stay readable. They need their own handling (to do).
+- Formulas (MathJax, KaTeX, MathML) are text, not media. A formula is not
+  cut, and a formula on its own line is placed whole by the rules for
+  text above: reduced only a little, otherwise moved on, and fitted to the
+  next page if it is taller. An SVG that draws a MathJax formula is part of
+  the formula, not a picture. A MathML formula on its own line is wrapped
+  in a block before the layout, since a MathML element, like an SVG one,
+  has no layout offsets. A formula inside a line of text is part of the
+  line (done: `isFormula`, `wrapBlockMathFormulas`; tests in
+  `test/end2end/5000_media/5011_formulas`). Temporary: formulas are found
+  by the outer elements these libraries make (`mjx-container`,
+  `.katex-display`, `.katex`, `math`).
 - A table that is not cut into rows but kept whole (`unsplitTable` in
   `_blockReductionParams`): a short table inside a table cell, or a table
   marked as not to be split. Its text must stay readable, like the text

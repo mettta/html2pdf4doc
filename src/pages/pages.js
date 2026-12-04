@@ -95,6 +95,7 @@ export default class Pages {
   calculate() {
     this._removeGarbageElements();
     this._node.wrapStandaloneSvgs(this._contentFlow);
+    this._node.wrapBlockMathFormulas(this._contentFlow);
     this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();
     this._calculatePageStarts();
@@ -1051,7 +1052,10 @@ export default class Pages {
       // IMAGE with optional resizing
       // TODO float images
 
-      const resolvedMedia = this._node.resolveReplacedElement(currentElement, { prefer: 'first' });
+      // * A formula is text, even when it is drawn with an SVG (see isFormula).
+      const resolvedMedia = this._node.isFormula(currentElement)
+        ? null
+        : this._node.resolveReplacedElement(currentElement, { prefer: 'first' });
       // * An SVG that was not wrapped (inside a line of text) cannot be measured:
       // * it is not placed as media here.
       const mediaElement = resolvedMedia && this._node.getMediaBox(resolvedMedia) ? resolvedMedia : null;

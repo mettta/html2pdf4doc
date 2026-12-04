@@ -3,6 +3,11 @@
 import { debugFor } from '../utils/debugFor.js';
 const _isDebug = debugFor('media');
 
+// * The outer elements of formulas made by the common libraries:
+// * MathJax (mjx-container), KaTeX (.katex-display for a formula on its own
+// * line, .katex inside it and in a line of text), and MathML (math).
+const FORMULA_SELECTOR = 'mjx-container, .katex-display, .katex, math';
+
 const REPLACED_TAGS = new Set([
   'IMG',
   'SVG',
@@ -62,6 +67,11 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
 
   while (current && !visited.has(current)) {
     visited.add(current);
+
+    // * A formula is text, even when it is drawn with an SVG (see isFormula).
+    if (this.isFormula(current)) {
+      return null;
+    }
 
     if (this.isReplacedElement(current)) {
       return current;
@@ -225,7 +235,7 @@ export function isWholeTextBlock(element) {
  * @returns {boolean}
  */
 export function isMediaLikeBlock(element) {
-  if (!element) {
+  if (!element || this.isFormula(element)) {
     return false;
   }
   if (this.resolveReplacedElement(element, { prefer: 'first' })) {
@@ -376,6 +386,8 @@ export function wrapStandaloneSvgs(root) {
   this._DOM.getAll('svg', root).forEach(svg => {
     const parent = this._DOM.getParentNode(svg);
     if (!parent || parent.closest('svg')) return;
+    // * An SVG that draws a formula is text, not a picture (see isFormula).
+    if (this.isFormula(parent) || parent.closest(FORMULA_SELECTOR)) return;
     const display = this._DOM.getComputedStyle(svg).display;
     if (display === 'none') return;
     const parentDisplay = this._DOM.getComputedStyle(parent).display;
@@ -389,6 +401,35 @@ export function wrapStandaloneSvgs(root) {
     const wrapper = this.createNeutral();
     wrapper.style.display = 'block';
     this._DOM.wrap(svg, wrapper);
+    wrappers.push(wrapper);
+  });
+  return wrappers;
+}
+
+/**
+ * Wraps each MathML formula on its own line (math with a block display)
+ * in a neutral block that is not cut. A MathML element, like an SVG one,
+ * has no layout offsets, so the layout measures the wrapper. The wrapper
+ * holds a formula, which is text, so it is placed whole by the rules for
+ * text (see isWholeTextBlock). A formula inside a line of text is part of
+ * the line and is left as it is.
+ * Runs before the pages are calculated, with wrapStandaloneSvgs.
+ *
+ * @this {Node}
+ * @param {Element} root
+ * @returns {Element[]} the wrappers
+ */
+export function wrapBlockMathFormulas(root) {
+  const wrappers = [];
+  this._DOM.getAll('math', root).forEach(math => {
+    const parent = this._DOM.getParentNode(math);
+    if (!parent || parent.closest('math, svg')) return;
+    const display = this._DOM.getComputedStyle(math).display;
+    if (display === 'none' || display.startsWith('inline')) return;
+    const wrapper = this.createNeutral();
+    wrapper.style.display = 'block';
+    this.markNoBreak(wrapper);
+    this._DOM.wrap(math, wrapper);
     wrappers.push(wrapper);
   });
   return wrappers;
@@ -409,4 +450,21 @@ export function getMediaBox(media) {
   }
   const parent = this._DOM.getParentNode(media);
   return parent && this.isNeutral(parent) ? parent : null;
+}
+
+/**
+ * Whether an element is a formula made by a common library: MathJax,
+ * KaTeX, or MathML. A formula is text, not a picture: it is not cut
+ * (see isNotBreakable), and a formula on its own line is placed whole by
+ * the rules for text (see isWholeTextBlock), so that it stays readable.
+ * A formula inside a line of text is part of that line.
+ * TEMPORARY: found by the outer elements these libraries make
+ * (FORMULA_SELECTOR).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isFormula(element) {
+  return Boolean(element?.matches?.(FORMULA_SELECTOR));
 }

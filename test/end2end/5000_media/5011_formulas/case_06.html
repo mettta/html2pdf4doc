@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Formula inside a line of text</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  /* * As the MathJax stylesheet does for a formula on its own line. */
+  mjx-container[display="true"] {
+    display: block;
+    text-align: center;
+    margin: 0;
+  }
+
+  .katex-display {
+    display: block;
+    margin: 0;
+    text-align: center;
+  }
+
+  .katex-html {
+    display: inline-block;
+    background: #f4f4ff;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A small MathJax formula inside a paragraph. It is part of the line: it
+    is not wrapped and not placed as a block.
+    Expected: one page; the paragraph and the formula keep their size.
+  -->
+  <p data-testid="holder">The value <mjx-container class="MathJax" jax="SVG" data-testid="formula"><svg width="16" height="16" viewBox="0 0 10 10"><text x="1" y="6" font-size="3">x = y</text></svg></mjx-container> is shown in the text.</p>
+  <p data-testid="after">The paragraph after the formula.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
