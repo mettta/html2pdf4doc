@@ -403,6 +403,137 @@ export default class Pages {
     this.pages[this.pages.length - 1].pageEnd = this._contentFlowEnd;
   }
 
+  /**
+   * Places a block that is not cut between pages and does not fit in the
+   * space left on the page: a block with a set height, which is treated like
+   * an image, or a block of text kept in one piece (see isWholeTextBlock).
+   * The rules depend on the kind of block (see canReduceBlockIntoSpace):
+   * - the block is reduced into the space left, and the next element starts
+   *   the next page;
+   * - otherwise it moves to the next page, with the elements that must stay
+   *   with it, such as a heading, and it is reduced if it does not fit in the
+   *   room it has there, under those elements.
+   * The block is reduced with a CSS transform in a wrapper of the reduced
+   * height. Its height here includes the space to the next element.
+   */
+  _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop }) {
+
+    const availableSpace = this.pages.at(-1).pageBottom - currentElementTop;
+    const currentElementContextualHeight = nextElementTop - currentElementTop;
+
+    const availableSpaceFactor = availableSpace / currentElementContextualHeight;
+
+    this._debug._parseNode && console.log(
+      '\n🥁 currentElementTop', currentElementTop,
+      '\n🥁 pageBottom', this.pages.at(-1).pageBottom,
+      '\n🥁 availableSpace', availableSpace,
+      '\n🥁 currentElementContextualHeight', currentElementContextualHeight,
+      '\n🥁 availableSpaceFactor', availableSpaceFactor,
+    );
+
+    this.strictAssert(availableSpaceFactor < 1);
+
+    const applyScaleWithWrapper = (scale) => {
+      this._DOM.setStyles(currentElement, {
+        'transform': `scale(${scale})`,
+        'transform-origin': `top center`,
+      });
+      // transform affects only visuals; wrap to make layout height reflect the scaled size.
+      // Mirrors fitElementWithinHeight in fitters.js so we can reuse/commonize later. TODO: extract.
+      const scaledHeight = Math.max(0, Math.trunc(currentElementContextualHeight * scale));
+      const parent = this._DOM.getParentNode(currentElement);
+      if (parent && this._node.isNeutral(parent)) {
+        this._DOM.setStyles(parent, { height: `${scaledHeight}px` });
+        return;
+      }
+      const scaler = this._node.createNeutral();
+      this._DOM.setStyles(scaler, {
+        display: 'inline-block',
+        verticalAlign: 'top',
+        width: '100%',
+        height: `${scaledHeight}px`,
+      });
+      this._DOM.wrap(currentElement, scaler);
+    };
+
+    // Try to fit currentElement into the remaining space
+    // on the current(last) page (availableSpace).
+    // * The same rules as for images above.
+    const noScaleStart = this._node.isNoScaleBlock(currentElement)
+      ? this._node.findNoScalePageStart(currentElement, this.pages.at(-1)?.pageStart, this._root)
+      : null;
+    if (this._node.canReduceBlockIntoSpace({
+      space: availableSpace,
+      height: currentElementContextualHeight,
+      fullWindow: this._referenceHeight,
+      kind: this._node.getBlockReductionKind(currentElement),
+      element: currentElement,
+      isBestWindow: noScaleStart?.isBestWindow,
+    })) {
+      this._debug._parseNode && console.log(
+        '🥁 availableSpaceFactor > 0.8: ', availableSpaceFactor
+      );
+      // If, in order for it to fit, it needs to be scaled by no more than 20%,
+      // we can afford to scale:
+      applyScaleWithWrapper(availableSpaceFactor);
+      // and start a new page with the next element:
+      this._registerPageStart({
+        element: nextElement,
+        type: 'next',
+        context: 'IMMEDIATELY scale currentElement to the remaining space; availableSpaceFactor > 0.8; currentElement.style.height'
+      });
+      this._node.markProcessed(currentElement, `processed as a image, has been scaled down within 20%, the next one starts a new page`);
+      this._node.markProcessed(nextElement, `the previous one was scaled down within 20%, and this one starts a new page.`);
+      this._debug._parseNode && console.log('%c END _parseNode (has height & scale)', CONSOLE_CSS_END_LABEL);
+      this._debug._parseNode && console.groupEnd();
+      return
+    }
+
+    // * Otherwise the element is placed on the next page.
+    // * Elements that must stay with this one, such as a heading, may move
+    // * to the next page with it and start it. The element is reduced if it
+    // * does not fit in the room it has there, under those elements,
+    // * as images are (see above). The room is found from the element that
+    // * will start the next page, before the element is wrapped for the
+    // * reduction: the page is registered after that, so that it starts
+    // * at the wrapper, not inside it.
+    const nextPageStart = noScaleStart
+      ? noScaleStart.pageStart
+      : this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
+    const roomOnNextPage = this._referenceHeight
+      - (currentElementTop - this._node.getTop(nextPageStart, this._root));
+    const nextPageFactor = roomOnNextPage / currentElementContextualHeight;
+    if (nextPageFactor < 1) {
+      this._debug._parseNode && console.log(
+        '🥁 nextPageFactor < 1: ', nextPageFactor
+      );
+      this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
+      applyScaleWithWrapper(nextPageFactor);
+    }
+
+    this._debug._parseNode && console.log(
+      '🥁 _registerPageStart', currentElement
+    );
+    const wrapper = this._DOM.getParentNode(currentElement);
+    this._registerPageStart(noScaleStart
+      ? {
+        // * The element itself starts the page: start at its wrapper, if it got one.
+        element: (nextPageStart === currentElement && this._node.isNeutral(wrapper))
+          ? wrapper
+          : nextPageStart,
+        context: 'no-scale element with height starts new page'
+      }
+      : {
+        element: currentElement,
+        improveResult: true,
+        context: 'has height & processed "as a image", and starts new page'
+      });
+
+    this._node.markProcessed(currentElement, `processed as a image, starts new page`);
+    this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
+    this._debug._parseNode && console.groupEnd();
+  }
+
   _registerPageStart({
       element,
       improveResult = false,
@@ -1098,127 +1229,12 @@ export default class Pages {
       }
 
       // ... in case nextElementTop > this.pages.at(-1).pageBottom
-      if(currentElement.style.height) {
-        // TODO: create test
+      // * A block with a set height is placed whole, like an image.
+      if (currentElement.style.height) {
         this._debug._parseNode && console.log(
           '🥁 currentElement has HEIGHT', currentElement.style.height
         );
-        // * If a node has its height set with styles, we handle it as a non-breaking object,
-        // * and can just scale it if it doesn't fit on the page.
-
-        const availableSpace = this.pages.at(-1).pageBottom - currentElementTop;
-        const currentElementContextualHeight = nextElementTop - currentElementTop;
-
-        const availableSpaceFactor = availableSpace / currentElementContextualHeight;
-
-        this._debug._parseNode && console.log(
-          '\n🥁 currentElementTop', currentElementTop,
-          '\n🥁 pageBottom', this.pages.at(-1).pageBottom,
-          '\n🥁 availableSpace', availableSpace,
-          '\n🥁 currentElementContextualHeight', currentElementContextualHeight,
-          '\n🥁 availableSpaceFactor', availableSpaceFactor,
-        );
-
-        this.strictAssert(availableSpaceFactor < 1);
-
-        const applyScaleWithWrapper = (scale) => {
-          this._DOM.setStyles(currentElement, {
-            'transform': `scale(${scale})`,
-            'transform-origin': `top center`,
-          });
-          // transform affects only visuals; wrap to make layout height reflect the scaled size.
-          // Mirrors fitElementWithinHeight in fitters.js so we can reuse/commonize later. TODO: extract.
-          const scaledHeight = Math.max(0, Math.trunc(currentElementContextualHeight * scale));
-          const parent = this._DOM.getParentNode(currentElement);
-          if (parent && this._node.isNeutral(parent)) {
-            this._DOM.setStyles(parent, { height: `${scaledHeight}px` });
-            return;
-          }
-          const scaler = this._node.createNeutral();
-          this._DOM.setStyles(scaler, {
-            display: 'inline-block',
-            verticalAlign: 'top',
-            width: '100%',
-            height: `${scaledHeight}px`,
-          });
-          this._DOM.wrap(currentElement, scaler);
-        };
-
-        // Try to fit currentElement into the remaining space
-        // on the current(last) page (availableSpace).
-        // * The same rules as for images above.
-        const noScaleStart = this._node.isNoScaleBlock(currentElement)
-          ? this._node.findNoScalePageStart(currentElement, this.pages.at(-1)?.pageStart, this._root)
-          : null;
-        if (this._node.canReduceBlockIntoSpace({
-          space: availableSpace,
-          height: currentElementContextualHeight,
-          fullWindow: this._referenceHeight,
-          element: currentElement,
-          isBestWindow: noScaleStart?.isBestWindow,
-        })) {
-          this._debug._parseNode && console.log(
-            '🥁 availableSpaceFactor > 0.8: ', availableSpaceFactor
-          );
-          // If, in order for it to fit, it needs to be scaled by no more than 20%,
-          // we can afford to scale:
-          applyScaleWithWrapper(availableSpaceFactor);
-          // and start a new page with the next element:
-          this._registerPageStart({
-            element: nextElement,
-            type: 'next',
-            context: 'IMMEDIATELY scale currentElement to the remaining space; availableSpaceFactor > 0.8; currentElement.style.height'
-          });
-          this._node.markProcessed(currentElement, `processed as a image, has been scaled down within 20%, the next one starts a new page`);
-          this._node.markProcessed(nextElement, `the previous one was scaled down within 20%, and this one starts a new page.`);
-          this._debug._parseNode && console.log('%c END _parseNode (has height & scale)', CONSOLE_CSS_END_LABEL);
-          this._debug._parseNode && console.groupEnd();
-          return
-        }
-
-        // * Otherwise the element is placed on the next page.
-        // * Elements that must stay with this one, such as a heading, may move
-        // * to the next page with it and start it. The element is reduced if it
-        // * does not fit in the room it has there, under those elements,
-        // * as images are (see above). The room is found from the element that
-        // * will start the next page, before the element is wrapped for the
-        // * reduction: the page is registered after that, so that it starts
-        // * at the wrapper, not inside it.
-        const nextPageStart = noScaleStart
-          ? noScaleStart.pageStart
-          : this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
-        const roomOnNextPage = this._referenceHeight
-          - (currentElementTop - this._node.getTop(nextPageStart, this._root));
-        const nextPageFactor = roomOnNextPage / currentElementContextualHeight;
-        if (nextPageFactor < 1) {
-          this._debug._parseNode && console.log(
-            '🥁 nextPageFactor < 1: ', nextPageFactor
-          );
-          this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
-          applyScaleWithWrapper(nextPageFactor);
-        }
-
-        this._debug._parseNode && console.log(
-          '🥁 _registerPageStart', currentElement
-        );
-        const wrapper = this._DOM.getParentNode(currentElement);
-        this._registerPageStart(noScaleStart
-          ? {
-            // * The element itself starts the page: start at its wrapper, if it got one.
-            element: (nextPageStart === currentElement && this._node.isNeutral(wrapper))
-              ? wrapper
-              : nextPageStart,
-            context: 'no-scale element with height starts new page'
-          }
-          : {
-            element: currentElement,
-            improveResult: true,
-            context: 'has height & processed "as a image", and starts new page'
-          });
-
-        this._node.markProcessed(currentElement, `processed as a image, starts new page`);
-        this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
-        this._debug._parseNode && console.groupEnd();
+        this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
         return
       }
 
