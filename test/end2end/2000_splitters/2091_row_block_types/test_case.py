@@ -15,14 +15,19 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #   a block of about 480px, at the start, in the middle or at the end of its
 #   cell. A block treated like an image is reduced into that space and stays
 #   on page 1. A table kept whole, and text that must not be split, keep
-#   their text readable: they are reduced into the space left only by a
-#   little, so here they move to page 2.
+#   their text readable: they are never reduced into the space left, so
+#   here they move to page 2.
+#   Every case also checks that the table is not wider than the page: a
+#   block that is too wide for its cell would push the table out of the
+#   page, and the results would not show what the case is about.
 #   The cases are made by claude/cases/gen_row_block_types.py.
 
 MEDIA_KINDS = ['height', 'img', 'img_wrapped', 'img_contents', 'canvas', 'svg']
 POSITIONS = ['start', 'middle', 'end']
 
 BLOCK = '//*[@data-testid="like_image"]'
+TABLE = '//*[@data-testid="table-under-test"]'
+PAGE_WIDTH = 500
 
 
 def tid(name):
@@ -34,6 +39,9 @@ class Test(BaseCase):
         super().__init__(*args, **kwargs)
         self.helper = Helper(self)
 
+    def check_table_width(self):
+        self.helper.assert_element_width_between(TABLE, 0, PAGE_WIDTH + 0.5)
+
     def check_neighbours(self, position, block_page):
         if position != 'start':
             self.helper.assert_element_on_the_page(tid('before-2'), 1)
@@ -43,19 +51,26 @@ class Test(BaseCase):
     def check_media(self, kind, position):
         self.helper.open_case(path_to_this_test_file_folder, f'{kind}_{position}')
         self.helper.assert_html2pdf4doc_success()
+        self.check_table_width()
         self.helper.assert_element_on_the_page(BLOCK, 1)
         self.helper.assert_element_height_between(BLOCK, 250, 345)
         self.check_neighbours(position, 1)
 
-    # * A table kept whole (a short table inside the cell) is reduced into
-    # * the space left only by a little, so that its text stays readable:
-    # * the half-page rule does not apply to it. Here it would keep less
-    # * than 80%, so it moves to page 2, and it is fitted to the part there.
+    # * A table kept whole (a short table inside the cell) is never reduced
+    # * into the space left, so that its text stays readable. It moves to
+    # * page 2, and it is fitted to the part there.
+    # * The widths of its cells are fixed before the outer table is cut,
+    # * exactly and before anything is scaled. Each row has one short line;
+    # * a cell fixed narrower than its text would wrap it to two lines and
+    # * make the row taller.
 
     def check_unsplit_table(self, position):
         self.helper.open_case(path_to_this_test_file_folder, f'nested_table_{position}')
         self.helper.assert_html2pdf4doc_success()
+        self.check_table_width()
         self.helper.assert_element_on_the_page(BLOCK, 2)
+        for row in (5, 10, 15):
+            self.helper.assert_element_height_between(f'{BLOCK}//tr[{row}]', 26, 29)
         if position != 'start':
             self.helper.assert_element_on_the_page(tid('before-2'), 1)
         if position != 'end':
@@ -70,10 +85,9 @@ class Test(BaseCase):
     def test_nested_table_end(self):
         self.check_unsplit_table('end')
 
-    # * Text that must not be split is not like an image: it is reduced into
-    # * the space left only by a little. Here it would keep less than 80%,
-    # * so it moves on. It is taller than a full part of the row, so on
-    # * page 2 it is fitted to the part.
+    # * Text that must not be split is not like an image: it is never reduced
+    # * into the space left, so it moves on. It is taller than a full part of
+    # * the row, so on page 2 it is fitted to the part.
 
     def test_no_break_text_start(self):
         self.helper.open_case(path_to_this_test_file_folder, 'no_break_text_start')
