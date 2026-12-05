@@ -103,6 +103,12 @@ Other content that cannot be split is not media:
   left, it moves on (done in table and grid cells, and in the main flow
   of the page). The parts of a table
   that the library cut are not such tables.
+- Blocks side by side in a flex row, such as a row of cards or columns
+  of text, are not media either. A flex row is a separate type of element,
+  like a table row or a grid row, and it needs its own way of cutting.
+  To do, as a separate task: the layout does not handle flex rows yet and
+  takes their children one after another, as if they stood one under
+  another. Examples: `test/end2end/not_implemented_cases/700_flex_row`.
 
 ## The base rule (done)
 
