@@ -182,22 +182,20 @@ class Test(BaseCase):
 
     def test_09(self):
         # * The grid starts at the top of page 1.
-        # * A chain of no-hanging rows leaves space for less than two lines,
-        # * and the STATEMENT field is a paragraph of three lines.
-        # * A paragraph of up to three lines is never split, so the field
-        # * is one piece. It is text, so it is not reduced into the space
-        # * left (docs/MEDIA_POLICY.md): it moves to page 2, and the last
-        # * label of the chain goes with it.
+        # * A chain of no-hanging rows leaves 41px under it, less than two
+        # * lines, so the STATEMENT field after it is handled as one piece.
+        # * The field is one line with a bottom margin, and it is reduced
+        # * as a whole to fit under the chain (scaleCellsToHeight).
+        # * The bottom margin must count when the field is measured for the
+        # * reduction. If it does not, the line alone looks small enough,
+        # * nothing is reduced, and label 12 and the field move to page 2.
         self.helper.open_case(path_to_this_test_file_folder, '09')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_document_has_pages(2)
         # 1 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="label-11"]', 1)
-        # 2 ----------------------------------
-        self.helper.assert_element_on_the_page('//*[@data-testid="label-12"]', 2)
-        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
-        self.helper.assert_element_height_between('//*[@data-testid="chunk-1"]', 59, 61)
-        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-12"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 1)
+        # * One line of 20px, reduced to about 89%.
+        self.helper.assert_element_height_between('//*[@data-testid="chunk-1"]', 17, 19)
 
     def test_10(self):
         # * The grid starts at the top of page 1.
@@ -274,3 +272,22 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
         # 3 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 3)
+
+    def test_14(self):
+        # * The grid starts at the top of page 1 with a tall no-hanging title.
+        # * It leaves 47px under it, less than two lines, so the STATEMENT
+        # * field after it is handled as one piece.
+        # * The field is one line with a bottom margin of 30px. It needs more
+        # * reduction than the usual limit, but the title cannot move with it,
+        # * so the field is reduced as a whole to fit under the title
+        # * (scaleCellsToHeight), so that the title does not stay alone.
+        # * The bottom margin must count when the field is measured for the
+        # * reduction. If it does not, the line alone looks small enough,
+        # * nothing is reduced, and the field moves to page 2.
+        self.helper.open_case(path_to_this_test_file_folder, '14')
+        self.helper.assert_html2pdf4doc_success()
+        # 1 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 1)
+        # * One line of 20px, reduced to 62%.
+        self.helper.assert_element_height_between('//*[@data-testid="chunk-1"]', 11, 14)

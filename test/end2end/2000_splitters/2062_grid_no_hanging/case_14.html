@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A line of text under a tall no-hanging title is reduced beyond the limit with its bottom margin</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Mirrors the StrictDoc "simple" requirement view:
+   * a one-column grid where labels and fields are separate rows.
+   * Labels are no-hanging: they must not end a page.
+   */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 8px 16px;
+  }
+
+  .title {
+    font-weight: bold;
+  }
+
+  .field p {
+    margin: 0 0 30px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The grid starts at the top of page 1 with one no-hanging row: a title
+    of 450px. The title is this high to leave 47px under it.
+    This is less than two lines with the padding of a cell (56px), so the
+    field after the title cannot start there as text and is handled as one
+    piece.
+    The STATEMENT field is one line of 20px with a bottom margin of 30px:
+    66px with the padding of the cell, and 50px without the padding.
+    Its content gets 31px of its 50px, 62%, less than the usual limit of 80%.
+    The title is the only no-hanging row on the page, so it cannot move
+    to the next page with the field: the field is reduced beyond the usual
+    limit to fit under the title, so that the title does not stay alone.
+    The bottom margin of the line must count when the field is reduced.
+    Without it the content measures 20px, which already fits in the 31px,
+    so nothing is reduced, the row still does not fit, and the field moves
+    to page 2 without the title.
+    Expected: the title and the field on page 1, the field reduced.
+  -->
+  <div class="grid" data-testid="grid-under-test">
+    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 450px">Requirement title</div>
+    <div class="field" data-testid="field-statement">
+      <p data-testid="chunk-1">Chunk 1. One line.</p>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Short text under no-hanging grid rows at the top of a page is reduced</title>
+  <title>A line of text under no-hanging grid rows at the top of a page is reduced with its bottom margin</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -74,16 +74,23 @@
 <body>
   <!--
     The grid starts at the top of page 1.
-    A chain of no-hanging rows leaves space for less than two lines,
-    and the STATEMENT field is a paragraph of three lines.
-    A paragraph of up to three lines is never split, so the field is one piece.
-    It is text, so it is not reduced into the space left: it moves on, and
-    the last label of the chain goes with it.
-    Expected: labels up to 11 on page 1; label 12 and the field on page 2,
-    the field not reduced.
-  -->
+    A chain of no-hanging rows (the title and twelve labels) leaves 41px
+    under it. The title is 81px high to make this space.
+    This is less than two lines with the padding of a cell (56px), so the
+    field after the chain cannot start there as text and is handled as one
+    piece.
+    The STATEMENT field is one line of 20px with a bottom margin of 8px:
+    44px with the padding of the cell, and 28px without the padding.
+    The field is reduced as a whole to fit under the chain: its content gets
+    25px of its 28px, about 89%, more than 80%.
+    The bottom margin of the line must count when the field is reduced.
+    Without it the content measures 20px, which already fits in the 25px,
+    so nothing is reduced, the row still does not fit, and the chain breaks
+    above label 12.
+    Expected: label 12 and the field on page 1, the field reduced.
+    -->
   <div class="grid" data-testid="grid-under-test">
-    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 44px">Requirement title</div>
+    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 81px">Requirement title</div>
     <div class="label html2pdf4doc-no-hanging" data-testid="label-1">LABEL 1:</div>
     <div class="label html2pdf4doc-no-hanging" data-testid="label-2">LABEL 2:</div>
     <div class="label html2pdf4doc-no-hanging" data-testid="label-3">LABEL 3:</div>
@@ -97,7 +104,7 @@
     <div class="label html2pdf4doc-no-hanging" data-testid="label-11">LABEL 11:</div>
     <div class="label html2pdf4doc-no-hanging" data-testid="label-12">LABEL 12:</div>
     <div class="field" data-testid="field-statement">
-      <p data-testid="chunk-1">Chunk 1. Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud.</p>
+      <p data-testid="chunk-1">Chunk 1. One line.</p>
     </div>
   </div>
   <div data-testid="closer">Closer</div>
