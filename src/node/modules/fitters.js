@@ -37,6 +37,17 @@ export function fitElementWithinBoundaries({ element, height, width, vspace, hsp
  * Since this doesn't reduce layout height, wraps element in a fixed-height block
  * to constrain flow. Returns that block, or null if nothing was reduced.
  *
+ * The wrapper is an inline-block, as the wrapper of an oversized front page
+ * is (see createFrontpage in paper.js). A transform changes only the
+ * drawing: in the layout the element keeps its full height, which goes below
+ * the wrapper. When Chrome prints a block, it splits that full height at the
+ * page end and draws the part below it on the next page. Chrome does not
+ * split the content of an inline-block, so the scaled element prints whole.
+ * Nothing is clipped: content that goes past the edges of the element is
+ * drawn as the browser draws it.
+ * The element sits in the line of the inline-block: its top margin stays
+ * inside the wrapper and does not collapse with the margin before it.
+ *
  * @this {Node}
  */
 export function fitElementWithinHeight(element, targetHeight) {
