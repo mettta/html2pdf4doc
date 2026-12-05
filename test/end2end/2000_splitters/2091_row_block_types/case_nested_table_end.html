@@ -72,7 +72,7 @@
   <!--
     The block is a short table inside the cell, kept whole, about 480px tall. It ends its cell, after paragraphs in a table row.
     More than half of page 1 is left for it.
-    Expected: its text must stay readable, so it is reduced into the space left only by a little; here it would keep less than 80%, so it moves to page 2.
+    Expected: its text must stay readable, so it is never reduced into the space left: it moves to page 2.
   -->
   <div data-testid="pusher" filler style="height: 119px"></div>
   <table class="table" data-testid="table-under-test">
