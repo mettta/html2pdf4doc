@@ -81,9 +81,10 @@
     box-sizing: border-box;
     background-color: white;
     border: 1px solid #666;
-    height: 20px;
     font-size: 14px;
-    line-height: 1;
+    /* One line of 18px with a border of 1px above and below: 20px.
+       The min-height of the first .content rule makes the box 44px. */
+    line-height: 18px;
     display: flex;
     justify-content: center;
     align-items: center;
