@@ -137,8 +137,8 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * @param {number} params.height - the height of the block
  * @param {number} params.fullWindow - the height the block would get
  *   at the top of a new page
- * @param {string} [params.kind] - 'media' (default), 'unsplitTable' or 'text'
- *   (see _blockReductionParams in node.js)
+ * @param {string} [params.kind] - the type of the atomic element, 'media'
+ *   by default (see getAtomicType and _blockReductionParams in node.js)
  * @param {Element} [params.element] - the block, to check whether it must
  *   keep its size
  * @param {boolean} [params.isBestWindow] - the space is the largest window
@@ -162,91 +162,126 @@ export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'med
   return keepsEnough || getsHalfPage;
 }
 
+// * Elements of a form. They cannot be split, and the library has no way
+// * to cut them; they are usually small and printed whole.
+const FORM_TAGS = new Set([
+  'INPUT',
+  'SELECT',
+  'TEXTAREA',
+  'BUTTON',
+  'PROGRESS',
+  'METER',
+]);
+
 /**
- * The kind of a block that cannot be split, for its reduction parameters
- * (see _blockReductionParams in node.js and canReduceBlockIntoSpace).
- * A table that gets here is not cut into rows: it is kept whole, so it is
- * an unsplitTable. A block treated like an image is media. Any other block
- * that is placed whole (see isWholeTextBlock) is text.
+ * The type of an atomic element: an element that is not split between
+ * pages, but placed whole. The type tells why the element is not split,
+ * and it decides how the element is placed (see _blockReductionParams in
+ * node.js and canReduceBlockIntoSpace):
+ * - 'media': an image or a similar element, known by its tag (IMG, SVG,
+ *   CANVAS and so on, alone in its wrappers), or a figure with its caption.
+ *   It cannot be split by its nature;
+ * - 'box': a block with a set height and no content (see isEmptyBox).
+ *   The layout would split it by its children, but it has none;
+ * - 'protected': the user does not allow to split it
+ *   (data-no-break-selectors). The layout does not look inside it, so for
+ *   the code it is not text, whatever it holds;
+ * - 'unimplemented': the layout knows what the element is, but has no way
+ *   to split it yet: a formula, a short table inside a table cell that is
+ *   kept whole (see unsupported.js), an element of a form, an inline-block.
+ *   It is placed whole, and it is reduced only when it is taller than
+ *   a page.
+ * The types are checked in this order. An element of no type returns null:
+ * it is split by its children, or, when it is a small piece that is not
+ * split (the lines of a paragraph, a short paragraph, a part made by
+ * cutting an element), it moves to the next page as it is.
  *
  * @this {Node}
  * @param {Element} element
- * @returns {'media' | 'unsplitTable' | 'text'}
+ * @returns {'media' | 'box' | 'protected' | 'unimplemented' | null}
  */
-export function getBlockReductionKind(element) {
-  if (this._DOM.getElementTagName(element) === 'TABLE') {
-    return 'unsplitTable';
+export function getAtomicType(element) {
+  if (!element || !this._DOM.isElementNode(element)) {
+    return null;
   }
-  return this.isMediaLikeBlock(element) ? 'media' : 'text';
+  // * Pieces made by cutting an element are only a way to cut it.
+  if (this.isCutPiece(element) || this.isWrappedTextLine(element) || this.isWrappedTextGroup(element)) {
+    return null;
+  }
+  // * A formula is text, even when it is drawn with an SVG (see isFormula).
+  // * A MathML formula on its own line is measured through its wrapper
+  // * (see wrapBlockMathFormulas).
+  if (this.isFormula(element) || this.isFormulaWrapper(element)) {
+    return 'unimplemented';
+  }
+  if (this.resolveReplacedElement(element, { prefer: 'first' }) || this.isMediaWithCaption(element)) {
+    return 'media';
+  }
+  if (this.isEmptyBox(element)) {
+    return 'box';
+  }
+  // * An element that must not be left at the bottom of a page, such as
+  // * a heading, goes to the next page with the content after it.
+  if (this.isNoHanging(element)) {
+    return null;
+  }
+  if (this.isProtected(element)) {
+    return 'protected';
+  }
+  const tag = this._DOM.getElementTagName(element);
+  // * A table of the document that the library keeps whole;
+  // * not a part of a cut table (see the cutPiece mark).
+  if (tag === 'TABLE' && this.isNoBreak(element)) {
+    return 'unimplemented';
+  }
+  if (FORM_TAGS.has(tag)) {
+    return 'unimplemented';
+  }
+  // * The wrapper of a reduced block is an inline-block made by the library
+  // * (see fitElementWithinHeight); it is not an element of the document.
+  if (!this.isNeutral(element) && this.isInlineBlock(element)) {
+    return 'unimplemented';
+  }
+  return null;
 }
 
 /**
- * Whether a block that is not an image but cannot be split is placed whole,
- * like an image, by the rules for text (see the "text" kind in
- * _blockReductionParams): never reduced into the space left on a page,
- * but moved on, and reduced to fit the page it moves to only when it is
- * taller than that page.
- * These are blocks of text kept in one piece, such as a short paragraph or
- * a block marked as not to be split.
- * Not such blocks:
- * - the lines of a paragraph that is cut between pages, and their groups,
- *   and other pieces made by cutting an element (a line of a PRE, a part of
- *   a grid row; see the cutPiece mark): they are only a way to cut the
- *   element, and they move on as they are;
- * - an element that must not be left at the bottom of a page (no-hanging,
- *   such as a heading): it goes to the next page with the content after it;
- * - a table or a grid that could not be cut: it is not text.
- *
- * @this {Node}
- * @param {Element} element - a block that cannot be split
- * @returns {boolean}
- */
-export function isWholeTextBlock(element) {
-  if (!element || this.isMediaLikeBlock(element)) {
-    return false;
-  }
-  if (this.isWrappedTextLine(element) || this.isWrappedTextGroup(element) || this.isCutPiece(element)) {
-    return false;
-  }
-  // * A table or a grid is not text, even when it could not be cut
-  // * (for example, a row taller than a page, or grid features that are not
-  // * supported): it keeps the way such a container is placed.
-  const style = this._DOM.getComputedStyle(element);
-  if (this.isTableNode(element, style) || this.isTableLikeNode(element, style)
-    || style.display === 'grid' || style.display === 'inline-grid') {
-    return false;
-  }
-  return !this.isNoHanging(element);
-}
-
-/**
- * Whether a block that cannot be split is treated like an image: it may be
- * reduced to stay in the space left on a page (see canReduceBlockIntoSpace).
- * These are the blocks that the main flow of the page treats this way
- * (see _parseNode in pages.js): a replaced element, such as IMG or SVG,
- * alone in its wrappers; a block with a height set by CSS (hasSetHeight);
- * a figure with its caption (isMediaWithCaption); and a short table inside
- * a table cell, which is kept whole (see unsupported.js).
- * Other blocks that cannot be split, such as a line of text, are never
- * reduced: they move to the next page.
+ * Whether an element is the wrapper of a MathML formula on its own line
+ * (see wrapBlockMathFormulas).
  *
  * @this {Node}
  * @param {Element} element
  * @returns {boolean}
  */
-export function isMediaLikeBlock(element) {
-  if (!element || this.isFormula(element)) {
+export function isFormulaWrapper(element) {
+  if (!this.isNeutral(element)) {
     return false;
   }
-  if (this.resolveReplacedElement(element, { prefer: 'first' })) {
-    return true;
+  const children = this.getFlowChildren(element);
+  return children.length === 1 && this.isFormula(children[0]);
+}
+
+/**
+ * Whether a block is a box: its height is set (see hasSetHeight), and it
+ * has no content in the flow, neither elements nor text. The layout would
+ * split such a block by its children, but it has none, so it is placed
+ * whole. Such blocks are made for the design of a page, as a place for a
+ * chart that is drawn in layers out of the flow, or in tests.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isEmptyBox(element) {
+  if (this.getFlowChildren(element).length) {
+    return false;
   }
-  // * A table of the document kept whole; not a part of a cut table
-  // * (see the cutPiece mark).
-  if (this.isNoBreak(element) && !this.isCutPiece(element) && this._DOM.getElementTagName(element) === 'TABLE') {
-    return true;
+  for (const node of this._DOM.getChildNodes(element)) {
+    if (!this._DOM.isElementNode(node) && /\S/.test(node.textContent || '')) {
+      return false;
+    }
   }
-  return this.hasSetHeight(element) || this.isMediaWithCaption(element);
+  return this.hasSetHeight(element);
 }
 
 /**
@@ -275,7 +310,7 @@ export function isMediaWithCaption(element) {
   }
   const caption = children.find(child => this._DOM.getElementTagName(child) === 'FIGCAPTION');
   const media = children.find(child => child !== caption);
-  return Boolean(caption && media && this.isMediaLikeBlock(media));
+  return Boolean(caption && media && this.resolveReplacedElement(media, { prefer: 'first' }));
 }
 
 // * Units of a height that do not describe the block in the document:
@@ -283,12 +318,12 @@ export function isMediaWithCaption(element) {
 const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|max))\b/;
 
 /**
- * Whether a block is a box of a set size: its height is set by CSS, in its
- * style attribute or by a stylesheet, as for the place of a chart or of a
- * diagram. The author made a box of this size, so it is placed like an
- * image: printed as it is, and reduced as a whole, by a CSS transform, to
- * fit the page. Whatever is drawn in it, even content that goes past its
- * edges, is part of the picture.
+ * Whether the height of a block is set by CSS, in its style attribute or
+ * by a stylesheet, so that the block has a size of its own. An empty block
+ * with a set height is a box (see isEmptyBox): it is printed as it is, with
+ * whatever is drawn in it out of the flow, and reduced as a whole, by a CSS
+ * transform, to fit the page. A block with content is laid out by its
+ * content, whatever its height.
  *
  * Only a height that describes the block in the document counts: a length
  * in absolute units (px, cm, mm, in, pt...) or in units of the font (em,
@@ -397,8 +432,8 @@ export function wrapStandaloneSvgs(root) {
  * Wraps each MathML formula on its own line (math with a block display)
  * in a neutral block that is not cut. A MathML element, like an SVG one,
  * has no layout offsets, so the layout measures the wrapper. The wrapper
- * holds a formula, which is text, so it is placed whole by the rules for
- * text (see isWholeTextBlock). A formula inside a line of text is part of
+ * holds a formula, which is placed whole (see getAtomicType and
+ * isFormulaWrapper). A formula inside a line of text is part of
  * the line and is left as it is.
  * Runs before the pages are calculated, with wrapStandaloneSvgs.
  *
@@ -442,8 +477,9 @@ export function getMediaBox(media) {
 /**
  * Whether an element is a formula made by a common library: MathJax,
  * KaTeX, or MathML. A formula is text, not a picture: it is not cut
- * (see isNotBreakable), and a formula on its own line is placed whole by
- * the rules for text (see isWholeTextBlock), so that it stays readable.
+ * (see isNotBreakable), and a formula on its own line is placed whole
+ * (the 'unimplemented' type in getAtomicType): it moves on, and it is
+ * reduced only when it is taller than a page, so that it stays readable.
  * A formula inside a line of text is part of that line.
  * TEMPORARY: found by the outer elements these libraries make
  * (FORMULA_SELECTOR).

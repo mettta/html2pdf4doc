@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Box with content taller than the box</title>
+  <title>Block with a set height and text is laid out by its text</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -74,11 +74,11 @@
 
 <body>
   <!--
-    A box 300px tall by a stylesheet, whose text goes past its bottom edge.
-    The author made a box of this size: it is printed as it is, with what
-    is drawn past its edge, as one picture. Less than half of the page is
-    left, so it moves to page 2 whole.
-    Expected: the box on page 2, not reduced and not cut.
+    A block 300px tall by a stylesheet, with lines of text that go past its
+    bottom edge. The block has content, so it is not a box: it is laid out
+    by its content, and its text is cut between pages as text.
+    Expected: the first line on page 1 and the last line on page 2, both
+    at their own size.
   -->
   <div data-testid="pusher" filler style="height: 350px"></div>
   <div class="box" data-testid="block"><p>Line 1 of the text in the box.</p><p>Line 2 of the text in the box.</p><p>Line 3 of the text in the box.</p><p>Line 4 of the text in the box.</p><p>Line 5 of the text in the box.</p><p>Line 6 of the text in the box.</p><p>Line 7 of the text in the box.</p><p>Line 8 of the text in the box.</p><p>Line 9 of the text in the box.</p><p>Line 10 of the text in the box.</p><p>Line 11 of the text in the box.</p><p>Line 12 of the text in the box.</p><p>Line 13 of the text in the box.</p><p>Line 14 of the text in the box.</p><p>Line 15 of the text in the box.</p></div>

@@ -21,6 +21,13 @@ export function markNoBreak(element) {
 /**
  * @this {Node}
  */
+export function markProtected(element) {
+  this.setMark(element, 'protected');
+}
+
+/**
+ * @this {Node}
+ */
 export function markNoHanging(element, value) {
   this.setMark(element, 'noHanging', value);
 }

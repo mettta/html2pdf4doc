@@ -26,17 +26,19 @@ class Test(BaseCase):
         assert len(self.find_elements(BLOCK_PARTS, by=By.XPATH)) == 1, 'the block is cut into parts'
 
         #   The purpose of this group of tests is to check blocks that are
-        #   recognized as media by their CSS and their content
-        #   (isMediaLikeBlock, docs/MEDIA_POLICY.md "What counts as media"):
-        #   a block with a height set by a stylesheet (also one that holds
+        #   placed whole by their CSS and their content (getAtomicType,
+        #   docs/MEDIA_POLICY.md "What is placed whole"): an empty block with
+        #   a height set by a stylesheet (a box; also one that holds only
         #   layers out of the flow, as a chart does), and a figure with its
-        #   caption (the tags figure and figcaption).
-        #   They are placed like an image, in the main flow of the page and
-        #   in a table cell.
+        #   caption (the tags figure and figcaption). They are placed like an
+        #   image, in the main flow of the page and in a table cell.
+        #   Blocks with content are laid out by their content, whatever their
+        #   height.
         #   The cases are made by claude/cases/gen_media_recognition.py.
 
     def test_01(self):
-        # * A height from a stylesheet: reduced into more than half of a page.
+        # * An empty block with a height from a stylesheet:
+        # * reduced into more than half of a page.
         self.helper.open_case(path_to_this_test_file_folder, '01')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(BLOCK, 1)
@@ -59,7 +61,8 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(BLOCK, 280, 330)
 
     def test_04(self):
-        # * A height from a stylesheet in the middle of a table cell.
+        # * An empty block with a height from a stylesheet in the middle
+        # * of a table cell.
         self.helper.open_case(path_to_this_test_file_folder, '04')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(BLOCK, 1)
@@ -155,12 +158,14 @@ class Test(BaseCase):
         self.check_text_block('14')
 
     def test_15(self):
-        # * A box whose text goes past its edge: one picture, as it is.
+        # * A block with a set height and lines of text that go past its
+        # * edge: it has content, so its text is cut between pages as text.
         self.helper.open_case(path_to_this_test_file_folder, '15')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_element_on_the_page(BLOCK, 2)
-        self.helper.assert_element_height_between(BLOCK, 300, 304)
-        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(f'{BLOCK}/p[1]', 1)
+        self.helper.assert_element_height_between(f'{BLOCK}/p[1]', 19, 21)
+        self.helper.assert_element_on_the_page(f'{BLOCK}/p[15]', 2)
+        self.helper.assert_element_height_between(f'{BLOCK}/p[15]', 19, 21)
 
     def test_16(self):
         # * A height in units of the font: a picture.

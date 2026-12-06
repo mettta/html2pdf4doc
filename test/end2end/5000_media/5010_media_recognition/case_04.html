@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Block with a height from a stylesheet in a table cell</title>
+  <title>Empty block with a height from a stylesheet in a table cell</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -74,14 +74,14 @@
 
 <body>
   <!--
-    The block of case 01 in the middle of a table cell. It is placed like an
-    image in the cell: reduced into the space left on page 1.
+    The box of case 01 in the middle of a table cell. It is placed by the
+    same rules in the cell: reduced into the space left on page 1.
     Expected: the block on page 1, reduced; the paragraph after it on page 2.
   -->
   <div data-testid="pusher" filler style="height: 150px"></div>
   <table class="table"><tr><td>
     <p data-testid="before">A paragraph before the block.</p>
-    <div class="chart" data-testid="block"><p>Chart title</p><p>A chart is drawn here by a script.</p></div>
+    <div class="chart" data-testid="block"></div>
     <p data-testid="in-cell-after">A paragraph after the block.</p>
   </td></tr></table>
   <p data-testid="after">The paragraph after the block.</p>

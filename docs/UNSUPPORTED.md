@@ -16,10 +16,10 @@ A table inside a `td` or `th` of another table is not split between pages.
 
 - A nested table that fits on a page, if needed reduced no more than its
   text stays readable, is kept. For now this limit is 80% of its height.
-  The table is treated like an image: a block that cannot be split. It
-  moves to the next page with its row, or is reduced to fit, by the same
-  rules as images (see [MEDIA_POLICY.md](MEDIA_POLICY.md)), with its own
-  parameters.
+  The table is placed whole, as an element that the library cannot split
+  yet (`unimplemented`, see [MEDIA_POLICY.md](MEDIA_POLICY.md)): it moves
+  to the next page with its row, and it is reduced only when it is taller
+  than the part of the row it gets there.
 - A longer nested table, one that would need more reduction to fit on a
   page, is replaced with the note "A long table inside a table cell is not
   supported yet."

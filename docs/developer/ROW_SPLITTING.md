@@ -36,7 +36,7 @@ Done:
   (`src/node/modules/media.js`), for the slicer and for the main flow of
   the page. It is the place where the user options of the media policy
   will be applied.
-- A block treated like an image in the middle of a cell is planned to be
+- An atomic element (`getAtomicType`) in the middle of a cell is planned to be
   reduced to end its part by the same rule (`planMiddleBlockReduction`),
   and is returned in `reductions` with the blocks at the start of the
   first part. Nothing needs to be measured again: the content after the

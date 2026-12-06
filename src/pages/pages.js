@@ -226,7 +226,10 @@ export default class Pages {
   _prepareNoBreakElements(selectors) {
     if (selectors.length) {
       const elements = this._node.resolveConfigSelectorConstraints(selectors, this._contentFlow, 'noBreaks');
-      elements.forEach(element => this._node.markNoBreak(element));
+      elements.forEach(element => {
+        this._node.markNoBreak(element);
+        this._node.markProtected(element);
+      });
       this._debug._ && elements.length && console.log('✓ noBreaks got the flag');
     }
   }
@@ -406,10 +409,10 @@ export default class Pages {
   }
 
   /**
-   * Places a block that is not cut between pages and does not fit in the
-   * space left on the page: a block with a set height, which is treated like
-   * an image, or a block of text kept in one piece (see isWholeTextBlock).
-   * The rules depend on the kind of block (see canReduceBlockIntoSpace):
+   * Places an atomic element that is not an image itself and does not fit
+   * in the space left on the page (see getAtomicType), such as an empty box
+   * with a set height or a block that the user does not allow to split.
+   * The rules depend on its type (see canReduceBlockIntoSpace):
    * - the block is reduced into the space left, and the next element starts
    *   the next page;
    * - otherwise it moves to the next page, with the elements that must stay
@@ -468,7 +471,7 @@ export default class Pages {
       space: availableSpace,
       height: currentElementContextualHeight,
       fullWindow: this._referenceHeight,
-      kind: this._node.getBlockReductionKind(currentElement),
+      kind: this._node.getAtomicType(currentElement),
       element: currentElement,
       isBestWindow: noScaleStart?.isBestWindow,
     })) {
@@ -1255,9 +1258,13 @@ export default class Pages {
       }
 
       // ... in case nextElementTop > this.pages.at(-1).pageBottom
-      // * A block treated like an image that is not an image itself, such as
-      // * a block with a set height, is placed whole (see isMediaLikeBlock).
-      if (this._node.isMediaLikeBlock(currentElement)) {
+      // * An atomic element that is not an image itself, such as an empty box
+      // * with a set height or a block that the user does not allow to split,
+      // * is placed whole by the rules of its type (see getAtomicType).
+      // * Only in the usual flow, where the next element is below it:
+      // * items side by side, such as grid items that are not split,
+      // * move as they are.
+      if (this._node.getAtomicType(currentElement) && nextElementTop >= currentElementBottom) {
         this._debug._parseNode && console.log(
           '🥁 currentElement is placed like an image', currentElement
         );
@@ -1284,15 +1291,6 @@ export default class Pages {
 
       // TODO TEST ME: #fewLines
       if (this._DOM.getElementOffsetHeight(currentElement) < this._minimumBreakableHeight) {
-        // * A block of text kept in one piece, such as a short paragraph,
-        // * is placed whole by the rules for text (see isWholeTextBlock).
-        // * Only in the usual flow, where the next element is below it:
-        // * items side by side, such as grid items that are not split,
-        // * move as they are.
-        if (this._node.isWholeTextBlock(currentElement) && nextElementTop >= currentElementBottom) {
-          this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
-          return
-        }
         this._registerPageStart({
           element: currentElement,
           improveResult: true,
@@ -1361,14 +1359,6 @@ export default class Pages {
             arrayBottomParent,
           });
           return;
-        }
-
-        // * A block of text kept in one piece, such as a block marked as not
-        // * to be split, is placed whole by the rules for text
-        // * (see isWholeTextBlock), if the next element is below it.
-        if (this._node.isWholeTextBlock(currentElement) && nextElementTop >= currentElementBottom) {
-          this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
-          return
         }
 
         // * If no children,

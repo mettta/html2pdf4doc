@@ -9,11 +9,16 @@ export const MARK_DEFS = {
   // * local logic marks; read via hasMark(element, key). No registry or global lookup is needed.
   // * DOM attributes are written only in debug/test.
   noBreak: { kind: 'runtime', selectorKey: 'flagNoBreak' },
+  // * An element that the user does not allow to split (data-no-break-selectors).
+  // * The noBreak mark is set on it too, but the library also sets noBreak on
+  // * its own elements; this mark tells the user's elements from them
+  // * (see getAtomicType).
+  protected: { kind: 'runtime', selectorKey: 'flagProtected' },
   noHanging: { kind: 'runtime', selectorKey: 'flagNoHanging' },
   noScale: { kind: 'runtime', selectorKey: 'flagNoScale' },
   slice: { kind: 'runtime', selectorKey: 'flagSlice' },
   // * A piece made by cutting an element: a line of a PRE, a part of a grid
-  // * row, a wrapper of a part. It is not a block of its own (see isWholeTextBlock).
+  // * row, a wrapper of a part. It is not a block of its own (see getAtomicType).
   cutPiece: { kind: 'runtime', selectorKey: 'flagCutPiece' },
   bottomSignpost: { kind: 'runtime', selectorKey: 'flagBottomSignpost' },
   split: { kind: 'runtime', selectorKey: 'split' },

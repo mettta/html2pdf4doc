@@ -24,7 +24,7 @@ const UNSUPPORTED_CASES = [
     // * table works, as it does for a table in a grid cell (a grid is split
     // * by another object).
     // * A nested table that fits on a page, if needed reduced no more than
-    // * the text stays readable (readableScale in _blockReductionParams),
+    // * the text stays readable (_readableTableScale in node.js),
     // * is kept as a block that cannot be split. Like an image, it then moves
     // * to the next page or is reduced to fit (see canReduceBlockIntoSpace).
     // * Only a longer nested table is replaced. The page height is used here,
@@ -34,7 +34,7 @@ const UNSUPPORTED_CASES = [
     message: 'A long table inside a table cell is not supported yet.',
     isSupported(element, { fullPageHeight }) {
       const height = this._DOM.getElementOffsetHeight(element);
-      return height * this._blockReductionParams.unsplitTable.readableScale <= fullPageHeight;
+      return height * this._readableTableScale <= fullPageHeight;
     },
     prepareSupported(element) {
       this.markNoBreak(element);

@@ -15,6 +15,13 @@ export function isNoBreak(element) {
 /**
  * @this {Node}
  */
+export function isProtected(element) {
+  return this.hasMark(element, 'protected');
+}
+
+/**
+ * @this {Node}
+ */
 export function isNoHanging(element) {
   return this.hasMark(element, 'noHanging');
 }

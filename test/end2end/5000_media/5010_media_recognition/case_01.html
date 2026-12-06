@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Block with a height from a stylesheet</title>
+  <title>Empty block with a height from a stylesheet</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -74,14 +74,14 @@
 
 <body>
   <!--
-    A block with a height of 480px set by a stylesheet (a class), with some
-    text in it, as a chart container before a script draws the chart. Its
-    height does not follow its content, so it is placed like an image: more
-    than half of the page is left, and it is reduced into that space.
+    An empty block with a height of 480px set by a stylesheet (a class), as
+    the place where a script draws a chart. It has no content to split, so
+    it is a box: it is placed whole by the same rules as an image. More than
+    half of the page is left, and it is reduced into that space.
     Expected: the block on page 1, reduced.
   -->
   <div data-testid="pusher" filler style="height: 180px"></div>
-  <div class="chart" data-testid="block"><p>Chart title</p><p>A chart is drawn here by a script.</p></div>
+  <div class="chart" data-testid="block"></div>
   <p data-testid="after">The paragraph after the block.</p>
   <div data-testid="closer">Closer</div>
 

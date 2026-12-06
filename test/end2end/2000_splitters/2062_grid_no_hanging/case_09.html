@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>A line of text under no-hanging grid rows at the top of a page is reduced with its bottom margin</title>
+  <title>A line of text under no-hanging grid rows moves with the last of them</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -76,19 +76,14 @@
     The grid starts at the top of page 1.
     A chain of no-hanging rows (the title and twelve labels) leaves 41px
     under it. The title is 81px high to make this space.
-    This is less than two lines with the padding of a cell (56px), so the
-    field after the chain cannot start there as text and is handled as one
-    piece.
-    The STATEMENT field is one line of 20px with a bottom margin of 8px:
-    44px with the padding of the cell, and 28px without the padding.
-    The field is reduced as a whole to fit under the chain: its content gets
-    25px of its 28px, about 89%, more than 80%.
-    The bottom margin of the line must count when the field is reduced.
-    Without it the content measures 20px, which already fits in the 25px,
-    so nothing is reduced, the row still does not fit, and the chain breaks
-    above label 12.
-    Expected: label 12 and the field on page 1, the field reduced.
-    -->
+    This is less than two lines with the padding of a cell (56px), so text
+    cannot start there.
+    The STATEMENT field is one line of text. Text is not reduced to stay in
+    the space left on a page, so the field moves to page 2, and the last
+    label of the chain goes with it.
+    Expected: labels up to 11 on page 1; label 12 and the field on page 2,
+    the field not reduced.
+  -->
   <div class="grid" data-testid="grid-under-test">
     <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 81px">Requirement title</div>
     <div class="label html2pdf4doc-no-hanging" data-testid="label-1">LABEL 1:</div>

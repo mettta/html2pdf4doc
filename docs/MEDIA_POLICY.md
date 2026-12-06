@@ -5,17 +5,47 @@ that cannot be split, what users will be able to change about it, and how
 the code is meant to be organized for that. Some parts are done, some are
 planned. Each part says which.
 
-## What counts as media
+## What is placed whole
+
+The library cuts an element between pages by its type: a paragraph by its
+lines, a table by its rows, a block by its children. An element that it
+does not cut is atomic: it is placed whole. An atomic element is never
+cut. It can only be moved or reduced. Reducing means scaling the element
+down (for an image, by changing its size; for other blocks, by a CSS
+transform). The type of an atomic element tells why it is not cut, and it
+decides how the element is placed (`getAtomicType` in
+`src/node/modules/media.js`):
+
+- `media`: an image or a similar element, which cannot be cut by its
+  nature (see below);
+- `box`: an empty block with a set height (see below). The library would
+  cut it by its children, but it has none;
+- `protected`: an element that the user does not allow to cut
+  (`data-no-break-selectors`). The library does not look inside it, so it
+  does not know what the element holds, and it places the element like an
+  image;
+- `unimplemented`: an element that the library knows but has no way to cut
+  yet: a formula, a short table inside a table cell, an element of a form,
+  an inline-block. Its text must stay readable, so it is never reduced into
+  the space left on a page: it moves on, and only when it is taller than
+  the page it moves to is it reduced to fit there.
+
+The types are checked in this order. If an element was reduced and still
+does not take less space in the layout (for example, a table cell with a
+set height), the library cannot place it: it warns about it (to do: replace
+such an element with a note, as for a long table inside a table cell; see
+[UNSUPPORTED.md](UNSUPPORTED.md)).
+
+Small pieces that are not cut, such as the lines of a paragraph, a short
+paragraph of up to three lines, or a part made by cutting an element, are
+not atomic: they move to the next page as they are. A paragraph that is
+not cut is never taller than a page, so it never needs to be reduced.
 
 The library lays out any HTML, so it recognizes media by the content and
 the geometry of a block. Selectors in the config are an extra option for
 the cases where this is not enough, not the main way.
 
-The library does not cut media between pages. It can only move it or
-reduce it. Reducing means scaling the block down (for an image, by
-changing its size; for other blocks, by a CSS transform).
-
-A block is treated like an illustration when:
+A block is media, or a box, when:
 
 - it is an image or another replaced element (`img`, `svg`, `canvas`,
   `video`, `iframe`, `object` and so on), alone in its wrappers (done).
@@ -28,18 +58,20 @@ A block is treated like an illustration when:
   a `viewBox` is scaled, not cut (done: `wrapStandaloneSvgs`; tests in
   `test/end2end/5000_media/5009_inline_svg`). An `svg` inside a line of
   text, such as an icon, is left as it is.
-- it is a box of a set size: its height is set in the `style` attribute
-  or by a stylesheet, as for the place of a chart or of a diagram. The
-  author made a box of this size, so it is printed as it is, with whatever
-  is drawn in it, even past its edges, and it is scaled as a whole, with a
-  CSS transform, to fit the page (done: `hasSetHeight`). Only a height
+- it is a box: an empty block whose height is set in the `style`
+  attribute or by a stylesheet, as the place where a chart or a diagram is
+  drawn. It has no content in the flow, neither elements nor text, so there
+  is nothing to cut. It is printed as it is, with whatever is drawn in it
+  out of the flow, and it is scaled as a whole, with a CSS transform, to
+  fit the page (done: `isEmptyBox`, `hasSetHeight`). A block with content
+  is laid out by its content, whatever its height. Only a height
   that describes the block in the document counts: a length in absolute
   units (px, cm, mm, pt...) or in units of the font (em, rem, lh...).
   A height in percents or in units of the screen (`100%`, `100vh`) makes
   a block fill a screen or a frame of a site layout and says nothing about
   the printed document; a keyword (`fit-content`, `min-content`) follows
-  the content; a minimum height does not count. Such blocks are laid out
-  by their content. Tables and grids are cut by their own rules.
+  the content; a minimum height does not count. Tables and grids are cut
+  by their own rules.
   The height from a stylesheet is read with `computedStyleMap()`; a browser
   without it (Firefox) checks only the `style` attribute. To do: the
   browser gives a height in units of the screen from a stylesheet only in
@@ -57,8 +89,10 @@ A block is treated like an illustration when:
   several images and one caption.
 - Content out of the flow (absolutely positioned elements) is skipped:
   where it is drawn is up to the author. A block in the flow that holds
-  such layers, as many charts do, takes space only through the height set
-  for it, so it is a box with a set height (see above).
+  only such layers, as many charts do, takes space only through the height
+  set for it, so it is a box (see above). To do: a block with a set height
+  and content, such as a chart with a legend, is to be recognized by its
+  content.
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
@@ -66,28 +100,11 @@ taken for media by mistake. Tests of the kinds that are done:
 `test/end2end/5000_media/5010_media_recognition`, and in table cells
 `test/end2end/2000_splitters/2091_row_block_types`.
 
-Other content that cannot be split is not media:
+Other content that is not cut:
 
-- Text that cannot be split: a short paragraph that is kept in one piece,
-  a text block marked as not to be split. To stay readable, it is never
-  reduced into the space left on a page: it moves to the next page. Only
-  when it is taller than that whole page, or that whole part of a table
-  row, is it reduced to fit it, since there is no larger room for it.
-  A very long text marked as not to be split is the author's choice.
-  (Done, in the main flow of the page and in table and grid cells:
-  `isWholeTextBlock` and the `text` kind in `_blockReductionParams`.
-  A whole text block is fitted in the main flow only when the next
-  element is below it; items side by side, such as grid items that are
-  not split, move as they are.)
-  The lines of a paragraph that is cut between pages are not such blocks.
-  The library groups them (the first and the last lines are kept together)
-  only to cut the paragraph well. These groups are never reduced: they
-  move to the next page. The same holds for other pieces made by cutting
-  an element: the lines of a `pre`, the parts of a grid row (the
-  `cutPiece` mark).
 - Formulas (MathJax, KaTeX, MathML) are text, not media. A formula is not
-  cut, and a formula on its own line is placed whole by the rules for
-  text above: moved on, and fitted to the next page only if it is taller
+  cut, and a formula on its own line is placed whole as an `unimplemented`
+  element: moved on, and fitted to the next page only if it is taller
   than that page. An SVG that draws a MathJax formula is part of
   the formula, not a picture. A MathML formula on its own line is wrapped
   in a block before the layout, since a MathML element, like an SVG one,
@@ -96,13 +113,10 @@ Other content that cannot be split is not media:
   `test/end2end/5000_media/5011_formulas`). Temporary: formulas are found
   by the outer elements these libraries make (`mjx-container`,
   `.katex-display`, `.katex`, `math`).
-- A table that is not cut into rows but kept whole (`unsplitTable` in
-  `_blockReductionParams`): a short table inside a table cell, or a table
-  marked as not to be split. Its text must stay readable, like the text
-  above, so it follows the same rule: it is never reduced into the space
-  left, it moves on (done in table and grid cells, and in the main flow
-  of the page). The parts of a table
-  that the library cut are not such tables.
+- A short table inside a table cell is not cut into rows but kept whole
+  (see unsupported.js): it is an `unimplemented` element. Its text must
+  stay readable, so it is never reduced into the space left, it moves on.
+  The parts of a table that the library cut are not such tables.
 - Blocks side by side in a flex row, such as a row of cards or columns
   of text, are not media either. A flex row is a separate type of element,
   like a table row or a grid row, and it needs its own way of cutting.
@@ -134,13 +148,12 @@ half of a page empty. Once less than half of a page is left, the 80% limit
 decides only for a block lower than about 5/8 of a page (0.5 / 0.8): a
 taller block would need more reduction than that.
 
-Each kind of block has its own parameters for these rules
-(`_blockReductionParams` in `src/node/node.js`). Images and other media
-use the values above. A table that is not cut into rows but kept whole
-(`unsplitTable`), such as a short table inside a table cell, and a text
-kept in one piece (`text`) are never reduced into the space left: they
-use only rule 3. A table kept whole also has a limit of how much it may
-be reduced to fit a page and stay readable (see
+Each type of atomic element has its own parameters for these rules
+(`_blockReductionParams` in `src/node/node.js`). Media, boxes and
+protected elements use the values above. An `unimplemented` element, such
+as a formula or a short table inside a table cell, is never reduced into
+the space left: it uses only rule 3. A table kept whole also has a limit
+of how much it may be reduced to fit a page and stay readable (see
 [UNSUPPORTED.md](UNSUPPORTED.md)).
 
 "Half of a page" is half of the full window the block would get on a new
@@ -160,12 +173,11 @@ Each cell decides on its own blocks.
 Tests: `test/end2end/2000_splitters/2088_row_middle_block` and
 `test/end2end/2000_splitters/2089_row_end_block`.
 
-In a table cell, the blocks recognized as media today
-(`isMediaLikeBlock` in `src/node/modules/media.js`) are: an image or other
-replaced element alone in its wrappers, a block with a height set by CSS,
-a figure with its caption, and a short table inside a table cell. Such a
-block is not split, even if it has children. See "What counts as media" for the kinds that
-are still to be recognized.
+In a table cell, the atomic elements are the same as in the main flow
+(`getAtomicType`). Such an element is not split, even if it has children.
+When the space left on a page is less than two lines of text, a table or
+grid row moves to the next page, and nothing is reduced into that space,
+not even an image.
 
 ## What users can change
 
@@ -237,13 +249,14 @@ no-hanging rows in the grid splitter (`src/node/elements/grid.js`).
 
 Some reductions are not decided by the policy:
 
-- the grid may reduce a whole row of text under no-hanging rows, within
-  the same 80% limit (`_getGridRowReductionRatio`); this is skipped for
-  a row with a block that must keep its size;
 - a block or row taller than a full page is reduced to fit the page, since
   there is no larger room;
 - small corrections of a few pixels, when a table part and its signpost
-  are a little taller than planned.
+  are a little taller than planned;
+- a safety net, not a rule: when a part of a table or grid row overflows
+  its page after it has been cut, because of an error in the measurements,
+  its content is reduced to fit (`scaleCellsToHeight`). When the
+  measurements are right, this does not happen.
 
 For tables and grids, the decision needs the splitting to be done in
 stages, so that the page is changed only after the decision is made.

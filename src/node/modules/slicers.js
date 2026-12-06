@@ -384,10 +384,10 @@ export function getSplitPoints({
 
     // TODO: The code below requires further refinement.
 
-    // * A block treated like an image (for example, an image in its wrapper)
-    // * is one block, as in the main flow of the page: it is not split,
-    // * so its children are not walked.
-    const currentElementChildren = this.isMediaLikeBlock(currentElement)
+    // * An atomic element (for example, an image in its wrapper) is placed
+    // * whole, as in the main flow of the page: it is not split, so its
+    // * children are not walked (see getAtomicType).
+    const currentElementChildren = this.getAtomicType(currentElement)
       ? []
       : this.getSplitChildren(currentElement, firstPartHeight, fullPageHeight, rootNode);
 
@@ -524,8 +524,8 @@ export function getSplitPoints({
       } else {
         // * A block that must keep its size moves with at most one element
         // * before it, as in the main flow of the page (see findNoScalePageStart).
-        const isMediaLike = this.isMediaLikeBlock(currentElement);
-        const noScaleStart = isMediaLike && this.isNoScaleBlock(currentElement)
+        const atomicType = this.getAtomicType(currentElement);
+        const noScaleStart = atomicType && this.isNoScaleBlock(currentElement)
           ? this.findNoScalePageStart(currentElement, points.at(-1), rootNode)
           : null;
         const point = noScaleStart
@@ -538,7 +538,7 @@ export function getSplitPoints({
         // * moving it on gives it no more room.
         const startsItsPart = points.length > 0 && point === points.at(-1);
 
-        // * A block treated like an image is placed by the same rule as in
+        // * An atomic element is placed by the same rule as in
         // * the main flow of the page (see planMiddleBlockReduction): it is
         // * reduced to end this part, or it moves to the next part, and there
         // * it is reduced if it is taller than the room it gets.
@@ -546,10 +546,8 @@ export function getSplitPoints({
         // * last child of its wrappers, that content is after them; when there
         // * is none, the cell ends with the block, and the bottom edges of its
         // * wrappers (overflowingBottom) must fit in the part too.
-        // * A block of text kept in one piece follows the same steps by the
-        // * rules for text (see isWholeTextBlock).
-        const isPlacedWhole = isMediaLike || this.isWholeTextBlock(currentElement);
-        if (isPlacedWhole && reductions && !isAtFirstPartStart) {
+        // * The rules depend on its type (see getAtomicType).
+        if (atomicType && reductions && !isAtFirstPartStart) {
           const nextStart = nextElement || findNextContentInRoot.call(this, currentElement, rootNode);
           const tailBottom = nextElement ? undefined : overflowingBottom;
           const plan = planMiddleBlockReduction.call(this, {
@@ -661,7 +659,7 @@ export function getSplitPoints({
  *   to be reduced to the page, as it would be in any case. Only that element
  *   is reduced, not the content of the whole cell after it.
  *
- * A block treated like an image that has content above it in its part and
+ * An atomic element (see getAtomicType) that has content above it in its part and
  * does not fit in the rest of the part follows the same rule as in the main
  * flow of the page: it is planned to be reduced to end the part, or it moves
  * to the next part (see planMiddleBlockReduction). Each cell decides for its
@@ -788,7 +786,7 @@ export function getSplitPointsPerCells(
           space: plan.reducedHeight,
           height: plan.height,
           fullWindow: plan.reducedHeight + (rowFullPageHeight - rowFirstPartHeight),
-          kind: this.getBlockReductionKind(firstPass[ind].blocker.element),
+          kind: this.getAtomicType(firstPass[ind].blocker.element),
           minRatio: minReductionRatio,
           element: plan.target,
           isBestWindow: isBestWindow ?? rowFirstPartHeight >= rowFullPageHeight,
@@ -912,10 +910,10 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
   if (!blocker || !(blocker.overflow > 0)) {
     return null;
   }
-  // * Only a block placed whole is reduced: one treated like an image, or
-  // * a block of text kept in one piece. The lines of a paragraph that is
-  // * cut, and a no-hanging element, move on as they are.
-  if (!this.isMediaLikeBlock(blocker.element) && !this.isWholeTextBlock(blocker.element)) {
+  // * Only an atomic element is reduced (see getAtomicType). The lines of
+  // * a paragraph that is cut, a short paragraph and a no-hanging element
+  // * move on as they are.
+  if (!this.getAtomicType(blocker.element)) {
     return null;
   }
   const target = getOuterOnlyChildWrapper.call(this, blocker.element, cell);
@@ -941,10 +939,11 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  *
  * For the reader, the content of a cell is a flow like the main flow of the
  * page, so the block follows the same media policy (canReduceBlockIntoSpace):
- * - only a block treated like an image is reduced (isMediaLikeBlock);
- * - it is reduced if it keeps more than 80% of its height, or if the space
- *   left is at least half of a full part. Otherwise it moves on, and the
- *   space above stays empty.
+ * - only an atomic element is reduced (getAtomicType);
+ * - it is reduced by the rules of its type: an image, for example, if it
+ *   keeps more than 80% of its height, or if the space left is at least
+ *   half of a full part. Otherwise it moves on, and the space above stays
+ *   empty.
  * The block is reduced together with its wrappers that hold nothing else.
  * When the block is the last content of its wrappers, their bottom edges
  * (tailBottom) stay in the part too, and the block is reduced so that they fit.
@@ -956,7 +955,7 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  *
  * @this {Node}
  * @param {Object} params
- * @param {Element} params.element - the block, treated like an image (isMediaLikeBlock)
+ * @param {Element} params.element - the block, an atomic element (getAtomicType)
  * @param {Element} params.rootNode - the cell
  * @param {number} params.floater - the bottom of the current part, in the cell
  * @param {number} params.fullPageHeight - the height of a full part
@@ -982,7 +981,7 @@ function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, 
     space,
     height: targetHeight,
     fullWindow: fullPageHeight,
-    kind: this.getBlockReductionKind(element),
+    kind: this.getAtomicType(element),
     element,
     isBestWindow,
   });

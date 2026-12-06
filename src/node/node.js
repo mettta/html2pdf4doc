@@ -63,37 +63,33 @@ export default class Node {
     // * reduced by this many pixels to stay in the space left on a page,
     // * so that a tiny difference does not move it on and leave a gap.
     this._noScaleTolerance = 4;
-    // * How a block that cannot be split is reduced to stay in the space left
-    // * on a page, for each kind of block (see getBlockReductionKind,
-    // * canReduceBlockIntoSpace and docs/MEDIA_POLICY.md):
+    // * How an atomic element (a block that is placed whole, see
+    // * getAtomicType) is reduced to stay in the space left on a page,
+    // * for each type (see canReduceBlockIntoSpace and docs/MEDIA_POLICY.md):
     // * - minRatio: reduce the block if it keeps more than this share of the
     // *   height it would have on a new page. This keeps a small block from
     // *   moving on and leaving a gap for the sake of a small reduction;
     // * - halfPage: also reduce it when the space is at least half of a page,
-    // *   so that a large block does not leave half of a page empty;
-    // * - readableScale (tables): the smallest scale at which the text of the
-    // *   table stays readable. A nested table that needs more reduction to fit
-    // *   on a page is not supported (see unsupported.js).
-    // * The kinds:
-    // * - media: an image, or a block treated like one (isMediaLikeBlock);
-    // * - unsplitTable: a table that the layout does not cut into rows, but
-    // *   moves or reduces whole, like an image. An ordinary table is cut into
-    // *   rows and never gets these parameters. A table is kept whole when it
-    // *   is a short table inside a table cell (see unsupported.js), or when
-    // *   it is marked as not to be split (data-no-break-selectors) and stands
-    // *   in a table or grid cell, or in the main flow of the page. Its text
-    // *   must stay readable, so it has its own parameters. A part of a table
-    // *   cut by the layout is not such a table.
-    // * - text: a block of text kept in one piece (see isWholeTextBlock).
-    // * Text, and a table kept whole, must stay readable, so they are never
-    // * reduced into the space left (minRatio 1: the block would have to keep
-    // * more than all of its height). They move on, and only when they are
-    // * taller than the page they move to are they reduced to fit it.
+    // *   so that a large block does not leave half of a page empty.
+    // * An image (media), an empty box with a set height (box) and a block
+    // * that the user does not allow to split (protected) have the same
+    // * rules, but they are separate types, so that they can differ later.
+    // * An element that the layout has no way to split yet (unimplemented),
+    // * such as a formula or a short table kept whole in a table cell, holds
+    // * text that must stay readable. It is never reduced into the space left
+    // * (minRatio 1: it would have to keep more than all of its height):
+    // * it moves on, and only when it is taller than the page it moves to
+    // * is it reduced to fit it.
     this._blockReductionParams = {
       media: { minRatio: 0.8, halfPage: true },
-      unsplitTable: { minRatio: 1, halfPage: false, readableScale: 0.8 },
-      text: { minRatio: 1, halfPage: false },
+      box: { minRatio: 0.8, halfPage: true },
+      protected: { minRatio: 0.8, halfPage: true },
+      unimplemented: { minRatio: 1, halfPage: false },
     };
+    // * The smallest scale at which the text of a table stays readable.
+    // * A table inside a table cell that needs more reduction to fit on a page
+    // * is not supported (see unsupported.js).
+    this._readableTableScale = 0.8;
 
     Object.assign(this, Logging);
 

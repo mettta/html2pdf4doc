@@ -32,8 +32,6 @@ export default class Grid {
     this._gridCellLineHeightCache = new WeakMap();
     this._gridComputedStyleCache = new WeakMap();
 
-    this._imageReductionRatio = 0.8;
-
     // TODO make function
     // * From config:
     // - if null is set - the element is not created in createSignpost().
@@ -517,7 +515,6 @@ export default class Grid {
       evaluation,
       splitStartRowIndexes,
       budget,
-      minMeaningfulRowSpace,
     });
     if (placedIndex != null) {
       this.logGroupEnd('[grid.split] Stage5 — splittable row');
@@ -563,56 +560,45 @@ export default class Grid {
   // * 1. The first piece of the row fits in the current window:
   // *    the row is sliced as usual, and nothing is separated.
   // *    The slicer may reduce the element the row starts with to make it fit,
-  // *    if it is an element that cannot be split (an image, a block with a set
-  // *    height, the first lines of a paragraph) and the media policy allows it,
-  // *    as for images in the main flow (see canReduceBlockIntoSpace).
+  // *    if it is an atomic element, such as an image (see getAtomicType),
+  // *    and the rules of its type allow it, as in the main flow
+  // *    (see canReduceBlockIntoSpace).
+  // *    The slicer is asked only when the window has space for at least two
+  // *    lines of text (_minGridRowContentLines). A smaller window is too
+  // *    little for any content: the row goes on, and nothing is reduced into
+  // *    it, not even an image.
   // * 2. The no-hanging rows can move: the whole chain of them moves
   // *    to the next page, and the split loop measures the chain and the row
   // *    again in the new window. There the chain starts the window,
   // *    so this method runs again for the row and goes on with step 1 or 3.
-  // * 3. The chain cannot move (it starts the window, so moving it gives no
-  // *    more space: on the next page it would meet the same situation),
-  // *    and the window has space for less than two lines.
-  // *    A row needs space for at least two lines to start on a page
-  // *    (_minGridRowContentLines), and a paragraph keeps at least two lines
-  // *    on each side of a break, so paragraphs of up to three lines are never
-  // *    split (see paragraph.js). With less space, text cannot start here
-  // *    whatever it is, so step 1 does not ask the slicer, and the row is
-  // *    handled as one piece: it is reduced as a whole to fit under the chain,
-  // *    within the same limit (see _getGridRowReductionRatio).
-  // *    The limit lets only a row a little taller than the window through,
-  // *    which for text means a short field of two or three lines.
-  // *    A break after one line is not allowed instead: it would break the
-  // *    two-line rule that the paragraph and grid splitters follow.
-  // * 4. The chain cannot stay whole with the row: break it above its last
+  // * 3. The chain cannot stay whole with the row: break it above its last
   // *    no-hanging row. The rows above stay on this page, and the last
   // *    no-hanging row, the one that introduces the row, goes to the next page
-  // *    with it. The split loop measures them again there, with step 1, 3 or 5.
+  // *    with it. The split loop measures them again there, with step 1 or 4.
   // *    This needs at least one row above the last no-hanging row in this part.
   // *    When half of a page or more is left under the chain, step 1 has already
   // *    reduced the image into that space, so the break happens only with less
   // *    than half of a page under the chain. Then the space left under the rows
   // *    above is less than half of a page plus the last no-hanging row that moves.
-  // * 5. One no-hanging row starts the window, and the row does not fit under it
+  // * 4. One no-hanging row starts the window, and the row does not fit under it
   // *    even with the usual reduction. This happens with a tall no-hanging row.
   // *    Keeping the row with the no-hanging row is worth more than the size
-  // *    of what is reduced, so the reduction goes beyond the usual limit,
-  // *    with a warning: the slicer reduces the element the row starts with,
-  // *    or, when the slicer is not asked (see step 3), the row is reduced
-  // *    as a whole if it fits on a full page.
-  // *    If even this does not help, the row is sliced as usual and moves
-  // *    to the next page, with a warning. The no-hanging row stays where it was.
+  // *    of what is reduced, so the slicer reduces the atomic element the row
+  // *    starts with beyond the usual limit, with a warning.
+  // *    If this does not help, or the row starts with text, the row is sliced
+  // *    as usual and moves to the next page, with a warning. The no-hanging
+  // *    row stays where it was.
   // *
   // * A row with a block that must keep its size (isNoScaleBlock) moves on
   // * with only the last no-hanging row before it (see findNoScalePageStart
   // * for the same rule in the main flow): the block is not reduced in step 1
-  // * unless the window is already the largest it can get, steps 2 and 3 are
-  // * skipped, and the chain breaks in step 4. Under a no-hanging row that
-  // * starts the window (step 5), the block is reduced to fit: moving on
+  // * unless the window is already the largest it can get, step 2 is
+  // * skipped, and the chain breaks in step 3. Under a no-hanging row that
+  // * starts the window (step 4), the block is reduced to fit: moving on
   // * would give it no more room.
   // *
-  // * When the no-hanging rows have moved (step 2 or 4) and the row then
-  // * moves alone anyway (the last case of step 5), the moved rows form
+  // * When the no-hanging rows have moved (step 2 or 3) and the row then
+  // * moves alone anyway (the last case of step 4), the moved rows form
   // * a part of their own. The page layout places grid parts by their size,
   // * and this part still fits where it was, so it stays there.
   // * The result is the same as if the rows had not moved.
@@ -624,8 +610,8 @@ export default class Grid {
   // *
   // * Returns the index for the split loop to continue from,
   // * or null when the row is sliced as usual.
-  _placeRowAfterNoHangingRows({ evaluation, splitStartRowIndexes, budget, minMeaningfulRowSpace }) {
-    const { rowIndex, row, rowTop, rowBottom, tailWindowHeight } = evaluation;
+  _placeRowAfterNoHangingRows({ evaluation, splitStartRowIndexes, budget }) {
+    const { rowIndex, row, tailWindowHeight } = evaluation;
     const rows = this._currentGridRows;
     const currentPartStart = splitStartRowIndexes.at(-1) ?? 0;
     const previousRowIsOnThisPage = rowIndex - 1 >= currentPartStart;
@@ -633,10 +619,9 @@ export default class Grid {
       return null;
     }
 
-    // * The window has space for at least two lines, so the slicer can find
-    // * where the row starts (see step 3).
-    const canAskSlicer = !budget.insufficientRemainingWindow
-      && tailWindowHeight >= minMeaningfulRowSpace;
+    // * The window has space for at least two lines of text
+    // * (insufficientRemainingWindow is not set), see step 1.
+    const canAskSlicer = !budget.insufficientRemainingWindow;
 
     // * 1. The row starts on this page.
     const rowStart = canAskSlicer ? this._fitGridRowStart(evaluation, tailWindowHeight) : null;
@@ -653,39 +638,25 @@ export default class Grid {
       return pageStartIndex - 1;
     }
 
-    // * 3. Reduce the row to fit under the no-hanging rows.
-    if (
-      !canAskSlicer
-      && !keepsSize
-      && this._getGridRowReductionRatio(evaluation, tailWindowHeight) > this._imageReductionRatio
-      && this._scaleGridCellsToHeight(row, tailWindowHeight)
-    ) {
-      // * The loop measures the reduced row again; now it fits.
-      return rowIndex - 1;
-    }
-
-    // * 4. Break above the last no-hanging row.
+    // * 3. Break above the last no-hanging row.
     const lastNoHangingIndex = rowIndex - 1;
     if (lastNoHangingIndex > currentPartStart) {
       this._registerPageStartAt(lastNoHangingIndex, splitStartRowIndexes, 'Break above the last no-hanging row');
       return lastNoHangingIndex - 1;
     }
 
-    // * 5. One no-hanging row starts the window.
+    // * 4. One no-hanging row starts the window.
     const reducedRowStart = canAskSlicer
       ? this._fitGridRowStart(evaluation, tailWindowHeight, { minReductionRatio: 0, isBestWindow: true })
       : null;
-    const reducedWholeRow = !canAskSlicer
-      && rowBottom - rowTop <= this._currentGridFullPartHeight
-      && this._scaleGridCellsToHeight(row, tailWindowHeight);
-    if (reducedRowStart?.startsInWindow || reducedWholeRow) {
+    if (reducedRowStart?.startsInWindow) {
       console.warn(
         '[grid.split] A row after a no-hanging row was reduced beyond the usual limit, so that the no-hanging row does not stay alone on a page.',
         { row },
       );
       // * The loop measures the row again when it fits whole now;
       // * otherwise its first piece fits, and the row is sliced as usual.
-      return (reducedWholeRow || reducedRowStart.fitsWhole) ? rowIndex - 1 : null;
+      return reducedRowStart.fitsWhole ? rowIndex - 1 : null;
     }
     console.warn(
       '[grid.split] A no-hanging row may stay alone on a page: the row after it does not fit under it even reduced.',
@@ -707,7 +678,7 @@ export default class Grid {
   // * Returns { startsInWindow, fitsWhole }.
   // * The slicer may also split nested content (tables, PRE) while it measures.
   // * Usually the window measured here is the one the row is then sliced for.
-  // * The exception is steps 2 and 4 of _placeRowAfterNoHangingRows: the row is
+  // * The exception is steps 2 and 3 of _placeRowAfterNoHangingRows: the row is
   // * measured for the current window, then moves and is sliced for a larger one,
   // * so nested content may keep pieces sized for the smaller window.
   // * The slicer works the same way when it measures a row twice
@@ -737,22 +708,6 @@ export default class Grid {
       startsInWindow,
       fitsWhole,
     };
-  }
-
-  // * How much the content of the row keeps if the row is reduced to the window height:
-  // * the scale that the content gets, from 0 to 1.
-  // * Only the content is scaled; the padding and borders of the cells keep their size,
-  // * so they are taken out on both sides.
-  _getGridRowReductionRatio(evaluation, windowHeight) {
-    const { row, cellStyles, rowTop, rowBottom } = evaluation;
-    const shells = this._getGridShellHeights(row, cellStyles);
-    const shell = Math.max(0, ...shells);
-    const contentHeight = rowBottom - rowTop - shell;
-    const windowContentHeight = windowHeight - shell;
-    if (!(contentHeight > 0) || !(windowContentHeight > 0)) {
-      return 0;
-    }
-    return windowContentHeight / contentHeight;
   }
 
   _findNoHangingPageStart(rowIndex, splitStartRowIndexes) {
