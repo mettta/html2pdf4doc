@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Card with a set height in a table cell moves whole</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img, svg {
+    display: block;
+  }
+
+  .block {
+    background: #eef;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    vertical-align: top;
+  }
+  .block {
+    height: 200px;
+  }
+</style>
+
+<body>
+  <!--
+    A table cell holds three lines of text and a card 200px tall with text.
+    The row starts with 250px left on page 1, so the card does not fit
+    under the lines.
+    Expected: the lines stay on page 1, and the card moves to page 2 whole,
+    keeping its size.
+  -->
+  <div data-testid="pusher" filler style="height: 250px"></div>
+  <table><tr><td><div data-testid="lines"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p></div><div class="block" data-testid="block"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p></div></td></tr></table>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

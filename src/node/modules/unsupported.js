@@ -75,6 +75,48 @@ export function replaceUnsupportedElements(root, { fullPageHeight }) {
   return notes;
 }
 
+const TALL_CELL_MESSAGE = 'A cell of a table or a grid is set taller than a page. Its set height is removed, and its content is laid out as usual.';
+
+/**
+ * Removes the set height of each cell that is set taller than a page.
+ *
+ * A row or a cell of a table, or an item of a grid (isStructureCell), with
+ * a height or a minimum height that is taller than a page cannot be placed:
+ * a row is cut between pages by the content of its cells, and a set height
+ * keeps a cell tall on every page. Such a height has no meaning in a
+ * printed document, and a part of a structure cannot be reduced on its own.
+ * So the set height is removed, with a warning in the browser console, and
+ * the content of the cell is laid out as usual. A cell that is tall because
+ * of its content is not changed.
+ * Runs before the pages are calculated.
+ *
+ * @this {Node}
+ * @param {Element} root - the content flow
+ * @param {Object} context
+ * @param {number} context.fullPageHeight - the height of the content of a page
+ * @returns {Element[]} the cells whose height was removed
+ */
+export function releaseTallCells(root, { fullPageHeight }) {
+  // * The height is checked first: it is the cheapest check, and few
+  // * elements are taller than a page.
+  const cells = [...this._DOM.getAll('*', root)].filter(element => (
+    this._DOM.getElementOffsetHeight(element) > fullPageHeight
+    && this.isStructureCell(element)
+    && (this._DOM.hasAttribute(element, 'height')
+      || ['height', 'min-height'].some(property => /[1-9]/.test(this.getStyleValue(element, property))))
+  ));
+  cells.forEach(cell => {
+    this._DOM.removeAttribute(cell, '[height]');
+    this._DOM.setStyles(cell, {
+      'height': ['auto', 'important'],
+      'min-height': ['auto', 'important'],
+    });
+    console.warn(`[HTML2PDF4DOC] ${TALL_CELL_MESSAGE}`, cell);
+  });
+  _isDebug(this) && cells.length && console.log('released tall cells', cells);
+  return cells;
+}
+
 const UNREDUCED_MESSAGE = 'An element that cannot be reduced to fit the page is not supported yet.';
 
 /**

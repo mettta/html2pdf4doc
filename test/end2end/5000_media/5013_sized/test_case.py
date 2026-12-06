@@ -1,0 +1,160 @@
+import os
+
+from selenium.webdriver.common.by import By
+from seleniumbase import BaseCase
+
+from test.end2end.helpers.helper import Helper, case_url
+
+path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
+
+BLOCK = '//*[@data-testid="block"]'
+# * Each part of a cut element keeps its attributes, so a block that is
+# * placed whole is found once in the laid out document.
+BLOCK_PARTS = '//html2pdf4doc-content-flow//*[@data-testid="block"]'
+AFTER = '//*[@data-testid="after"]'
+TALL_CELL_WARNING = 'is set taller than a page'
+
+
+def tid(name):
+    return f'//*[@data-testid="{name}"]'
+
+
+class Test(BaseCase):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = Helper(self)
+
+        #   The purpose of this group of tests is to check blocks with a set
+        #   height and content (sized blocks, isSizedBlock and getAtomicType,
+        #   docs/MEDIA_POLICY.md "What is placed whole"). The height holds
+        #   the size of the block, so the block is placed whole: it is not
+        #   cut, it moves to the next page instead of being reduced into the
+        #   space left, and it is reduced as a whole only to fit a page.
+        #   A cell of a table or a grid set taller than a page loses that
+        #   height instead, with a warning (releaseTallCells).
+        #   The cases are made by claude/cases/gen_sized.py.
+
+    def assert_block_not_cut(self):
+        assert len(self.find_elements(BLOCK_PARTS, by=By.XPATH)) == 1, 'the block is cut into parts'
+
+    def open_case_with_logs(self, n):
+        # * The usual way to open a case reads the console logs to check
+        # * for errors, and reading them clears them. This one leaves them
+        # * for assert_tall_cell_warning, which checks the errors too.
+        self.open(case_url(path_to_this_test_file_folder, n))
+        self.wait_for_ready_state_complete()
+        self.assert_no_404_errors()
+
+    def assert_tall_cell_warning(self):
+        logs = self.helper.get_all_console_logs()
+        assert not [log for log in logs if log['level'] == 'SEVERE'], logs
+        assert [log for log in logs if TALL_CELL_WARNING in log['message']], \
+            'no warning about the tall cell'
+
+    def test_01(self):
+        self.helper.open_case(path_to_this_test_file_folder, '01')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 359, 361)
+        self.helper.assert_element_on_the_page(tid('legend'), 2)
+
+    def test_02(self):
+        self.helper.open_case(path_to_this_test_file_folder, '02')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 359, 361)
+        self.helper.assert_element_on_the_page(tid('legend'), 2)
+
+    def test_03(self):
+        self.helper.open_case(path_to_this_test_file_folder, '03')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 299, 301)
+
+    def test_04(self):
+        self.helper.open_case(path_to_this_test_file_folder, '04')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 299, 301)
+
+    def test_05(self):
+        self.helper.open_case(path_to_this_test_file_folder, '05')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 490, 500)
+        self.helper.assert_element_on_the_page(AFTER, 3)
+
+    def test_06(self):
+        self.helper.open_case(path_to_this_test_file_folder, '06')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 490, 500)
+
+    def test_07(self):
+        self.helper.open_case(path_to_this_test_file_folder, '07')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 490, 500)
+
+    def test_08(self):
+        # * The minimum height does not hold the block: its text is cut.
+        self.helper.open_case(path_to_this_test_file_folder, '08')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(f'{BLOCK}/p[1]', 1)
+        self.helper.assert_element_height_between(f'{BLOCK}/p[1]', 19, 21)
+        self.helper.assert_element_on_the_page(f'{BLOCK}/p[30]', 2)
+        self.helper.assert_element_height_between(f'{BLOCK}/p[30]', 19, 21)
+
+    def test_09(self):
+        self.helper.open_case(path_to_this_test_file_folder, '09')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 490, 500)
+        self.helper.assert_element_on_the_page(tid('legend'), 2)
+
+    def test_10(self):
+        # * Reduced by the width: 500 / 800 of its size.
+        self.helper.open_case(path_to_this_test_file_folder, '10')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_width_between(BLOCK, 490, 500)
+        self.helper.assert_element_height_between(BLOCK, 183, 188)
+
+    def test_11(self):
+        # * In a table cell: the card moves to the next part of the row.
+        self.helper.open_case(path_to_this_test_file_folder, '11')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(tid('lines'), 1)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 199, 201)
+
+    def test_12(self):
+        self.open_case_with_logs('12')
+        self.assert_tall_cell_warning()
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(1)
+        self.helper.assert_element_height_between(tid('image'), 299, 301)
+
+    def test_13(self):
+        self.open_case_with_logs('13')
+        self.assert_tall_cell_warning()
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(1)
+        self.helper.assert_element_height_between(tid('image'), 299, 301)
+
+    def test_14(self):
+        self.open_case_with_logs('14')
+        self.assert_tall_cell_warning()
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(1)
+        self.helper.assert_element_height_between(tid('item'), 130, 150)

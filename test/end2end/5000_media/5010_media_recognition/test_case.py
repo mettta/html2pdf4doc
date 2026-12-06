@@ -32,8 +32,8 @@ class Test(BaseCase):
         #   layers out of the flow, as a chart does), and a figure with its
         #   caption (the tags figure and figcaption). They are placed like an
         #   image, in the main flow of the page and in a table cell.
-        #   Blocks with content are laid out by their content, whatever their
-        #   height.
+        #   A block with a set height and content is placed whole too (a sized
+        #   block): it moves on and keeps its size.
         #   The cases are made by claude/cases/gen_media_recognition.py.
 
     def test_01(self):
@@ -159,13 +159,16 @@ class Test(BaseCase):
 
     def test_15(self):
         # * A block with a set height and lines of text that go past its
-        # * edge: it has content, so its text is cut between pages as text.
+        # * edge: the height holds its size, so it is placed whole (sized).
+        # * It may hold text, so it moves on and keeps its size.
         self.helper.open_case(path_to_this_test_file_folder, '15')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_element_on_the_page(f'{BLOCK}/p[1]', 1)
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        # * 300px and its border.
+        self.helper.assert_element_height_between(BLOCK, 301, 303)
+        self.helper.assert_element_on_the_page(f'{BLOCK}/p[1]', 2)
         self.helper.assert_element_height_between(f'{BLOCK}/p[1]', 19, 21)
-        self.helper.assert_element_on_the_page(f'{BLOCK}/p[15]', 2)
-        self.helper.assert_element_height_between(f'{BLOCK}/p[15]', 19, 21)
 
     def test_16(self):
         # * A height in units of the font: a picture.

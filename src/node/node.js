@@ -79,12 +79,14 @@ export default class Node {
     // * text that must stay readable. It is never reduced into the space left
     // * (minRatio 1: it would have to keep more than all of its height):
     // * it moves on, and only when it is taller than the page it moves to
-    // * is it reduced to fit it.
+    // * is it reduced to fit it. A block with a set height and content (sized)
+    // * may hold text too, and it has the same rules.
     this._blockReductionParams = {
       media: { minRatio: 0.8, halfPage: true },
       box: { minRatio: 0.8, halfPage: true },
       protected: { minRatio: 0.8, halfPage: true },
       unimplemented: { minRatio: 1, halfPage: false },
+      sized: { minRatio: 1, halfPage: false },
     };
     // * The smallest scale at which the text of a table stays readable.
     // * A table inside a table cell that needs more reduction to fit on a page

@@ -96,6 +96,7 @@ export default class Pages {
     this._removeGarbageElements();
     this._node.wrapStandaloneSvgs(this._contentFlow);
     this._node.wrapBlockMathFormulas(this._contentFlow);
+    this._node.releaseTallCells(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();
     this._calculatePageStarts();
@@ -411,7 +412,8 @@ export default class Pages {
   /**
    * Places an atomic element that is not an image itself and does not fit
    * in the space left on the page (see getAtomicType), such as an empty box
-   * with a set height or a block that the user does not allow to split.
+   * with a set height, a block with a set height and content, or a block
+   * that the user does not allow to split.
    * The rules depend on its type (see canReduceBlockIntoSpace):
    * - the block is reduced into the space left, and the next element starts
    *   the next page;
@@ -420,6 +422,8 @@ export default class Pages {
    *   room it has there, under those elements.
    * The block is reduced with a CSS transform in a wrapper of the reduced
    * height. Its height here includes the space to the next element.
+   * On the next page, a block wider than the page is reduced to fit its
+   * width too, keeping its proportions.
    */
   _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop }) {
 
@@ -439,9 +443,11 @@ export default class Pages {
     this.strictAssert(availableSpaceFactor < 1);
 
     const applyScaleWithWrapper = (scale) => {
+      // * Scaled from the point that keeps its alignment in its parent
+      // * (see getHorizontalAlignment).
       this._DOM.setStyles(currentElement, {
         'transform': `scale(${scale})`,
-        'transform-origin': `top center`,
+        'transform-origin': `${this._node.getHorizontalAlignment(currentElement) * 100}% 0`,
       });
       // transform affects only visuals; wrap to make layout height reflect the scaled size.
       // Mirrors fitElementWithinHeight in fitters.js so we can reuse/commonize later. TODO: extract.
@@ -510,7 +516,12 @@ export default class Pages {
       : this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
     const roomOnNextPage = this._referenceHeight
       - (currentElementTop - this._node.getTop(nextPageStart, this._root));
-    const nextPageFactor = roomOnNextPage / currentElementContextualHeight;
+    // * A block wider than a page is reduced to fit its width too,
+    // * keeping its proportions.
+    const nextPageFactor = Math.min(
+      roomOnNextPage / currentElementContextualHeight,
+      this._referenceWidth / this._DOM.getElementBCR(currentElement).width,
+    );
     let note = null;
     if (nextPageFactor < 1) {
       this._debug._parseNode && console.log(
@@ -1056,10 +1067,13 @@ export default class Pages {
       // IMAGE with optional resizing
       // TODO float images
 
-      // * A formula is text, even when it is drawn with an SVG (see isFormula).
-      const resolvedMedia = this._node.isFormula(currentElement)
-        ? null
-        : this._node.resolveReplacedElement(currentElement, { prefer: 'first' });
+      // * Only an element of the media type is placed as an image: a formula
+      // * is text, even when it is drawn with an SVG (see isFormula), and
+      // * a block with a set height around an image is placed as a whole
+      // * (see getAtomicType).
+      const resolvedMedia = this._node.getAtomicType(currentElement) === 'media'
+        ? this._node.resolveReplacedElement(currentElement, { prefer: 'first' })
+        : null;
       // * An SVG that was not wrapped (inside a line of text) cannot be measured:
       // * it is not placed as media here.
       const mediaElement = resolvedMedia && this._node.getMediaBox(resolvedMedia) ? resolvedMedia : null;

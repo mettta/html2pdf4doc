@@ -25,6 +25,13 @@ The type of an atomic element tells why it is not cut, and it
 decides how the element is placed (`getAtomicType` in
 `src/node/modules/media.js`):
 
+- `sized`: a block with a set height and content (see below). The author
+  has given the block its own size, such as a chart with its legend, a card,
+  or a frame that scrolls, so the layout works with the block, not with its
+  content: the block is placed whole, whatever it holds, even an image. It
+  may hold text, so it is never reduced into the space left on a page: it
+  moves on, and it is reduced as a whole only when it is taller or wider
+  than a page, to fit one page, keeping its proportions;
 - `media`: an image or a similar element, which cannot be cut by its
   nature (see below);
 - `box`: an empty block with a set height (see below). The library would
@@ -47,12 +54,14 @@ table cell (`replaceUnreducedElement`; see [UNSUPPORTED.md](UNSUPPORTED.md)).
 No document is known to do this yet: the check is there so that such a
 case is seen when it comes.
 
-To do: an element whose place is held by a container with a set height.
-A block with a set height and content is to be recognized by its content,
-and when it is placed whole, it is reduced as a whole, not its content.
-A table cell with a set height taller than a page cannot be reduced as
-a whole: its height is to be removed, with a warning in the console, and
-its content laid out as usual.
+Planned: a sized block taller than a page is to be cut the way a printer
+would cut it, roughly, instead of being reduced. The block is shown
+through several frames, one per page, that clip what is outside them
+(`overflow: hidden` or `clip`). The frames together are as tall as the
+block. The first frame holds the block itself, and each next one holds a
+copy, moved up so that the frame shows the next piece of the block. A block
+can also be wider than a page, so the frames may have to cut it across too.
+This needs testing before it is done.
 
 Small pieces that are not cut, such as the lines of a paragraph, a short
 paragraph of up to three lines, or a part made by cutting an element, are
@@ -81,20 +90,25 @@ A block is media, or a box, when:
   drawn. It has no content in the flow, neither elements nor text, so there
   is nothing to cut. It is printed as it is, with whatever is drawn in it
   out of the flow, and it is scaled as a whole, with a CSS transform, to
-  fit the page (done: `isEmptyBox`, `hasSetHeight`). A block with content
-  is laid out by its content, whatever its height. Only a height
+  fit the page (done: `isEmptyBox`, `hasSetHeight`). A block with a set
+  height and content is a sized block (done: `isSizedBlock`, tests in
+  `test/end2end/5000_media/5013_sized`). Only a height
   that describes the block in the document counts: a length in absolute
   units (px, cm, mm, pt...) or in units of the font (em, rem, lh...).
   A height in percents or in units of the screen (`100%`, `100vh`) makes
   a block fill a screen or a frame of a site layout and says nothing about
   the printed document; a keyword (`fit-content`, `min-content`) follows
-  the content; a minimum height does not count. Tables and grids are cut
+  the content. A minimum height counts when the block stands at it, that
+  is, when its content is lower; a block whose content is taller than its
+  minimum height is laid out by its content. Tables and grids are cut
   by their own rules.
   The height from a stylesheet is read with `computedStyleMap()`; a browser
   without it (Firefox) checks only the `style` attribute. To do: the
   browser gives a height in units of the screen from a stylesheet only in
-  pixels, so such a block still counts as a box. To do: a box wider than
-  the page is to be fitted to its width too.
+  pixels, so such a block still counts as a box or a sized block. A box or
+  a sized block that moves to the next page is fitted to the width of the
+  page too. To do: a block wider than the page that fits in the space left
+  is not fitted to the width yet.
 - it is a figure with its caption: a `figure` that holds one block
   treated like an image and a `figcaption` right before or after it. It
   is one picture with a caption, and it is placed as one block, so the
@@ -108,9 +122,14 @@ A block is media, or a box, when:
 - Content out of the flow (absolutely positioned elements) is skipped:
   where it is drawn is up to the author. A block in the flow that holds
   only such layers, as many charts do, takes space only through the height
-  set for it, so it is a box (see above). To do: a block with a set height
-  and content, such as a chart with a legend, is to be recognized by its
-  content.
+  set for it, so it is a box (see above).
+- A row or a cell of a table, or an item of a grid, is a part of
+  a structure, not a block of its own: a set height does not make it a box
+  or a sized block. A cell set taller than a page cannot be placed: a row
+  is cut by the content of its cells, and a set height keeps a cell tall on
+  every page. Such a height means nothing on a printed page, so it is
+  removed before the layout, with a warning in the browser console, and
+  the content of the cell is laid out as usual (done: `releaseTallCells`).
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
@@ -169,8 +188,8 @@ taller block would need more reduction than that.
 Each type of atomic element has its own parameters for these rules
 (`_blockReductionParams` in `src/node/node.js`). Media, boxes and
 protected elements use the values above. An `unimplemented` element, such
-as a formula or a short table inside a table cell, is never reduced into
-the space left: it uses only rule 3. A table kept whole also has a limit
+as a formula or a short table inside a table cell, and a `sized` block
+are never reduced into the space left: they use only rule 3. A table kept whole also has a limit
 of how much it may be reduced to fit a page and stay readable (see
 [UNSUPPORTED.md](UNSUPPORTED.md)).
 

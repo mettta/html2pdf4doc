@@ -178,6 +178,10 @@ const FORM_TAGS = new Set([
  * pages, but placed whole. The type tells why the element is not split,
  * and it decides how the element is placed (see _blockReductionParams in
  * node.js and canReduceBlockIntoSpace):
+ * - 'sized': a block with a set height and content (see isSizedBlock).
+ *   The author has given the block its own size, so it is placed whole,
+ *   as the author made it, whatever it holds, even an image. It moves to
+ *   the next page, and it is reduced only to fit a page;
  * - 'media': an image or a similar element, known by its tag (IMG, SVG,
  *   CANVAS and so on, alone in its wrappers), or a figure with its caption.
  *   It cannot be split by its nature;
@@ -198,7 +202,7 @@ const FORM_TAGS = new Set([
  *
  * @this {Node}
  * @param {Element} element
- * @returns {'media' | 'box' | 'protected' | 'unimplemented' | null}
+ * @returns {'sized' | 'media' | 'box' | 'protected' | 'unimplemented' | null}
  */
 export function getAtomicType(element) {
   if (!element || !this._DOM.isElementNode(element)) {
@@ -213,6 +217,13 @@ export function getAtomicType(element) {
   // * (see wrapBlockMathFormulas).
   if (this.isFormula(element) || this.isFormulaWrapper(element)) {
     return 'unimplemented';
+  }
+  // * A block whose height is set holds its own size, and the layout works
+  // * with the block, not with its content. An element that must not be
+  // * left at the bottom of a page, such as a heading, and an element that
+  // * the user does not allow to split keep their own rules (see below).
+  if (!this.isNoHanging(element) && !this.isProtected(element) && this.isSizedBlock(element)) {
+    return 'sized';
   }
   if (this.resolveReplacedElement(element, { prefer: 'first' }) || this.isMediaWithCaption(element)) {
     return 'media';
@@ -273,15 +284,7 @@ export function isFormulaWrapper(element) {
  * @returns {boolean}
  */
 export function isEmptyBox(element) {
-  if (this.getFlowChildren(element).length) {
-    return false;
-  }
-  for (const node of this._DOM.getChildNodes(element)) {
-    if (!this._DOM.isElementNode(node) && /\S/.test(node.textContent || '')) {
-      return false;
-    }
-  }
-  return this.hasSetHeight(element);
+  return !this.hasFlowContent(element) && this.hasSetHeight(element);
 }
 
 /**
@@ -319,11 +322,14 @@ const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|m
 
 /**
  * Whether the height of a block is set by CSS, in its style attribute or
- * by a stylesheet, so that the block has a size of its own. An empty block
- * with a set height is a box (see isEmptyBox): it is printed as it is, with
- * whatever is drawn in it out of the flow, and reduced as a whole, by a CSS
- * transform, to fit the page. A block with content is laid out by its
- * content, whatever its height.
+ * by a stylesheet, so that the block holds a size of its own. A height and
+ * a minimum height both count: either of them holds the space of the
+ * block. A minimum height holds it only when the block stands at that
+ * height, that is, when its content is lower; a block whose content is
+ * taller than its minimum height is as tall as its content, and it is laid
+ * out by its content. Such a block is placed whole: an empty one
+ * is a box (see isEmptyBox), one with content is a sized block
+ * (see isSizedBlock).
  *
  * Only a height that describes the block in the document counts: a length
  * in absolute units (px, cm, mm, in, pt...) or in units of the font (em,
@@ -333,13 +339,19 @@ const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|m
  *   the main area of a site; for a printed document it says nothing;
  * - a keyword (auto, fit-content, min-content...): the height follows the
  *   content.
- * Tables and grids are not counted: they are cut by their own rules.
+ * Not counted:
+ * - tables and grids: they are cut by their own rules;
+ * - a row or a cell of a table-like structure, or a grid item
+ *   (isStructureCell): its size comes from the structure; a cell set taller
+ *   than a page loses that height (see releaseTallCells);
+ * - an inline element: a height does not apply to it;
+ * - an element made by the library, such as the wrapper of a reduced block.
  *
  * The height in the style attribute is read as it was written. The height
  * set by a stylesheet is read with computedStyleMap(), which tells a set
  * value from "auto" and keeps percents and keywords, but gives a height in
- * units of the screen in pixels: such a height from a stylesheet counts as
- * a box (to do). In a browser without computedStyleMap(), only the style
+ * units of the screen in pixels: such a height from a stylesheet counts
+ * (to do). In a browser without computedStyleMap(), only the style
  * attribute is checked.
  *
  * @this {Node}
@@ -347,19 +359,87 @@ const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|m
  * @returns {boolean}
  */
 export function hasSetHeight(element) {
-  // * The style attribute keeps the value as it was written. The computed
-  // * value from computedStyleMap() keeps percents and keywords, but turns
-  // * the units of the screen into pixels.
-  const height = element.style?.height
-    || ((typeof element.computedStyleMap === 'function' && !this.isNeutral(element))
-      ? element.computedStyleMap().get('height')?.toString()
-      : '');
-  if (!height || !/\d/.test(height) || LAYOUT_HEIGHT_UNIT.test(height)) {
+  if (this.isNeutral(element)) {
     return false;
   }
   const style = this._DOM.getComputedStyle(element);
-  return !this.isTableNode(element, style) && !this.isTableLikeNode(element, style)
+  const holdsHeight = this.isDocumentLength(this.getStyleValue(element, 'height'))
+    || (this.isDocumentLength(this.getStyleValue(element, 'min-height'))
+      && this._DOM.getElementOffsetHeight(element) <= (parseFloat(style.minHeight) || 0) + 1);
+  if (!holdsHeight) {
+    return false;
+  }
+  return style.display !== 'inline' && style.display !== 'contents'
+    && !this.isTableNode(element, style) && !this.isTableLikeNode(element, style)
+    && !this.isStructureCell(element, style)
     && style.display !== 'grid' && style.display !== 'inline-grid';
+}
+
+/**
+ * The value of a CSS property of an element as it was set: from its style
+ * attribute, or from a stylesheet through computedStyleMap(). The style
+ * attribute keeps the value as it was written. The computed value from
+ * computedStyleMap() keeps percents and keywords, but turns the units of
+ * the screen into pixels.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {string} property
+ * @returns {string}
+ */
+export function getStyleValue(element, property) {
+  return element.style?.getPropertyValue(property)
+    || (typeof element.computedStyleMap === 'function'
+      ? element.computedStyleMap().get(property)?.toString()
+      : '')
+    || '';
+}
+
+/**
+ * Whether a CSS length describes a size in the document: a length in
+ * absolute units or in units of the font, not zero, not in percents or
+ * units of the screen, and not a keyword (see hasSetHeight).
+ *
+ * @param {string} value
+ * @returns {boolean}
+ */
+export function isDocumentLength(value) {
+  return Boolean(value) && /[1-9]/.test(value) && !LAYOUT_HEIGHT_UNIT.test(value);
+}
+
+/**
+ * Whether a block is sized: its height is set (see hasSetHeight), and it
+ * has content. The author has given the block its own size, such as a
+ * chart with its legend, a card, or a frame that scrolls, so it is placed
+ * as one block, not cut by its content (the 'sized' type in getAtomicType).
+ * It is not reduced into the space left on a page, since it may hold text:
+ * it moves to the next page. A block taller or wider than a page is reduced
+ * as a whole to fit one page.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isSizedBlock(element) {
+  return this.hasFlowContent(element) && this.hasSetHeight(element);
+}
+
+/**
+ * Whether an element has content in the flow: elements or text.
+ * Elements out of the flow, such as the absolutely positioned layers
+ * of a chart, are not counted (see getFlowChildren).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasFlowContent(element) {
+  if (this.getFlowChildren(element).length) {
+    return true;
+  }
+  return [...this._DOM.getChildNodes(element)].some(node => (
+    !this._DOM.isElementNode(node) && /\S/.test(node.textContent || '')
+  ));
 }
 
 /**
