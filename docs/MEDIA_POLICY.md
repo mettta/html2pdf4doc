@@ -11,8 +11,17 @@ The library cuts an element between pages by its type: a paragraph by its
 lines, a table by its rows, a block by its children. An element that it
 does not cut is atomic: it is placed whole. An atomic element is never
 cut. It can only be moved or reduced. Reducing means scaling the element
-down (for an image, by changing its size; for other blocks, by a CSS
-transform). The type of an atomic element tells why it is not cut, and it
+down with a CSS transform, in a wrapper of the reduced height that holds
+its place in the layout (`fitElementWithinHeight`). The size of the
+element itself is not changed: the styles of a document may set the size
+of an image with `!important` or with a minimum height, and a new size
+would not take effect. The element is scaled from the point that keeps its
+alignment in its line, so an image in the center stays in the center
+(tests: `test/end2end/5000_media/5012_reduce_by_transform`). To do: in
+a figure, reduce only the image, not the text and the frames of its
+wrappers and its caption; the rules for the space then apply to the place
+of the image with its wrappers.
+The type of an atomic element tells why it is not cut, and it
 decides how the element is placed (`getAtomicType` in
 `src/node/modules/media.js`):
 
@@ -30,11 +39,20 @@ decides how the element is placed (`getAtomicType` in
   the space left on a page: it moves on, and only when it is taller than
   the page it moves to is it reduced to fit there.
 
-The types are checked in this order. If an element was reduced and still
-does not take less space in the layout (for example, a table cell with a
-set height), the library cannot place it: it warns about it (to do: replace
-such an element with a note, as for a long table inside a table cell; see
-[UNSUPPORTED.md](UNSUPPORTED.md)).
+The types are checked in this order. If an element was reduced and its
+wrapper still takes more height in the layout than it was given, the
+library cannot place the element: it replaces the element with a note and
+writes a warning to the browser console, as for a long table inside a
+table cell (`replaceUnreducedElement`; see [UNSUPPORTED.md](UNSUPPORTED.md)).
+No document is known to do this yet: the check is there so that such a
+case is seen when it comes.
+
+To do: an element whose place is held by a container with a set height.
+A block with a set height and content is to be recognized by its content,
+and when it is placed whole, it is reduced as a whole, not its content.
+A table cell with a set height taller than a page cannot be reduced as
+a whole: its height is to be removed, with a warning in the console, and
+its content laid out as usual.
 
 Small pieces that are not cut, such as the lines of a paragraph, a short
 paragraph of up to three lines, or a part made by cutting an element, are

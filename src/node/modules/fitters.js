@@ -47,6 +47,14 @@ export function fitElementWithinBoundaries({ element, height, width, vspace, hsp
  * drawn as the browser draws it.
  * The element sits in the line of the inline-block: its top margin stays
  * inside the wrapper and does not collapse with the margin before it.
+ * The wrapper is as wide as the parent of the element, so the element keeps
+ * its place across the line, and it is scaled from the point that keeps its
+ * alignment there (see getHorizontalAlignment): an image in the center of
+ * the line stays in the center.
+ *
+ * If the wrapper still takes more height than it was given, the element
+ * cannot be placed, and it is replaced with a note (see
+ * replaceUnreducedElement).
  *
  * @this {Node}
  */
@@ -61,7 +69,7 @@ export function fitElementWithinHeight(element, targetHeight) {
 
   const scale = targetHeight / actualHeight;
 
-  element.style.transformOrigin = 'top left';
+  element.style.transformOrigin = `${this.getHorizontalAlignment(element) * 100}% 0`;
   element.style.transform = `scale(${scale})`;
 
   // const scaler = this.create('div');
@@ -72,6 +80,7 @@ export function fitElementWithinHeight(element, targetHeight) {
   scaler.style.height = targetHeight + 'px';
 
   this._DOM.wrap(element, scaler);
+  this.replaceUnreducedElement({ element, place: scaler, height: targetHeight });
 
   _isDebug(this) && console.warn(
     `%c Scaled element to fit target height: ${targetHeight}px`,
@@ -80,6 +89,38 @@ export function fitElementWithinHeight(element, targetHeight) {
     element
   );
   return scaler;
+}
+
+/**
+ * Tells where an element stands across the content box of its parent,
+ * as a share of the free space: 0 at the left edge, 0.5 in the center,
+ * 1 at the right edge.
+ *
+ * An element scaled from this point of its own width is drawn where the
+ * parent would put a smaller element with the same alignment. For an
+ * element in the center, the point is the center: the free space grows
+ * equally on both sides. An element without free space beside it, such
+ * as a block as wide as its parent, gets 0, and is scaled from its left
+ * edge, where the lines of text start.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {number}
+ */
+export function getHorizontalAlignment(element) {
+  const parent = this._DOM.getParentNode(element);
+  if (!parent || !this._DOM.isElementNode(parent)) return 0;
+  const style = this._DOM.getComputedStyle(parent);
+  const parentBox = this._DOM.getElementBCR(parent);
+  const box = this._DOM.getElementBCR(element);
+  const contentLeft = parentBox.left + parent.clientLeft + (parseFloat(style.paddingLeft) || 0);
+  const contentWidth = parent.clientWidth
+    - (parseFloat(style.paddingLeft) || 0)
+    - (parseFloat(style.paddingRight) || 0);
+  const freeSpace = contentWidth - box.width;
+  if (!(freeSpace > 1)) return 0;
+  const leftGap = box.left - contentLeft;
+  return Math.min(1, Math.max(0, leftGap / freeSpace));
 }
 
 /**

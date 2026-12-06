@@ -51,3 +51,17 @@ The note that the reader sees only says that the case is not supported
 yet; the reason above is for the developers.
 
 Tests: `test/end2end/2000_splitters/2085_table_nested`.
+
+## An element that cannot be reduced
+
+An element that is not cut is reduced with a CSS transform, in a wrapper
+of the reduced height (see [MEDIA_POLICY.md](MEDIA_POLICY.md)). If the
+wrapper still takes more height in the layout than it was given, the
+element would make the page overflow. Such an element is replaced with the
+note "An element that cannot be reduced to fit the page is not supported
+yet.", and the wrapper takes the height of the note.
+
+This is found during the layout, after the reduction, not before it as for
+a long table (`replaceUnreducedElement` in
+`src/node/modules/unsupported.js`). No document is known to do this yet:
+the check is there so that such a case is seen when it comes.

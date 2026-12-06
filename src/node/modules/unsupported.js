@@ -75,6 +75,38 @@ export function replaceUnsupportedElements(root, { fullPageHeight }) {
   return notes;
 }
 
+const UNREDUCED_MESSAGE = 'An element that cannot be reduced to fit the page is not supported yet.';
+
+/**
+ * Checks that a reduced element takes no more height in the layout than it
+ * was reduced to, and replaces the element with a note when it does.
+ *
+ * An element is reduced with a CSS transform, which changes only how it is
+ * drawn, inside a wrapper of the reduced height that holds its place in the
+ * layout (see fitElementWithinHeight). If the styles of the document still
+ * keep that place taller, the element cannot be placed on the page, and the
+ * page would overflow. The note takes the place of the element inside the
+ * wrapper, so the wrapper stays where the layout expects it, and the wrapper
+ * loses its set height to take only the height of the note.
+ * A difference of one pixel is a rounding of the layout, not a failure.
+ *
+ * @this {Node}
+ * @param {Object} params
+ * @param {Element} params.element - the reduced element
+ * @param {Element} params.place - the element that holds its place in the layout
+ * @param {number} params.height - the height the element was reduced to
+ * @returns {Element|null} the note, or null when the place has the right height
+ */
+export function replaceUnreducedElement({ element, place, height }) {
+  if (this._DOM.getElementOffsetHeight(place) <= height + 1) return null;
+  const note = this.createUnsupportedNote(UNREDUCED_MESSAGE);
+  this._DOM.insertBefore(element, note);
+  this._DOM.removeNode(element);
+  this._DOM.setStyles(place, { height: 'auto' });
+  console.warn(`[HTML2PDF4DOC] ${UNREDUCED_MESSAGE} The element is replaced with a note.`, element);
+  return note;
+}
+
 /**
  * @this {Node}
  * @param {string} message

@@ -445,20 +445,23 @@ export default class Pages {
       });
       // transform affects only visuals; wrap to make layout height reflect the scaled size.
       // Mirrors fitElementWithinHeight in fitters.js so we can reuse/commonize later. TODO: extract.
+      // * Returns the note that replaced the element, if its place
+      // * did not get smaller (see replaceUnreducedElement).
       const scaledHeight = Math.max(0, Math.trunc(currentElementContextualHeight * scale));
-      const parent = this._DOM.getParentNode(currentElement);
-      if (parent && this._node.isNeutral(parent)) {
-        this._DOM.setStyles(parent, { height: `${scaledHeight}px` });
-        return;
+      let place = this._DOM.getParentNode(currentElement);
+      if (place && this._node.isNeutral(place)) {
+        this._DOM.setStyles(place, { height: `${scaledHeight}px` });
+      } else {
+        place = this._node.createNeutral();
+        this._DOM.setStyles(place, {
+          display: 'inline-block',
+          verticalAlign: 'top',
+          width: '100%',
+          height: `${scaledHeight}px`,
+        });
+        this._DOM.wrap(currentElement, place);
       }
-      const scaler = this._node.createNeutral();
-      this._DOM.setStyles(scaler, {
-        display: 'inline-block',
-        verticalAlign: 'top',
-        width: '100%',
-        height: `${scaledHeight}px`,
-      });
-      this._DOM.wrap(currentElement, scaler);
+      return this._node.replaceUnreducedElement({ element: currentElement, place, height: scaledHeight });
     };
 
     // Try to fit currentElement into the remaining space
@@ -508,18 +511,21 @@ export default class Pages {
     const roomOnNextPage = this._referenceHeight
       - (currentElementTop - this._node.getTop(nextPageStart, this._root));
     const nextPageFactor = roomOnNextPage / currentElementContextualHeight;
+    let note = null;
     if (nextPageFactor < 1) {
       this._debug._parseNode && console.log(
         '🥁 nextPageFactor < 1: ', nextPageFactor
       );
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
-      applyScaleWithWrapper(nextPageFactor);
+      note = applyScaleWithWrapper(nextPageFactor);
     }
 
     this._debug._parseNode && console.log(
       '🥁 _registerPageStart', currentElement
     );
-    const wrapper = this._DOM.getParentNode(currentElement);
+    // * A note that replaced the element stands in its place.
+    const placed = note || currentElement;
+    const wrapper = this._DOM.getParentNode(placed);
     this._registerPageStart(noScaleStart
       ? {
         // * The element itself starts the page: start at its wrapper, if it got one.
@@ -529,7 +535,7 @@ export default class Pages {
         context: 'no-scale element with height starts new page'
       }
       : {
-        element: currentElement,
+        element: placed,
         improveResult: true,
         context: 'has height & processed "as a image", and starts new page'
       });
@@ -541,23 +547,18 @@ export default class Pages {
 
   /**
    * Reduces a media element to fit the given height and the width of a page.
-   * An image gets a new size. An SVG is scaled with a CSS transform through
-   * its wrapper instead: an SVG without a viewBox would be cut, not scaled,
-   * by a new size.
+   * The media is scaled with a CSS transform in a wrapper of the reduced
+   * height (see fitElementWithinHeight), and its own size is not changed.
+   * A new size set in the `style` attribute would lose to the styles of the
+   * document that set the size with `!important` or a minimum height, and
+   * an SVG without a viewBox would be cut, not scaled, by a new size.
+   * An SVG is scaled through its wrapper, since an SVG element has no
+   * layout offsets (see getMediaBox).
+   * Returns the wrapper, or null if nothing was reduced.
    */
-  _fitMediaElement({ mediaElement, currentImage, height, width, vspace }) {
-    if (this._node.isSVG(mediaElement)) {
-      const ratio = Math.min(vspace / height, this._referenceWidth / width, 1);
-      this._node.fitElementWithinHeight(currentImage, Math.trunc(height * ratio));
-      return;
-    }
-    this._node.fitElementWithinBoundaries({
-      element: mediaElement,
-      height,
-      width,
-      vspace,
-      hspace: this._referenceWidth,
-    });
+  _fitMediaElement({ currentImage, height, width, vspace }) {
+    const ratio = Math.min(vspace / height, this._referenceWidth / width, 1);
+    return this._node.fitElementWithinHeight(currentImage, Math.trunc(height * ratio));
   }
 
   _registerPageStart({
@@ -1186,7 +1187,6 @@ export default class Pages {
           this._node.markProcessed(currentElement, `IMG with ratio ${ratio}, and next starts on next`);
           // reduce it a bit
           this._fitMediaElement({
-            mediaElement,
             currentImage,
             height: currentImageHeight,
             width: currentImageWidth,
@@ -1208,24 +1208,22 @@ export default class Pages {
         // *** add the possibility of moving it with the wrap tag
         // *** if it's the first child
         this._node.markProcessed(currentElement, `IMG starts on next`);
-        this._registerPageStart(noScaleStart
-          ? {
-            element: noScaleStart.pageStart,
-            context: 'move no-scale IMG to next page'
-          }
-          : {
-            element: pageStartElement,
-            improveResult: true,
-            context: 'move IMG it to next page'
-          });
-        this._debug._parseNode && console.log('🖼️ register Page Start', currentElement);
 
-        // ** Recompute available space after improving page start:
-        // ** the page anchor might sit above the image,
+        // * The element that will start the next page is found first, and
+        // * the page is registered after the image is reduced, so that the page
+        // * starts at the wrapper of the reduced image, not inside it
+        // * (as in _placeWholeBlock).
+        // ** The page anchor might sit above the image,
         // ** so the image must fit within the remaining page height.
-        // * `this.pages.at(-1).pageBottom - currentImageTop` is not equal to this._referenceHeight
-        // * because it is likely that a semantic improvement was made when the new page was registered,
-        // * and the page starts somewhere above the image itself.
+        // * `nextPageBottom - currentImageTop` is not equal to this._referenceHeight
+        // * because the page is likely to start somewhere above the image itself,
+        // * at an element that must stay with it (see findBetterPageStart).
+        const nextPageStart = noScaleStart
+          ? noScaleStart.pageStart
+          : this._node.findBetterPageStart(pageStartElement, this.pages.at(-1)?.pageStart, this._root);
+        const nextPageBottom = this._node.getPageStartTopInfo(nextPageStart, this._root).top
+          + this._referenceHeight;
+
         // * Rebuild the lower boundary for wrappers where the image stays the last child.
         // * arrayParentBottomEdge only exists when the current element is the last child in the loop.
         // * The wrappers' edges are below the image's own gap, so the larger of the two counts.
@@ -1235,15 +1233,15 @@ export default class Pages {
         const tailBottomEdge = arrayParentBottomEdge
           ? arrayParentBottomEdge
           : this._node.getBottom((tailParent || currentElement), this._root);
-        const fullPageImageNodeSpace = this.pages.at(-1).pageBottom - currentImageTop - Math.max(
+        const fullPageImageNodeSpace = nextPageBottom - currentImageTop - Math.max(
           imgGapBelow,
           tailBottomEdge - currentImageBottom
         );
 
         // and avoid page overflow if the picture is too big to fit on the page as a whole
+        let scaler = null;
         if (currentImageHeight > fullPageImageNodeSpace) {
-          this._fitMediaElement({
-            mediaElement,
+          scaler = this._fitMediaElement({
             currentImage,
             height: currentImageHeight,
             width: currentImageWidth,
@@ -1252,6 +1250,11 @@ export default class Pages {
           this._node.markProcessed(currentElement, `IMG starts on next and resized`);
           this._debug._parseNode && console.log('🖼️ ..and fit it to full page', currentElement);
         }
+        this._registerPageStart({
+          element: (scaler && nextPageStart === currentImage) ? scaler : nextPageStart,
+          context: noScaleStart ? 'move no-scale IMG to next page' : 'move IMG it to next page',
+        });
+        this._debug._parseNode && console.log('🖼️ register Page Start', currentElement);
         this._debug._parseNode && console.log('%c END', CONSOLE_CSS_END_LABEL);
         this._debug._parseNode && console.groupEnd();
         return
