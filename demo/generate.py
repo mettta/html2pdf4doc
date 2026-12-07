@@ -46,13 +46,15 @@ PAGE = '''<!doctype html>
 {expected}
 {tests}  </div>
 
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
   <div class="demo-stage">
-    <details class="demo-original" id="original">
-      <summary>Source HTML, as it is before the layout</summary>
+    <div class="demo-original">
       <div class="demo-original-content">
 {body}
       </div>
-    </details>
+    </div>
 
     <div html2pdf4doc>
 {body}

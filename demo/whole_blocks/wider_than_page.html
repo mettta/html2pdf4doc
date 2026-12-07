@@ -29,16 +29,18 @@
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5013_sized</code></p>
   </div>
 
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
   <div class="demo-stage">
-    <details class="demo-original" id="original">
-      <summary>Source HTML, as it is before the layout</summary>
+    <div class="demo-original">
       <div class="demo-original-content">
     <div class="demo-pusher" style="height: 250px"></div>
     <div class="demo-sized" style="height: 300px; width: 800px"><p>Some blocks are wider than a page, such as a wide image or a frame made for a large screen. They are reduced to the width of the page in any case, keeping their proportions, so that nothing goes past the right edge of the paper.</p><p>Tables are cut between their rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page, so a block behaves the same inside and outside a table.</p><p>The library lays out any HTML, not only the markup made for it. It recognizes images, formulas and other special content by their tags and their geometry, and the configuration can help it where this is not enough.</p></div>
     <p>The paragraph after the case.</p>
     <p>One more paragraph after it.</p>
       </div>
-    </details>
+    </div>
 
     <div html2pdf4doc>
     <div class="demo-pusher" style="height: 250px"></div>

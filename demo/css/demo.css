@@ -5,6 +5,8 @@
  */
 
 :root {
+  --demo-paper-bg: #FFF;
+
   /* * Text and lines. */
   --demo-text: #222;
   --demo-muted: #666;
@@ -75,8 +77,29 @@ a {
 
 /* * The case and its source. The source HTML is the same HTML as in the
  * printed block, shown as the browser draws it without the library, in
- * a column as wide as a page of the case. It is closed by default and is
- * not printed: the library hides everything next to the printed block. */
+ * a column as wide as a page of the case. The column is hidden by default,
+ * so the printed block stands in the center, and the label under the
+ * description of the case shows and hides it (a checkbox, no script).
+ * None of it is printed: the library hides everything next to the printed
+ * block. */
+.demo-original-switch {
+  display: none;
+}
+.demo-original-label {
+  display: block;
+  width: max-content;
+  margin: 0 auto 16px;
+  cursor: pointer;
+  color: var(--demo-muted);
+  font-family: sans-serif;
+  font-size: 13px;
+}
+.demo-original-label::before {
+  content: "\25B8  Show the source HTML, as it is before the layout";
+}
+.demo-original-switch:checked + .demo-original-label::before {
+  content: "\25BE  Hide the source HTML";
+}
 .demo-stage {
   display: flex;
   flex-wrap: wrap;
@@ -87,22 +110,23 @@ a {
   gap: 24px 80px;
 }
 .demo-original {
+  display: none;
   flex: none;
+  padding: 20px;
 }
-.demo-original summary {
-  cursor: pointer;
-  color: var(--demo-muted);
-  font-family: sans-serif;
-  font-size: 13px;
+.demo-original-switch:checked ~ .demo-stage .demo-original {
+  display: block;
 }
 .demo-original-content {
   width: 500px;
-  margin-top: 8px;
+  margin: 20px;
   outline: 1px dashed var(--demo-line-light);
+  background: var(--demo-paper-bg);
 }
 @media print {
-  .demo-original {
-    display: none;
+  .demo-original,
+  .demo-original-label {
+    display: none !important;
   }
 }
 
