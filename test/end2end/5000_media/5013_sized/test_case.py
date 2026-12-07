@@ -129,6 +129,15 @@ class Test(BaseCase):
         self.helper.assert_element_width_between(BLOCK, 490, 500)
         self.helper.assert_element_height_between(BLOCK, 183, 188)
 
+    def test_15(self):
+        # * Fitted to the width of the page, it fits in the space left.
+        self.helper.open_case(path_to_this_test_file_folder, '15')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_width_between(BLOCK, 490, 500)
+        self.helper.assert_element_height_between(BLOCK, 183, 188)
+
     def test_11(self):
         # * In a table cell: the card moves to the next part of the row.
         self.helper.open_case(path_to_this_test_file_folder, '11')

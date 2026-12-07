@@ -115,7 +115,11 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * - it keeps more than minRatio of the height it would have otherwise.
  *   Otherwise means at the top of a new page: its own height, or the full
  *   window if it is taller than that, since there it is reduced to the window
- *   in any case. This matters for a small block near the bottom of a page:
+ *   in any case. A block wider than a page is reduced there to the width of
+ *   the page in any case too, and so is its height, so only the reduction
+ *   beyond that counts. The block is then reduced by one scale, the smaller
+ *   of the two: to fit the space and to fit the width (the caller applies it).
+ *   This matters for a small block near the bottom of a page:
  *   a small reduction is better than moving it on and leaving a gap.
  *   Once the space is less than half of the window, it decides only for
  *   a block lower than about 5/8 of the window (0.5 / 0.8);
@@ -137,6 +141,8 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * @param {number} params.height - the height of the block
  * @param {number} params.fullWindow - the height the block would get
  *   at the top of a new page
+ * @param {number} [params.width] - the width of the block
+ * @param {number} [params.fullWidth] - the width of a page
  * @param {string} [params.kind] - the type of the atomic element, 'media'
  *   by default (see getAtomicType and _blockReductionParams in node.js)
  * @param {Element} [params.element] - the block, to check whether it must
@@ -147,7 +153,7 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  *   0 allows any reduction
  * @returns {boolean}
  */
-export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'media', minRatio, element, isBestWindow = false }) {
+export function canReduceBlockIntoSpace({ space, height, fullWindow, width, fullWidth, kind = 'media', minRatio, element, isBestWindow = false }) {
   if (!(space > 0) || !(height > 0)) {
     return false;
   }
@@ -156,7 +162,8 @@ export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'med
   }
   const params = this._blockReductionParams[kind] || this._blockReductionParams.media;
   const ratioLimit = minRatio ?? params.minRatio;
-  const heightOtherwise = fullWindow > 0 ? Math.min(height, fullWindow) : height;
+  const widthScale = (width > 0 && fullWidth > 0) ? Math.min(1, fullWidth / width) : 1;
+  const heightOtherwise = Math.min(height * widthScale, fullWindow > 0 ? fullWindow : Infinity);
   const keepsEnough = space / heightOtherwise > ratioLimit;
   const getsHalfPage = params.halfPage && fullWindow > 0 && space >= fullWindow / 2;
   return keepsEnough || getsHalfPage;

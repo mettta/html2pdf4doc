@@ -100,6 +100,7 @@ export default class Pages {
     this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();
     this._calculatePageStarts();
+    this._fitWideAtomicElements();
     this._resolvePageEnds();
 
     this._debug._ && console.log('%c ✔ Pages.calculate()', CONSOLE_CSS_LABEL_PAGES, this.pages);
@@ -431,6 +432,9 @@ export default class Pages {
     const currentElementContextualHeight = nextElementTop - currentElementTop;
 
     const availableSpaceFactor = availableSpace / currentElementContextualHeight;
+    // * A block wider than a page is reduced to fit its width in any case.
+    const currentElementWidth = this._DOM.getElementBCR(currentElement).width;
+    const widthFactor = Math.min(1, this._referenceWidth / currentElementWidth);
 
     this._debug._parseNode && console.log(
       '\n🥁 currentElementTop', currentElementTop,
@@ -480,6 +484,8 @@ export default class Pages {
       space: availableSpace,
       height: currentElementContextualHeight,
       fullWindow: this._referenceHeight,
+      width: currentElementWidth,
+      fullWidth: this._referenceWidth,
       kind: this._node.getAtomicType(currentElement),
       element: currentElement,
       isBestWindow: noScaleStart?.isBestWindow,
@@ -489,7 +495,7 @@ export default class Pages {
       );
       // If, in order for it to fit, it needs to be scaled by no more than 20%,
       // we can afford to scale:
-      applyScaleWithWrapper(availableSpaceFactor);
+      applyScaleWithWrapper(Math.min(availableSpaceFactor, widthFactor));
       // and start a new page with the next element:
       this._registerPageStart({
         element: nextElement,
@@ -518,10 +524,7 @@ export default class Pages {
       - (currentElementTop - this._node.getTop(nextPageStart, this._root));
     // * A block wider than a page is reduced to fit its width too,
     // * keeping its proportions.
-    const nextPageFactor = Math.min(
-      roomOnNextPage / currentElementContextualHeight,
-      this._referenceWidth / this._DOM.getElementBCR(currentElement).width,
-    );
+    const nextPageFactor = Math.min(roomOnNextPage / currentElementContextualHeight, widthFactor);
     let note = null;
     if (nextPageFactor < 1) {
       this._debug._parseNode && console.log(
@@ -554,6 +557,49 @@ export default class Pages {
     this._node.markProcessed(currentElement, `processed as a image, starts new page`);
     this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
     this._debug._parseNode && console.groupEnd();
+  }
+
+  /**
+   * Reduces each atomic element (see getAtomicType) that is still wider
+   * than a page to fit the width of the page, keeping its proportions.
+   *
+   * An element that does not fit on a page by its height is placed by the
+   * rules of its type, which count its width too (see
+   * canReduceBlockIntoSpace), so it is already as wide as the page at most.
+   * This pass is for the others: an element that fits by its height, an
+   * element inside a block that fits as a whole, whose children the layout
+   * does not visit, and any element of a document shorter than a page.
+   * It runs after the pages are found: an element only gets lower here, so
+   * what follows it moves up on the same page, and every page still fits.
+   *
+   * The element is reduced with a CSS transform in a wrapper (see
+   * fitElementWithinHeight). A media element is reduced by itself, without
+   * its wrappers, as in the other cases (see getMediaBox). Elements that are
+   * cut, such as a wide table, are not changed, but the atomic elements in
+   * them are.
+   */
+  _fitWideAtomicElements() {
+    const limit = this._referenceWidth + 1;
+    const fitted = [];
+    // * The width is checked first: it is the cheapest check, and few
+    // * elements are wider than a page. The elements come in the order of
+    // * the document, so an outer element is fitted before its children.
+    [...this._DOM.getAll('*', this._contentFlow)]
+      .filter(element => this._DOM.getElementBCR(element).width > limit)
+      .forEach(element => {
+        if (fitted.some(outer => outer.contains(element))) return;
+        const type = this._node.getAtomicType(element);
+        if (!type) return;
+        const media = type === 'media' && this._node.resolveReplacedElement(element, { prefer: 'first' });
+        const target = media ? this._node.getMediaBox(media) : element;
+        if (!target) return;
+        const width = this._DOM.getElementBCR(target).width;
+        if (!(width > limit)) return;
+        const height = this._DOM.getElementOffsetHeight(target);
+        this._node.fitElementWithinHeight(target, Math.trunc(height * this._referenceWidth / width));
+        fitted.push(element);
+      });
+    this._debug._ && fitted.length && console.log('fitted to the width of a page', fitted);
   }
 
   /**
@@ -1156,14 +1202,18 @@ export default class Pages {
           }
         );
 
-        // TODO !!! page width overflow for SVG
-        if (currentImageWidth > this._referenceWidth) {
-          // just leave it on the current page
-          this._debug._parseNode && console.warn('%c IMAGE is too wide', 'color: red');
-        }
-
         // if it fits
         if (currentImageHeight < availableImageNodeSpace) {
+          // * An image wider than the page is reduced to fit its width,
+          // * and it fits by height all the more.
+          if (currentImageWidth > this._referenceWidth) {
+            this._fitMediaElement({
+              currentImage,
+              height: currentImageHeight,
+              width: currentImageWidth,
+              vspace: availableImageNodeSpace,
+            });
+          }
           // just leave it on the current page
           this._node.markProcessed(currentElement, 'IMG that fits, and next starts on next');
           this._registerPageStart({
@@ -1194,6 +1244,8 @@ export default class Pages {
           space: availableImageNodeSpace,
           height: currentImageHeight,
           fullWindow: this._referenceHeight,
+          width: currentImageWidth,
+          fullWidth: this._referenceWidth,
           element: currentElement,
           isBestWindow: noScaleStart?.isBestWindow,
         })) {
@@ -1254,7 +1306,7 @@ export default class Pages {
 
         // and avoid page overflow if the picture is too big to fit on the page as a whole
         let scaler = null;
-        if (currentImageHeight > fullPageImageNodeSpace) {
+        if (currentImageHeight > fullPageImageNodeSpace || currentImageWidth > this._referenceWidth) {
           scaler = this._fitMediaElement({
             currentImage,
             height: currentImageHeight,

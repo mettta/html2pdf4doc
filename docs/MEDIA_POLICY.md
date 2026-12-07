@@ -105,10 +105,9 @@ A block is media, or a box, when:
   The height from a stylesheet is read with `computedStyleMap()`; a browser
   without it (Firefox) checks only the `style` attribute. To do: the
   browser gives a height in units of the screen from a stylesheet only in
-  pixels, so such a block still counts as a box or a sized block. A box or
-  a sized block that moves to the next page is fitted to the width of the
-  page too. To do: a block wider than the page that fits in the space left
-  is not fitted to the width yet.
+  pixels, so such a block still counts as a box or a sized block. A block
+  wider than a page is fitted to the width of the page (see the base rule
+  below).
 - it is a figure with its caption: a `figure` that holds one block
   treated like an image and a `figcaption` right before or after it. It
   is one picture with a caption, and it is placed as one block, so the
@@ -176,6 +175,17 @@ When a block like this does not fit in the space left on the page:
 The rule is the same for blocks taller than a full page. Such a block does
 not keep its own size on the next page either, so moving it on gains less
 than it costs.
+
+A block wider than a page is reduced to the width of the page in any case,
+keeping its proportions, and its height gets smaller with it. So the rules
+above count only the reduction beyond that: the height of the block is
+taken as it is after it is fitted to the width. The block is then reduced
+by one scale, the smaller of the two: to fit the space left and to fit the
+width. A wide block that fits on its page after it is fitted to the width
+is reduced only to the width, also in a document shorter than a page and
+inside a block that fits as a whole (`_fitWideAtomicElements`).
+Tests: `test/end2end/5000_media/5012_reduce_by_transform` and
+`test/end2end/5000_media/5013_sized`.
 
 The two conditions do different jobs. The 80% limit keeps a small block
 from moving on and leaving a gap for the sake of a small reduction: an
