@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Block with a height in units of the screen in its style attribute</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img, svg {
+    display: block;
+  }
+
+  .block {
+    background: #eef;
+  }
+</style>
+
+<body>
+  <!--
+    A block with height: calc(100vh - 20px) in its style attribute, with
+    three lines of text. The height fills the window of the
+    browser and says nothing about the printed document, so it is removed
+    before the layout, and the block is laid out by its content.
+    Expected: the block is on page 1 at the height of its three lines; it
+    is not moved to page 2, not reduced to one page, and the paragraph after
+    it follows it on page 1.
+  -->
+  <div data-testid="pusher" filler style="height: 100px"></div>
+  <div class="block" data-testid="block" style="height: calc(100vh - 20px)"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p></div>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

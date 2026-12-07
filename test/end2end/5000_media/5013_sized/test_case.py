@@ -138,6 +138,31 @@ class Test(BaseCase):
         self.helper.assert_element_width_between(BLOCK, 490, 500)
         self.helper.assert_element_height_between(BLOCK, 183, 188)
 
+    def test_16(self):
+        # * A height in units of the screen from a stylesheet: removed,
+        # * the block is laid out by its content.
+        self.helper.open_case(path_to_this_test_file_folder, '16')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 75, 77)
+        self.helper.assert_element_on_the_page(tid('after'), 1)
+
+    def test_17(self):
+        # * A height in pixels from a more specific rule: sized.
+        self.helper.open_case(path_to_this_test_file_folder, '17')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 299, 301)
+
+    def test_18(self):
+        # * The same height in the style attribute, inside a calc().
+        self.helper.open_case(path_to_this_test_file_folder, '18')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 75, 77)
+        self.helper.assert_element_on_the_page(tid('after'), 1)
+
     def test_11(self):
         # * In a table cell: the card moves to the next part of the row.
         self.helper.open_case(path_to_this_test_file_folder, '11')

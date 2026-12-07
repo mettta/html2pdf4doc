@@ -357,9 +357,10 @@ const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|m
  * The height in the style attribute is read as it was written. The height
  * set by a stylesheet is read with computedStyleMap(), which tells a set
  * value from "auto" and keeps percents and keywords, but gives a height in
- * units of the screen in pixels: such a height from a stylesheet counts
- * (to do). In a browser without computedStyleMap(), only the style
- * attribute is checked.
+ * units of the screen in pixels. Such heights are removed before the layout
+ * (see releaseScreenHeights), so they are not taken for heights in pixels
+ * here. In a browser without computedStyleMap(), only the style attribute
+ * is checked.
  *
  * @this {Node}
  * @param {Element} element
@@ -400,6 +401,148 @@ export function getStyleValue(element, property) {
       ? element.computedStyleMap().get(property)?.toString()
       : '')
     || '';
+}
+
+/**
+ * Removes the heights and minimum heights set in units of the screen or of
+ * a container (100vh, 50svh, calc(100vh - 20px), 10cqh) from the elements
+ * of the content flow: such a height becomes "auto", and the block is laid
+ * out by its content.
+ *
+ * A height in units of the screen makes a block fill the window of the
+ * browser, such as the frame of a site with its own scrolling. The window
+ * is not a page, so for a printed document such a height says nothing.
+ * Kept, it holds a block taller than its content, and the empty part of it
+ * can run off the page. It also cannot be told from a height in pixels
+ * later: computedStyleMap() gives both in pixels. So it is removed before
+ * the layout, as a part of the usual work and without a warning: it is
+ * common on sites and is not a mistake of the author.
+ *
+ * The heights are found by the rules of the stylesheets that set them
+ * (getScreenUnitRules) and by the style attribute, so only the elements
+ * that these rules select are checked, not all elements. A rule is applied
+ * to an element only when the element has the height that the rule gives:
+ * a more specific rule that sets the height in pixels wins, and that height
+ * is kept. A value that cannot be turned into pixels here, such as
+ * a calc(), is taken as the value of the element.
+ *
+ * @this {Node}
+ * @param {Element} root - the content flow
+ * @returns {Element[]} the elements whose height was removed
+ */
+export function releaseScreenHeights(root) {
+  const released = new Set();
+  const release = (element, property) => {
+    this._DOM.setStyles(element, { [property]: ['auto', 'important'] });
+    released.add(element);
+  };
+  this.getScreenUnitRules().forEach(({ selector, property, value }) => {
+    const screenPixels = screenUnitsToPixels(value);
+    queryAll(root, selector).forEach(element => {
+      if (element.style.getPropertyValue(property)) {
+        // * The style attribute wins over the rule; it is checked below.
+        return;
+      }
+      const pixels = parseFloat(this.getStyleValue(element, property));
+      if (screenPixels === null || Math.abs(screenPixels - pixels) <= 1) {
+        release(element, property);
+      }
+    });
+  });
+  [...this._DOM.getAll('[style]', root)].forEach(element => {
+    ['height', 'min-height'].forEach(property => {
+      if (SCREEN_UNIT.test(element.style.getPropertyValue(property))) {
+        release(element, property);
+      }
+    });
+  });
+  _isDebug(this) && released.size && console.log('released heights in units of the screen', [...released]);
+  return [...released];
+}
+
+/**
+ * The rules of the stylesheets of the page that set a height or a minimum
+ * height in units of the screen or of a container, collected once:
+ * { selector, property, value }. Rules inside @media that does not apply
+ * now are left out. A stylesheet from another site cannot be read, and its
+ * rules are not collected.
+ *
+ * @this {Node}
+ * @returns {{ selector: string, property: string, value: string }[]}
+ */
+export function getScreenUnitRules() {
+  if (this._screenUnitRules) {
+    return this._screenUnitRules;
+  }
+  const found = [];
+  const collect = (rules) => {
+    for (const rule of rules) {
+      if (rule.media && !window.matchMedia(rule.media.mediaText).matches) {
+        continue;
+      }
+      if (rule.selectorText && rule.style) {
+        ['height', 'min-height'].forEach(property => {
+          const value = rule.style.getPropertyValue(property);
+          if (SCREEN_UNIT.test(value)) {
+            found.push({ selector: rule.selectorText, property, value: value.trim() });
+          }
+        });
+      }
+      if (rule.cssRules) {
+        collect(rule.cssRules);
+      }
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try {
+      rules = sheet.cssRules;
+    } catch (error) {
+      continue;
+    }
+    collect(rules);
+  }
+  this._screenUnitRules = found;
+  return found;
+}
+
+// * Units of the screen or of a container, which computedStyleMap() turns
+// * into pixels (percents it keeps).
+const SCREEN_UNIT = /\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|max))\b/;
+
+// * A selector that the browser cannot read selects nothing.
+function queryAll(root, selector) {
+  try {
+    return [...root.querySelectorAll(selector)];
+  } catch (error) {
+    return [];
+  }
+}
+
+/**
+ * A single length in units of the screen in pixels, such as 100vh or
+ * 50svh, or null when it is something else (a calc(), a unit of
+ * a container).
+ *
+ * @param {string} value
+ * @returns {number|null}
+ */
+function screenUnitsToPixels(value) {
+  const match = /^(-?[\d.]+)([sld]?v(?:h|w|i|b|min|max))$/.exec(value);
+  if (!match) {
+    return null;
+  }
+  const number = parseFloat(match[1]);
+  const unit = match[2].replace(/^[sld]/, '');
+  const size = {
+    vh: window.innerHeight,
+    vb: window.innerHeight,
+    vw: window.innerWidth,
+    vi: window.innerWidth,
+    vmin: Math.min(window.innerWidth, window.innerHeight),
+    vmax: Math.max(window.innerWidth, window.innerHeight),
+  }[unit];
+  return number * size / 100;
 }
 
 /**

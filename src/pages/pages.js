@@ -96,6 +96,7 @@ export default class Pages {
     this._removeGarbageElements();
     this._node.wrapStandaloneSvgs(this._contentFlow);
     this._node.wrapBlockMathFormulas(this._contentFlow);
+    this._node.releaseScreenHeights(this._contentFlow);
     this._node.releaseTallCells(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();

@@ -103,9 +103,17 @@ A block is media, or a box, when:
   minimum height is laid out by its content. Tables and grids are cut
   by their own rules.
   The height from a stylesheet is read with `computedStyleMap()`; a browser
-  without it (Firefox) checks only the `style` attribute. To do: the
-  browser gives a height in units of the screen from a stylesheet only in
-  pixels, so such a block still counts as a box or a sized block. A block
+  without it (Firefox) checks only the `style` attribute.
+  A height or a minimum height in units of the screen or of a container
+  (`100vh`, `calc(100vh - 20px)`) is removed before the layout, and such
+  a block is laid out by its content. The window of the browser is not
+  a page, so this height means nothing in print, and a block held at it
+  could run off the page with its empty part. `computedStyleMap()` gives
+  such a height in pixels, like a height in pixels, so the height is found
+  by the rules of the stylesheets and by the `style` attribute. This is
+  a part of the usual work, with no warning: such heights are common on
+  sites, for example for the frame of a page with its own scrolling (done:
+  `releaseScreenHeights`, tests in `5013_sized`). A block
   wider than a page is fitted to the width of the page (see the base rule
   below).
 - it is a figure with its caption: a `figure` that holds one block
