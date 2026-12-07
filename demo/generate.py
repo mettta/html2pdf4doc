@@ -114,8 +114,6 @@ def section(folder, title, intro):
 
 
 def case(slug, title, essence, short, expected, body, style='', config='', tests=()):
-    # * Cases are numbered by their order in a section.
-    slug = f'{len(SECTIONS[-1]["cases"]) + 1:02d}_{slug}'
     SECTIONS[-1]['cases'].append(dict(
         slug=slug, title=title, essence=essence, short=short, expected=expected,
         body=body, style=style, config=config, tests=tests))

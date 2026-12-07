@@ -27,10 +27,9 @@ python3 demo/generate.py
 ```
 
 It needs only Python 3. It writes `index.html` and the pages of the cases.
-A section of cases is a folder, and the cases of a section are numbered by
-their order in `generate.py`. When a case is removed or moved, delete the
-old HTML files of its section before the run, so that no file with an old
-number is left.
+A section of cases is a folder, and a case is a file named by the case.
+The order of the cases in the table of contents is their order in
+`generate.py`. When a case is removed or renamed, delete its old HTML file.
 
 A case is described by:
 
