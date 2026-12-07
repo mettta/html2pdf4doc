@@ -163,6 +163,15 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(BLOCK, 75, 77)
         self.helper.assert_element_on_the_page(tid('after'), 1)
 
+    def test_19(self):
+        # * A height in pixels from a more specific rule wins over a calc()
+        # * in units of the screen: sized.
+        self.helper.open_case(path_to_this_test_file_folder, '19')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 299, 301)
+
     def test_11(self):
         # * In a table cell: the card moves to the next part of the row.
         self.helper.open_case(path_to_this_test_file_folder, '11')

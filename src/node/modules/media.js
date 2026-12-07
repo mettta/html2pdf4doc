@@ -355,12 +355,12 @@ const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|m
  * - an element made by the library, such as the wrapper of a reduced block.
  *
  * The height in the style attribute is read as it was written. The height
- * set by a stylesheet is read with computedStyleMap(), which tells a set
- * value from "auto" and keeps percents and keywords, but gives a height in
- * units of the screen in pixels. Such heights are removed before the layout
- * (see releaseScreenHeights), so they are not taken for heights in pixels
- * here. In a browser without computedStyleMap(), only the style attribute
- * is checked.
+ * set by a stylesheet is read with computedStyleMap() (see
+ * getSetStyleValue), which tells a set value from "auto" and keeps
+ * percents, but gives a height in units of the screen in pixels. Such
+ * heights are removed before the layout (see releaseScreenHeights), so
+ * they are not taken for heights in pixels here. In a browser without
+ * computedStyleMap(), only the style attribute is checked.
  *
  * @this {Node}
  * @param {Element} element
@@ -385,10 +385,7 @@ export function hasSetHeight(element) {
 
 /**
  * The value of a CSS property of an element as it was set: from its style
- * attribute, or from a stylesheet through computedStyleMap(). The style
- * attribute keeps the value as it was written. The computed value from
- * computedStyleMap() keeps percents and keywords, but turns the units of
- * the screen into pixels.
+ * attribute as it was written, or from a stylesheet (see getSetStyleValue).
  *
  * @this {Node}
  * @param {Element} element
@@ -397,9 +394,39 @@ export function hasSetHeight(element) {
  */
 export function getStyleValue(element, property) {
   return element.style?.getPropertyValue(property)
-    || (typeof element.computedStyleMap === 'function'
-      ? element.computedStyleMap().get(property)?.toString()
-      : '')
+    || this.getSetStyleValue(element, property);
+}
+
+/**
+ * The value of a CSS property that the styles give to an element before
+ * the layout, as a string, or an empty string in a browser without
+ * computedStyleMap().
+ *
+ * It is read with computedStyleMap(). It gives the value that the rules
+ * set, after the cascade: "auto" stays "auto", percents and calc() with
+ * percents stay as they are, and units that do not depend on the layout
+ * (vh, em, cm) are turned into pixels. getComputedStyle() gives another
+ * thing: the size that the element got in the layout, always in pixels,
+ * so it cannot tell a set height from a height of the content.
+ *
+ * It is cheap: the browser only works out the styles that changed since
+ * the last read, and does not lay out the page again. getComputedStyle()
+ * lays out the page for each read of a size.
+ *
+ * computedStyleMap() exists in Chrome and other browsers built on Chromium
+ * (Edge, Opera) and in Safari, but not in Firefox. The library prints in
+ * Chrome, so this is enough. In Firefox the checks that need it see no
+ * set value.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {string} property
+ * @returns {string}
+ */
+export function getSetStyleValue(element, property) {
+  return (typeof element.computedStyleMap === 'function'
+    ? element.computedStyleMap().get(property)?.toString()
+    : '')
     || '';
 }
 
@@ -420,44 +447,99 @@ export function getStyleValue(element, property) {
  *
  * The heights are found by the rules of the stylesheets that set them
  * (getScreenUnitRules) and by the style attribute, so only the elements
- * that these rules select are checked, not all elements. A rule is applied
- * to an element only when the element has the height that the rule gives:
- * a more specific rule that sets the height in pixels wins, and that height
- * is kept. A value that cannot be turned into pixels here, such as
- * a calc(), is taken as the value of the element.
+ * that these rules select are checked, not all elements. A rule can select
+ * an element and still not give it its height, when a more specific rule
+ * sets another one; that height is kept (see findValuesFromRules).
  *
  * @this {Node}
  * @param {Element} root - the content flow
  * @returns {Element[]} the elements whose height was removed
  */
 export function releaseScreenHeights(root) {
-  const released = new Set();
-  const release = (element, property) => {
-    this._DOM.setStyles(element, { [property]: ['auto', 'important'] });
-    released.add(element);
-  };
+  const candidates = [];
   this.getScreenUnitRules().forEach(({ selector, property, value }) => {
-    const screenPixels = screenUnitsToPixels(value);
     queryAll(root, selector).forEach(element => {
-      if (element.style.getPropertyValue(property)) {
-        // * The style attribute wins over the rule; it is checked below.
-        return;
-      }
-      const pixels = parseFloat(this.getStyleValue(element, property));
-      if (screenPixels === null || Math.abs(screenPixels - pixels) <= 1) {
-        release(element, property);
+      // * The style attribute wins over the rule; it is checked below.
+      if (!element.style.getPropertyValue(property)) {
+        candidates.push({ element, property, value });
       }
     });
   });
+  const found = this.findValuesFromRules(candidates);
   [...this._DOM.getAll('[style]', root)].forEach(element => {
     ['height', 'min-height'].forEach(property => {
       if (SCREEN_UNIT.test(element.style.getPropertyValue(property))) {
-        release(element, property);
+        found.push({ element, property });
       }
     });
   });
-  _isDebug(this) && released.size && console.log('released heights in units of the screen', [...released]);
-  return [...released];
+  found.forEach(({ element, property }) => {
+    this._DOM.setStyles(element, { [property]: ['auto', 'important'] });
+  });
+  const released = [...new Set(found.map(({ element }) => element))];
+  _isDebug(this) && released.length && console.log('released heights in units of the screen', released);
+  return released;
+}
+
+/**
+ * Of the given rules, the ones that give their element its value of the
+ * property: { element, property, value } items, where the value is the
+ * value of the rule.
+ *
+ * The value of the rule is put into the style attribute of the element for
+ * a moment, with "!important" so that no rule of a stylesheet wins over it,
+ * and the value that the styles give is read before and after
+ * (getSetStyleValue). If the two are the same, the element has the value
+ * of the rule. So each value is worked out by the browser in the place of
+ * the element: percents from its parent, "em" from its font, "cqh" from
+ * its container. The style attribute is then put back as it was.
+ *
+ * All elements are checked at once: first all values are read, then all
+ * are written, then all are read again. So the browser works out the
+ * styles twice for all of them, not twice for each. This can be done
+ * because a height is not inherited: a value written to one element does
+ * not change what is read from another. When two rules select the same
+ * element, they are checked in turns.
+ *
+ * In a browser without computedStyleMap(), both reads are empty, and each
+ * rule is taken as the value of its element.
+ *
+ * @this {Node}
+ * @param {{ element: Element, property: string, value: string }[]} candidates
+ * @returns {{ element: Element, property: string, value: string }[]}
+ */
+export function findValuesFromRules(candidates) {
+  const found = [];
+  let pending = candidates;
+  while (pending.length) {
+    // * One turn holds each element and property once.
+    const taken = new Map();
+    const turn = [];
+    const next = [];
+    pending.forEach(candidate => {
+      const properties = taken.get(candidate.element) || new Set();
+      (properties.has(candidate.property) ? next : turn).push(candidate);
+      properties.add(candidate.property);
+      taken.set(candidate.element, properties);
+    });
+    const hadStyle = turn.map(({ element }) => element.hasAttribute('style'));
+    const before = turn.map(({ element, property }) => this.getSetStyleValue(element, property));
+    turn.forEach(({ element, property, value }) => element.style.setProperty(property, value, 'important'));
+    const probe = turn.map(({ element, property }) => this.getSetStyleValue(element, property));
+    turn.forEach(({ element, property }, index) => {
+      element.style.removeProperty(property);
+      if (!hadStyle[index] && !element.getAttribute('style')) {
+        element.removeAttribute('style');
+      }
+    });
+    turn.forEach((candidate, index) => {
+      if (before[index] === probe[index]) {
+        found.push(candidate);
+      }
+    });
+    pending = next;
+  }
+  return found;
 }
 
 /**
@@ -506,8 +588,7 @@ export function getScreenUnitRules() {
   return found;
 }
 
-// * Units of the screen or of a container, which computedStyleMap() turns
-// * into pixels (percents it keeps).
+// * Units of the screen or of a container.
 const SCREEN_UNIT = /\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|max))\b/;
 
 // * A selector that the browser cannot read selects nothing.
@@ -517,32 +598,6 @@ function queryAll(root, selector) {
   } catch (error) {
     return [];
   }
-}
-
-/**
- * A single length in units of the screen in pixels, such as 100vh or
- * 50svh, or null when it is something else (a calc(), a unit of
- * a container).
- *
- * @param {string} value
- * @returns {number|null}
- */
-function screenUnitsToPixels(value) {
-  const match = /^(-?[\d.]+)([sld]?v(?:h|w|i|b|min|max))$/.exec(value);
-  if (!match) {
-    return null;
-  }
-  const number = parseFloat(match[1]);
-  const unit = match[2].replace(/^[sld]/, '');
-  const size = {
-    vh: window.innerHeight,
-    vb: window.innerHeight,
-    vw: window.innerWidth,
-    vi: window.innerWidth,
-    vmin: Math.min(window.innerWidth, window.innerHeight),
-    vmax: Math.max(window.innerWidth, window.innerHeight),
-  }[unit];
-  return number * size / 100;
 }
 
 /**
