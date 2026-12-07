@@ -190,11 +190,12 @@ above count only the reduction beyond that: the height of the block is
 taken as it is after it is fitted to the width. The block is then reduced
 by one scale, the smaller of the two: to fit the space left and to fit the
 width. When the scale for the width is the smaller one, the block ends
-above the bottom of the page, and the content after it goes on in the
-rest of the page as usual. A wide block that fits on its page after it is fitted to the width
-is reduced only to the width, also in a document shorter than a page and
-inside a block that fits as a whole (`_fitWideAtomicElements`).
-Tests: `test/end2end/5000_media/5012_reduce_by_transform` and
+above the bottom of the page, and the content after it goes on in the rest
+of the page as usual. A wide block that fits on its page after it is
+fitted to the width is reduced only to the width, also in a document
+shorter than a page and inside a block that fits as a whole
+(`_fitWideAtomicElements`). Tests:
+`test/end2end/5000_media/5012_reduce_by_transform` and
 `test/end2end/5000_media/5013_sized`.
 
 The two conditions do different jobs. The 80% limit keeps a small block
@@ -208,10 +209,10 @@ taller block would need more reduction than that.
 Each type of atomic element has its own parameters for these rules
 (`_blockReductionParams` in `src/node/node.js`). Media, boxes and
 protected elements use the values above. An `unimplemented` element, such
-as a formula or a short table inside a table cell, and a `sized` block
-are never reduced into the space left: they use only rule 3. A table kept whole also has a limit
-of how much it may be reduced to fit a page and stay readable (see
-[UNSUPPORTED.md](UNSUPPORTED.md)).
+as a formula or a short table inside a table cell, and a `sized` block are
+never reduced into the space left: they use only rule 3. A table kept
+whole also has a limit of how much it may be reduced to fit a page and
+stay readable (see [UNSUPPORTED.md](UNSUPPORTED.md)).
 
 "Half of a page" is half of the full window the block would get on a new
 page. For a table row this is the page without the signposts that a table
