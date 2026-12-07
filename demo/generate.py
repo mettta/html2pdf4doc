@@ -89,8 +89,46 @@ def pusher(h):
     return f'    <div class="demo-pusher" style="height: {h}px"></div>\n'
 
 
-def lines(n, word='Line'):
-    return ''.join(f'<p>{word} {i} of the text.</p>' for i in range(1, n + 1))
+# * Paragraphs of ordinary text for the blocks of the cases, long enough to
+# * fill the width of a block with several lines.
+TEXT = [
+    'A printed document is read page by page, so every page must hold whole '
+    'pieces of content that make sense on their own. A paragraph can be cut '
+    'between its lines, a table between its rows, and a list between its '
+    'items, but an image or a chart cannot be cut at all.',
+    'When a block does not fit in the space left at the bottom of a page, the '
+    'layout has two choices: to make the block smaller so that it stays, or '
+    'to move it to the next page and leave the space empty. Both choices have '
+    'a cost, and the rules of the library weigh them.',
+    'A small reduction is hardly seen by the reader, while an empty part of '
+    'a page is seen at once. That is why a block that keeps most of its size '
+    'is reduced and stays, and a block that would have to lose much of its '
+    'size moves on and keeps it.',
+    'Text is different from pictures. A reader expects all the text of a '
+    'document to have the same size, and small text is hard to read. So the '
+    'layout never makes text smaller to fit it in the space left on a page: '
+    'text moves to the next page instead.',
+    'The author of a page may give a block its own size, as a frame for a '
+    'chart and its legend, or as a card with a short description. Such a '
+    'block is meant to be seen as one piece, so the layout keeps it whole and '
+    'does not cut it between pages.',
+    'Some blocks are wider than a page, such as a wide image or a frame made '
+    'for a large screen. They are reduced to the width of the page in any '
+    'case, keeping their proportions, so that nothing goes past the right '
+    'edge of the paper.',
+    'Tables are cut between their rows, and a row is cut by the content of '
+    'its cells. Each cell decides on its own blocks by the same rules as the '
+    'main flow of the page, so a block behaves the same inside and outside '
+    'a table.',
+    'The library lays out any HTML, not only the markup made for it. It '
+    'recognizes images, formulas and other special content by their tags and '
+    'their geometry, and the configuration can help it where this is not '
+    'enough.',
+]
+
+
+def text(n, start=0):
+    return ''.join(f'<p>{TEXT[(start + i) % len(TEXT)]}</p>' for i in range(n))
 
 
 def after():
@@ -284,11 +322,11 @@ case('chart_with_legend', 'Chart with a legend in a block with a set height',
      tests=['test/end2end/5000_media/5013_sized'])
 
 case('card', 'Card with text and a set height',
-     'A card 300px tall with five lines of text, with 200px left on the page.',
+     'A card 300px tall with two paragraphs of text, with 200px left on the page.',
      'Not cut: moves to page 2 whole.',
-     ['The card is placed whole: it is not cut into lines between pages. It '
+     ['The card is placed whole: its text is not cut between pages. It '
       'moves to page 2 and keeps its size.'],
-     pusher(300) + f'    <div class="demo-sized" style="height: 300px">{lines(5)}</div>\n' + after(),
+     pusher(300) + f'    <div class="demo-sized" style="height: 300px">{text(2, 4)}</div>\n' + after(),
      tests=['test/end2end/5000_media/5013_sized'])
 
 case('frame_that_scrolls', 'Frame that scrolls',
@@ -296,7 +334,7 @@ case('frame_that_scrolls', 'Frame that scrolls',
      'Not cut: moves to page 2 whole, printed as the browser shows it.',
      ['The frame is placed whole and printed as the browser shows it: with '
       'the part of the text that is visible in it.'],
-     pusher(350) + f'    <div class="demo-sized" style="height: 300px; overflow: auto">{lines(15)}</div>\n' + after(),
+     pusher(350) + f'    <div class="demo-sized" style="height: 300px; overflow: auto">{text(6)}</div>\n' + after(),
      tests=['test/end2end/5000_media/5013_sized'])
 
 case('taller_than_page', 'Block with a set height taller than a page',
@@ -313,21 +351,21 @@ case('wider_than_page', 'Block with a set height wider than a page',
      'Stays on page 1, reduced to the width of the page.',
      ['The block is reduced to the width of the page in any case, and then '
       'it is 188px tall, so it fits in the 250px left on page 1.'],
-     pusher(250) + f'    <div class="demo-sized" style="height: 300px; width: 800px">{lines(5)}</div>\n' + after(),
+     pusher(250) + f'    <div class="demo-sized" style="height: 300px; width: 800px">{text(3, 5)}</div>\n' + after(),
      tests=['test/end2end/5000_media/5013_sized'])
 
 case('min_height', 'Minimum height: holds the block or not',
      'Two blocks with a minimum height: one with less text than that height, one with more.',
      'The first moves whole and is fitted to page 2; the second is cut by its text.',
-     ['The first block has min-height: 700px and five lines of text: it stands '
+     ['The first block has min-height: 700px and three paragraphs: it stands '
       'at its minimum height, which holds its size. It is placed whole, '
       'moves to page 2 and is reduced to fit it.',
-      'The second block has min-height: 40px and thirty lines of text: it is '
+      'The second block has min-height: 40px and ten paragraphs: it is '
       'as tall as its text, so it is laid out by its text, which is cut '
       'between pages and keeps its size.'],
      pusher(100)
-     + f'    <div class="demo-sized" style="min-height: 700px">{lines(5)}</div>\n'
-     + f'    <div class="demo-sized-loose" style="min-height: 40px">{lines(30)}</div>\n'
+     + f'    <div class="demo-sized" style="min-height: 700px">{text(3)}</div>\n'
+     + f'    <div class="demo-sized-loose" style="min-height: 40px">{text(10, 3)}</div>\n'
      + after(),
      tests=['test/end2end/5000_media/5013_sized'])
 
@@ -338,7 +376,7 @@ case('protected', 'Block that the user does not allow to cut',
       'that the block holds text: it is placed like an image. 350px are left, '
       'more than half of the page, so the block is reduced as a whole and '
       'stays on page 1.'],
-     pusher(150) + f'    <div class="demo-protected">{lines(20)}</div>\n' + after(),
+     pusher(150) + f'    <div class="demo-protected">{text(6)}</div>\n' + after(),
      config="\n    data-no-break-selectors='.demo-protected'",
      tests=['test/end2end/2000_splitters/2091_row_block_types'])
 
@@ -381,25 +419,25 @@ case('less_than_two_lines', 'Less than two lines of text left',
      tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
 
 case('image_in_the_middle_of_a_cell', 'Image in the middle of a table cell',
-     'A cell holds lines of text, an image and more lines; the image does not fit under the first lines.',
+     'A cell holds a paragraph, an image and more paragraphs; the image does not fit under the first paragraph.',
      'The image is reduced by the same rule as in the main flow; the rest of the cell goes to page 2.',
-     ['The image is in the middle of the cell, after six lines. More than half '
+     ['The image is in the middle of the cell, after a paragraph. More than half '
       'of the page is left under them, so the image is reduced into that '
       'space and stays on page 1. The part of the row ends with it, and the '
-      'lines after it start the next part of the row on page 2.'],
+      'paragraphs after it start the next part of the row on page 2.'],
      pusher(60)
-     + f'    <table><tr><td>{lines(6)}{img(420, 420)}{lines(4, "More line")}</td></tr></table>\n'
+     + f'    <table><tr><td>{text(1)}{img(420, 420)}{text(2, 1)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
      tests=['test/end2end/2000_splitters/2088_row_middle_block'])
 
 case('card_in_a_cell', 'Card with a set height in a table cell',
-     'A cell holds three lines and a card 200px tall; the card does not fit under the lines.',
-     'The lines stay on page 1; the card moves to page 2 whole.',
+     'A cell holds a paragraph and a card 200px tall; the card does not fit under the paragraph.',
+     'The paragraph stays on page 1; the card moves to page 2 whole.',
      ['The card is placed whole in the cell, as in the main flow: it moves to '
       'the next part of the row on page 2 and keeps its size.'],
      pusher(250)
-     + f'    <table><tr><td>{lines(3)}<div class="demo-sized" style="height: 200px">{lines(4)}</div></td></tr></table>\n'
+     + f'    <table><tr><td>{text(1, 6)}<div class="demo-sized" style="height: 200px">{text(1, 4)}</div></td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
      tests=['test/end2end/5000_media/5013_sized'])
@@ -418,12 +456,12 @@ case('tall_cell', 'Table cell set taller than a page',
      tests=['test/end2end/5000_media/5013_sized'])
 
 case('tall_grid_item', 'Grid item set taller than a page',
-     'An item of a grid is 700px tall by a stylesheet, with five lines of text.',
+     'An item of a grid is 700px tall by a stylesheet, with a paragraph of text.',
      'The height of the item is removed with a warning; the grid stays on page 1.',
      ['As with a table cell: the height is removed before the layout, with a '
       'warning in the browser console, and the grid is as tall as its content.'],
      pusher(100)
-     + f'    <div class="demo-grid"><div class="tall">{lines(5)}</div><div>The second item.</div></div>\n'
+     + f'    <div class="demo-grid"><div class="tall">{text(1, 6)}</div><div>The second item.</div></div>\n'
      + after(),
      style='  <style>\n    .demo-grid {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n'
            '      gap: 4px;\n    }\n\n    .demo-grid > * {\n      border: 1px solid var(--demo-line);\n    }\n\n'

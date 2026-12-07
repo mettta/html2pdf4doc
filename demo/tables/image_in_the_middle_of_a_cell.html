@@ -35,15 +35,15 @@
   <div class="demo-about">
     <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
     <h1>Image in the middle of a table cell</h1>
-    <p class="demo-essence">A cell holds lines of text, an image and more lines; the image does not fit under the first lines.</p>
+    <p class="demo-essence">A cell holds a paragraph, an image and more paragraphs; the image does not fit under the first paragraph.</p>
     <h2>Expected</h2>
-    <p>The image is in the middle of the cell, after six lines. More than half of the page is left under them, so the image is reduced into that space and stays on page 1. The part of the row ends with it, and the lines after it start the next part of the row on page 2.</p>
+    <p>The image is in the middle of the cell, after a paragraph. More than half of the page is left under them, so the image is reduced into that space and stays on page 1. The part of the row ends with it, and the paragraphs after it start the next part of the row on page 2.</p>
     <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2088_row_middle_block</code></p>
   </div>
 
   <div html2pdf4doc>
     <div class="demo-pusher" style="height: 60px"></div>
-    <table><tr><td><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p><p>Line 5 of the text.</p><p>Line 6 of the text.</p><img class="demo-image" src="../assets/star.jpg" width="420" height="420" alt="star"><p>More line 1 of the text.</p><p>More line 2 of the text.</p><p>More line 3 of the text.</p><p>More line 4 of the text.</p></td></tr></table>
+    <table><tr><td><p>A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all.</p><img class="demo-image" src="../assets/star.jpg" width="420" height="420" alt="star"><p>When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty. Both choices have a cost, and the rules of the library weigh them.</p><p>A small reduction is hardly seen by the reader, while an empty part of a page is seen at once. That is why a block that keeps most of its size is reduced and stays, and a block that would have to lose much of its size moves on and keeps it.</p></td></tr></table>
     <p>The paragraph after the case.</p>
     <p>One more paragraph after it.</p>
   </div>
