@@ -190,3 +190,12 @@ class Test(BaseCase):
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page(chunk_2, 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="block-wrapper"]', 2)
+
+    def test_26(self):
+        # * Fixing the widths of the cells keeps their box-sizing, so a cell
+        # * with a set height and paddings keeps its height.
+        self.helper.open_case(path_to_this_test_file_folder, '26')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="header"]', 1)
+        self.helper.assert_element_height_between('//*[@data-testid="header"]', 63, 65)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)

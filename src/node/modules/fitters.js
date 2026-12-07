@@ -242,20 +242,17 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
 }
 
 /**
- * Fixes the width of `clone` to the width of `node`, or to `width` when the
- * caller has measured it already.
- *
- * The width is exact, with its fraction of a pixel. offsetWidth is rounded
- * to whole pixels, and a cell fixed a little narrower than its text wraps
- * the text to a new line, so the cell and the row become taller.
- * The width is read from getBoundingClientRect, which costs the same as
- * offsetWidth. It includes transforms, so it is read before any scaling.
+ * Fixes the width of `clone` to the width of `node`, or to `locked` when
+ * the caller has measured it already (see getLockedWidth).
  *
  * @this {Node}
  */
-export function copyNodeWidth(clone, node, width = this._DOM.getElementBCR(node).width) {
+export function copyNodeWidth(clone, node, locked = this.getLockedWidth(node)) {
+  const { width, borderBox } = locked;
+  if (borderBox) {
+    this._DOM.setStyles(clone, { 'box-sizing': 'border-box' });
+  }
   this._DOM.setStyles(clone, {
-    'box-sizing': 'border-box', // * to prevent the effects of borders etc.
     'width': `${width}px`,
     // * if in COLGROUP/COL were set 'width',
     // * it defines a minimum width for the columns within the column group,
@@ -264,6 +261,48 @@ export function copyNodeWidth(clone, node, width = this._DOM.getElementBCR(node)
     // * so just 'width' in TD won't be able to override the one set in COL.
     'min-width': `${width}px`,
   });
+}
+
+/**
+ * The value of the CSS width that keeps a node as wide as it is now:
+ * { width, borderBox }, where borderBox says that the width is to be
+ * written with "box-sizing: border-box".
+ *
+ * The width is exact, with its fraction of a pixel. offsetWidth is rounded
+ * to whole pixels, and a cell fixed a little narrower than its text wraps
+ * the text to a new line, so the cell and the row become taller.
+ * The width is read from getBoundingClientRect, which costs the same as
+ * offsetWidth. It includes transforms, so it is read before any scaling.
+ *
+ * getBoundingClientRect gives the width with the paddings and the borders.
+ * The CSS width means that only for "box-sizing: border-box"; for the usual
+ * "content-box" they are taken out. The box-sizing of the node is kept as
+ * it is: it also says what the height of the node means, and a node with
+ * a set height and paddings would change its height in the middle of the
+ * layout.
+ *
+ * A cell of a table with collapsed borders is the exception. There the
+ * border between two cells is shared, and the styles give the whole border,
+ * not the part of it that belongs to the cell, so the width of the content
+ * cannot be found from them. Such a cell gets "box-sizing: border-box",
+ * and the browser counts the borders itself.
+ *
+ * @this {Node}
+ * @param {Element} node
+ * @returns {{ width: number, borderBox: boolean }}
+ */
+export function getLockedWidth(node) {
+  const width = this._DOM.getElementBCR(node).width;
+  const style = this._DOM.getComputedStyle(node);
+  if (style.display === 'table-cell' && style.borderCollapse === 'collapse') {
+    return { width, borderBox: true };
+  }
+  if (style.boxSizing === 'border-box') {
+    return { width, borderBox: false };
+  }
+  const sides = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+    .reduce((sum, property) => sum + (parseFloat(style[property]) || 0), 0);
+  return { width: Math.max(0, width - sides), borderBox: false };
 }
 
 /**
@@ -284,7 +323,7 @@ export function copyNodeWidth(clone, node, width = this._DOM.getElementBCR(node)
 export function lockNodesWidths(nodes) {
   if (!Array.isArray(nodes)) return;
   const unlocked = nodes.filter(node => node && !this.isWidthLocked(node));
-  const widths = unlocked.map(node => this._DOM.getElementBCR(node).width);
+  const widths = unlocked.map(node => this.getLockedWidth(node));
   unlocked.forEach((node, index) => {
     this.copyNodeWidth(node, node, widths[index]);
     this.markWidthLocked(node);
