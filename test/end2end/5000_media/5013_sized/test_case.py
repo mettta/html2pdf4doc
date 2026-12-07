@@ -137,6 +137,7 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(BLOCK, 1)
         self.helper.assert_element_width_between(BLOCK, 490, 500)
         self.helper.assert_element_height_between(BLOCK, 183, 188)
+        self.helper.assert_element_on_the_page(tid('after'), 1)
 
     def test_16(self):
         # * A height in units of the screen from a stylesheet: removed,

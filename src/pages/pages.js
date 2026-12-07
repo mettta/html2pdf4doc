@@ -498,9 +498,8 @@ export default class Pages {
       // we can afford to scale:
       applyScaleWithWrapper(Math.min(availableSpaceFactor, widthFactor));
       // and start a new page with the next element:
-      this._registerPageStart({
-        element: nextElement,
-        type: 'next',
+      this._registerPageStartAfterReduction({
+        nextElement,
         context: 'IMMEDIATELY scale currentElement to the remaining space; availableSpaceFactor > 0.8; currentElement.style.height'
       });
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down within 20%, the next one starts a new page`);
@@ -558,6 +557,27 @@ export default class Pages {
     this._node.markProcessed(currentElement, `processed as a image, starts new page`);
     this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
     this._debug._parseNode && console.groupEnd();
+  }
+
+  /**
+   * Starts a new page with the element after a block that stays on this
+   * page, unless that element now fits under the block.
+   *
+   * The block is here because the element after it did not fit on the page.
+   * A block reduced into the space left ends at the bottom of the page, and
+   * the next element starts a new page. But a block wider than the page is
+   * reduced to the width of the page in any case. When that makes it lower
+   * than the space left, the rest of the page stays free, and the elements
+   * after the block may fit there. Then no page is started here, and the
+   * next element is laid out as usual: if it does not fit in the rest of
+   * the page, it is cut or moved by its own rules, like any element near
+   * the bottom of a page.
+   */
+  _registerPageStartAfterReduction({ nextElement, context }) {
+    if (this._node.getTop(nextElement, this._root) < this.pages.at(-1).pageBottom) {
+      return;
+    }
+    this._registerPageStart({ element: nextElement, type: 'next', context });
   }
 
   /**
@@ -1217,9 +1237,8 @@ export default class Pages {
           }
           // just leave it on the current page
           this._node.markProcessed(currentElement, 'IMG that fits, and next starts on next');
-          this._registerPageStart({
-            element: nextElement,
-            type: 'next',
+          this._registerPageStartAfterReduction({
+            nextElement,
             context: 'currentImageHeight < availableImageNodeSpace'
           });
           this._debug._parseNode && console.log('Register next elements; 🖼️🖼️🖼️ IMG fits:', currentElement);
@@ -1260,9 +1279,8 @@ export default class Pages {
             vspace: availableImageNodeSpace,
           });
           // and leave it on the current page
-          this._registerPageStart({
-            element: nextElement,
-            type: 'next',
+          this._registerPageStartAfterReduction({
+            nextElement,
             context: 'current IMG was RESIZED to availableImageNodeSpace'
           });
           this._debug._parseNode && console.log('%c END _parseNode 🖼️ IMG scaled', CONSOLE_CSS_END_LABEL);

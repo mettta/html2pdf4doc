@@ -53,7 +53,8 @@
     text. It is reduced to the width of the page in any case, and then it
     is 188px tall. 250px are left on page 1, so it fits there.
     Expected: the block stays on page 1, reduced to fit the width of the
-    page, keeping its proportions.
+    page, keeping its proportions. About 60px of page 1 stay free under it,
+    so the paragraph after it follows it on page 1.
   -->
   <div data-testid="pusher" filler style="height: 250px"></div>
   <div class="block" data-testid="block"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p><p>Line 5 of the text.</p></div>

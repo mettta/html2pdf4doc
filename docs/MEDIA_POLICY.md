@@ -189,7 +189,9 @@ keeping its proportions, and its height gets smaller with it. So the rules
 above count only the reduction beyond that: the height of the block is
 taken as it is after it is fitted to the width. The block is then reduced
 by one scale, the smaller of the two: to fit the space left and to fit the
-width. A wide block that fits on its page after it is fitted to the width
+width. When the scale for the width is the smaller one, the block ends
+above the bottom of the page, and the content after it goes on in the
+rest of the page as usual. A wide block that fits on its page after it is fitted to the width
 is reduced only to the width, also in a document shorter than a page and
 inside a block that fits as a whole (`_fitWideAtomicElements`).
 Tests: `test/end2end/5000_media/5012_reduce_by_transform` and
