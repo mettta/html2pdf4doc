@@ -42,7 +42,9 @@ export function getPageStartTopInfo(element, root) {
     let anchor = replaced && this.getMediaBox(replaced);
     if (!anchor) {
       const flowChildren = this.getFlowChildren?.(element) || [];
-      if (flowChildren.length === 1) {
+      // * An SVG without a wrapper, such as the drawing of a formula,
+      // * cannot be measured: the wrapper itself is measured then.
+      if (flowChildren.length === 1 && !this.isSVG(flowChildren[0])) {
         anchor = flowChildren[0];
       }
     }

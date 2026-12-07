@@ -91,3 +91,12 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(FORMULA, 2)
         self.helper.assert_element_height_between(FORMULA, 470, 501)
+
+    def test_09(self):
+        # * The container of the formula is inline: the page that it starts
+        # * is measured by the container, not by its SVG.
+        self.helper.open_case(path_to_this_test_file_folder, '09')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(FORMULA, 2)
+        # * An inline container is as tall as its line: the drawing is checked.
+        self.helper.assert_element_height_between(f'{FORMULA}/*[name()="svg"]', 199, 201)
