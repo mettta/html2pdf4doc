@@ -42,19 +42,21 @@ export default class Grid {
   split(gridNode, pageBottom, fullPageHeight, root, computedStyle) {
     this._resetCurrent();
 
-    // Flow outline (parity with simple tables):
-    // 1. Collect child grid cells and partition them into visual rows.
-    // 2. Measure available space: short first window vs full-page window.
-    // 3. Walk rows, registering split indexes when the next row would overflow.
-    //    • If the first row itself does not fit → move whole row to next page (🚧 refine logic).
-    //    • If rows can be sliced into parts → reuse slicers (🚧 not implemented yet).
-    // 4. Build parts by cloning wrappers and moving current rows.
-    // 5. Leave original grid as the final slice; no signposts / reclaimed height for now.
-    //
-    // Long-term grid targets:
-    // - support deep slicing of a row's content (mirroring table TD splitting).
-    // - fallback for non-breakable items (IMG/SVG) via scaling similar to Table.
-    // - guard/skip complex layouts (non-monotonic placement, spans) with explicit logs.
+    // Flow outline (the same as for simple tables):
+    // 1. Collect the grid cells and group them into grid rows. A grid with
+    //    cells that span several rows or columns, or with empty grid rows
+    //    between its cells, is not split: no parts are returned, and the
+    //    page layout places the grid as a whole.
+    // 2. Measure the space: what is left on this page, and a full page.
+    // 3. Walk the grid rows and register a new part where the next grid row
+    //    does not fit. A grid row that does not fit is cut by the content of
+    //    its cells with the shared row slicers, as a table row is. A block
+    //    that cannot be cut, such as an image, is reduced or moved by the
+    //    same rules as in the main flow (see canReduceBlockIntoSpace).
+    // 4. Build the parts by cloning the grid wrapper and moving the grid
+    //    rows into them.
+    // 5. The original grid stays as the last part. Grid parts have no
+    //    signposts.
 
     this._debug._ && console.group('%c split Grid Node', 'background:#00FFFF', gridNode);
 
@@ -168,7 +170,7 @@ export default class Grid {
     }
 
     if (hasRowSpan || hasColumnSpan) {
-      this._debug._ && console.warn('[grid.split]', 'Grid contains row/column spans; using fallback (move row to next page).', { hasRowSpan, hasColumnSpan });
+      this._debug._ && console.warn('[grid.split]', 'Grid contains row/column spans; keeping grid unsplit.', { hasRowSpan, hasColumnSpan });
       this._debug._ && console.groupEnd();
       return this._fallbackMoveGridToNextPage({ gridNode, nodeComputedStyle });
     }
