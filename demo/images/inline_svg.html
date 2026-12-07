@@ -30,12 +30,25 @@
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5009_inline_svg</code></p>
   </div>
 
-  <div html2pdf4doc>
+  <div class="demo-stage">
+    <details class="demo-original" id="original">
+      <summary>Source HTML, as it is before the layout</summary>
+      <div class="demo-original-content">
     <div class="demo-pusher" style="height: 200px"></div>
     <svg width="400" height="400" viewBox="0 0 10 10" style="display: block"><circle cx="5" cy="5" r="4.5" class="demo-svg-fill"/></svg>
     <p>A line with an icon <svg width="16" height="16" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" class="demo-svg-fill"/></svg> inside it.</p>
     <p>The paragraph after the case.</p>
     <p>One more paragraph after it.</p>
+      </div>
+    </details>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 200px"></div>
+    <svg width="400" height="400" viewBox="0 0 10 10" style="display: block"><circle cx="5" cy="5" r="4.5" class="demo-svg-fill"/></svg>
+    <p>A line with an icon <svg width="16" height="16" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" class="demo-svg-fill"/></svg> inside it.</p>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
   </div>
 </body>
 

@@ -53,7 +53,7 @@
         <span class="demo-short">Expected: The drawing is placed like an image; the icon stays in its line.</span></li>
       <li><a href="images/figure_with_caption.html">Figure with its caption</a>
         <span class="demo-essence">A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.</span>
-        <span class="demo-short">Expected: Placed as one block; the caption stays with the image.</span></li>
+        <span class="demo-short">Expected: Placed as one block; only the image is reduced, the caption keeps its size.</span></li>
       <li><a href="images/no_scale.html">Image that must keep its size</a>
         <span class="demo-essence">The config lists the image in data-no-scale-selectors.</span>
         <span class="demo-short">Expected: Not reduced into the space left: moves to page 2 at its own size.</span></li>
@@ -102,6 +102,12 @@
       <li><a href="tables/image_in_the_middle_of_a_cell.html">Image in the middle of a table cell</a>
         <span class="demo-essence">A cell holds a paragraph, an image and more paragraphs; the image does not fit under the first paragraph.</span>
         <span class="demo-short">Expected: The image is reduced by the same rule as in the main flow; the rest of the cell goes to page 2.</span></li>
+      <li><a href="tables/framed_image_in_a_cell.html">Image in a frame in a table cell</a>
+        <span class="demo-essence">A cell holds a paragraph, an image in a frame (a wrapper with padding, a border and a background) and more paragraphs.</span>
+        <span class="demo-short">Expected: The image is reduced inside its frame; the frame keeps its padding and border.</span></li>
+      <li><a href="tables/frame_at_the_end_of_a_part.html">Frame at the end of a part of a row</a>
+        <span class="demo-essence">A cell holds a paragraph, a note in a frame, and an image that does not fit under the note.</span>
+        <span class="demo-short">Expected: The note stays on page 1 whole, with all its borders; the image moves to page 2.</span></li>
       <li><a href="tables/card_in_a_cell.html">Card with a set height in a table cell</a>
         <span class="demo-essence">A cell holds a paragraph and a card 200px tall; the card does not fit under the paragraph.</span>
         <span class="demo-short">Expected: The paragraph stays on page 1; the card moves to page 2 whole.</span></li>

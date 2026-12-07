@@ -38,11 +38,23 @@
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5011_formulas</code></p>
   </div>
 
-  <div html2pdf4doc>
+  <div class="demo-stage">
+    <details class="demo-original" id="original">
+      <summary>Source HTML, as it is before the layout</summary>
+      <div class="demo-original-content">
     <div class="demo-pusher" style="height: 325px"></div>
     <mjx-container class="MathJax" jax="SVG" display="true"><svg width="200" height="200" viewBox="0 0 10 10"><text x="1" y="6" font-size="3">x = y</text></svg></mjx-container>
     <p>The paragraph after the case.</p>
     <p>One more paragraph after it.</p>
+      </div>
+    </details>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 325px"></div>
+    <mjx-container class="MathJax" jax="SVG" display="true"><svg width="200" height="200" viewBox="0 0 10 10"><text x="1" y="6" font-size="3">x = y</text></svg></mjx-container>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
   </div>
 </body>
 
