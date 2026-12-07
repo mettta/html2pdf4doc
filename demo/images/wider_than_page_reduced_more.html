@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Wide image reduced a little more to stay</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Images</p>
+    <h1>Wide image reduced a little more to stay</h1>
+    <p class="demo-essence">An image 900px by 300px, with 140px left on the page.</p>
+    <h2>Expected</h2>
+    <p>Fitted to the width of the page, the image is 167px tall, and it would be so on page 2 too. Only the reduction beyond that counts: in 140px it keeps 84% of 167px, more than 80%, so it stays on page 1.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5012_reduce_by_transform</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 360px"></div>
+    <img class="demo-image" src="../assets/star_wide.jpg" width="900" height="300" alt="star">
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

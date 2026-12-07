@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Chart with a legend is not reduced into half of a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img, svg {
+    display: block;
+  }
+
+  .block {
+    background: #eef;
+  }
+
+  .block {
+    height: 360px;
+  }
+</style>
+
+<body>
+  <!--
+    The same block, with 350px left on page 1, more than half of the page.
+    An image would be reduced into that space; a sized block is not.
+    Expected: the block moves to page 2 and keeps its size.
+  -->
+  <div data-testid="pusher" filler style="height: 150px"></div>
+  <div class="block" data-testid="block"><svg data-testid="chart" width="300" height="280" viewBox="0 0 10 10"><rect width="10" height="10" fill="lightblue"/></svg><p data-testid="legend">Legend: blue is the first series, green is the second.</p></div>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

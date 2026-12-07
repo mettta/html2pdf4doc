@@ -108,8 +108,12 @@ const SELECTOR = {
 
   // * FLAGS (have no styles):
   flagNoBreak: '[html2pdf4doc-flag-no-break]',
+  flagProtected: '[html2pdf4doc-flag-protected]',
   flagNoHanging: '[html2pdf4doc-flag-no-hanging]',
+  flagNoScale: '[html2pdf4doc-flag-no-scale]',
   flagSlice: '[html2pdf4doc-flag-slice]',
+  flagCutPiece: '[html2pdf4doc-flag-cut-piece]',
+  flagWidthLocked: '[html2pdf4doc-flag-width-locked]',
   flagBottomSignpost: '[html2pdf4doc-flag-bottom-signpost]',
 
   // *** SPECIAL

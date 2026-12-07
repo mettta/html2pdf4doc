@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Block with a set height taller than a page</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Blocks placed whole</p>
+    <h1>Block with a set height taller than a page</h1>
+    <p class="demo-essence">A block 700px tall with an image of 400px in it.</p>
+    <h2>Expected</h2>
+    <p>The layout works with the block, not with the image in it: the block is reduced as a whole, with its image, to the height of page 2.</p>
+    <p>Planned: such a block is to be cut the way a printer would cut it.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5013_sized</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 100px"></div>
+    <div class="demo-sized" style="height: 700px"><img class="demo-image" src="../assets/star.jpg" width="400" height="400" alt="star"></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

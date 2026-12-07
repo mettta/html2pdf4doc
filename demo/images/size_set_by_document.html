@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Image whose size is set by the document</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .fixed-height {
+      display: block;
+      height: 480px !important;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Images</p>
+    <h1>Image whose size is set by the document</h1>
+    <p class="demo-essence">The stylesheet of the document sets the height of the image with !important.</p>
+    <h2>Expected</h2>
+    <p>A new size in the style attribute of the image would lose to the stylesheet. The image is reduced with a CSS transform instead, so it is reduced to 350px and stays on page 1, without overflowing the page.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5012_reduce_by_transform</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <img class="demo-image fixed-height" src="../assets/star.jpg" width="480" height="480" alt="star">
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

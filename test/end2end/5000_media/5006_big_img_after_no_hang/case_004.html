@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Chain that starts a page breaks before its last link</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.label'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+
+  h2 {
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .label {
+    margin: 0;
+    font: 13px/20px monospace;
+  }
+</style>
+
+<body>
+  <!--
+    The same as case 003 with one more label. Now the chain itself does
+    not fit on page 1, so it moves to page 2, whole, and starts it.
+    On page 2 the image does not fit under the chain and moves on again.
+    The chain cannot move with it whole: it already starts the page, and
+    on the next page it would meet the same situation. So the page break
+    goes above the last label of the chain: that label goes to page 3
+    with the image, and the rest of the chain stays on page 2.
+    The image is not reduced on page 3.
+    Expected: the heading and labels 1 to 11 on page 2; label_00 and
+    the image on page 3, the image not reduced.
+  -->
+  <div data-testid="pusher" filler style="height: 230px"></div>
+  <h2 data-testid="heading">Heading</h2>
+  <p class="label" data-testid="label_1">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_2">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_3">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_4">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_5">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_6">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_7">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_8">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_9">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_10">LABEL (no_hanging)</p>
+  <p class="label" data-testid="label_11">LABEL (no_hanging, stays last on the page):</p>
+  <p class="label" data-testid="label_00">LABEL (LAST no_hanging, goes with image to the 3rd page):</p>
+  <img data-testid="image" src="../assets/star600.png" width="440" height="440" alt="star">
+  <p data-testid="after">The paragraph after the image.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

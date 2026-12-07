@@ -267,6 +267,51 @@ export function findBetterPageStart(pageStart, lastPageStart, root) {
 }
 
 /**
+ * Finds where the next page starts for a block that must keep its size
+ * (see isNoScaleBlock) and does not fit in the space left on the page.
+ *
+ * Such a block moves to the next page with at most one element right before
+ * it that must not be separated from it, such as a heading or a field label:
+ * the last element of a chain of no-hanging elements. The rest of the chain
+ * stays. A longer chain would leave less room for the block on the next page,
+ * and the block is the content the reader needs to see whole.
+ * Wrappers that start with the block move with it.
+ *
+ * isBestWindow is true when moving gives the block no more room: the block,
+ * or the element that would move with it, already starts the current page.
+ * Then the block is reduced to fit here.
+ *
+ * @this {Node}
+ * @param {Element} element - the block
+ * @param {Element} lastPageStart - the start of the current page
+ * @param {Element} root
+ * @returns {{ pageStart: Element, isBestWindow: boolean }}
+ */
+export function findNoScalePageStart(element, lastPageStart, root) {
+  const topLimit = lastPageStart ? this.getTop(lastPageStart, root) : 0;
+  const parent = this.findFirstChildParentFromPage(element, topLimit, root);
+  // * undefined: a wrapper that starts with the block starts the page.
+  if (parent === undefined) {
+    return { pageStart: element, isBestWindow: true };
+  }
+  const block = parent || element;
+  if (block === lastPageStart || this.isPageStart(block) || this.getTop(block, root) <= topLimit) {
+    return { pageStart: block, isBestWindow: true };
+  }
+  const previous = this.findPreviousNonHangingsFromPage(block, topLimit, root, { maxSteps: 1 });
+  // * undefined: the element right before the block that must stay with it
+  // * starts the page.
+  if (previous === undefined) {
+    return { pageStart: block, isBestWindow: true };
+  }
+  const pageStart = previous || block;
+  return {
+    pageStart,
+    isBestWindow: pageStart === lastPageStart || this.getTop(pageStart, root) <= topLimit,
+  };
+}
+
+/**
 * @relation(PAGINATION-7, scope=function)
 *
 * INTENTION: Identify a suitable wrapper that may influence page break logic, unless interrupted.

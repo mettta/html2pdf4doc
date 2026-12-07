@@ -49,7 +49,9 @@ export function getTopCollapseChain(node, root) {
 
   const topCache = new Map();
   const getTopCached = (element) => {
-    if (!element) {
+    // * An element that is not HTML, such as an inline SVG, has no layout
+    // * offsets to measure: the chain stops at it.
+    if (!element || !(element instanceof HTMLElement)) {
       return undefined;
     }
     if (topCache.has(element)) {

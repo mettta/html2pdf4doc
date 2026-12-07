@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>MathML formula is not cut</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  /* * As the MathJax stylesheet does for a formula on its own line. */
+  mjx-container[display="true"] {
+    display: block;
+    text-align: center;
+    margin: 0;
+  }
+
+  .katex-display {
+    display: block;
+    margin: 0;
+    text-align: center;
+  }
+
+  .katex-html {
+    display: inline-block;
+    background: #f4f4ff;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A MathML formula on its own line, a column of many equations, that does
+    not fit in the space left. It is not cut between its rows: it moves
+    to page 2 whole.
+    Expected: the formula on page 2, whole.
+  -->
+  <div data-testid="pusher" filler style="height: 250px"></div>
+  <math display="block" data-testid="formula" style="font-size: 24px"><mtable><mtr><mtd><mi>x</mi><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>2</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>3</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>4</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>5</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>6</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>7</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>8</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>9</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>10</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>11</mn></mtd></mtr><mtr><mtd><mi>x</mi><mo>=</mo><mn>12</mn></mtd></mtr></mtable></math>
+  <p data-testid="after">The paragraph after the formula.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

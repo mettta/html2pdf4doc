@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Field under labels that must not end a page</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-req {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1px;
+      border: 1px solid var(--demo-line);
+      background: var(--demo-line-light);
+    }
+
+    .demo-req > * {
+      background: #fff;
+      padding: 8px 16px;
+    }
+
+    .demo-req .title {
+      font-weight: bold;
+    }
+
+    .demo-req .label {
+      padding-top: 14px;
+      padding-bottom: 0;
+      font-family: monospace;
+      font-size: 13px;
+    }
+
+    .demo-req .field p {
+      margin: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
+    <h1>Field under labels that must not end a page</h1>
+    <p class="demo-essence">A grid of a requirement: a title and labels that must not end a page, then a field of one line.</p>
+    <h2>Expected</h2>
+    <p>The labels must not be left at the bottom of a page without their field. Under the last label there is less than two lines of text, so the field moves to page 2, and the last label goes with it.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2062_grid_no_hanging</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-req">
+      <div class="title html2pdf4doc-no-hanging" style="height: 95px">Requirement title</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 1:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 2:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 3:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 4:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 5:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 6:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 7:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 8:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 9:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 10:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 11:</div>
+      <div class="label html2pdf4doc-no-hanging">LABEL 12:</div>
+      <div class="field"><p>The text of the field.</p></div>
+    </div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

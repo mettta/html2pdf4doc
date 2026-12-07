@@ -185,5 +185,6 @@ export function createSliceWrapper(node) {
   // * the possible page start mark remains on the first chunk.
   this.unmarkPageStart(wrapper);
   this.markNoBreak(wrapper);
+  this.markCutPiece(wrapper);
   return wrapper
 }

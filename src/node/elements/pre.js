@@ -165,6 +165,7 @@ export default class Pre {
     // * Modifying DOM
     const linesFromNode = _lines.map(string => {
       const line = this._node.createWithFlagNoBreak();
+      this._node.markCutPiece(line);
       this._DOM.setInnerHTML(line, string);
       return line
     });
@@ -298,6 +299,7 @@ export default class Pre {
       // * Modifying DOM
       const linesFromNode = stringsFromNodeText.map(string => {
         const line = this._node.createWithFlagNoBreak();
+        this._node.markCutPiece(line);
         this._DOM.setInnerHTML(line, string);
         return line
       });

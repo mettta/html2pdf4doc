@@ -16,10 +16,10 @@ A table inside a `td` or `th` of another table is not split between pages.
 
 - A nested table that fits on a page, if needed reduced no more than its
   text stays readable, is kept. For now this limit is 80% of its height.
-  The table is treated like an image: a block that cannot be split. It
-  moves to the next page with its row, or is reduced to fit, by the same
-  rules as images (see [MEDIA_POLICY.md](MEDIA_POLICY.md)), with its own
-  parameters.
+  The table is placed whole, as an element that the library cannot split
+  yet (`unimplemented`, see [MEDIA_POLICY.md](MEDIA_POLICY.md)): it moves
+  to the next page with its row, and it is reduced only when it is taller
+  than the part of the row it gets there.
 - A longer nested table, one that would need more reduction to fit on a
   page, is replaced with the note "A long table inside a table cell is not
   supported yet."
@@ -33,13 +33,35 @@ and it may reduce a table into half of a page, below the limit of
 readability. This needs checking on real tables; if the text becomes hard
 to read, the rule will be limited for tables.
 
-Why longer tables are not supported: to split a row across pages, the
-library splits the content of each cell, and a nested table would have to
-be split together with the row it is in. This is not implemented.
-Splitting the outer table and the nested one at the same time also breaks
-the outer split, because both are split by the same object, which keeps
-the state of a split.
+Why longer tables are not supported: the reason is in the code, not in
+the layout. To split a row across pages, the library splits the content
+of each cell, and a nested table in a cell is split by the usual table
+splitter. All tables are split by one object, and it keeps the state of
+the current split in its own fields. When the outer table is being split
+and the nested table is split in the middle of it, the nested split
+overwrites the state of the outer one, and the outer split fails.
+To support longer nested tables, the splitter must keep the state of each
+split separately.
 
-A table inside a grid, or a grid inside a table, is supported.
+The same splitting of a nested table already works in a grid: a table
+inside a grid cell is split into parts across pages, because a grid is
+split by another object. A grid inside a table is supported too.
+
+The note that the reader sees only says that the case is not supported
+yet; the reason above is for the developers.
 
 Tests: `test/end2end/2000_splitters/2085_table_nested`.
+
+## An element that cannot be reduced
+
+An element that is not cut is reduced with a CSS transform, in a wrapper
+of the reduced height (see [MEDIA_POLICY.md](MEDIA_POLICY.md)). If the
+wrapper still takes more height in the layout than it was given, the
+element would make the page overflow. Such an element is replaced with the
+note "An element that cannot be reduced to fit the page is not supported
+yet.", and the wrapper takes the height of the note.
+
+This is found during the layout, after the reduction, not before it as for
+a long table (`replaceUnreducedElement` in
+`src/node/modules/unsupported.js`). No document is known to do this yet:
+the check is there so that such a case is seen when it comes.

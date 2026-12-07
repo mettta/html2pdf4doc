@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>SVG taller than a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The SVG of 560px is under a pusher of 330px. Less than half of the page
+    is left, so it moves to page 2, and it is fitted to that page.
+    Expected: the SVG on page 2, reduced to the page.
+  -->
+  <div data-testid="pusher" filler style="height: 330px"></div>
+  <svg data-testid="picture" width="560" height="560" viewBox="0 0 10 10" preserveAspectRatio="none" style="display: block"><rect x="0" y="0" width="10" height="10" fill="lightblue"/><circle cx="5" cy="5" r="4" fill="steelblue"/></svg>
+  <p data-testid="after">The paragraph after the picture.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

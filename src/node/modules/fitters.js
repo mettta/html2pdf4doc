@@ -35,7 +35,26 @@ export function fitElementWithinBoundaries({ element, height, width, vspace, hsp
 /**
  * Scales element visually to fit target height using transform: scale.
  * Since this doesn't reduce layout height, wraps element in a fixed-height block
- * to constrain flow.
+ * to constrain flow. Returns that block, or null if nothing was reduced.
+ *
+ * The wrapper is an inline-block, as the wrapper of an oversized front page
+ * is (see createFrontpage in paper.js). A transform changes only the
+ * drawing: in the layout the element keeps its full height, which goes below
+ * the wrapper. When Chrome prints a block, it splits that full height at the
+ * page end and draws the part below it on the next page. Chrome does not
+ * split the content of an inline-block, so the scaled element prints whole.
+ * Nothing is clipped: content that goes past the edges of the element is
+ * drawn as the browser draws it.
+ * The element sits in the line of the inline-block: its top margin stays
+ * inside the wrapper and does not collapse with the margin before it.
+ * The wrapper is as wide as the parent of the element, so the element keeps
+ * its place across the line, and it is scaled from the point that keeps its
+ * alignment there (see getHorizontalAlignment): an image in the center of
+ * the line stays in the center.
+ *
+ * If the wrapper still takes more height than it was given, the element
+ * cannot be placed, and it is replaced with a note (see
+ * replaceUnreducedElement).
  *
  * @this {Node}
  */
@@ -46,11 +65,11 @@ export function fitElementWithinHeight(element, targetHeight) {
   //  stays the same — so the parent doesn’t shrink or grow based on the scaled size.
   const actualHeight = this._DOM.getElementOffsetHeight(element);
 
-  if (actualHeight <= targetHeight) return;
+  if (actualHeight <= targetHeight) return null;
 
   const scale = targetHeight / actualHeight;
 
-  element.style.transformOrigin = 'top left';
+  element.style.transformOrigin = `${this.getHorizontalAlignment(element) * 100}% 0`;
   element.style.transform = `scale(${scale})`;
 
   // const scaler = this.create('div');
@@ -61,6 +80,7 @@ export function fitElementWithinHeight(element, targetHeight) {
   scaler.style.height = targetHeight + 'px';
 
   this._DOM.wrap(element, scaler);
+  this.replaceUnreducedElement({ element, place: scaler, height: targetHeight });
 
   _isDebug(this) && console.warn(
     `%c Scaled element to fit target height: ${targetHeight}px`,
@@ -68,6 +88,39 @@ export function fitElementWithinHeight(element, targetHeight) {
     `scale: ${scale}`,
     element
   );
+  return scaler;
+}
+
+/**
+ * Tells where an element stands across the content box of its parent,
+ * as a share of the free space: 0 at the left edge, 0.5 in the center,
+ * 1 at the right edge.
+ *
+ * An element scaled from this point of its own width is drawn where the
+ * parent would put a smaller element with the same alignment. For an
+ * element in the center, the point is the center: the free space grows
+ * equally on both sides. An element without free space beside it, such
+ * as a block as wide as its parent, gets 0, and is scaled from its left
+ * edge, where the lines of text start.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {number}
+ */
+export function getHorizontalAlignment(element) {
+  const parent = this._DOM.getParentNode(element);
+  if (!parent || !this._DOM.isElementNode(parent)) return 0;
+  const style = this._DOM.getComputedStyle(parent);
+  const parentBox = this._DOM.getElementBCR(parent);
+  const box = this._DOM.getElementBCR(element);
+  const contentLeft = parentBox.left + parent.clientLeft + (parseFloat(style.paddingLeft) || 0);
+  const contentWidth = parent.clientWidth
+    - (parseFloat(style.paddingLeft) || 0)
+    - (parseFloat(style.paddingRight) || 0);
+  const freeSpace = contentWidth - box.width;
+  if (!(freeSpace > 1)) return 0;
+  const leftGap = box.left - contentLeft;
+  return Math.min(1, Math.max(0, leftGap / freeSpace));
 }
 
 /**
@@ -189,41 +242,103 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
 }
 
 /**
+ * Fixes the width of `clone` to the width of `node`, or to `locked` when
+ * the caller has measured it already (see getLockedWidth).
+ *
  * @this {Node}
  */
-export function copyNodeWidth(clone, node) {
+export function copyNodeWidth(clone, node, locked = this.getLockedWidth(node)) {
+  const { width, borderBox } = locked;
+  if (borderBox) {
+    this._DOM.setStyles(clone, { 'box-sizing': 'border-box' });
+  }
   this._DOM.setStyles(clone, {
-    'box-sizing': 'border-box', // * to prevent the effects of borders etc.
-    'width': `${this._DOM.getElementOffsetWidth(node)}px`,
+    'width': `${width}px`,
     // * if in COLGROUP/COL were set 'width',
     // * it defines a minimum width for the columns within the column group,
     // * as if min-width were set.
     // * And this COLGROUP/COL rule has precedence in CSS rules,
     // * so just 'width' in TD won't be able to override the one set in COL.
-    'min-width': `${this._DOM.getElementOffsetWidth(node)}px`,
+    'min-width': `${width}px`,
   });
 }
 
 /**
+ * The value of the CSS width that keeps a node as wide as it is now:
+ * { width, borderBox }, where borderBox says that the width is to be
+ * written with "box-sizing: border-box".
+ *
+ * The width is exact, with its fraction of a pixel. offsetWidth is rounded
+ * to whole pixels, and a cell fixed a little narrower than its text wraps
+ * the text to a new line, so the cell and the row become taller.
+ * The width is read from getBoundingClientRect, which costs the same as
+ * offsetWidth. It includes transforms, so it is read before any scaling.
+ *
+ * getBoundingClientRect gives the width with the paddings and the borders.
+ * The CSS width means that only for "box-sizing: border-box"; for the usual
+ * "content-box" they are taken out. The box-sizing of the node is kept as
+ * it is: it also says what the height of the node means, and a node with
+ * a set height and paddings would change its height in the middle of the
+ * layout.
+ *
+ * A cell of a table with collapsed borders is the exception. There the
+ * border between two cells is shared, and the styles give the whole border,
+ * not the part of it that belongs to the cell, so the width of the content
+ * cannot be found from them. Such a cell gets "box-sizing: border-box",
+ * and the browser counts the borders itself.
+ *
  * @this {Node}
+ * @param {Element} node
+ * @returns {{ width: number, borderBox: boolean }}
  */
-export function lockTableWidths(table) {
-  this.copyNodeWidth(table, table);
-  this._DOM.getAll('td', table).forEach(
-    td => this.copyNodeWidth(td, td)
-  )
+export function getLockedWidth(node) {
+  const width = this._DOM.getElementBCR(node).width;
+  const style = this._DOM.getComputedStyle(node);
+  if (style.display === 'table-cell' && style.borderCollapse === 'collapse') {
+    return { width, borderBox: true };
+  }
+  if (style.boxSizing === 'border-box') {
+    return { width, borderBox: false };
+  }
+  const sides = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+    .reduce((sum, property) => sum + (parseFloat(style[property]) || 0), 0);
+  return { width: Math.max(0, width - sides), borderBox: false };
 }
 
 /**
+ * Fixes the widths of the given nodes as they are now.
+ *
+ * A node is fixed only once. The same table is prepared again for each
+ * part that is cut from it, and by then a block in it may be scaled.
+ * A scaled block is narrower on screen, and its measured width would make
+ * it narrower in the layout too, so the text in it would wrap.
+ * The first width, taken before any scaling, is kept.
+ *
+ * All widths are read first, and then all are written. Each written width
+ * changes the layout, so a width read after it would come from a new layout
+ * (and the browser would have to compute it again for each node).
+ *
  * @this {Node}
  */
 export function lockNodesWidths(nodes) {
   if (!Array.isArray(nodes)) return;
-  nodes.forEach(node => {
-    if (node) {
-      this.copyNodeWidth(node, node);
-    }
+  const unlocked = nodes.filter(node => node && !this.isWidthLocked(node));
+  const widths = unlocked.map(node => this.getLockedWidth(node));
+  unlocked.forEach((node, index) => {
+    this.copyNodeWidth(node, node, widths[index]);
+    this.markWidthLocked(node);
   });
+}
+
+/**
+ * Fixes the widths of a table and of all cells in it, so that the parts made
+ * by cutting it keep the same columns. The cells of nested tables are fixed
+ * too, so that their parts also keep their columns if they are cut.
+ *
+ * @this {Node}
+ */
+export function lockTableWidths(table) {
+  this.lockNodesWidths([table, ...this._DOM.getAll('td', table)]);
 }
 
 /**
@@ -283,4 +398,55 @@ export function estimateInlineImgGapBelow(parentEl, opt = {}) {
 
   // Return integer px, rounded up (conservative).
   return Math.ceil(raw);
+}
+
+/**
+ * The space below a media element that belongs to the same block and must
+ * stay on the same page with it.
+ *
+ * An inline image stands on the baseline of its line, so its line ends a few
+ * pixels below it, where the descenders of letters would be. A wrapper of the
+ * media may add its own padding and border below it. A block image has no
+ * such gap.
+ *
+ * The gap is measured when it can be: when the element that wraps the media
+ * (the current element of the layout) is a block, its bottom is below the
+ * media by exactly this space, because a block contains the whole line.
+ * An inline wrapper does not: its box ends where the letters end, above the
+ * bottom of the line. So for an inline wrapper, or when the media is itself
+ * the current element, an inline baseline-aligned media gets the estimate by
+ * the font (estimateInlineImgGapBelow). The estimate is a pixel or two larger
+ * than the real gap, which is the safe side.
+ *
+ * The gap is often a fraction of a pixel (for example 7.6px), and the layout
+ * positions (offsetTop, offsetHeight) are whole pixels. The difference of
+ * two rounded edges can be a pixel short and let the page overflow, so the
+ * gap is measured with exact boxes and rounded up.
+ *
+ * @this {Node}
+ *
+ * @param {Object} params
+ * @param {Element} params.media - the image or other replaced element
+ * @param {Element} params.element - the element that wraps it, or the media itself
+ * @param {Element} params.lineParent - the element whose font sets the line of an inline media
+ * @returns {number} px
+ */
+export function getMediaGapBelow({ media, element, lineParent }) {
+  if (element !== media) {
+    const display = this._DOM.getComputedStyle(element)?.display || '';
+    const isBlockWrapper = !display.startsWith('inline') && display !== 'contents';
+    if (isBlockWrapper) {
+      const gap = this._DOM.getElementBCR(element).bottom - this._DOM.getElementBCR(media).bottom;
+      return Math.max(0, Math.ceil(gap));
+    }
+  }
+  // * A media in a flex or grid container gets display: block in its
+  // * computed style, so this check also covers those layouts.
+  const style = this._DOM.getComputedStyle(media);
+  const isInline = style?.display?.startsWith('inline');
+  const isOnBaseline = style?.verticalAlign === 'baseline';
+  if (!isInline || !isOnBaseline || !lineParent) {
+    return 0;
+  }
+  return this.estimateInlineImgGapBelow(lineParent);
 }

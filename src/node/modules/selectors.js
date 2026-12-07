@@ -340,6 +340,33 @@ export function isTableLikeNode(element, style) {
 }
 
 /**
+ * Whether an element is a part of a table-like structure: a row or a cell
+ * of a table (also one made with CSS display), or an item of a grid.
+ * Such an element is not placed on its own: its size comes from the
+ * structure, and the structure is cut by its own rules.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {CSSStyleDeclaration} [style]
+ * @returns {boolean}
+ */
+export function isStructureCell(element, style) {
+  if (!(element instanceof HTMLElement)) {
+    return false;
+  }
+  const display = (style || this._DOM.getComputedStyle(element)).display;
+  if (display === 'table-cell' || display === 'table-row') {
+    return true;
+  }
+  const parent = this._DOM.getParentNode(element);
+  if (!(parent instanceof HTMLElement)) {
+    return false;
+  }
+  const parentDisplay = this._DOM.getComputedStyle(parent).display;
+  return parentDisplay === 'grid' || parentDisplay === 'inline-grid';
+}
+
+/**
  * @this {Node}
  */
 export function isTableNode(element, style) {
@@ -415,6 +442,7 @@ export function isNotBreakable(element, _style) {
   const _isInlineBlock = _style ? this.isInlineBlock(element, _style) : false;
 
   return this.isNoBreak(element)
+    || this.isFormula(element)
     || this.isWrappedTextLine(element)
     || this.isWrappedTextGroup(element)
     || _isInlineBlock

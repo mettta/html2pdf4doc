@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Block with a set height moves with the heading before it</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+</style>
+
+<body>
+  <!--
+    200px are left on page 1, less than half of the page. A heading comes
+    before a 480px block with a set height, and must not be separated from it.
+    The block moves to page 2 with the heading, and is reduced to fit the room
+    under the heading there, not the whole page: otherwise the page overflows.
+    Expected: the heading and the block on page 2, the block reduced.
+  -->
+  <div data-testid="pusher" filler style="height: 300px"></div>
+  <h2 data-testid="heading" style="margin: 0 0 8px 0; font-size: 24px; line-height: 30px">Heading before the block</h2>
+  <div data-testid="image" filler="blue" style="height: 480px"></div>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

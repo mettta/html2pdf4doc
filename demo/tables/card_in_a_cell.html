@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Card with a set height in a table cell</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    td {
+      border: 1px solid var(--demo-line);
+      padding: 4px 8px;
+      vertical-align: top;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
+    <h1>Card with a set height in a table cell</h1>
+    <p class="demo-essence">A cell holds a paragraph and a card 200px tall; the card does not fit under the paragraph.</p>
+    <h2>Expected</h2>
+    <p>The card is placed whole in the cell, as in the main flow: it moves to the next part of the row on page 2 and keeps its size.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5013_sized</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 250px"></div>
+    <table><tr><td><p>Tables are cut between their rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page, so a block behaves the same inside and outside a table.</p><div class="demo-sized" style="height: 200px"><p>The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description. Such a block is meant to be seen as one piece, so the layout keeps it whole and does not cut it between pages.</p></div></td></tr></table>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

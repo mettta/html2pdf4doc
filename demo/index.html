@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change it there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Case catalog</title>
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+
+<body class="demo-index">
+  <h1>Case catalog</h1>
+  <p>Each page shows one case of the layout, with what is expected of it.
+    Pages of a case are 600px by 600px; the content of a page is 500px by
+    500px. The description at the top of a case is outside the printed area
+    and does not change the layout. Gray striped blocks only take space,
+    to bring the case to the right place on the page.</p>
+  <p>Open a page through a local server or as a file; the library is taken
+    from <code>dist/bundle.js</code>, so build it first.</p>
+  <section>
+    <h2>Images</h2>
+    <p class="demo-intro">An image is never cut. It stays on the page reduced, or moves to the next page, by the base rule: it is reduced to stay when it keeps more than 80% of its height, or when at least half of a page is left; otherwise it moves on. An image is reduced with a CSS transform, so the styles of the document cannot stop it.</p>
+    <ol>
+      <li><a href="images/reduced_a_little.html">Image reduced a little to stay</a>
+        <span class="demo-essence">An image of 300px with 260px left on the page.</span>
+        <span class="demo-short">Expected: Reduced to 260px, stays on page 1.</span></li>
+      <li><a href="images/reduced_into_half_page.html">Image reduced into half of a page</a>
+        <span class="demo-essence">An image of 480px with 350px left on the page, more than half of it.</span>
+        <span class="demo-short">Expected: Reduced to 350px, stays on page 1.</span></li>
+      <li><a href="images/moves_on.html">Image moves to the next page</a>
+        <span class="demo-essence">An image of 300px with 150px left on the page, less than half of it.</span>
+        <span class="demo-short">Expected: Moves to page 2 at its own size.</span></li>
+      <li><a href="images/taller_than_page.html">Image taller than a page</a>
+        <span class="demo-essence">An image 200px wide and 600px tall, taller than a page of 500px, with 200px left.</span>
+        <span class="demo-short">Expected: Moves to page 2 and is reduced to the height of the page.</span></li>
+      <li><a href="images/wider_than_page.html">Image wider than a page</a>
+        <span class="demo-essence">An image 900px wide and 300px tall; a page is 500px wide.</span>
+        <span class="demo-short">Expected: Stays on page 1, reduced to the width of the page.</span></li>
+      <li><a href="images/wider_than_page_reduced_more.html">Wide image reduced a little more to stay</a>
+        <span class="demo-essence">An image 900px by 300px, with 140px left on the page.</span>
+        <span class="demo-short">Expected: Stays on page 1, reduced to 140px.</span></li>
+      <li><a href="images/bigger_than_page.html">Image bigger than a page both ways</a>
+        <span class="demo-essence">An image 900px by 900px, wider and taller than a page of 500px by 500px, with 200px left.</span>
+        <span class="demo-short">Expected: Moves to page 2 and is reduced to fit the page.</span></li>
+      <li><a href="images/size_set_by_document.html">Image whose size is set by the document</a>
+        <span class="demo-essence">The stylesheet of the document sets the height of the image with !important.</span>
+        <span class="demo-short">Expected: Reduced to the space left all the same, stays on page 1.</span></li>
+      <li><a href="images/alignment.html">Reduced images keep their alignment</a>
+        <span class="demo-essence">Two images, one in the center and one at the right edge of the line.</span>
+        <span class="demo-short">Expected: Both reduced; the first stays in the center, the second at the right edge.</span></li>
+      <li><a href="images/inline_svg.html">SVG on its own and SVG in a line of text</a>
+        <span class="demo-essence">An SVG drawing that stands on its own, and a small SVG icon in a line of text.</span>
+        <span class="demo-short">Expected: The drawing is placed like an image; the icon stays in its line.</span></li>
+      <li><a href="images/figure_with_caption.html">Figure with its caption</a>
+        <span class="demo-essence">A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.</span>
+        <span class="demo-short">Expected: Placed as one block; the caption stays with the image.</span></li>
+      <li><a href="images/no_scale.html">Image that must keep its size</a>
+        <span class="demo-essence">The config lists the image in data-no-scale-selectors.</span>
+        <span class="demo-short">Expected: Not reduced into the space left: moves to page 2 at its own size.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Blocks placed whole</h2>
+    <p class="demo-intro">Some blocks are not cut between pages, for different reasons. The type of the block tells why, and how it is placed: an empty box with a set height is placed like an image; a block with a set height and content, a formula and other content with text move to the next page and are reduced only to fit a page.</p>
+    <ol>
+      <li><a href="whole_blocks/box.html">Empty box with a set height</a>
+        <span class="demo-essence">An empty block 480px tall, where a chart is drawn in layers out of the flow.</span>
+        <span class="demo-short">Expected: Placed like an image: reduced into the space left, stays on page 1.</span></li>
+      <li><a href="whole_blocks/chart_with_legend.html">Chart with a legend in a block with a set height</a>
+        <span class="demo-essence">A block 360px tall holds a chart and a line of legend; 350px are left on the page.</span>
+        <span class="demo-short">Expected: Moves to page 2 whole, at its own size.</span></li>
+      <li><a href="whole_blocks/card.html">Card with text and a set height</a>
+        <span class="demo-essence">A card 300px tall with two paragraphs of text, with 200px left on the page.</span>
+        <span class="demo-short">Expected: Not cut: moves to page 2 whole.</span></li>
+      <li><a href="whole_blocks/frame_that_scrolls.html">Frame that scrolls</a>
+        <span class="demo-essence">A block 300px tall with overflow: auto, with more text than it shows.</span>
+        <span class="demo-short">Expected: Not cut: moves to page 2 whole, printed as the browser shows it.</span></li>
+      <li><a href="whole_blocks/taller_than_page.html">Block with a set height taller than a page</a>
+        <span class="demo-essence">A block 700px tall with an image of 400px in it.</span>
+        <span class="demo-short">Expected: Moves to page 2 and is reduced as a whole to fit the page.</span></li>
+      <li><a href="whole_blocks/wider_than_page.html">Block with a set height wider than a page</a>
+        <span class="demo-essence">A block 800px wide and 300px tall, with 250px left on the page.</span>
+        <span class="demo-short">Expected: Stays on page 1, reduced to the width of the page.</span></li>
+      <li><a href="whole_blocks/min_height.html">Minimum height: holds the block or not</a>
+        <span class="demo-essence">Two blocks with a minimum height: one with less text than that height, one with more.</span>
+        <span class="demo-short">Expected: The first moves whole and is fitted to page 2; the second is cut by its text.</span></li>
+      <li><a href="whole_blocks/protected.html">Block that the user does not allow to cut</a>
+        <span class="demo-essence">The config lists the block in data-no-break-selectors; it holds a long text.</span>
+        <span class="demo-short">Expected: Placed like an image: reduced into more than half of a page, stays on page 1.</span></li>
+      <li><a href="whole_blocks/formula.html">Formula on its own line</a>
+        <span class="demo-essence">A MathJax formula of 200px with 175px left on the page.</span>
+        <span class="demo-short">Expected: Not reduced: moves to page 2 at its own size.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Tables and grids</h2>
+    <p class="demo-intro">A table or a grid row is cut between pages by the content of its cells. Each cell decides on its own blocks, by the same rules as the main flow of the page.</p>
+    <ol>
+      <li><a href="tables/less_than_two_lines.html">Less than two lines of text left</a>
+        <span class="demo-essence">A table row with an image of 30px starts with less than two lines of text left on the page.</span>
+        <span class="demo-short">Expected: The row moves to page 2; nothing is reduced into the space left.</span></li>
+      <li><a href="tables/image_in_the_middle_of_a_cell.html">Image in the middle of a table cell</a>
+        <span class="demo-essence">A cell holds a paragraph, an image and more paragraphs; the image does not fit under the first paragraph.</span>
+        <span class="demo-short">Expected: The image is reduced by the same rule as in the main flow; the rest of the cell goes to page 2.</span></li>
+      <li><a href="tables/card_in_a_cell.html">Card with a set height in a table cell</a>
+        <span class="demo-essence">A cell holds a paragraph and a card 200px tall; the card does not fit under the paragraph.</span>
+        <span class="demo-short">Expected: The paragraph stays on page 1; the card moves to page 2 whole.</span></li>
+      <li><a href="tables/tall_cell.html">Table cell set taller than a page</a>
+        <span class="demo-essence">A table cell is 700px tall by a stylesheet, with an image of 300px.</span>
+        <span class="demo-short">Expected: The height of the cell is removed with a warning; the row stays on page 1.</span></li>
+      <li><a href="tables/tall_grid_item.html">Grid item set taller than a page</a>
+        <span class="demo-essence">An item of a grid is 700px tall by a stylesheet, with a paragraph of text.</span>
+        <span class="demo-short">Expected: The height of the item is removed with a warning; the grid stays on page 1.</span></li>
+      <li><a href="tables/field_under_labels.html">Field under labels that must not end a page</a>
+        <span class="demo-essence">A grid of a requirement: a title and labels that must not end a page, then a field of one line.</span>
+        <span class="demo-short">Expected: The last label moves to page 2 with its field.</span></li>
+      <li><a href="tables/nested_table.html">Table inside a table cell</a>
+        <span class="demo-essence">A short table and a long table, each inside a cell of another table.</span>
+        <span class="demo-short">Expected: The short one is kept whole; the long one is replaced with a note.</span></li>
+    </ol>
+  </section>
+</body>
+
+</html>

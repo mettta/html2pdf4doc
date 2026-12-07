@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table cell: a short table inside the cell, kept whole, at the end of the cell</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-break-selectors='.keep-whole'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img, svg, canvas {
+    display: block;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+
+  .table > tbody > tr > td:first-child {
+    width: 64px;
+  }
+
+  .nested {
+    border-collapse: collapse;
+  }
+
+  .nested td {
+    height: 20px;
+    padding: 4px 8px;
+  }
+
+  .keep-whole p {
+    margin: 0;
+    line-height: 30px;
+  }
+</style>
+
+<body>
+  <!--
+    The block is a short table inside the cell, kept whole, about 480px tall. It ends its cell, after paragraphs in a table row.
+    More than half of page 1 is left for it.
+    Expected: its text must stay readable, so it is never reduced into the space left: it moves to page 2.
+  -->
+  <div data-testid="pusher" filler style="height: 119px"></div>
+  <table class="table" data-testid="table-under-test">
+    <tr><td>Key</td><td data-testid="cell">
+      <p data-testid="before-1">Paragraph before-1.</p>
+      <p data-testid="before-2">Paragraph before-2.</p>
+      <table class="nested" data-testid="like_image"><tr><td>Nested row 1.</td></tr><tr><td>Nested row 2.</td></tr><tr><td>Nested row 3.</td></tr><tr><td>Nested row 4.</td></tr><tr><td>Nested row 5.</td></tr><tr><td>Nested row 6.</td></tr><tr><td>Nested row 7.</td></tr><tr><td>Nested row 8.</td></tr><tr><td>Nested row 9.</td></tr><tr><td>Nested row 10.</td></tr><tr><td>Nested row 11.</td></tr><tr><td>Nested row 12.</td></tr><tr><td>Nested row 13.</td></tr><tr><td>Nested row 14.</td></tr><tr><td>Nested row 15.</td></tr><tr><td>Nested row 16.</td></tr></table>
+    </td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

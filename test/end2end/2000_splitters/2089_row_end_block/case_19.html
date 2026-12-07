@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Ordinary block at the end of a table cell, after a chain</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    data-no-hanging-selectors='.label'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+
+  .label {
+    font: 13px/20px monospace;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid.one-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .grid.wide-first {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 4px 8px;
+  }
+</style>
+
+<body>
+  <!--
+    The counterpart of case 18 with an ordinary block. It moves to page 2
+    with the whole chain: the title and the label.
+    Expected: paragraph 4 on page 1; the title, the label and the block
+    on page 2.
+  -->
+  <div data-testid="pusher" filler style="height: 150px"></div>
+  <table class="table" data-testid="table-under-test">
+    <tr><td>
+      <p data-testid="p-1">Paragraph 1.</p>
+      <p data-testid="p-2">Paragraph 2.</p>
+      <p data-testid="p-3">Paragraph 3.</p>
+      <p data-testid="p-4">Paragraph 4.</p>
+      <p class="label" data-testid="title">TITLE</p>
+      <p class="label" data-testid="label">LABEL:</p>
+      <div data-testid="like_image" filler="blue" style="width: 200px; height: 300px"></div>
+    </td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

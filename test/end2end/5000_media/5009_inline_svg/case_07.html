@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>SVG icon inside a line of text</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    A small SVG icon inside a line of text. It is not wrapped: it is part of
+    the line and never needs to be cut.
+    Expected: one page, the icon and the text unchanged.
+  -->
+  <p data-testid="holder">A line with an icon <svg data-testid="picture" width="16" height="16" viewBox="0 0 10 10" preserveAspectRatio="none" style="vertical-align: middle"><rect x="0" y="0" width="10" height="10" fill="lightblue"/><circle cx="5" cy="5" r="4" fill="steelblue"/></svg> inside the text.</p>
+  <p data-testid="after">The paragraph after the picture.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

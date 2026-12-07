@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table cell: a block that the user does not allow to split, with text in it, at the start of the cell</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-break-selectors='.keep-whole'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img, svg, canvas {
+    display: block;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+
+  .table > tbody > tr > td:first-child {
+    width: 64px;
+  }
+
+  .nested {
+    border-collapse: collapse;
+  }
+
+  .nested td {
+    height: 20px;
+    padding: 4px 8px;
+  }
+
+  .keep-whole p {
+    margin: 0;
+    line-height: 30px;
+  }
+</style>
+
+<body>
+  <!--
+    The block is a block that the user does not allow to split, with text in it, about 480px tall. It starts its cell in a table row.
+    More than half of page 1 is left for it.
+    Expected: it is placed whole by the same rules as an image and reduced into the space left, on page 1.
+  -->
+  <div data-testid="pusher" filler style="height: 175px"></div>
+  <table class="table" data-testid="table-under-test">
+    <tr><td>Key</td><td data-testid="cell">
+      <div class="keep-whole" data-testid="like_image"><p>Line 1 of a block kept whole.</p><p>Line 2 of a block kept whole.</p><p>Line 3 of a block kept whole.</p><p>Line 4 of a block kept whole.</p><p>Line 5 of a block kept whole.</p><p>Line 6 of a block kept whole.</p><p>Line 7 of a block kept whole.</p><p>Line 8 of a block kept whole.</p><p>Line 9 of a block kept whole.</p><p>Line 10 of a block kept whole.</p><p>Line 11 of a block kept whole.</p><p>Line 12 of a block kept whole.</p><p>Line 13 of a block kept whole.</p><p>Line 14 of a block kept whole.</p><p>Line 15 of a block kept whole.</p><p>Line 16 of a block kept whole.</p></div>
+      <p data-testid="after-1">Paragraph after-1.</p>
+      <p data-testid="after-2">Paragraph after-2.</p>
+    </td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

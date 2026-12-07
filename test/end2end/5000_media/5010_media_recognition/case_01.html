@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Empty block with a height from a stylesheet</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .chart {
+    height: 480px;
+    width: 300px;
+    background: #eef;
+  }
+
+  .layers {
+    position: relative;
+    height: 480px;
+    width: 300px;
+    background: #efe;
+  }
+
+  .layers > div {
+    position: absolute;
+    left: 20px;
+    width: 100px;
+    height: 40px;
+    background: #8a8;
+  }
+
+  .box {
+    height: 300px;
+    width: 300px;
+    border: 1px solid #888;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    An empty block with a height of 480px set by a stylesheet (a class), as
+    the place where a script draws a chart. It has no content to split, so
+    it is a box: it is placed whole by the same rules as an image. More than
+    half of the page is left, and it is reduced into that space.
+    Expected: the block on page 1, reduced.
+  -->
+  <div data-testid="pusher" filler style="height: 180px"></div>
+  <div class="chart" data-testid="block"></div>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

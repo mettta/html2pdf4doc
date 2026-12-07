@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid: block at the middle of a cell, first row, noscale</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+
+  .table td:first-child {
+    width: 64px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 4px 8px;
+  }
+</style>
+
+<body>
+  <!--
+    A grid row. The block stands between paragraphs in its cell; its row is the first row, two rows follow it.
+    The pusher puts the top of the block 180px below the top of page 1,
+    so more than half of the page is left for it.
+    Expected: the block must keep its size: it moves to page 2 and keeps it.
+  -->
+  <div data-testid="pusher" filler style="height: 119px"></div>
+  <div class="grid" data-testid="grid-under-test">
+    <div>Key</div><div data-testid="cell">
+      <p data-testid="before-1">Paragraph before-1.</p>
+      <p data-testid="before-2">Paragraph before-2.</p>
+      <div class="no-scale" data-testid="like_image" filler="blue" style="width: 200px; height: 420px"></div>
+      <p data-testid="after-1">Paragraph after-1.</p>
+      <p data-testid="after-2">Paragraph after-2.</p>
+    </div>
+    <div>Key</div><div data-testid="row-after-1">Row after 1.</div>
+    <div>Key</div><div data-testid="row-after-2">Row after 2.</div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

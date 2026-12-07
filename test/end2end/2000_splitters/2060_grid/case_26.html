@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid cell with a set height and paddings keeps its height when the grid is cut</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cell {
+    padding: 4px;
+    border: 1px solid #ccc;
+  }
+
+  .header {
+    height: 44px;
+    padding: 8px;
+    border: 2px solid #006;
+    background: #eef;
+  }
+</style>
+
+<body>
+  <!--
+    A grid longer than a page. The cells of its first row have height: 44px,
+    paddings of 8px and borders of 2px, with the usual box-sizing:
+    content-box, so each of them is 64px high. When the grid is cut, the
+    widths of its cells are fixed, and the cells must keep their box-sizing:
+    with border-box the height of 44px would include the paddings and the
+    borders, and the cells would become 44px high.
+    Expected: the grid is cut, and the cells of the first row are 64px high.
+  -->
+  <div class="grid" data-testid="grid">
+    <div class="header" data-testid="header">Header 1</div>
+    <div class="header">Header 2</div>
+    <div class="cell">Cell 1</div>
+    <div class="cell">Cell 2</div>
+    <div class="cell">Cell 3</div>
+    <div class="cell">Cell 4</div>
+    <div class="cell">Cell 5</div>
+    <div class="cell">Cell 6</div>
+    <div class="cell">Cell 7</div>
+    <div class="cell">Cell 8</div>
+    <div class="cell">Cell 9</div>
+    <div class="cell">Cell 10</div>
+    <div class="cell">Cell 11</div>
+    <div class="cell">Cell 12</div>
+    <div class="cell">Cell 13</div>
+    <div class="cell">Cell 14</div>
+    <div class="cell">Cell 15</div>
+    <div class="cell">Cell 16</div>
+    <div class="cell">Cell 17</div>
+    <div class="cell">Cell 18</div>
+    <div class="cell">Cell 19</div>
+    <div class="cell">Cell 20</div>
+    <div class="cell">Cell 21</div>
+    <div class="cell">Cell 22</div>
+    <div class="cell">Cell 23</div>
+    <div class="cell">Cell 24</div>
+    <div class="cell">Cell 25</div>
+    <div class="cell">Cell 26</div>
+    <div class="cell">Cell 27</div>
+    <div class="cell">Cell 28</div>
+    <div class="cell">Cell 29</div>
+    <div class="cell">Cell 30</div>
+    <div class="cell">Cell 31</div>
+    <div class="cell">Cell 32</div>
+    <div class="cell">Cell 33</div>
+    <div class="cell">Cell 34</div>
+    <div class="cell">Cell 35</div>
+    <div class="cell">Cell 36</div>
+    <div class="cell">Cell 37</div>
+    <div class="cell">Cell 38</div>
+    <div class="cell">Cell 39</div>
+    <div class="cell">Cell 40</div>
+    <div class="cell">Cell 41</div>
+    <div class="cell">Cell 42</div>
+    <div class="cell">Cell 43</div>
+    <div class="cell">Cell 44</div>
+    <div class="cell">Cell 45</div>
+    <div class="cell">Cell 46</div>
+    <div class="cell">Cell 47</div>
+    <div class="cell">Cell 48</div>
+    <div class="cell">Cell 49</div>
+    <div class="cell">Cell 50</div>
+    <div class="cell">Cell 51</div>
+    <div class="cell">Cell 52</div>
+    <div class="cell">Cell 53</div>
+    <div class="cell">Cell 54</div>
+    <div class="cell">Cell 55</div>
+    <div class="cell">Cell 56</div>
+    <div class="cell">Cell 57</div>
+    <div class="cell">Cell 58</div>
+    <div class="cell">Cell 59</div>
+    <div class="cell">Cell 60</div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

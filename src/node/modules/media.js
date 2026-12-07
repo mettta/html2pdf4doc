@@ -3,6 +3,11 @@
 import { debugFor } from '../utils/debugFor.js';
 const _isDebug = debugFor('media');
 
+// * The outer elements of formulas made by the common libraries:
+// * MathJax (mjx-container), KaTeX (.katex-display for a formula on its own
+// * line, .katex inside it and in a line of text), and MathML (math).
+const FORMULA_SELECTOR = 'mjx-container, .katex-display, .katex, math';
+
 const REPLACED_TAGS = new Set([
   'IMG',
   'SVG',
@@ -40,7 +45,9 @@ export function isReplacedElement(element) {
     return type === 'image';
   }
 
-  return REPLACED_TAGS.has(tag);
+  // * The tag name of an element in the SVG namespace, such as an inline
+  // * <svg>, is in lower case.
+  return REPLACED_TAGS.has(tag.toUpperCase());
 }
 
 /**
@@ -60,6 +67,11 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
 
   while (current && !visited.has(current)) {
     visited.add(current);
+
+    // * A formula is text, even when it is drawn with an SVG (see isFormula).
+    if (this.isFormula(current)) {
+      return null;
+    }
 
     if (this.isReplacedElement(current)) {
       return current;
@@ -103,7 +115,11 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * - it keeps more than minRatio of the height it would have otherwise.
  *   Otherwise means at the top of a new page: its own height, or the full
  *   window if it is taller than that, since there it is reduced to the window
- *   in any case. This matters for a small block near the bottom of a page:
+ *   in any case. A block wider than a page is reduced there to the width of
+ *   the page in any case too, and so is its height, so only the reduction
+ *   beyond that counts. The block is then reduced by one scale, the smaller
+ *   of the two: to fit the space and to fit the width (the caller applies it).
+ *   This matters for a small block near the bottom of a page:
  *   a small reduction is better than moving it on and leaving a gap.
  *   Once the space is less than half of the window, it decides only for
  *   a block lower than about 5/8 of the window (0.5 / 0.8);
@@ -112,38 +128,651 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  *   a smaller block is better than a half-empty page.
  * The parameters depend on the kind of block (_blockReductionParams).
  *
+ * A block that must keep its size (isNoScaleBlock) is reduced here only by
+ * a few pixels (_noScaleTolerance). Otherwise it moves on, and the caller
+ * fits it to the window it gets there, which is the largest it can have.
+ * When the block is already in that window, for example at the top of
+ * a page, the caller says so with isBestWindow, and the block is reduced
+ * to fit here: moving it on would give it no more room.
+ *
  * @this {Node}
  * @param {Object} params
  * @param {number} params.space - the height the block would be reduced to
  * @param {number} params.height - the height of the block
  * @param {number} params.fullWindow - the height the block would get
  *   at the top of a new page
- * @param {string} [params.kind] - 'media' (default) or 'nestedTable'
+ * @param {number} [params.width] - the width of the block
+ * @param {number} [params.fullWidth] - the width of a page
+ * @param {string} [params.kind] - the type of the atomic element, 'media'
+ *   by default (see getAtomicType and _blockReductionParams in node.js)
+ * @param {Element} [params.element] - the block, to check whether it must
+ *   keep its size
+ * @param {boolean} [params.isBestWindow] - the space is the largest window
+ *   the block can get
  * @param {number} [params.minRatio] - overrides the minRatio of the kind;
  *   0 allows any reduction
  * @returns {boolean}
  */
-export function canReduceBlockIntoSpace({ space, height, fullWindow, kind = 'media', minRatio }) {
+export function canReduceBlockIntoSpace({ space, height, fullWindow, width, fullWidth, kind = 'media', minRatio, element, isBestWindow = false }) {
   if (!(space > 0) || !(height > 0)) {
     return false;
   }
+  if (element && this.isNoScaleBlock(element)) {
+    return isBestWindow || space >= height - this._noScaleTolerance;
+  }
   const params = this._blockReductionParams[kind] || this._blockReductionParams.media;
   const ratioLimit = minRatio ?? params.minRatio;
-  const heightOtherwise = fullWindow > 0 ? Math.min(height, fullWindow) : height;
+  const widthScale = (width > 0 && fullWidth > 0) ? Math.min(1, fullWidth / width) : 1;
+  const heightOtherwise = Math.min(height * widthScale, fullWindow > 0 ? fullWindow : Infinity);
   const keepsEnough = space / heightOtherwise > ratioLimit;
   const getsHalfPage = params.halfPage && fullWindow > 0 && space >= fullWindow / 2;
   return keepsEnough || getsHalfPage;
 }
 
+// * Elements of a form. They cannot be split, and the library has no way
+// * to cut them; they are usually small and printed whole.
+const FORM_TAGS = new Set([
+  'INPUT',
+  'SELECT',
+  'TEXTAREA',
+  'BUTTON',
+  'PROGRESS',
+  'METER',
+]);
+
 /**
- * The kind of a block that cannot be split, for its reduction parameters
- * (see canReduceBlockIntoSpace). A table here is a table nested in a cell,
- * kept as a block that cannot be split (see unsupported.js).
+ * The type of an atomic element: an element that is not split between
+ * pages, but placed whole. The type tells why the element is not split,
+ * and it decides how the element is placed (see _blockReductionParams in
+ * node.js and canReduceBlockIntoSpace):
+ * - 'sized': a block with a set height and content (see isSizedBlock).
+ *   The author has given the block its own size, so it is placed whole,
+ *   as the author made it, whatever it holds, even an image. It moves to
+ *   the next page, and it is reduced only to fit a page;
+ * - 'media': an image or a similar element, known by its tag (IMG, SVG,
+ *   CANVAS and so on, alone in its wrappers), or a figure with its caption.
+ *   It cannot be split by its nature;
+ * - 'box': a block with a set height and no content (see isEmptyBox).
+ *   The layout would split it by its children, but it has none;
+ * - 'protected': the user does not allow to split it
+ *   (data-no-break-selectors). The layout does not look inside it, so for
+ *   the code it is not text, whatever it holds;
+ * - 'unimplemented': the layout knows what the element is, but has no way
+ *   to split it yet: a formula, a short table inside a table cell that is
+ *   kept whole (see unsupported.js), an element of a form, an inline-block.
+ *   It is placed whole, and it is reduced only when it is taller than
+ *   a page.
+ * The types are checked in this order. An element of no type returns null:
+ * it is split by its children, or, when it is a small piece that is not
+ * split (the lines of a paragraph, a short paragraph, a part made by
+ * cutting an element), it moves to the next page as it is.
  *
  * @this {Node}
  * @param {Element} element
- * @returns {'media' | 'nestedTable'}
+ * @returns {'sized' | 'media' | 'box' | 'protected' | 'unimplemented' | null}
  */
-export function getBlockReductionKind(element) {
-  return this._DOM.getElementTagName(element) === 'TABLE' ? 'nestedTable' : 'media';
+export function getAtomicType(element) {
+  if (!element || !this._DOM.isElementNode(element)) {
+    return null;
+  }
+  // * Pieces made by cutting an element are only a way to cut it.
+  if (this.isCutPiece(element) || this.isWrappedTextLine(element) || this.isWrappedTextGroup(element)) {
+    return null;
+  }
+  // * A formula is text, even when it is drawn with an SVG (see isFormula).
+  // * A MathML formula on its own line is measured through its wrapper
+  // * (see wrapBlockMathFormulas).
+  if (this.isFormula(element) || this.isFormulaWrapper(element)) {
+    return 'unimplemented';
+  }
+  // * A block whose height is set holds its own size, and the layout works
+  // * with the block, not with its content. An element that must not be
+  // * left at the bottom of a page, such as a heading, and an element that
+  // * the user does not allow to split keep their own rules (see below).
+  if (!this.isNoHanging(element) && !this.isProtected(element) && this.isSizedBlock(element)) {
+    return 'sized';
+  }
+  if (this.resolveReplacedElement(element, { prefer: 'first' }) || this.isMediaWithCaption(element)) {
+    return 'media';
+  }
+  if (this.isEmptyBox(element)) {
+    return 'box';
+  }
+  // * An element that must not be left at the bottom of a page, such as
+  // * a heading, goes to the next page with the content after it.
+  if (this.isNoHanging(element)) {
+    return null;
+  }
+  if (this.isProtected(element)) {
+    return 'protected';
+  }
+  const tag = this._DOM.getElementTagName(element);
+  // * A table of the document that the library keeps whole;
+  // * not a part of a cut table (see the cutPiece mark).
+  if (tag === 'TABLE' && this.isNoBreak(element)) {
+    return 'unimplemented';
+  }
+  if (FORM_TAGS.has(tag)) {
+    return 'unimplemented';
+  }
+  // * The wrapper of a reduced block is an inline-block made by the library
+  // * (see fitElementWithinHeight); it is not an element of the document.
+  if (!this.isNeutral(element) && this.isInlineBlock(element)) {
+    return 'unimplemented';
+  }
+  return null;
+}
+
+/**
+ * Whether an element is the wrapper of a MathML formula on its own line
+ * (see wrapBlockMathFormulas).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isFormulaWrapper(element) {
+  if (!this.isNeutral(element)) {
+    return false;
+  }
+  const children = this.getFlowChildren(element);
+  return children.length === 1 && this.isFormula(children[0]);
+}
+
+/**
+ * Whether a block is a box: its height is set (see hasSetHeight), and it
+ * has no content in the flow, neither elements nor text. The layout would
+ * split such a block by its children, but it has none, so it is placed
+ * whole. Such blocks are made for the design of a page, as a place for a
+ * chart that is drawn in layers out of the flow, or in tests.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isEmptyBox(element) {
+  return !this.hasFlowContent(element) && this.hasSetHeight(element);
+}
+
+/**
+ * Whether a block is one illustration with its caption. It is placed as one
+ * block, so that the caption is not separated from the picture.
+ *
+ * A caption is known only by its tag: a FIGURE that holds one media block
+ * and a FIGCAPTION right before or after it. This is the HTML standard, and
+ * docutils and Sphinx make this markup from an RST figure. A short text next
+ * to an image in an ordinary block is not a caption: such markup is common
+ * in documents, and that block is laid out as usual. The length of the
+ * caption does not matter: in RST, a caption can hold a legend of several
+ * paragraphs.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isMediaWithCaption(element) {
+  if (this._DOM.getElementTagName(element) !== 'FIGURE') {
+    return false;
+  }
+  const children = this.getFlowChildren(element);
+  if (children.length !== 2) {
+    return false;
+  }
+  const caption = children.find(child => this._DOM.getElementTagName(child) === 'FIGCAPTION');
+  const media = children.find(child => child !== caption);
+  return Boolean(caption && media && this.resolveReplacedElement(media, { prefer: 'first' }));
+}
+
+// * Units of a height that do not describe the block in the document:
+// * percents and the units of the screen or of a container (vh, svh, cqh...).
+const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|max))\b/;
+
+/**
+ * Whether the height of a block is set by CSS, in its style attribute or
+ * by a stylesheet, so that the block holds a size of its own. A height and
+ * a minimum height both count: either of them holds the space of the
+ * block. A minimum height holds it only when the block stands at that
+ * height, that is, when its content is lower; a block whose content is
+ * taller than its minimum height is as tall as its content, and it is laid
+ * out by its content. Such a block is placed whole: an empty one
+ * is a box (see isEmptyBox), one with content is a sized block
+ * (see isSizedBlock).
+ *
+ * Only a height that describes the block in the document counts: a length
+ * in absolute units (px, cm, mm, in, pt...) or in units of the font (em,
+ * rem, lh...). A height that does not:
+ * - in percents or in units of the screen or of a container (100%, 100vh):
+ *   it makes the block fill a screen or a frame of a page layout, such as
+ *   the main area of a site; for a printed document it says nothing;
+ * - a keyword (auto, fit-content, min-content...): the height follows the
+ *   content.
+ * Not counted:
+ * - tables and grids: they are cut by their own rules;
+ * - a row or a cell of a table-like structure, or a grid item
+ *   (isStructureCell): its size comes from the structure; a cell set taller
+ *   than a page loses that height (see releaseTallCells);
+ * - an inline element: a height does not apply to it;
+ * - an element made by the library, such as the wrapper of a reduced block.
+ *
+ * The height in the style attribute is read as it was written. The height
+ * set by a stylesheet is read with computedStyleMap() (see
+ * getSetStyleValue), which tells a set value from "auto" and keeps
+ * percents, but gives a height in units of the screen in pixels. Such
+ * heights are removed before the layout (see releaseScreenHeights), so
+ * they are not taken for heights in pixels here. In a browser without
+ * computedStyleMap(), only the style attribute is checked.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasSetHeight(element) {
+  if (this.isNeutral(element)) {
+    return false;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  const holdsHeight = this.isDocumentLength(this.getStyleValue(element, 'height'))
+    || (this.isDocumentLength(this.getStyleValue(element, 'min-height'))
+      && this._DOM.getElementOffsetHeight(element) <= (parseFloat(style.minHeight) || 0) + 1);
+  if (!holdsHeight) {
+    return false;
+  }
+  return style.display !== 'inline' && style.display !== 'contents'
+    && !this.isTableNode(element, style) && !this.isTableLikeNode(element, style)
+    && !this.isStructureCell(element, style)
+    && style.display !== 'grid' && style.display !== 'inline-grid';
+}
+
+/**
+ * The value of a CSS property of an element as it was set: from its style
+ * attribute as it was written, or from a stylesheet (see getSetStyleValue).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {string} property
+ * @returns {string}
+ */
+export function getStyleValue(element, property) {
+  return element.style?.getPropertyValue(property)
+    || this.getSetStyleValue(element, property);
+}
+
+/**
+ * The value of a CSS property that the styles give to an element before
+ * the layout, as a string, or an empty string in a browser without
+ * computedStyleMap().
+ *
+ * It is read with computedStyleMap(). It gives the value that the rules
+ * set, after the cascade: "auto" stays "auto", percents and calc() with
+ * percents stay as they are, and units that do not depend on the layout
+ * (vh, em, cm) are turned into pixels. getComputedStyle() gives another
+ * thing: the size that the element got in the layout, always in pixels,
+ * so it cannot tell a set height from a height of the content.
+ *
+ * It is cheap: the browser only works out the styles that changed since
+ * the last read, and does not lay out the page again. getComputedStyle()
+ * lays out the page for each read of a size.
+ *
+ * computedStyleMap() exists in Chrome and other browsers built on Chromium
+ * (Edge, Opera) and in Safari, but not in Firefox. The library prints in
+ * Chrome, so this is enough. In Firefox the checks that need it see no
+ * set value.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {string} property
+ * @returns {string}
+ */
+export function getSetStyleValue(element, property) {
+  return (typeof element.computedStyleMap === 'function'
+    ? element.computedStyleMap().get(property)?.toString()
+    : '')
+    || '';
+}
+
+/**
+ * Removes the heights and minimum heights set in units of the screen or of
+ * a container (100vh, 50svh, calc(100vh - 20px), 10cqh) from the elements
+ * of the content flow: such a height becomes "auto", and the block is laid
+ * out by its content.
+ *
+ * A height in units of the screen makes a block fill the window of the
+ * browser, such as the frame of a site with its own scrolling. The window
+ * is not a page, so for a printed document such a height says nothing.
+ * Kept, it holds a block taller than its content, and the empty part of it
+ * can run off the page. It also cannot be told from a height in pixels
+ * later: computedStyleMap() gives both in pixels. So it is removed before
+ * the layout, as a part of the usual work and without a warning: it is
+ * common on sites and is not a mistake of the author.
+ *
+ * The heights are found by the rules of the stylesheets that set them
+ * (getScreenUnitRules) and by the style attribute, so only the elements
+ * that these rules select are checked, not all elements. A rule can select
+ * an element and still not give it its height, when a more specific rule
+ * sets another one; that height is kept (see findValuesFromRules).
+ *
+ * @this {Node}
+ * @param {Element} root - the content flow
+ * @returns {Element[]} the elements whose height was removed
+ */
+export function releaseScreenHeights(root) {
+  const candidates = [];
+  this.getScreenUnitRules().forEach(({ selector, property, value }) => {
+    queryAll(root, selector).forEach(element => {
+      // * The style attribute wins over the rule; it is checked below.
+      if (!element.style.getPropertyValue(property)) {
+        candidates.push({ element, property, value });
+      }
+    });
+  });
+  const found = this.findValuesFromRules(candidates);
+  [...this._DOM.getAll('[style]', root)].forEach(element => {
+    ['height', 'min-height'].forEach(property => {
+      if (SCREEN_UNIT.test(element.style.getPropertyValue(property))) {
+        found.push({ element, property });
+      }
+    });
+  });
+  found.forEach(({ element, property }) => {
+    this._DOM.setStyles(element, { [property]: ['auto', 'important'] });
+  });
+  const released = [...new Set(found.map(({ element }) => element))];
+  _isDebug(this) && released.length && console.log('released heights in units of the screen', released);
+  return released;
+}
+
+/**
+ * Of the given rules, the ones that give their element its value of the
+ * property: { element, property, value } items, where the value is the
+ * value of the rule.
+ *
+ * The value of the rule is put into the style attribute of the element for
+ * a moment, with "!important" so that no rule of a stylesheet wins over it,
+ * and the value that the styles give is read before and after
+ * (getSetStyleValue). If the two are the same, the element has the value
+ * of the rule. So each value is worked out by the browser in the place of
+ * the element: percents from its parent, "em" from its font, "cqh" from
+ * its container. The style attribute is then put back as it was.
+ *
+ * All elements are checked at once: first all values are read, then all
+ * are written, then all are read again. So the browser works out the
+ * styles twice for all of them, not twice for each. This can be done
+ * because a height is not inherited: a value written to one element does
+ * not change what is read from another. When two rules select the same
+ * element, they are checked in turns.
+ *
+ * In a browser without computedStyleMap(), both reads are empty, and each
+ * rule is taken as the value of its element.
+ *
+ * @this {Node}
+ * @param {{ element: Element, property: string, value: string }[]} candidates
+ * @returns {{ element: Element, property: string, value: string }[]}
+ */
+export function findValuesFromRules(candidates) {
+  const found = [];
+  let pending = candidates;
+  while (pending.length) {
+    // * One turn holds each element and property once.
+    const taken = new Map();
+    const turn = [];
+    const next = [];
+    pending.forEach(candidate => {
+      const properties = taken.get(candidate.element) || new Set();
+      (properties.has(candidate.property) ? next : turn).push(candidate);
+      properties.add(candidate.property);
+      taken.set(candidate.element, properties);
+    });
+    const hadStyle = turn.map(({ element }) => element.hasAttribute('style'));
+    const before = turn.map(({ element, property }) => this.getSetStyleValue(element, property));
+    turn.forEach(({ element, property, value }) => element.style.setProperty(property, value, 'important'));
+    const probe = turn.map(({ element, property }) => this.getSetStyleValue(element, property));
+    turn.forEach(({ element, property }, index) => {
+      element.style.removeProperty(property);
+      if (!hadStyle[index] && !element.getAttribute('style')) {
+        element.removeAttribute('style');
+      }
+    });
+    turn.forEach((candidate, index) => {
+      if (before[index] === probe[index]) {
+        found.push(candidate);
+      }
+    });
+    pending = next;
+  }
+  return found;
+}
+
+/**
+ * The rules of the stylesheets of the page that set a height or a minimum
+ * height in units of the screen or of a container, collected once:
+ * { selector, property, value }. Rules inside @media that does not apply
+ * now are left out. A stylesheet from another site cannot be read, and its
+ * rules are not collected.
+ *
+ * @this {Node}
+ * @returns {{ selector: string, property: string, value: string }[]}
+ */
+export function getScreenUnitRules() {
+  if (this._screenUnitRules) {
+    return this._screenUnitRules;
+  }
+  const found = [];
+  const collect = (rules) => {
+    for (const rule of rules) {
+      if (rule.media && !window.matchMedia(rule.media.mediaText).matches) {
+        continue;
+      }
+      if (rule.selectorText && rule.style) {
+        ['height', 'min-height'].forEach(property => {
+          const value = rule.style.getPropertyValue(property);
+          if (SCREEN_UNIT.test(value)) {
+            found.push({ selector: rule.selectorText, property, value: value.trim() });
+          }
+        });
+      }
+      if (rule.cssRules) {
+        collect(rule.cssRules);
+      }
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try {
+      rules = sheet.cssRules;
+    } catch (error) {
+      continue;
+    }
+    collect(rules);
+  }
+  this._screenUnitRules = found;
+  return found;
+}
+
+// * Units of the screen or of a container.
+const SCREEN_UNIT = /\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|max))\b/;
+
+// * A selector that the browser cannot read selects nothing.
+function queryAll(root, selector) {
+  try {
+    return [...root.querySelectorAll(selector)];
+  } catch (error) {
+    return [];
+  }
+}
+
+/**
+ * Whether a CSS length describes a size in the document: a length in
+ * absolute units or in units of the font, not zero, not in percents or
+ * units of the screen, and not a keyword (see hasSetHeight).
+ *
+ * @param {string} value
+ * @returns {boolean}
+ */
+export function isDocumentLength(value) {
+  return Boolean(value) && /[1-9]/.test(value) && !LAYOUT_HEIGHT_UNIT.test(value);
+}
+
+/**
+ * Whether a block is sized: its height is set (see hasSetHeight), and it
+ * has content. The author has given the block its own size, such as a
+ * chart with its legend, a card, or a frame that scrolls, so it is placed
+ * as one block, not cut by its content (the 'sized' type in getAtomicType).
+ * It is not reduced into the space left on a page, since it may hold text:
+ * it moves to the next page. A block taller or wider than a page is reduced
+ * as a whole to fit one page.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isSizedBlock(element) {
+  return this.hasFlowContent(element) && this.hasSetHeight(element);
+}
+
+/**
+ * Whether an element has content in the flow: elements or text.
+ * Elements out of the flow, such as the absolutely positioned layers
+ * of a chart, are not counted (see getFlowChildren).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasFlowContent(element) {
+  if (this.getFlowChildren(element).length) {
+    return true;
+  }
+  return [...this._DOM.getChildNodes(element)].some(node => (
+    !this._DOM.isElementNode(node) && /\S/.test(node.textContent || '')
+  ));
+}
+
+/**
+ * Whether a block must keep its size (see _prepareNoScaleElements in pages.js):
+ * the block or one of its ancestors up to the root has the noScale mark,
+ * or the block contains an element that has it.
+ * The marks are kept outside the DOM, so the descendants are checked
+ * one by one, only when the page has no-scale elements at all.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {Element} [root] - where to stop looking up
+ * @returns {boolean}
+ */
+export function isNoScaleBlock(element, root) {
+  if (!element || !this._hasNoScaleElements) {
+    return false;
+  }
+  for (let node = element; node && node !== root; node = node.parentElement) {
+    if (this.isNoScale(node)) return true;
+  }
+  return [...element.querySelectorAll('*')].some(child => this.isNoScale(child));
+}
+
+/**
+ * Wraps each inline SVG that stands on its own in a neutral block, so that
+ * the layout can measure it: an SVG element has no layout offsets
+ * (offsetTop, offsetHeight), and all the measurements of the layout are
+ * built on them. With the wrapper, the SVG is placed like any image.
+ * Runs before the pages are calculated, so the wrappers are in place before
+ * anything is measured, and the browser lays the page out once for them.
+ *
+ * An SVG stands on its own when it is a block, or when nothing else is in
+ * its parent but white space. Then the wrapper, a plain block, takes the
+ * place of the line the SVG was in, and the page looks the same; a width in
+ * percent is still taken from the same width. An SVG inside a line of text,
+ * such as an icon, is small and never needs to be cut, so it is left as it
+ * is. An SVG inside another SVG is part of it.
+ *
+ * @this {Node}
+ * @param {Element} root
+ * @returns {Element[]} the wrappers
+ */
+export function wrapStandaloneSvgs(root) {
+  const wrappers = [];
+  this._DOM.getAll('svg', root).forEach(svg => {
+    const parent = this._DOM.getParentNode(svg);
+    if (!parent || parent.closest('svg')) return;
+    // * An SVG that draws a formula is text, not a picture (see isFormula).
+    if (this.isFormula(parent) || parent.closest(FORMULA_SELECTOR)) return;
+    const display = this._DOM.getComputedStyle(svg).display;
+    if (display === 'none') return;
+    const parentDisplay = this._DOM.getComputedStyle(parent).display;
+    if (parentDisplay.startsWith('inline')) return;
+    const standsAlone = !display.startsWith('inline') || [...parent.childNodes].every(node => (
+      node === svg
+      || node.nodeType === 8 // * a comment
+      || (node.nodeType === 3 && !node.textContent.trim()) // * white space
+    ));
+    if (!standsAlone) return;
+    const wrapper = this.createNeutral();
+    wrapper.style.display = 'block';
+    this._DOM.wrap(svg, wrapper);
+    wrappers.push(wrapper);
+  });
+  return wrappers;
+}
+
+/**
+ * Wraps each MathML formula on its own line (math with a block display)
+ * in a neutral block that is not cut. A MathML element, like an SVG one,
+ * has no layout offsets, so the layout measures the wrapper. The wrapper
+ * holds a formula, which is placed whole (see getAtomicType and
+ * isFormulaWrapper). A formula inside a line of text is part of
+ * the line and is left as it is.
+ * Runs before the pages are calculated, with wrapStandaloneSvgs.
+ *
+ * @this {Node}
+ * @param {Element} root
+ * @returns {Element[]} the wrappers
+ */
+export function wrapBlockMathFormulas(root) {
+  const wrappers = [];
+  this._DOM.getAll('math', root).forEach(math => {
+    const parent = this._DOM.getParentNode(math);
+    if (!parent || parent.closest('math, svg')) return;
+    const display = this._DOM.getComputedStyle(math).display;
+    if (display === 'none' || display.startsWith('inline')) return;
+    const wrapper = this.createNeutral();
+    wrapper.style.display = 'block';
+    this.markNoBreak(wrapper);
+    this._DOM.wrap(math, wrapper);
+    wrappers.push(wrapper);
+  });
+  return wrappers;
+}
+
+/**
+ * The box to measure and to reduce for a media element: the element itself,
+ * or for an inline SVG, its wrapper (see wrapStandaloneSvgs).
+ * Returns null for an SVG that was not wrapped: it cannot be measured.
+ *
+ * @this {Node}
+ * @param {Element} media
+ * @returns {Element|null}
+ */
+export function getMediaBox(media) {
+  if (!this.isSVG(media)) {
+    return media;
+  }
+  const parent = this._DOM.getParentNode(media);
+  return parent && this.isNeutral(parent) ? parent : null;
+}
+
+/**
+ * Whether an element is a formula made by a common library: MathJax,
+ * KaTeX, or MathML. A formula is text, not a picture: it is not cut
+ * (see isNotBreakable), and a formula on its own line is placed whole
+ * (the 'unimplemented' type in getAtomicType): it moves on, and it is
+ * reduced only when it is taller than a page, so that it stays readable.
+ * A formula inside a line of text is part of that line.
+ * TEMPORARY: found by the outer elements these libraries make
+ * (FORMULA_SELECTOR).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isFormula(element) {
+  return Boolean(element?.matches?.(FORMULA_SELECTOR));
 }

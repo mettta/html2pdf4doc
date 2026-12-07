@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Figure in a table cell</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .chart {
+    height: 480px;
+    width: 300px;
+    background: #eef;
+  }
+
+  .layers {
+    position: relative;
+    height: 480px;
+    width: 300px;
+    background: #efe;
+  }
+
+  .layers > div {
+    position: absolute;
+    left: 20px;
+    width: 100px;
+    height: 40px;
+    background: #8a8;
+  }
+
+  .box {
+    height: 300px;
+    width: 300px;
+    border: 1px solid #888;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    The figure of case 07 in the middle of a table cell. It is placed as one
+    illustration in the cell.
+    Expected: the figure on page 1, reduced; the caption with it; the
+    paragraph after it on page 2; the paragraph before it keeps its size.
+  -->
+  <div data-testid="pusher" filler style="height: 120px"></div>
+  <table class="table"><tr><td>
+    <p data-testid="before">A paragraph before the block.</p>
+    <figure data-testid="block" style="margin: 0"><img data-testid="picture" src="../assets/star600.png" width="420" height="420" alt="star" style="display: block"><figcaption data-testid="caption">Figure 1. A star.</figcaption></figure>
+    <p data-testid="in-cell-after">A paragraph after the block.</p>
+  </td></tr></table>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

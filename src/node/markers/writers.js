@@ -21,8 +21,24 @@ export function markNoBreak(element) {
 /**
  * @this {Node}
  */
+export function markProtected(element) {
+  this.setMark(element, 'protected');
+}
+
+/**
+ * @this {Node}
+ */
 export function markNoHanging(element, value) {
   this.setMark(element, 'noHanging', value);
+}
+
+/**
+ * @this {Node}
+ */
+export function markNoScale(element) {
+  this.setMark(element, 'noScale');
+  // * Lets isNoScaleBlock skip its search on pages without no-scale elements.
+  this._hasNoScaleElements = true;
 }
 
 /**
@@ -40,6 +56,22 @@ export function markBottomSignpost(element) {
  */
 export function markSlice(element) {
   this.setMark(element, 'slice');
+}
+
+/**
+ * Marks an element whose width is fixed (see the widthLocked mark).
+ * @this {Node}
+ */
+export function markWidthLocked(element) {
+  this.setMark(element, 'widthLocked');
+}
+
+/**
+ * Marks a piece made by cutting an element (see the cutPiece mark).
+ * @this {Node}
+ */
+export function markCutPiece(element) {
+  this.setMark(element, 'cutPiece');
 }
 
 /**

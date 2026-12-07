@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Formula on its own line</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    /* * As the MathJax stylesheet does for a formula on its own line. */
+    mjx-container[display="true"] {
+      display: block;
+      text-align: center;
+      margin: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Blocks placed whole</p>
+    <h1>Formula on its own line</h1>
+    <p class="demo-essence">A MathJax formula of 200px with 175px left on the page.</p>
+    <h2>Expected</h2>
+    <p>A formula is text, not a picture. An image would be reduced a little to stay, but a formula is never reduced into the space left: it moves to page 2 and keeps its size.</p>
+    <p>The markup and the style imitate what MathJax makes.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5011_formulas</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 325px"></div>
+    <mjx-container class="MathJax" jax="SVG" display="true"><svg width="200" height="200" viewBox="0 0 10 10"><text x="1" y="6" font-size="3">x = y</text></svg></mjx-container>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

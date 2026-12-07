@@ -57,24 +57,41 @@ export default class Node {
     });
     this._marks = this._markers.marks;
     this._cache = new CacheState();
-    // * How a block that cannot be split is reduced to stay in the space left
-    // * on a page, for each kind of block (see canReduceBlockIntoSpace
-    // * and docs/MEDIA_POLICY.md):
+    // * Set when an element gets the noScale mark (see isNoScaleBlock).
+    this._hasNoScaleElements = false;
+    // * A block that must keep its size (see isNoScaleBlock) may still be
+    // * reduced by this many pixels to stay in the space left on a page,
+    // * so that a tiny difference does not move it on and leave a gap.
+    this._noScaleTolerance = 4;
+    // * How an atomic element (a block that is placed whole, see
+    // * getAtomicType) is reduced to stay in the space left on a page,
+    // * for each type (see canReduceBlockIntoSpace and docs/MEDIA_POLICY.md):
     // * - minRatio: reduce the block if it keeps more than this share of the
     // *   height it would have on a new page. This keeps a small block from
     // *   moving on and leaving a gap for the sake of a small reduction;
     // * - halfPage: also reduce it when the space is at least half of a page,
-    // *   so that a large block does not leave half of a page empty;
-    // * - readableScale (tables): the smallest scale at which the text of the
-    // *   block stays readable. A nested table that needs more reduction to fit
-    // *   on a page is not supported (see unsupported.js).
-    // *   TODO: The half-page rule may reduce a table below readableScale.
-    // *   Check on real tables whether the text stays readable, and limit
-    // *   the rule for tables if it does not.
+    // *   so that a large block does not leave half of a page empty.
+    // * An image (media), an empty box with a set height (box) and a block
+    // * that the user does not allow to split (protected) have the same
+    // * rules, but they are separate types, so that they can differ later.
+    // * An element that the layout has no way to split yet (unimplemented),
+    // * such as a formula or a short table kept whole in a table cell, holds
+    // * text that must stay readable. It is never reduced into the space left
+    // * (minRatio 1: it would have to keep more than all of its height):
+    // * it moves on, and only when it is taller than the page it moves to
+    // * is it reduced to fit it. A block with a set height and content (sized)
+    // * may hold text too, and it has the same rules.
     this._blockReductionParams = {
       media: { minRatio: 0.8, halfPage: true },
-      nestedTable: { minRatio: 0.8, halfPage: true, readableScale: 0.8 },
+      box: { minRatio: 0.8, halfPage: true },
+      protected: { minRatio: 0.8, halfPage: true },
+      unimplemented: { minRatio: 1, halfPage: false },
+      sized: { minRatio: 1, halfPage: false },
     };
+    // * The smallest scale at which the text of a table stays readable.
+    // * A table inside a table cell that needs more reduction to fit on a page
+    // * is not supported (see unsupported.js).
+    this._readableTableScale = 0.8;
 
     Object.assign(this, Logging);
 

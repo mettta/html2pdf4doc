@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Image moves with the whole chain before it</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.label'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+
+  h2 {
+    margin: 0 0 8px 0;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .label {
+    margin: 0;
+    font: 13px/20px monospace;
+  }
+</style>
+
+<body>
+  <!--
+    A heading and a field label come before the image. Both are no-hanging:
+    they must not be left at the bottom of a page, apart from the content
+    they introduce (headings are no-hanging by default, the label by
+    data-no-hanging-selectors).
+    Less than half of a page is left under the label, and the image would
+    keep less than 80% of its height there, so it moves to page 2.
+    The whole chain moves with it: the heading and the label.
+    A no-scale image takes only the last link of the chain instead
+    (5008_no_scale, case 05).
+    Expected: the heading, the label and the image on page 2, the image
+    not reduced.
+  -->
+  <div data-testid="pusher" filler style="height: 230px"></div>
+  <h2 data-testid="heading">Heading</h2>
+  <p class="label" data-testid="label">FIGURE:</p>
+  <img data-testid="image" src="../assets/star600.png" width="440" height="440" alt="star">
+  <p data-testid="after">The paragraph after the image.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

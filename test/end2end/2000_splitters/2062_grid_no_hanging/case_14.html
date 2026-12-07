@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A small image under no-hanging grid rows is not reduced into less than two lines</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Mirrors the StrictDoc "simple" requirement view:
+   * a one-column grid where labels and fields are separate rows.
+   * Labels are no-hanging: they must not end a page.
+   */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 8px 16px;
+  }
+
+  .title {
+    font-weight: bold;
+  }
+
+  .label {
+    padding-top: 14px;
+    padding-bottom: 0;
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  .field p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The grid starts at the top of page 1.
+    A chain of no-hanging rows (the title and twelve labels) leaves 41px
+    under it. The title is 81px high to make this space.
+    This is less than two lines of text with the padding of a cell (56px):
+    too little space for any content. The field is an image of 30px. It
+    would keep about 83% of its height in the 25px left for it, but nothing
+    is reduced into such a small space: the image moves to page 2, and the
+    last label of the chain goes with it.
+    Expected: labels up to 11 on page 1; label 12 and the image on page 2,
+    the image not reduced.
+  -->
+  <div class="grid" data-testid="grid-under-test">
+    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 81px">Requirement title</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-1">LABEL 1:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-2">LABEL 2:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-3">LABEL 3:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-4">LABEL 4:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-5">LABEL 5:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-6">LABEL 6:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-7">LABEL 7:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-8">LABEL 8:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-9">LABEL 9:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-10">LABEL 10:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-11">LABEL 11:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-12">LABEL 12:</div>
+    <div class="field" data-testid="field-image">
+      <div data-testid="like_image" filler="blue" style="width: 300px; height: 30px"></div>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

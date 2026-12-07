@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Grid item set taller than a page</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .demo-grid > * {
+      border: 1px solid var(--demo-line);
+    }
+
+    .demo-grid > .tall {
+      height: 700px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
+    <h1>Grid item set taller than a page</h1>
+    <p class="demo-essence">An item of a grid is 700px tall by a stylesheet, with a paragraph of text.</p>
+    <h2>Expected</h2>
+    <p>As with a table cell: the height is removed before the layout, with a warning in the browser console, and the grid is as tall as its content.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5013_sized</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 100px"></div>
+    <div class="demo-grid"><div class="tall"><p>Tables are cut between their rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page, so a block behaves the same inside and outside a table.</p></div><div>The second item.</div></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

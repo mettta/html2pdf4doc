@@ -36,10 +36,15 @@ export function getPageStartTopInfo(element, root) {
     // Inline/contents wrappers can be baseline-aligned, so their top may be below
     // the actual visual start of a media/child box. Anchor pageTop to the first
     // real child box (or replaced element) to avoid page starts drifting downward.
-    let anchor = this.resolveReplacedElement?.(element, { prefer: 'first' });
+    // * An SVG element has no layout offsets: it is measured through its
+    // * wrapper (see getMediaBox).
+    const replaced = this.resolveReplacedElement?.(element, { prefer: 'first' });
+    let anchor = replaced && this.getMediaBox(replaced);
     if (!anchor) {
       const flowChildren = this.getFlowChildren?.(element) || [];
-      if (flowChildren.length === 1) {
+      // * An SVG without a wrapper, such as the drawing of a formula,
+      // * cannot be measured: the wrapper itself is measured then.
+      if (flowChildren.length === 1 && !this.isSVG(flowChildren[0])) {
         anchor = flowChildren[0];
       }
     }

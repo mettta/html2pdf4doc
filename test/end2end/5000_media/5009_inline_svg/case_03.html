@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>SVG without a viewBox is scaled, not cut</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    An SVG with a width and a height but no viewBox. A new size would cut
+    its drawing, so it is reduced with a CSS transform instead: the whole
+    drawing becomes smaller.
+    Expected: the SVG on page 1, drawn smaller in both directions.
+  -->
+  <div data-testid="pusher" filler style="height: 180px"></div>
+  <svg data-testid="picture" width="480" height="480" style="display: block"><rect x="0" y="0" width="10" height="10" fill="lightblue"/><circle cx="5" cy="5" r="4" fill="steelblue"/></svg>
+  <p data-testid="after">The paragraph after the picture.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

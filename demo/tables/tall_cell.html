@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Table cell set taller than a page</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    td {
+      border: 1px solid var(--demo-line);
+      padding: 4px 8px;
+      vertical-align: top;
+    }
+
+    td.tall {
+      height: 700px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
+    <h1>Table cell set taller than a page</h1>
+    <p class="demo-essence">A table cell is 700px tall by a stylesheet, with an image of 300px.</p>
+    <h2>Expected</h2>
+    <p>A cell is a part of a table and cannot be placed or reduced on its own, and such a height means nothing on a printed page. The height is removed before the layout, and the browser console gets a warning. The row is as tall as its image and stays on page 1.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5013_sized</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 100px"></div>
+    <table><tr><td class="tall"><img class="demo-image" src="../assets/star.jpg" width="300" height="300" alt="star"></td><td>Text in the second cell.</td></tr></table>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

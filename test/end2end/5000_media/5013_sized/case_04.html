@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Frame that scrolls moves whole</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img, svg {
+    display: block;
+  }
+
+  .block {
+    background: #eef;
+  }
+
+  .block {
+    height: 300px;
+    overflow: auto;
+  }
+</style>
+
+<body>
+  <!--
+    A block 300px tall with overflow: auto, with more text than it shows.
+    It is printed as the browser shows it. 150px are left on page 1.
+    Expected: the block is not cut, it moves to page 2 and keeps its size.
+  -->
+  <div data-testid="pusher" filler style="height: 350px"></div>
+  <div class="block" data-testid="block"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p><p>Line 5 of the text.</p><p>Line 6 of the text.</p><p>Line 7 of the text.</p><p>Line 8 of the text.</p><p>Line 9 of the text.</p><p>Line 10 of the text.</p><p>Line 11 of the text.</p><p>Line 12 of the text.</p><p>Line 13 of the text.</p><p>Line 14 of the text.</p><p>Line 15 of the text.</p></div>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
