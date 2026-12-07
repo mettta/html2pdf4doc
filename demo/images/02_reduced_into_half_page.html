@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Image reduced into half of a page</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Images</p>
+    <h1>Image reduced into half of a page</h1>
+    <p class="demo-essence">An image of 480px with 350px left on the page, more than half of it.</p>
+    <h2>Expected</h2>
+    <p>The image would keep only 73% of its height, but more than half of the page is left. A smaller image is better than a half-empty page, so it is reduced and stays on page 1.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5007_reduce_into_half_page</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <img class="demo-image" src="../assets/star.jpg" width="480" height="480" alt="star">
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

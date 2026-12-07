@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Image bigger than a page both ways</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Images</p>
+    <h1>Image bigger than a page both ways</h1>
+    <p class="demo-essence">An image 900px by 900px, wider and taller than a page of 500px by 500px, with 200px left.</p>
+    <h2>Expected</h2>
+    <p>On a full page the image is reduced to 500px by 500px in any case. To stay on page 1 it would keep only 40% of that, and less than half of the page is left, so it moves to page 2 and is reduced to fit it, keeping its proportions.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5002_resize</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 300px"></div>
+    <img class="demo-image" src="../assets/star_big.jpg" width="900" height="900" alt="star">
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

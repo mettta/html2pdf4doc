@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Block that the user does not allow to cut</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-no-break-selectors='.demo-protected'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Blocks placed whole</p>
+    <h1>Block that the user does not allow to cut</h1>
+    <p class="demo-essence">The config lists the block in data-no-break-selectors; it holds a long text.</p>
+    <h2>Expected</h2>
+    <p>The library does not look inside such a block, so it does not know that the block holds text: it is placed like an image. 350px are left, more than half of the page, so the block is reduced as a whole and stays on page 1.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2091_row_block_types</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <div class="demo-protected"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p><p>Line 5 of the text.</p><p>Line 6 of the text.</p><p>Line 7 of the text.</p><p>Line 8 of the text.</p><p>Line 9 of the text.</p><p>Line 10 of the text.</p><p>Line 11 of the text.</p><p>Line 12 of the text.</p><p>Line 13 of the text.</p><p>Line 14 of the text.</p><p>Line 15 of the text.</p><p>Line 16 of the text.</p><p>Line 17 of the text.</p><p>Line 18 of the text.</p><p>Line 19 of the text.</p><p>Line 20 of the text.</p></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Card with a set height in a table cell</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    td {
+      border: 1px solid var(--demo-line);
+      padding: 4px 8px;
+      vertical-align: top;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
+    <h1>Card with a set height in a table cell</h1>
+    <p class="demo-essence">A cell holds three lines and a card 200px tall; the card does not fit under the lines.</p>
+    <h2>Expected</h2>
+    <p>The card is placed whole in the cell, as in the main flow: it moves to the next part of the row on page 2 and keeps its size.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5013_sized</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 250px"></div>
+    <table><tr><td><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><div class="demo-sized" style="height: 200px"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p></div></td></tr></table>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

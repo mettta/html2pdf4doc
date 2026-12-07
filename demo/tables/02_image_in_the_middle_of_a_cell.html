@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Image in the middle of a table cell</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    td {
+      border: 1px solid var(--demo-line);
+      padding: 4px 8px;
+      vertical-align: top;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
+    <h1>Image in the middle of a table cell</h1>
+    <p class="demo-essence">A cell holds lines of text, an image and more lines; the image does not fit under the first lines.</p>
+    <h2>Expected</h2>
+    <p>The image is in the middle of the cell, after six lines. More than half of the page is left under them, so the image is reduced into that space and stays on page 1. The part of the row ends with it, and the lines after it start the next part of the row on page 2.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2088_row_middle_block</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 60px"></div>
+    <table><tr><td><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p><p>Line 5 of the text.</p><p>Line 6 of the text.</p><img class="demo-image" src="../assets/star.jpg" width="420" height="420" alt="star"><p>More line 1 of the text.</p><p>More line 2 of the text.</p><p>More line 3 of the text.</p><p>More line 4 of the text.</p></td></tr></table>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

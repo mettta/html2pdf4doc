@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Minimum height: holds the block or not</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Blocks placed whole</p>
+    <h1>Minimum height: holds the block or not</h1>
+    <p class="demo-essence">Two blocks with a minimum height: one with less text than that height, one with more.</p>
+    <h2>Expected</h2>
+    <p>The first block has min-height: 700px and five lines of text: it stands at its minimum height, which holds its size. It is placed whole, moves to page 2 and is reduced to fit it.</p>
+    <p>The second block has min-height: 40px and thirty lines of text: it is as tall as its text, so it is laid out by its text, which is cut between pages and keeps its size.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5013_sized</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 100px"></div>
+    <div class="demo-sized" style="min-height: 700px"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p><p>Line 5 of the text.</p></div>
+    <div class="demo-sized-loose" style="min-height: 40px"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p><p>Line 5 of the text.</p><p>Line 6 of the text.</p><p>Line 7 of the text.</p><p>Line 8 of the text.</p><p>Line 9 of the text.</p><p>Line 10 of the text.</p><p>Line 11 of the text.</p><p>Line 12 of the text.</p><p>Line 13 of the text.</p><p>Line 14 of the text.</p><p>Line 15 of the text.</p><p>Line 16 of the text.</p><p>Line 17 of the text.</p><p>Line 18 of the text.</p><p>Line 19 of the text.</p><p>Line 20 of the text.</p><p>Line 21 of the text.</p><p>Line 22 of the text.</p><p>Line 23 of the text.</p><p>Line 24 of the text.</p><p>Line 25 of the text.</p><p>Line 26 of the text.</p><p>Line 27 of the text.</p><p>Line 28 of the text.</p><p>Line 29 of the text.</p><p>Line 30 of the text.</p></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>

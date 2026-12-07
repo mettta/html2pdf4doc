@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Image that must keep its size</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='[data-keep]'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Images</p>
+    <h1>Image that must keep its size</h1>
+    <p class="demo-essence">The config lists the image in data-no-scale-selectors.</p>
+    <h2>Expected</h2>
+    <p>The image of 300px would be reduced a little to stay in the 260px left, as in the first case. It must keep its size, so it moves to page 2 instead.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5008_no_scale</code></p>
+  </div>
+
+  <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 240px"></div>
+    <img class="demo-image" src="../assets/star.jpg" width="300" height="300" alt="star" data-keep>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+  </div>
+</body>
+
+</html>
