@@ -1,0 +1,518 @@
+"""Generates the case catalog in demo/: index.html and one page per case.
+
+The cases are described here, and the HTML files are made from them: a
+change made by hand in a generated file is lost on the next run. See
+demo/README.md.
+
+A page of a case shows the description outside the printable area
+([html2pdf4doc]), so it does not change the layout, and the case itself
+inside it. Pages are 600px by 600px with margins of 50px: the content of
+a page is 500px by 500px, as in the tests.
+
+Usage: python3 demo/generate.py
+"""
+import html
+import os
+
+OUT = os.path.dirname(os.path.abspath(__file__))
+
+PAGE = '''<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>{title}</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'{config}
+    src="../../dist/bundle.js"></script>
+{style}</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / {section}</p>
+    <h1>{title}</h1>
+    <p class="demo-essence">{essence}</p>
+    <h2>Expected</h2>
+{expected}
+{tests}  </div>
+
+  <div html2pdf4doc>
+{body}
+  </div>
+</body>
+
+</html>
+'''
+
+INDEX = '''<!doctype html>
+<!-- Made by demo/generate.py: change it there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Case catalog</title>
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+
+<body class="demo-index">
+  <h1>Case catalog</h1>
+  <p>Each page shows one case of the layout, with what is expected of it.
+    Pages of a case are 600px by 600px; the content of a page is 500px by
+    500px. The description at the top of a case is outside the printed area
+    and does not change the layout. Gray striped blocks only take space,
+    to bring the case to the right place on the page.</p>
+  <p>Open a page through a local server or as a file; the library is taken
+    from <code>dist/bundle.js</code>, so build it first.</p>
+{sections}
+</body>
+
+</html>
+'''
+
+STAR = '../assets/star.jpg'
+STAR_WIDE = '../assets/star_wide.jpg'
+STAR_TALL = '../assets/star_tall.jpg'
+STAR_BIG = '../assets/star_big.jpg'
+
+
+def pusher(h):
+    return f'    <div class="demo-pusher" style="height: {h}px"></div>\n'
+
+
+def lines(n, word='Line'):
+    return ''.join(f'<p>{word} {i} of the text.</p>' for i in range(1, n + 1))
+
+
+def after():
+    return ('    <p>The paragraph after the case.</p>\n'
+            '    <p>One more paragraph after it.</p>\n')
+
+
+def img(w, h, extra='', cls='demo-image', src=STAR):
+    return f'<img class="{cls}" src="{src}" width="{w}" height="{h}" alt="star"{extra}>'
+
+
+CHART = ('<svg class="demo-chart" width="300" height="280" viewBox="0 0 10 10">'
+         '<rect width="10" height="10" fill="currentColor"/></svg>'
+         '<p class="demo-legend">Legend: the first series and the second series.</p>')
+
+SECTIONS = []
+
+
+def section(folder, title, intro):
+    SECTIONS.append(dict(folder=folder, title=title, intro=intro, cases=[]))
+
+
+def case(slug, title, essence, short, expected, body, style='', config='', tests=()):
+    # * Cases are numbered by their order in a section.
+    slug = f'{len(SECTIONS[-1]["cases"]) + 1:02d}_{slug}'
+    SECTIONS[-1]['cases'].append(dict(
+        slug=slug, title=title, essence=essence, short=short, expected=expected,
+        body=body, style=style, config=config, tests=tests))
+
+
+# * ------------------------------------------------------------------
+section('images', 'Images', '''An image is never cut. It stays on the page
+reduced, or moves to the next page, by the base rule: it is reduced to stay
+when it keeps more than 80% of its height, or when at least half of a page
+is left; otherwise it moves on. An image is reduced with a CSS transform,
+so the styles of the document cannot stop it.''')
+
+case('reduced_a_little', 'Image reduced a little to stay',
+     'An image of 300px with 260px left on the page.',
+     'Reduced to 260px, stays on page 1.',
+     ['The image keeps about 87% of its height, more than 80%, so it is '
+      'reduced and stays on page 1. Moving it on would leave 260px empty '
+      'for a small gain.',
+      'The paragraphs after it start page 2.'],
+     pusher(240) + f'    {img(300, 300)}\n' + after(),
+     tests=['test/end2end/5000_media/5007_reduce_into_half_page'])
+
+case('reduced_into_half_page', 'Image reduced into half of a page',
+     'An image of 480px with 350px left on the page, more than half of it.',
+     'Reduced to 350px, stays on page 1.',
+     ['The image would keep only 73% of its height, but more than half of the '
+      'page is left. A smaller image is better than a half-empty page, so it '
+      'is reduced and stays on page 1.'],
+     pusher(150) + f'    {img(480, 480)}\n' + after(),
+     tests=['test/end2end/5000_media/5007_reduce_into_half_page'])
+
+case('moves_on', 'Image moves to the next page',
+     'An image of 300px with 150px left on the page, less than half of it.',
+     'Moves to page 2 at its own size.',
+     ['To stay, the image would keep only half of its height, and less than '
+      'half of the page is left. It moves to page 2 and keeps its size.',
+      'Page 1 ends with the space under the gray block.'],
+     pusher(350) + f'    {img(300, 300)}\n' + after(),
+     tests=['test/end2end/5000_media/5007_reduce_into_half_page'])
+
+case('taller_than_page', 'Image taller than a page',
+     'An image 200px wide and 600px tall, taller than a page of 500px, with 200px left.',
+     'Moves to page 2 and is reduced to the height of the page.',
+     ['The image is reduced in any case, to fit a page. To stay on page 1 it '
+      'would keep only 40% of the height it gets on a full page, and less '
+      'than half of the page is left, so it moves to page 2 and is reduced '
+      'to the height of that page, keeping its proportions.'],
+     pusher(300) + f'    {img(200, 600, src=STAR_TALL)}\n' + after(),
+     tests=['test/end2end/5000_media/5002_resize'])
+
+case('wider_than_page', 'Image wider than a page',
+     'An image 900px wide and 300px tall; a page is 500px wide.',
+     'Stays on page 1, reduced to the width of the page.',
+     ['The image is reduced to the width of the page, keeping its '
+      'proportions: it becomes 500px by 167px and fits on page 1.'],
+     pusher(50) + f'    {img(900, 300, src=STAR_WIDE)}\n' + after(),
+     tests=['test/end2end/5000_media/5012_reduce_by_transform'])
+
+case('wider_than_page_reduced_more', 'Wide image reduced a little more to stay',
+     'An image 900px by 300px, with 140px left on the page.',
+     'Stays on page 1, reduced to 140px.',
+     ['Fitted to the width of the page, the image is 167px tall, and it would '
+      'be so on page 2 too. Only the reduction beyond that counts: in 140px '
+      'it keeps 84% of 167px, more than 80%, so it stays on page 1.'],
+     pusher(360) + f'    {img(900, 300, src=STAR_WIDE)}\n' + after(),
+     tests=['test/end2end/5000_media/5012_reduce_by_transform'])
+
+case('bigger_than_page', 'Image bigger than a page both ways',
+     'An image 900px by 900px, wider and taller than a page of 500px by 500px, with 200px left.',
+     'Moves to page 2 and is reduced to fit the page.',
+     ['On a full page the image is reduced to 500px by 500px in any case. '
+      'To stay on page 1 it would keep only 40% of that, and less than half '
+      'of the page is left, so it moves to page 2 and is reduced to fit it, '
+      'keeping its proportions.'],
+     pusher(300) + f'    {img(900, 900, src=STAR_BIG)}\n' + after(),
+     tests=['test/end2end/5000_media/5002_resize'])
+
+case('size_set_by_document', 'Image whose size is set by the document',
+     'The stylesheet of the document sets the height of the image with !important.',
+     'Reduced to the space left all the same, stays on page 1.',
+     ['A new size in the style attribute of the image would lose to the '
+      'stylesheet. The image is reduced with a CSS transform instead, so it '
+      'is reduced to 350px and stays on page 1, without overflowing the page.'],
+     pusher(150) + f'    {img(480, 480, cls="demo-image fixed-height")}\n' + after(),
+     style='  <style>\n    .fixed-height {\n      display: block;\n      height: 480px !important;\n    }\n  </style>\n',
+     tests=['test/end2end/5000_media/5012_reduce_by_transform'])
+
+case('alignment', 'Reduced images keep their alignment',
+     'Two images, one in the center and one at the right edge of the line.',
+     'Both reduced; the first stays in the center, the second at the right edge.',
+     ['The images are in the lines of their paragraphs, aligned by '
+      'text-align. The first image is reduced into the space left on page 1 '
+      'and stays in the center of its line. The second one, on page 2, is '
+      'reduced into the space left there and stays at the right edge of its '
+      'line.'],
+     pusher(150) + f'    <p style="text-align: center">{img(400, 400, cls="")}</p>\n'
+     + pusher(150) + f'    <p style="text-align: right">{img(400, 400, cls="")}</p>\n' + after(),
+     tests=['test/end2end/5000_media/5012_reduce_by_transform'])
+
+case('inline_svg', 'SVG on its own and SVG in a line of text',
+     'An SVG drawing that stands on its own, and a small SVG icon in a line of text.',
+     'The drawing is placed like an image; the icon stays in its line.',
+     ['The SVG of 400px stands on its own with 300px left on page 1, more '
+      'than half of the page: it is reduced to 300px and stays, like an '
+      'image.',
+      'The icon in the line of text after it is part of the line and is not '
+      'changed.'],
+     pusher(200)
+     + '    <svg width="400" height="400" viewBox="0 0 10 10" style="display: block"><circle cx="5" cy="5" r="4.5" class="demo-svg-fill"/></svg>\n'
+     + '    <p>A line with an icon <svg width="16" height="16" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" class="demo-svg-fill"/></svg> inside it.</p>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5009_inline_svg'])
+
+case('figure_with_caption', 'Figure with its caption',
+     'A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.',
+     'Placed as one block; the caption stays with the image.',
+     ['The figure is one illustration, so it is placed as one block. It does '
+      'not fit in the space left, and more than half of the page is left, so '
+      'it is reduced as a whole and stays on page 1 with its caption.',
+      'To do: reduce only the image, not the caption.'],
+     pusher(150)
+     + f'    <figure style="margin: 0">{img(360, 360)}<figcaption><p>Figure 1. The caption of the image.</p>'
+       '<p>A legend of the figure in a second paragraph.</p></figcaption></figure>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5010_media_recognition'])
+
+case('no_scale', 'Image that must keep its size',
+     'The config lists the image in data-no-scale-selectors.',
+     'Not reduced into the space left: moves to page 2 at its own size.',
+     ['The image of 300px would be reduced a little to stay in the 260px '
+      'left, as in the first case. It must keep its size, so it moves to '
+      'page 2 instead.'],
+     pusher(240) + f'    {img(300, 300, " data-keep")}\n' + after(),
+     config="\n    data-no-scale-selectors='[data-keep]'",
+     tests=['test/end2end/5000_media/5008_no_scale'])
+
+# * ------------------------------------------------------------------
+section('whole_blocks', 'Blocks placed whole', '''Some blocks are not cut
+between pages, for different reasons. The type of the block tells why, and
+how it is placed: an empty box with a set height is placed like an image;
+a block with a set height and content, a formula and other content with
+text move to the next page and are reduced only to fit a page.''')
+
+case('box', 'Empty box with a set height',
+     'An empty block 480px tall, where a chart is drawn in layers out of the flow.',
+     'Placed like an image: reduced into the space left, stays on page 1.',
+     ['The block has no content in the flow, so there is nothing to cut. It '
+      'is placed like an image: 350px are left, more than half of the page, '
+      'so it is reduced as a whole, with its layers, and stays on page 1.'],
+     pusher(150)
+     + '    <div class="demo-box layers" style="height: 480px; width: 300px">'
+       '<div style="top: 20px"></div><div style="top: 200px"></div><div style="top: 400px"></div></div>\n'
+     + after(),
+     style='  <style>\n    .layers {\n      position: relative;\n    }\n\n    .layers > div {\n'
+           '      position: absolute;\n      left: 20px;\n      width: 120px;\n      height: 50px;\n'
+           '      background: var(--demo-layer);\n    }\n  </style>\n',
+     tests=['test/end2end/5000_media/5010_media_recognition'])
+
+case('chart_with_legend', 'Chart with a legend in a block with a set height',
+     'A block 360px tall holds a chart and a line of legend; 350px are left on the page.',
+     'Moves to page 2 whole, at its own size.',
+     ['The height set for the block holds its size, so the block is placed '
+      'whole: the legend is not cut off from the chart.',
+      'The block holds text, so it is not reduced into the space left, even '
+      'into more than half of a page, as an image would be. It moves to page 2 '
+      'and keeps its size.'],
+     pusher(150) + f'    <div class="demo-sized" style="height: 360px">{CHART}</div>\n' + after(),
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('card', 'Card with text and a set height',
+     'A card 300px tall with five lines of text, with 200px left on the page.',
+     'Not cut: moves to page 2 whole.',
+     ['The card is placed whole: it is not cut into lines between pages. It '
+      'moves to page 2 and keeps its size.'],
+     pusher(300) + f'    <div class="demo-sized" style="height: 300px">{lines(5)}</div>\n' + after(),
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('frame_that_scrolls', 'Frame that scrolls',
+     'A block 300px tall with overflow: auto, with more text than it shows.',
+     'Not cut: moves to page 2 whole, printed as the browser shows it.',
+     ['The frame is placed whole and printed as the browser shows it: with '
+      'the part of the text that is visible in it.'],
+     pusher(350) + f'    <div class="demo-sized" style="height: 300px; overflow: auto">{lines(15)}</div>\n' + after(),
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('taller_than_page', 'Block with a set height taller than a page',
+     'A block 700px tall with an image of 400px in it.',
+     'Moves to page 2 and is reduced as a whole to fit the page.',
+     ['The layout works with the block, not with the image in it: the block '
+      'is reduced as a whole, with its image, to the height of page 2.',
+      'Planned: such a block is to be cut the way a printer would cut it.'],
+     pusher(100) + f'    <div class="demo-sized" style="height: 700px">{img(400, 400)}</div>\n' + after(),
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('wider_than_page', 'Block with a set height wider than a page',
+     'A block 800px wide and 300px tall, with 250px left on the page.',
+     'Stays on page 1, reduced to the width of the page.',
+     ['The block is reduced to the width of the page in any case, and then '
+      'it is 188px tall, so it fits in the 250px left on page 1.'],
+     pusher(250) + f'    <div class="demo-sized" style="height: 300px; width: 800px">{lines(5)}</div>\n' + after(),
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('min_height', 'Minimum height: holds the block or not',
+     'Two blocks with a minimum height: one with less text than that height, one with more.',
+     'The first moves whole and is fitted to page 2; the second is cut by its text.',
+     ['The first block has min-height: 700px and five lines of text: it stands '
+      'at its minimum height, which holds its size. It is placed whole, '
+      'moves to page 2 and is reduced to fit it.',
+      'The second block has min-height: 40px and thirty lines of text: it is '
+      'as tall as its text, so it is laid out by its text, which is cut '
+      'between pages and keeps its size.'],
+     pusher(100)
+     + f'    <div class="demo-sized" style="min-height: 700px">{lines(5)}</div>\n'
+     + f'    <div class="demo-sized-loose" style="min-height: 40px">{lines(30)}</div>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('protected', 'Block that the user does not allow to cut',
+     'The config lists the block in data-no-break-selectors; it holds a long text.',
+     'Placed like an image: reduced into more than half of a page, stays on page 1.',
+     ['The library does not look inside such a block, so it does not know '
+      'that the block holds text: it is placed like an image. 350px are left, '
+      'more than half of the page, so the block is reduced as a whole and '
+      'stays on page 1.'],
+     pusher(150) + f'    <div class="demo-protected">{lines(20)}</div>\n' + after(),
+     config="\n    data-no-break-selectors='.demo-protected'",
+     tests=['test/end2end/2000_splitters/2091_row_block_types'])
+
+case('formula', 'Formula on its own line',
+     'A MathJax formula of 200px with 175px left on the page.',
+     'Not reduced: moves to page 2 at its own size.',
+     ['A formula is text, not a picture. An image would be reduced a little '
+      'to stay, but a formula is never reduced into the space left: it moves '
+      'to page 2 and keeps its size.',
+      'The markup and the style imitate what MathJax makes.'],
+     pusher(325)
+     + '    <mjx-container class="MathJax" jax="SVG" display="true"><svg width="200" height="200" viewBox="0 0 10 10">'
+       '<text x="1" y="6" font-size="3">x = y</text></svg></mjx-container>\n'
+     + after(),
+     style='  <style>\n    /* * As the MathJax stylesheet does for a formula on its own line. */\n'
+           '    mjx-container[display="true"] {\n      display: block;\n      text-align: center;\n'
+           '      margin: 0;\n    }\n  </style>\n',
+     tests=['test/end2end/5000_media/5011_formulas'])
+
+# * ------------------------------------------------------------------
+section('tables', 'Tables and grids', '''A table or a grid row is cut
+between pages by the content of its cells. Each cell decides on its own
+blocks, by the same rules as the main flow of the page.''')
+
+TABLE_STYLE = ('  <style>\n    table {\n      width: 100%;\n      border-collapse: collapse;\n    }\n\n'
+               '    td {\n      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n'
+               '      vertical-align: top;\n    }\n  </style>\n')
+
+case('less_than_two_lines', 'Less than two lines of text left',
+     'A table row with an image of 30px starts with less than two lines of text left on the page.',
+     'The row moves to page 2; nothing is reduced into the space left.',
+     ['35px are left on page 1. Less than two lines of text is too little '
+      'space for any content of a row. The image would keep more than 80% of '
+      'its height there, but the row moves to page 2, and nothing is reduced '
+      'into that space, not even a small image.'],
+     pusher(465)
+     + f'    <table><tr><td>{img(30, 30)}</td><td>Text next to the image.</td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+
+case('image_in_the_middle_of_a_cell', 'Image in the middle of a table cell',
+     'A cell holds lines of text, an image and more lines; the image does not fit under the first lines.',
+     'The image is reduced by the same rule as in the main flow; the rest of the cell goes to page 2.',
+     ['The image is in the middle of the cell, after six lines. More than half '
+      'of the page is left under them, so the image is reduced into that '
+      'space and stays on page 1. The part of the row ends with it, and the '
+      'lines after it start the next part of the row on page 2.'],
+     pusher(60)
+     + f'    <table><tr><td>{lines(6)}{img(420, 420)}{lines(4, "More line")}</td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     tests=['test/end2end/2000_splitters/2088_row_middle_block'])
+
+case('card_in_a_cell', 'Card with a set height in a table cell',
+     'A cell holds three lines and a card 200px tall; the card does not fit under the lines.',
+     'The lines stay on page 1; the card moves to page 2 whole.',
+     ['The card is placed whole in the cell, as in the main flow: it moves to '
+      'the next part of the row on page 2 and keeps its size.'],
+     pusher(250)
+     + f'    <table><tr><td>{lines(3)}<div class="demo-sized" style="height: 200px">{lines(4)}</div></td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('tall_cell', 'Table cell set taller than a page',
+     'A table cell is 700px tall by a stylesheet, with an image of 300px.',
+     'The height of the cell is removed with a warning; the row stays on page 1.',
+     ['A cell is a part of a table and cannot be placed or reduced on its own, '
+      'and such a height means nothing on a printed page. The height is '
+      'removed before the layout, and the browser console gets a warning. '
+      'The row is as tall as its image and stays on page 1.'],
+     pusher(100)
+     + f'    <table><tr><td class="tall">{img(300, 300)}</td><td>Text in the second cell.</td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE.replace('  </style>', '\n    td.tall {\n      height: 700px;\n    }\n  </style>'),
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('tall_grid_item', 'Grid item set taller than a page',
+     'An item of a grid is 700px tall by a stylesheet, with five lines of text.',
+     'The height of the item is removed with a warning; the grid stays on page 1.',
+     ['As with a table cell: the height is removed before the layout, with a '
+      'warning in the browser console, and the grid is as tall as its content.'],
+     pusher(100)
+     + f'    <div class="demo-grid"><div class="tall">{lines(5)}</div><div>The second item.</div></div>\n'
+     + after(),
+     style='  <style>\n    .demo-grid {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n'
+           '      gap: 4px;\n    }\n\n    .demo-grid > * {\n      border: 1px solid var(--demo-line);\n    }\n\n'
+           '    .demo-grid > .tall {\n      height: 700px;\n    }\n  </style>\n',
+     tests=['test/end2end/5000_media/5013_sized'])
+
+case('field_under_labels', 'Field under labels that must not end a page',
+     'A grid of a requirement: a title and labels that must not end a page, then a field of one line.',
+     'The last label moves to page 2 with its field.',
+     ['The labels must not be left at the bottom of a page without their '
+      'field. Under the last label there is less than two lines of text, so '
+      'the field moves to page 2, and the last label goes with it.'],
+     '    <div class="demo-req">\n'
+     '      <div class="title html2pdf4doc-no-hanging" style="height: 95px">Requirement title</div>\n'
+     + ''.join(f'      <div class="label html2pdf4doc-no-hanging">LABEL {i}:</div>\n' for i in range(1, 13))
+     + '      <div class="field"><p>The text of the field.</p></div>\n'
+     '    </div>\n' + after(),
+     style='  <style>\n    .demo-req {\n      display: grid;\n      grid-template-columns: minmax(0, 1fr);\n'
+           '      gap: 1px;\n      border: 1px solid var(--demo-line);\n      background: var(--demo-line-light);\n    }\n\n'
+           '    .demo-req > * {\n      background: #fff;\n      padding: 8px 16px;\n    }\n\n'
+           '    .demo-req .title {\n      font-weight: bold;\n    }\n\n'
+           '    .demo-req .label {\n      padding-top: 14px;\n      padding-bottom: 0;\n'
+           '      font-family: monospace;\n      font-size: 13px;\n    }\n\n'
+           '    .demo-req .field p {\n      margin: 0;\n    }\n  </style>\n',
+     config="\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'",
+     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+
+case('nested_table', 'Table inside a table cell',
+     'A short table and a long table, each inside a cell of another table.',
+     'The short one is kept whole; the long one is replaced with a note.',
+     ['A table inside a table cell is not cut yet. The short one fits on a '
+      'page and is kept whole: it moves with its row.',
+      'The long one would need too much reduction to fit on a page and stay '
+      'readable, so it is replaced with the note "A long table inside a table '
+      'cell is not supported yet."'],
+     pusher(300)
+     + '    <table><tr><td><table>'
+     + ''.join(f'<tr><td>Short {i}</td><td>Value {i}</td></tr>' for i in range(1, 8))
+     + '</table></td></tr></table>\n'
+     + '    <table><tr><td><table>'
+     + ''.join(f'<tr><td>Long {i}</td><td>Value {i}</td></tr>' for i in range(1, 41))
+     + '</table></td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     tests=['test/end2end/2000_splitters/2085_table_nested'])
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as f:
+        f.write(text)
+
+
+def paragraphs(items, indent='    '):
+    return '\n'.join(f'{indent}<p>{html.escape(t)}</p>' for t in items)
+
+
+def main():
+    index_sections = []
+    for sec in SECTIONS:
+        items = []
+        for c in sec['cases']:
+            href = f'{sec["folder"]}/{c["slug"]}.html'
+            tests = ''
+            if c['tests']:
+                tests = ('    <p class="demo-tests">Tests: '
+                         + ', '.join(f'<code>{t}</code>' for t in c['tests']) + '</p>\n')
+            write(os.path.join(OUT, href), PAGE.format(
+                title=html.escape(c['title']),
+                section=html.escape(sec['title']),
+                essence=html.escape(c['essence']),
+                expected=paragraphs(c['expected']),
+                tests=tests,
+                body=c['body'].rstrip('\n'),
+                style=c['style'],
+                config=c['config'],
+            ))
+            items.append(
+                f'      <li><a href="{href}">{html.escape(c["title"])}</a>\n'
+                f'        <span class="demo-essence">{html.escape(c["essence"])}</span>\n'
+                f'        <span class="demo-short">Expected: {html.escape(c["short"])}</span></li>')
+        index_sections.append(
+            f'  <section>\n    <h2>{html.escape(sec["title"])}</h2>\n'
+            f'    <p class="demo-intro">{" ".join(sec["intro"].split())}</p>\n'
+            f'    <ol>\n' + '\n'.join(items) + '\n    </ol>\n  </section>')
+    write(os.path.join(OUT, 'index.html'), INDEX.format(sections='\n'.join(index_sections)))
+    print('cases:', sum(len(s['cases']) for s in SECTIONS))
+
+
+main()
