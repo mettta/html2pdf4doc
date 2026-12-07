@@ -285,8 +285,8 @@ export function getSplitPoints({
       // * If the current element fits, it is the last one of this part.
       // * The cut removes the bottom margin of the last element of a part
       // * (see normalizeContentCuts), so the margin does not need space here.
-      // * Its padding and border are counted: they are removed too, but with
-      // * a set height and box-sizing: border-box the element keeps its size.
+      // * Its padding and border are counted: the element ends in this part,
+      // * so they stay.
       // ⚠️ See comment above about normalization.
       currentElementBottom = getNormalizedTopCached(currentElement) + getOffsetHeightCached(currentElement);
 
@@ -1092,8 +1092,17 @@ export function sliceNodeBySplitPoints({ index, rootNode, splitPoints }) {
     const startElement = splitPoints[i - 1] ?? null;
     const endElement = splitPoints[i] ?? null;
 
+    // * The parents of the split points are cut: they go on from the part
+    // * before and to the next part. They are marked before cloning, so that
+    // * their copies in the slice can be told from the elements that start
+    // * or end in it (see normalizeContentCuts).
+    const continued = [
+      ...markContinuedParents.call(this, startElement, rootNode, CONTINUED_FROM_ABOVE),
+      ...markContinuedParents.call(this, endElement, rootNode, CONTINUED_BELOW),
+    ];
     const slice = this.cloneAndCleanOutsideRange(rootNode, startElement, endElement);
     // * Range is [startElement .. endElement) — end is exclusive.
+    continued.forEach(({ element, attribute }) => element.removeAttribute(attribute));
 
     this.normalizeContentCuts({
       slice,
@@ -1111,7 +1120,40 @@ export function sliceNodeBySplitPoints({ index, rootNode, splitPoints }) {
   return slices;
 }
 
+// * Temporary attributes for the parents of a split point, see markContinuedParents.
+const CONTINUED_FROM_ABOVE = 'html2pdf4doc-continued-from-above';
+const CONTINUED_BELOW = 'html2pdf4doc-continued-below';
+
 /**
+ * Marks the parents of a split point inside the root with a temporary
+ * attribute, and returns them with it, so that the attribute can be removed.
+ *
+ * @this {Node}
+ */
+function markContinuedParents(point, root, attribute) {
+  const marked = [];
+  for (let parent = point && this._DOM.getParentNode(point); parent && parent !== root; parent = this._DOM.getParentNode(parent)) {
+    parent.setAttribute(attribute, '');
+    marked.push({ element: parent, attribute });
+  }
+  return marked;
+}
+
+/**
+ * Removes the edges of a slice where it is cut.
+ *
+ * The elements on the edge of a slice are of two kinds:
+ * - an element that is cut goes on from the part before or to the next part.
+ *   It is a parent of a split point (see markContinuedParents). Its margin,
+ *   padding and border on the cut side are removed: that edge is not the
+ *   edge of the element, and a border there would close it too early;
+ * - an element that starts or ends in this part, at its edge, is whole
+ *   there. Only its margin on that side is removed: a margin at the edge of
+ *   a page adds only empty space. Its padding and border stay, so that a
+ *   frame that ends in this part is drawn closed.
+ * The finding of split points counts the height of a part the same way (see
+ * getSplitPoints).
+ *
  * @this {Node}
  */
 export function normalizeContentCuts({
@@ -1126,15 +1168,24 @@ export function normalizeContentCuts({
 
   if (top) {
     const topChain = [...this.getFirstChildrenChain(slice)];
-    topChain.forEach(el => this.markCleanTopCut(el));
+    topChain.forEach(el => (
+      el.hasAttribute(CONTINUED_FROM_ABOVE) ? this.markCleanTopCut(el) : this.markTopCut(el)
+    ));
     _isDebug(this) && console.log('[normalizeContentCuts] topChain 👗', topChain);
   }
 
   if (bottom) {
     const bottomChain = [...this.getLastChildrenChain(slice)];
-    bottomChain.forEach(el => this.markCleanBottomCut(el));
+    bottomChain.forEach(el => (
+      el.hasAttribute(CONTINUED_BELOW) ? this.markCleanBottomCut(el) : this.markBottomCut(el)
+    ));
     _isDebug(this) && console.log('[normalizeContentCuts] bottomChain 👗', bottomChain);
   }
+
+  slice.querySelectorAll(`[${CONTINUED_FROM_ABOVE}], [${CONTINUED_BELOW}]`).forEach(el => {
+    el.removeAttribute(CONTINUED_FROM_ABOVE);
+    el.removeAttribute(CONTINUED_BELOW);
+  });
 }
 
 /**

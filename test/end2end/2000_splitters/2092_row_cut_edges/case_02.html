@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Frame that starts a part of a table row</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    data-no-hanging-selectors='.label'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  img {
+    display: block;
+  }
+
+  .label {
+    font: 13px/20px monospace;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 4px 8px;
+  }
+
+  .frame {
+    padding: 12px;
+    border: 4px solid #c60;
+    background: #fff3e0;
+  }
+</style>
+
+<body>
+  <!--
+    Paragraphs, a block of 300px and a note in a frame in one table cell.
+    The note does not fit under the block and moves to the next part of the
+    row, which starts with it. The note is whole there, so it keeps its top
+    padding and border.
+    Expected: the frame on page 2 with its top padding and border.
+  -->
+  <div data-testid="pusher" filler style="height: 40px"></div>
+  <table class="table" data-testid="table-under-test">
+    <tr><td>
+      <p data-testid="p-1">Paragraph 1.</p>
+      <p data-testid="p-2">Paragraph 2.</p>
+      <p data-testid="p-3">Paragraph 3.</p>
+      <div data-testid="like_image" filler="blue" style="width: 200px; height: 330px"></div>
+      <div class="frame" data-testid="frame"><p style="margin: 0">A short note in a frame.</p></div>
+      <p data-testid="p-4">Paragraph 4.</p>
+    </td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

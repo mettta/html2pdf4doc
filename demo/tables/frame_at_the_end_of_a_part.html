@@ -38,7 +38,8 @@
     <p class="demo-essence">A cell holds a paragraph, a note in a frame, and an image that does not fit under the note.</p>
     <h2>Expected</h2>
     <p>The image keeps too little of its size in the space left, so it moves to the next part of the row, on page 2. The part on page 1 ends with the note. The note ends there: nothing of it goes on to page 2, so it keeps its bottom padding and border.</p>
-    <p>Known bug: the note loses its bottom padding and border. When a row is cut, the bottom edges are removed from every last element of the part, also from an element that ends in that part, not only from the elements that go on to the next part.</p>
+    <p>Only an element that is cut, and goes on to the next part, loses its padding and border on the side of the cut. Here such an element is only the table cell.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2092_row_cut_edges</code></p>
   </div>
 
   <div class="demo-stage">

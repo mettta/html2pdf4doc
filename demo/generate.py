@@ -450,9 +450,7 @@ case('framed_image_in_a_cell', 'Image in a frame in a table cell',
       'into the space left, as in the case of an image in the middle of a '
       'cell. Only the image is reduced: the frame around it keeps its '
       'padding and its border, as the author made them, and stays as wide '
-      'as the cell.',
-      'Known bug: the frame loses its bottom padding and border on page 1. '
-      'See the case of a frame at the end of a part.'],
+      'as the cell.'],
      pusher(60)
      + f'    <table><tr><td>{text(1)}<div {FRAME}>{img(420, 420)}</div>{text(2, 1)}</td></tr></table>\n'
      + after(),
@@ -466,15 +464,14 @@ case('frame_at_the_end_of_a_part', 'Frame at the end of a part of a row',
       'to the next part of the row, on page 2. The part on page 1 ends with '
       'the note. The note ends there: nothing of it goes on to page 2, so it '
       'keeps its bottom padding and border.',
-      'Known bug: the note loses its bottom padding and border. When a row is '
-      'cut, the bottom edges are removed from every last element of the part, '
-      'also from an element that ends in that part, not only from the '
-      'elements that go on to the next part.'],
+      'Only an element that is cut, and goes on to the next part, loses its '
+      'padding and border on the side of the cut. Here such an element is '
+      'only the table cell.'],
      pusher(160)
      + f'    <table><tr><td>{text(1)}<div {FRAME}>{text(1, 4)}</div>{img(300, 300)}{text(1, 1)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=[])
+     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
 
 case('card_in_a_cell', 'Card with a set height in a table cell',
      'A cell holds a paragraph and a card 200px tall; the card does not fit under the paragraph.',
