@@ -426,15 +426,23 @@ export default class Pages {
    * height. Its height here includes the space to the next element.
    * On the next page, a block wider than the page is reduced to fit its
    * width too, keeping its proportions.
+   * In a figure with its caption, only the image is reduced (see
+   * getReducedPart), and the rules count the image and the space left for
+   * it under the caption and frames.
    */
   _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop }) {
 
     const availableSpace = this.pages.at(-1).pageBottom - currentElementTop;
     const currentElementContextualHeight = nextElementTop - currentElementTop;
 
-    const availableSpaceFactor = availableSpace / currentElementContextualHeight;
+    // * The part that is reduced: the block itself, or only its image
+    // * (see getReducedPart). The rest of the block keeps its height.
+    const part = this._node.getReducedPart(currentElement, currentElementContextualHeight);
+    const isWhole = !part.isImage;
+
+    const availableSpaceFactor = (availableSpace - part.fixed) / part.height;
     // * A block wider than a page is reduced to fit its width in any case.
-    const currentElementWidth = this._DOM.getElementBCR(currentElement).width;
+    const currentElementWidth = this._DOM.getElementBCR(part.target).width;
     const widthFactor = Math.min(1, this._referenceWidth / currentElementWidth);
 
     this._debug._parseNode && console.log(
@@ -474,6 +482,15 @@ export default class Pages {
       }
       return this._node.replaceUnreducedElement({ element: currentElement, place, height: scaledHeight });
     };
+    // * Returns the note that replaced the block, if any. A note that
+    // * replaced the image stands inside the block, and the block stays.
+    const reduce = (scale) => {
+      if (isWhole) {
+        return applyScaleWithWrapper(scale);
+      }
+      this._node.fitElementWithinHeight(part.target, Math.max(0, Math.trunc(part.height * scale)));
+      return null;
+    };
 
     // Try to fit currentElement into the remaining space
     // on the current(last) page (availableSpace).
@@ -482,9 +499,9 @@ export default class Pages {
       ? this._node.findNoScalePageStart(currentElement, this.pages.at(-1)?.pageStart, this._root)
       : null;
     if (this._node.canReduceBlockIntoSpace({
-      space: availableSpace,
-      height: currentElementContextualHeight,
-      fullWindow: this._referenceHeight,
+      space: availableSpace - part.fixed,
+      height: part.height,
+      fullWindow: this._referenceHeight - part.fixed,
       width: currentElementWidth,
       fullWidth: this._referenceWidth,
       kind: this._node.getAtomicType(currentElement),
@@ -496,7 +513,7 @@ export default class Pages {
       );
       // If, in order for it to fit, it needs to be scaled by no more than 20%,
       // we can afford to scale:
-      applyScaleWithWrapper(Math.min(availableSpaceFactor, widthFactor));
+      reduce(Math.min(availableSpaceFactor, widthFactor));
       // and start a new page with the next element:
       this._registerPageStartAfterReduction({
         nextElement,
@@ -524,14 +541,22 @@ export default class Pages {
       - (currentElementTop - this._node.getTop(nextPageStart, this._root));
     // * A block wider than a page is reduced to fit its width too,
     // * keeping its proportions.
-    const nextPageFactor = Math.min(roomOnNextPage / currentElementContextualHeight, widthFactor);
+    // * When the caption and frames leave no room for the image there,
+    // * the whole block is reduced.
+    const nextPageFactor = Math.min((roomOnNextPage - part.fixed) / part.height, widthFactor);
     let note = null;
-    if (nextPageFactor < 1) {
+    if (!(nextPageFactor > 0) && !isWhole) {
+      this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
+      note = applyScaleWithWrapper(Math.min(
+        roomOnNextPage / currentElementContextualHeight,
+        this._referenceWidth / this._DOM.getElementBCR(currentElement).width,
+      ));
+    } else if (nextPageFactor < 1) {
       this._debug._parseNode && console.log(
         '🥁 nextPageFactor < 1: ', nextPageFactor
       );
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
-      note = applyScaleWithWrapper(nextPageFactor);
+      note = reduce(nextPageFactor);
     }
 
     this._debug._parseNode && console.log(
@@ -595,9 +620,9 @@ export default class Pages {
    *
    * The element is reduced with a CSS transform in a wrapper (see
    * fitElementWithinHeight). A media element is reduced by itself, without
-   * its wrappers, as in the other cases (see getMediaBox). Elements that are
-   * cut, such as a wide table, are not changed, but the atomic elements in
-   * them are.
+   * its wrappers and its caption, as in the other cases (see
+   * getReducedPart). Elements that are cut, such as a wide table, are not
+   * changed, but the atomic elements in them are.
    */
   _fitWideAtomicElements() {
     const limit = this._referenceWidth + 1;
@@ -609,11 +634,8 @@ export default class Pages {
       .filter(element => this._DOM.getElementBCR(element).width > limit)
       .forEach(element => {
         if (fitted.some(outer => outer.contains(element))) return;
-        const type = this._node.getAtomicType(element);
-        if (!type) return;
-        const media = type === 'media' && this._node.resolveReplacedElement(element, { prefer: 'first' });
-        const target = media ? this._node.getMediaBox(media) : element;
-        if (!target) return;
+        if (!this._node.getAtomicType(element)) return;
+        const { target } = this._node.getReducedPart(element);
         const width = this._DOM.getElementBCR(target).width;
         if (!(width > limit)) return;
         const height = this._DOM.getElementOffsetHeight(target);

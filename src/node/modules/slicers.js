@@ -898,8 +898,10 @@ export function moveSplitPointsToReductionWrappers(splitPointsPerCell, wrappers)
  * Plans how to reduce an element that cannot be split and keeps the first part
  * of a cell empty (see firstPartBlocker in getSplitPoints), so that it fits there.
  *
- * The element is reduced together with its wrappers that hold nothing else:
- * their padding and borders belong to it on the page.
+ * The element is measured together with its wrappers that hold nothing else:
+ * their padding and borders belong to it on the page. An image is reduced
+ * by itself, inside them (see getReducedPart), and other elements are
+ * reduced with them. The heights in the plan are those of the reduced part.
  * Whether it may be reduced is decided by the caller (see canReduceBlockIntoSpace).
  *
  * Returns null when there is nothing to reduce or it cannot fit.
@@ -916,8 +918,8 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
   if (!this.getAtomicType(blocker.element)) {
     return null;
   }
-  const target = getOuterOnlyChildWrapper.call(this, blocker.element, cell);
-  const height = this._DOM.getElementOffsetHeight(target);
+  const outer = getOuterOnlyChildWrapper.call(this, blocker.element, cell);
+  const { target, height } = getReducedPartIn.call(this, blocker.element, outer, blocker.overflow);
   const reducedHeight = height - blocker.overflow;
   if (!(reducedHeight > 0)) {
     return null;
@@ -944,9 +946,11 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  *   keeps more than 80% of its height, or if the space left is at least
  *   half of a full part. Otherwise it moves on, and the space above stays
  *   empty.
- * The block is reduced together with its wrappers that hold nothing else.
+ * The block is measured together with its wrappers that hold nothing else.
  * When the block is the last content of its wrappers, their bottom edges
  * (tailBottom) stay in the part too, and the block is reduced so that they fit.
+ * An image is reduced by itself, inside its wrappers and caption, and the
+ * rules count only the image (see getReducedPart).
  * A block that must keep its size moves on, unless the element that would
  * move with it already starts the part (isBestWindow, see
  * findNoScalePageStart): then moving gives it no more room.
@@ -967,25 +971,45 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  * @param {Function} params.height - measures the height of an element
  */
 function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, tailBottom, mustFit, isBestWindow, top, height }) {
-  const target = getOuterOnlyChildWrapper.call(this, element, rootNode);
-  const targetTop = top(target);
-  const targetHeight = height(target);
+  const outer = getOuterOnlyChildWrapper.call(this, element, rootNode);
+  const outerTop = top(outer);
+  const outerHeight = height(outer);
   // * A wrapper with display: contents has no bottom edge to measure,
   // * and it adds nothing under the block.
-  const bottom = Math.max(targetTop + targetHeight, Number.isFinite(tailBottom) ? tailBottom : -Infinity);
-  const space = targetHeight - (bottom - floater);
-  if (!(space > 0) || !(space < targetHeight)) {
+  const bottom = Math.max(outerTop + outerHeight, Number.isFinite(tailBottom) ? tailBottom : -Infinity);
+  const overflow = bottom - floater;
+  const part = getReducedPartIn.call(this, element, outer, overflow);
+  const space = part.height - overflow;
+  if (!(space > 0) || !(space < part.height)) {
     return null;
   }
   const mayReduce = mustFit || this.canReduceBlockIntoSpace({
     space,
-    height: targetHeight,
-    fullWindow: fullPageHeight,
+    height: part.height,
+    fullWindow: fullPageHeight - part.fixed,
     kind: this.getAtomicType(element),
     element,
     isBestWindow,
   });
-  return mayReduce ? { target, reducedHeight: space } : null;
+  return mayReduce ? { target: part.target, reducedHeight: space } : null;
+}
+
+/**
+ * The part of a block to reduce when it must get lower by `overflow`
+ * (see getReducedPart): its image, measured against the outer wrapper of
+ * the block, or the outer wrapper itself. The image is used only when
+ * reducing it alone leaves it some height; otherwise the caption and
+ * frames take the whole space, and the whole block is reduced.
+ *
+ * @this {Node}
+ */
+function getReducedPartIn(element, outer, overflow) {
+  const outerHeight = this._DOM.getElementOffsetHeight(outer);
+  const part = this.getReducedPart(element, outerHeight);
+  if (!part.isImage || !(part.height - overflow > 0)) {
+    return { target: outer, height: outerHeight, fixed: 0, isImage: false };
+  }
+  return part;
 }
 
 /**

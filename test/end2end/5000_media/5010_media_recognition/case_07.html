@@ -75,9 +75,11 @@
 <body>
   <!--
     A figure with an image of 420px and a caption. It is one illustration:
-    more than half of the page is left, and it is reduced into that space
-    as one block, so the caption stays with the image.
-    Expected: the figure on page 1, reduced; the caption on page 1.
+    more than half of the page is left, and it is placed into that space as
+    one block, so the caption stays with the image. Only the image is
+    reduced, and the caption keeps its size.
+    Expected: the figure on page 1, its image reduced; the caption on page 1,
+    not reduced.
   -->
   <div data-testid="pusher" filler style="height: 150px"></div>
   <figure data-testid="block" style="margin: 0"><img data-testid="picture" src="../assets/star600.png" width="420" height="420" alt="star" style="display: block"><figcaption data-testid="caption">Figure 1. A star.</figcaption></figure>

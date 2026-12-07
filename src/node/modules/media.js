@@ -311,16 +311,69 @@ export function isEmptyBox(element) {
  * @returns {boolean}
  */
 export function isMediaWithCaption(element) {
+  return Boolean(getCaptionedMedia.call(this, element));
+}
+
+/**
+ * The media element of a figure with its caption (see isMediaWithCaption),
+ * or null when the element is not such a figure.
+ *
+ * @this {Node}
+ */
+function getCaptionedMedia(element) {
   if (this._DOM.getElementTagName(element) !== 'FIGURE') {
-    return false;
+    return null;
   }
   const children = this.getFlowChildren(element);
   if (children.length !== 2) {
-    return false;
+    return null;
   }
   const caption = children.find(child => this._DOM.getElementTagName(child) === 'FIGCAPTION');
   const media = children.find(child => child !== caption);
-  return Boolean(caption && media && this.resolveReplacedElement(media, { prefer: 'first' }));
+  return (caption && media && this.resolveReplacedElement(media, { prefer: 'first' })) || null;
+}
+
+/**
+ * The part of an atomic block that is reduced when the block must get
+ * lower: for a block of the media type, only its image (see getMediaBox),
+ * and for other blocks, the block itself.
+ *
+ * A block of the media type is an image with its wrappers, or a figure
+ * with its caption. The text of the caption and the padding and borders of
+ * the wrappers keep their size: a reduced caption is hard to read, and
+ * thinner frames do not make the picture clearer. So only the image is
+ * reduced, and the block gets lower by as much as the image does.
+ *
+ * Returns { target, height, fixed, isImage }:
+ * - target: the element to reduce (see fitElementWithinHeight);
+ * - height: its height;
+ * - fixed: the height of the block that does not change, around the
+ *   target. The space for the target is the space for the block less this;
+ * - isImage: the target is the image, not the whole block.
+ * The block itself is returned when it holds no image that can be
+ * measured.
+ *
+ * @this {Node}
+ * @param {Element} block - an atomic element (see getAtomicType)
+ * @param {number} [blockHeight] - the height of the block on the page, if
+ *   it is measured with the space after it
+ * @returns {{ target: Element, height: number, fixed: number, isImage: boolean }}
+ */
+export function getReducedPart(block, blockHeight = this._DOM.getElementOffsetHeight(block)) {
+  const whole = { target: block, height: blockHeight, fixed: 0, isImage: false };
+  if (this.getAtomicType(block) !== 'media') {
+    return whole;
+  }
+  const media = this.resolveReplacedElement(block, { prefer: 'first' }) || getCaptionedMedia.call(this, block);
+  const box = media && this.getMediaBox(media);
+  if (!box) {
+    return whole;
+  }
+  const height = this._DOM.getElementOffsetHeight(box);
+  if (!(height > 0) || height > blockHeight) {
+    return whole;
+  }
+  return { target: box, height, fixed: blockHeight - height, isImage: true };
 }
 
 // * Units of a height that do not describe the block in the document:

@@ -17,10 +17,13 @@ element itself is not changed: the styles of a document may set the size
 of an image with `!important` or with a minimum height, and a new size
 would not take effect. The element is scaled from the point that keeps its
 alignment in its line, so an image in the center stays in the center
-(tests: `test/end2end/5000_media/5012_reduce_by_transform`). To do: in
-a figure, reduce only the image, not the text and the frames of its
-wrappers and its caption; the rules for the space then apply to the place
-of the image with its wrappers.
+(tests: `test/end2end/5000_media/5012_reduce_by_transform`). In an image
+with its wrappers, or in a figure with its caption, only the image is
+reduced: the caption and the padding and borders of the wrappers keep
+their size, so the caption stays readable and the frames stay as the
+author made them. The rules for the space count the image and the space
+left for it under the rest of the block (done: `getReducedPart`, tests in
+`5010_media_recognition`).
 The type of an atomic element tells why it is not cut, and it
 decides how the element is placed (`getAtomicType` in
 `src/node/modules/media.js`):
