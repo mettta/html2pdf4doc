@@ -366,6 +366,7 @@ export function groupCaptionsWithMedia(captions) {
   const groups = [];
   captions.forEach(caption => {
     const parent = this._DOM.getParentNode(caption);
+    groupMediaRows.call(this, parent, isMedia);
     const siblings = this.getFlowChildren(parent);
     const index = siblings.indexOf(caption);
     if (index < 0) return;
@@ -385,6 +386,81 @@ export function groupCaptionsWithMedia(captions) {
     groups.push(group);
   });
   return groups;
+}
+
+/**
+ * Prepares each figure with several images and one caption (FIGURE with
+ * FIGCAPTION) for the layout. Such a figure may be cut between its images,
+ * but its caption is not left without the image next to it:
+ * - images that stand side by side in one line are one picture for the
+ *   reader, so they are wrapped in a block that is placed like an image
+ *   (see groupMediaRows);
+ * - the caption is placed together with the image, or the line of images,
+ *   right before it, or right after it if it comes first
+ *   (see groupCaptionsWithMedia).
+ * The other images are blocks of their own, and the figure is cut between
+ * them as any block is cut between its children. A figure with one image
+ * and its caption is placed as one block as it is (see isMediaWithCaption).
+ * Runs before the pages are calculated.
+ *
+ * @this {Node}
+ * @param {Element} root
+ * @returns {Element[]} the blocks that hold a caption with its image
+ */
+export function groupFigures(root) {
+  const captions = [...this._DOM.getAll('figcaption', root)].filter(caption => {
+    const figure = this._DOM.getParentNode(caption);
+    return this._DOM.getElementTagName(figure) === 'FIGURE' && !this.isMediaWithCaption(figure);
+  });
+  captions.forEach(caption => this.markCaption(caption));
+  return this.groupCaptionsWithMedia(captions);
+}
+
+/**
+ * Wraps the media children of a parent that stand side by side in one line,
+ * such as images of a figure, in a neutral block for each line, and marks
+ * the block as media, so that it is placed like one image (see
+ * getAtomicType). The children are in one line when each one starts above
+ * the bottom of the one before it. The text between them, such as the
+ * spaces between inline images, goes into the block too, so the line looks
+ * the same.
+ *
+ * @this {Node}
+ * @param {Element} parent
+ * @param {(element: Element) => boolean} isMedia
+ */
+function groupMediaRows(parent, isMedia) {
+  const children = this.getFlowChildren(parent);
+  let row = [];
+  const flush = () => {
+    if (row.length > 1) {
+      const first = row[0];
+      const last = row.at(-1);
+      const nodes = [];
+      for (let node = first; node; node = node.nextSibling) {
+        nodes.push(node);
+        if (node === last) break;
+      }
+      const group = this.createNeutral();
+      group.style.display = 'block';
+      this._DOM.insertBefore(first, group);
+      this._DOM.insertAtEnd(group, ...nodes);
+      this.markMedia(group);
+    }
+    row = [];
+  };
+  children.forEach(child => {
+    if (!isMedia(child)) {
+      flush();
+      return;
+    }
+    const previous = row.at(-1);
+    if (previous && this._DOM.getElementBCR(child).top >= this._DOM.getElementBCR(previous).bottom - 1) {
+      flush();
+    }
+    row.push(child);
+  });
+  flush();
 }
 
 /**

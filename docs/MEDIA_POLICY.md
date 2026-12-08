@@ -128,8 +128,13 @@ A block is media, or a box, when:
   users can change", item 3), not by its length: in RST a
   caption can hold a legend of several paragraphs. A short text next to an
   image in an ordinary block is not a caption, since such markup is common
-  in documents: that block is laid out as usual. To do: a figure with
-  several images and one caption.
+  in documents: that block is laid out as usual.
+  A figure with several images and one caption may be cut between its
+  images, but its caption is not left without the image next to it: the
+  caption is placed as one block with the image right before it, or right
+  after it if the caption comes first. Images side by side in one line are
+  one picture for the reader, and they are not separated (done:
+  `groupFigures`, tests in `5015_figure_several_images`).
 - Content out of the flow (absolutely positioned elements) is skipped:
   where it is drawn is up to the author. A block in the flow that holds
   only such layers, as many charts do, takes space only through the height

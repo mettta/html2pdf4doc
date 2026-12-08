@@ -270,12 +270,16 @@ export default class Pages {
   // * right after a media block is placed with it as one block, like a
   // * figure with its caption (see groupCaptionsWithMedia). A caption
   // * anywhere else is ordinary text.
+  // * A figure with several images and one caption is prepared here too,
+  // * after the media from the config is known (see groupFigures).
   _prepareMediaElements({ mediaSelectors, captionSelectors }) {
     if (mediaSelectors.length) {
       const elements = this._node.resolveConfigSelectorConstraints(mediaSelectors, this._contentFlow, 'media');
       elements.forEach(element => this._node.markMedia(element));
       this._debug._ && elements.length && console.log('✓ media got the flag');
     }
+    const figures = this._node.groupFigures(this._contentFlow);
+    this._debug._ && figures.length && console.log('✓ figures with several images', { figures });
     if (captionSelectors.length) {
       const elements = this._node.resolveConfigSelectorConstraints(captionSelectors, this._contentFlow, 'captions');
       elements.forEach(element => this._node.markCaption(element));
