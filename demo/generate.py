@@ -94,6 +94,9 @@ STAR = '../assets/star.jpg'
 STAR_WIDE = '../assets/star_wide.jpg'
 STAR_TALL = '../assets/star_tall.jpg'
 STAR_BIG = '../assets/star_big.jpg'
+# * Pictures of stars with other proportions: 1344 x 768 and 768 x 1344.
+STARS_HORIZONTAL = '../assets/stars_horizontal.png'
+STARS_VERTICAL = '../assets/stars_vertical.png'
 
 
 def pusher(h):
@@ -319,8 +322,9 @@ case('figure_with_images_in_a_line', 'Figure with images side by side',
       'so they stay the same size and on one line. The caption stays with '
       'them and keeps its size.'],
      pusher(230)
-     + '    <figure style="margin: 0">' + img(200, 300, INLINE, cls='') + ' ' + img(200, 300, INLINE, cls='')
-     + '<figcaption>Figure 5. Two stars side by side.</figcaption></figure>\n'
+     + '    <figure style="margin: 0">' + img(171, 300, INLINE, cls='', src=STARS_VERTICAL)
+     + ' ' + img(171, 300, INLINE, cls='', src=STARS_VERTICAL)
+     + '<figcaption>Figure 5. Two pictures side by side.</figcaption></figure>\n'
      + after(),
      tests=['test/end2end/5000_media/5015_figure_several_images'])
 

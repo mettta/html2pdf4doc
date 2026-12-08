@@ -82,11 +82,11 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(IMAGE, 1)
         self.helper.assert_element_width_between(IMAGE, 495, 500)
-        self.helper.assert_element_height_between(IMAGE, 247, 250)
+        self.helper.assert_element_height_between(IMAGE, 283, 286)
 
     def test_07(self):
         self.helper.open_case(path_to_this_test_file_folder, '07')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(IMAGE, 1)
-        self.helper.assert_element_height_between(IMAGE, 205, 210)
+        self.helper.assert_element_height_between(IMAGE, 235, 240)
         self.helper.assert_element_on_the_page(AFTER, 2)

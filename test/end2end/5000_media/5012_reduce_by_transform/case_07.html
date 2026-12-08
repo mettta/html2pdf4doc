@@ -40,14 +40,14 @@
 
 <body>
   <!--
-    The image is 800px wide and 400px tall, and a page is 500px wide.
-    Fitted to the width of the page, it is 250px tall, and it would be so on
-    the next page too. 210px are left on page 1: to stay, it must lose only
-    16% of that height more, less than 20%.
-    Expected: the image stays on page 1, reduced to 210px.
+    The image is 700px wide and 400px tall, and a page is 500px wide.
+    Fitted to the width of the page, it is about 286px tall, and it would be
+    so on the next page too. 240px are left on page 1: to stay, it must lose
+    only 16% of that height more, less than 20%.
+    Expected: the image stays on page 1, reduced to 240px.
   -->
-  <div data-testid="pusher" filler style="height: 290px"></div>
-  <img data-testid="image" src="../assets/star600.png" width="800" height="400" alt="star">
+  <div data-testid="pusher" filler style="height: 260px"></div>
+  <img data-testid="image" src="../assets/stars_horizontal.png" width="700" height="400" alt="stars">
   <p data-testid="after">The paragraph after the image.</p>
   <div data-testid="closer">Closer</div>
 
