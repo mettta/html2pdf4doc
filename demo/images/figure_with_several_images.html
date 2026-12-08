@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Figure with several images</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Images</p>
+    <h1>Figure with several images</h1>
+    <p class="demo-essence">A figure of two images, one under another, and a caption after them; the caption does not fit under the second image.</p>
+    <h2>Expected</h2>
+    <p>A figure with several images may be cut between its images, but its caption is not left without the image next to it. The caption is placed as one block with the image right before it. Here the second image fits on page 1, but the caption under it does not, so the image is reduced a little to keep its caption, instead of the caption going alone to page 2.</p>
+    <p>Images side by side in one line are one picture and are not separated.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5015_figure_several_images</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 100px"></div>
+    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="195" height="195" alt="star"><img class="demo-image" src="../assets/star.jpg" width="195" height="195" alt="star"><figcaption>Figure 3. Two stars, one under another.</figcaption></figure>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 100px"></div>
+    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="195" height="195" alt="star"><img class="demo-image" src="../assets/star.jpg" width="195" height="195" alt="star"><figcaption>Figure 3. Two stars, one under another.</figcaption></figure>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

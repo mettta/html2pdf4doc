@@ -290,6 +290,22 @@ case('figure_with_caption', 'Figure with its caption',
      + after(),
      tests=['test/end2end/5000_media/5010_media_recognition'])
 
+case('figure_with_several_images', 'Figure with several images',
+     'A figure of two images, one under another, and a caption after them; the caption does not fit under the second image.',
+     'The second image is reduced a little, and the caption stays with it on page 1.',
+     ['A figure with several images may be cut between its images, but its '
+      'caption is not left without the image next to it. The caption is '
+      'placed as one block with the image right before it. Here the second '
+      'image fits on page 1, but the caption under it does not, so the image '
+      'is reduced a little to keep its caption, instead of the caption going '
+      'alone to page 2.',
+      'Images side by side in one line are one picture and are not separated.'],
+     pusher(100)
+     + f'    <figure style="margin: 0">{img(195, 195)}{img(195, 195)}'
+       '<figcaption>Figure 3. Two stars, one under another.</figcaption></figure>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5015_figure_several_images'])
+
 case('caption_from_config', 'Caption listed in the config',
      'A block holds a paragraph, an image, a caption p.caption and more paragraphs; the config lists .caption in data-caption-selectors.',
      'The caption moves to page 2 with the image, instead of staying alone on page 1.',
