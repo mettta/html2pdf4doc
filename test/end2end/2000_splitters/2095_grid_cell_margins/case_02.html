@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid cells with margins: Every cell has a top margin of 30px.</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 0 8px;
+  }
+
+  .label {
+    background: #fde;
+    line-height: 18px;
+    margin: 30px 0 0 0;
+  }
+
+  .text {
+    background: #def;
+    line-height: 18px;
+    margin: 30px 0 0 0;
+  }
+</style>
+
+<body>
+<!--
+    A grid of labels and texts, 12 rows; each text has 8 lines.
+    Every cell has a top margin of 30px.
+    The margins of grid items do not collapse: they are part of the row.
+    A part of the grid must hold its rows with their margins, or it goes
+    past the bottom of the page.
+    Expected: 5 pages; no part goes past the bottom of a page.
+-->
+  <div class="grid" data-testid="grid-under-test">
+  <div class="label" data-testid="label-1">Label 1</div><div class="text" data-testid="text-1">Text 1<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-2">Label 2</div><div class="text" data-testid="text-2">Text 2<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-3">Label 3</div><div class="text" data-testid="text-3">Text 3<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-4">Label 4</div><div class="text" data-testid="text-4">Text 4<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-5">Label 5</div><div class="text" data-testid="text-5">Text 5<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-6">Label 6</div><div class="text" data-testid="text-6">Text 6<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-7">Label 7</div><div class="text" data-testid="text-7">Text 7<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-8">Label 8</div><div class="text" data-testid="text-8">Text 8<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-9">Label 9</div><div class="text" data-testid="text-9">Text 9<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-10">Label 10</div><div class="text" data-testid="text-10">Text 10<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-11">Label 11</div><div class="text" data-testid="text-11">Text 11<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  <div class="label" data-testid="label-12">Label 12</div><div class="text" data-testid="text-12">Text 12<br>line<br>line<br>line<br>line<br>line<br>line<br>line</div>
+  </div>
+
+</body>
+
+</html>

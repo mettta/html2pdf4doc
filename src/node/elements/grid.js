@@ -1247,9 +1247,42 @@ export default class Grid {
     });
   }
 
+  // * The bounds of a grid row are the bounds of the margin boxes of its cells.
+  // * The margins of grid items do not collapse: they are inside the row,
+  // * and a part of the grid that ends on a row ends below the bottom margin
+  // * of its cells. Measured by the border boxes, a row with bottom margins
+  // * looks lower than it is, the split loop keeps it in a window it does
+  // * not fit, and the part goes past the bottom of the page. The same holds
+  // * for the top margins of the first row of a part.
+  // * The margins are read from the styles, not by inserting a test element
+  // * after the cell (getBottomWithMargin): in a grid such an element would
+  // * become one more cell and move the others.
   _getRowBounds(row, gridNode, want = 'both') {
-    // Delegate to shared helper so grid/table share one implementation.
-    return this._node.resolveRowBoundsGeneric(row, gridNode, want);
+    const cells = Array.isArray(row) ? row.filter(cell => cell instanceof HTMLElement) : [];
+    if (!cells.length) {
+      // * Not a row of cells: the shared helper measures it or reports it.
+      return this._node.resolveRowBoundsGeneric(row, gridNode, want);
+    }
+    let top = Infinity;
+    let bottom = -Infinity;
+    cells.forEach((cell) => {
+      const style = this._getComputedStyleCached(cell);
+      if (want !== 'bottom') {
+        const marginTop = parseFloat(style?.marginTop) || 0;
+        top = Math.min(top, this._node.getTop(cell, gridNode) - marginTop);
+      }
+      if (want !== 'top') {
+        const marginBottom = parseFloat(style?.marginBottom) || 0;
+        bottom = Math.max(bottom, this._node.getBottom(cell, gridNode) + marginBottom);
+      }
+    });
+    if (want === 'top') {
+      return { top, bottom: top };
+    }
+    if (want === 'bottom') {
+      return { top: bottom, bottom };
+    }
+    return { top, bottom };
   }
 
   _getRowTop(row, gridNode) {
