@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>TFOOT taller than a page, no signposts</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-split-label-height='0px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    line-height: 18px;
+  }
+
+  tfoot td {
+    height: 100px;
+    background: #def;
+  }
+</style>
+
+<body>
+<!--
+    The same as case 09 (an accident), with the signposts turned off.
+    The last part of the table gets the room of a whole page.
+    Expected: 2 pages; line 2 on page 1; line 3 and the TFOOT on page 2.
+-->
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td data-testid="row-1">Row 1</td><td>Value 1</td></tr>
+      <tr><td data-testid="row-2">Row 2</td><td>Value 2</td></tr>
+      <tr><td data-testid="row-3">Row 3</td><td>Value 3</td></tr>
+      <tr><td data-testid="row-4">Row 4</td><td>Value 4</td></tr>
+      <tr><td data-testid="row-5">Row 5</td><td>Value 5</td></tr>
+      <tr><td data-testid="row-6">Row 6</td><td>Value 6</td></tr>
+      <tr><td data-testid="row-7">Row 7</td><td>Value 7</td></tr>
+      <tr><td data-testid="row-8">Row 8</td><td>Value 8</td></tr>
+      <tr><td data-testid="row-9">Row 9</td><td>Value 9</td></tr>
+      <tr><td data-testid="row-10">Row 10</td><td>Value 10</td></tr>
+      <tr><td>Text</td><td><span data-testid="line-1">Line 1</span><br><span data-testid="line-2">Line 2</span><br><span data-testid="line-3">Line 3</span><br><span data-testid="line-4">Line 4</span></td></tr>
+    </tbody>
+    <tfoot><tr><td data-testid="foot">Footer</td><td>Total, line 1<br>Total, line 2<br>Total, line 3<br>Total, line 4<br>Total, line 5<br>Total, line 6<br>Total, line 7<br>Total, line 8<br>Total, line 9<br>Total, line 10<br>Total, line 11<br>Total, line 12<br>Total, line 13<br>Total, line 14<br>Total, line 15<br>Total, line 16<br>Total, line 17<br>Total, line 18<br>Total, line 19<br>Total, line 20<br>Total, line 21<br>Total, line 22<br>Total, line 23<br>Total, line 24<br>Total, line 25<br>Total, line 26<br>Total, line 27<br>Total, line 28<br>Total, line 29<br>Total, line 30<br>Total, line 31<br>Total, line 32<br>Total, line 33<br>Total, line 34<br>Total, line 35</td></tr></tfoot>
+  </table>
+</body>
+
+</html>

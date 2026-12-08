@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>TFOOT that does not fit under a tall text row</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    line-height: 18px;
+  }
+
+  tfoot td {
+    height: 100px;
+    background: #def;
+  }
+</style>
+
+<body>
+<!--
+    10 rows, then a row of 12 lines of text. The row fits on page 1, the
+    TFOOT does not fit under it. The row is cut so that only its last lines
+    go to page 2 with the TFOOT, and page 1 stays full.
+    Expected: 2 pages; line 10 on page 1; lines 11 and 12 and the TFOOT
+    on page 2.
+-->
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td data-testid="row-1">Row 1</td><td>Value 1</td></tr>
+      <tr><td data-testid="row-2">Row 2</td><td>Value 2</td></tr>
+      <tr><td data-testid="row-3">Row 3</td><td>Value 3</td></tr>
+      <tr><td data-testid="row-4">Row 4</td><td>Value 4</td></tr>
+      <tr><td data-testid="row-5">Row 5</td><td>Value 5</td></tr>
+      <tr><td data-testid="row-6">Row 6</td><td>Value 6</td></tr>
+      <tr><td data-testid="row-7">Row 7</td><td>Value 7</td></tr>
+      <tr><td data-testid="row-8">Row 8</td><td>Value 8</td></tr>
+      <tr><td data-testid="row-9">Row 9</td><td>Value 9</td></tr>
+      <tr><td data-testid="row-10">Row 10</td><td>Value 10</td></tr>
+      <tr><td>Text</td><td><span data-testid="line-1">Line 1</span><br><span data-testid="line-2">Line 2</span><br><span data-testid="line-3">Line 3</span><br><span data-testid="line-4">Line 4</span><br><span data-testid="line-5">Line 5</span><br><span data-testid="line-6">Line 6</span><br><span data-testid="line-7">Line 7</span><br><span data-testid="line-8">Line 8</span><br><span data-testid="line-9">Line 9</span><br><span data-testid="line-10">Line 10</span><br><span data-testid="line-11">Line 11</span><br><span data-testid="line-12">Line 12</span></td></tr>
+    </tbody>
+    <tfoot><tr><td data-testid="foot">Footer</td><td>Total</td></tr></tfoot>
+  </table>
+</body>
+
+</html>

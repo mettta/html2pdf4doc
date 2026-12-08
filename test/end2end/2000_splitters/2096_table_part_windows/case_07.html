@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>TFOOT under an image that must keep its size</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.noscale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    line-height: 18px;
+  }
+
+  tfoot td {
+    height: 100px;
+    background: #def;
+  }
+</style>
+
+<body>
+<!--
+    1 row, then a row with an image of 440px that must keep its size
+    (data-no-scale-selectors): the row fits on page 1, the TFOOT does not.
+    The image cannot be cut or reduced here. The row moves to page 2 with
+    the TFOOT. There they do not fit together, and the row cannot get more
+    room: the image is reduced to the room the TFOOT leaves, though it must
+    keep its size, as such a block is reduced in its best window in the
+    main flow of the page.
+    Expected: 2 pages; the image and the TFOOT on page 2.
+-->
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td data-testid="row-1">Row 1</td><td>Value 1</td></tr>
+      <tr><td>Image</td><td data-testid="image"><svg class="noscale" width="200" height="440" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="440" fill="#9bd"/></svg></td></tr>
+    </tbody>
+    <tfoot><tr><td data-testid="foot">Footer</td><td>Total</td></tr></tfoot>
+  </table>
+</body>
+
+</html>
