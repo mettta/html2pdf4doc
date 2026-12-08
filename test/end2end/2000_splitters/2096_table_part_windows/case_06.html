@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>TFOOT under an image that may not be reduced so much</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    line-height: 18px;
+  }
+
+  tfoot td {
+    height: 100px;
+    background: #def;
+  }
+</style>
+
+<body>
+<!--
+    10 rows, then a row with an image of 260px: it fits on page 1, the
+    TFOOT does not fit under it. The image would have to be reduced too
+    much, so the row with the image moves to page 2 with the TFOOT.
+    Expected: 2 pages; row 10 on page 1; the image and the TFOOT on page 2.
+-->
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td data-testid="row-1">Row 1</td><td>Value 1</td></tr>
+      <tr><td data-testid="row-2">Row 2</td><td>Value 2</td></tr>
+      <tr><td data-testid="row-3">Row 3</td><td>Value 3</td></tr>
+      <tr><td data-testid="row-4">Row 4</td><td>Value 4</td></tr>
+      <tr><td data-testid="row-5">Row 5</td><td>Value 5</td></tr>
+      <tr><td data-testid="row-6">Row 6</td><td>Value 6</td></tr>
+      <tr><td data-testid="row-7">Row 7</td><td>Value 7</td></tr>
+      <tr><td data-testid="row-8">Row 8</td><td>Value 8</td></tr>
+      <tr><td data-testid="row-9">Row 9</td><td>Value 9</td></tr>
+      <tr><td data-testid="row-10">Row 10</td><td>Value 10</td></tr>
+      <tr><td>Image</td><td data-testid="image"><svg width="200" height="260" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="260" fill="#9bd"/></svg></td></tr>
+    </tbody>
+    <tfoot><tr><td data-testid="foot">Footer</td><td>Total</td></tr></tfoot>
+  </table>
+</body>
+
+</html>
