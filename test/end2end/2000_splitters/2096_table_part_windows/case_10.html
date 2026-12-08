@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>One row and a TFOOT that leaves no room for it</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    line-height: 18px;
+  }
+
+  tfoot td {
+    height: 100px;
+    background: #def;
+  }
+</style>
+
+<body>
+<!--
+    The only row has an image of 300px, and the TFOOT has 25 lines of text.
+    This is an accident: the whole table, the row and the TFOOT, is reduced
+    as one block to fit the page. The user is warned.
+    Expected: 1 page; the image and the TFOOT on page 1.
+-->
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+
+      <tr><td>Image</td><td data-testid="image"><svg width="200" height="300" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="300" fill="#9bd"/></svg></td></tr>
+    </tbody>
+    <tfoot><tr><td data-testid="foot">Footer</td><td>Total, line 1<br>Total, line 2<br>Total, line 3<br>Total, line 4<br>Total, line 5<br>Total, line 6<br>Total, line 7<br>Total, line 8<br>Total, line 9<br>Total, line 10<br>Total, line 11<br>Total, line 12<br>Total, line 13<br>Total, line 14<br>Total, line 15<br>Total, line 16<br>Total, line 17<br>Total, line 18<br>Total, line 19<br>Total, line 20<br>Total, line 21<br>Total, line 22<br>Total, line 23<br>Total, line 24<br>Total, line 25</td></tr></tfoot>
+  </table>
+</body>
+
+</html>

@@ -98,6 +98,11 @@ export default class Table {
     // * Rows already tried to be cut or reduced to keep the TFOOT with them
     // * (see _keepTfootWithLastRow): each row is tried once.
     this._currentTableTfootCheckedRows = undefined;
+    // * Rows reduced to the room the TFOOT leaves (step 4 of _keepTfootWithLastRow).
+    this._currentTableTfootScaledRows = undefined;
+    // * The TFOOT leaves no useful room for a row: the last part of the table
+    // * is reduced as a whole after the split (see _startTfootAccident).
+    this._currentTableTfootAccident = undefined;
     // ** current Table parameters updated dynamically during splitting
     this._currentTableSplitBottom = undefined;
     // 🤖 Keep raw split-bottom checkpoints for debugging;
@@ -215,6 +220,11 @@ export default class Table {
     );
 
     if (!splitStartRowIndexes.length) {
+      if (this._currentTableTfootAccident) {
+        // * The whole table is the last row with the TFOOT, reduced as one block.
+        this.logGroupEnd(`[_splitCurrentTable]: there are no splits, the table is reduced (TFOOT accident)`);
+        return this._fitTfootAccidentPart([this._currentTable]);
+      }
       this.logGroupEnd(`[_splitCurrentTable]: there are no splits (!splitStartRowIndexes.length)`);
       return []
     }
@@ -242,6 +252,9 @@ export default class Table {
 
     this.logGroupEnd(`[_splitCurrentTable]`);
 
+    if (this._currentTableTfootAccident) {
+      return this._fitTfootAccidentPart([this._currentTable, ...tableSlices]);
+    }
     return [this._currentTable, ...tableSlices]
   }
 
@@ -251,6 +264,8 @@ export default class Table {
     this._currentTableSplitStarts = splitStartRowIndexes;
     this._currentTableMovedWhole = false;
     this._currentTableTfootCheckedRows = new Set();
+    this._currentTableTfootScaledRows = new Set();
+    this._currentTableTfootAccident = false;
 
     // * Walk through table rows to find where to split.
     for (let index = 0; index < this._currentTableDistributedRows.length; index++) {
@@ -357,17 +372,12 @@ export default class Table {
       return rowIndex;
     }
 
-    // * The TFOOT does not fit under the last rows: it must not start a part
+    // * The TFOOT does not fit under the last rows. It must not start a part
     // * alone, apart from the rows it sums up. The room for the TFOOT is not
     // * reserved in every part (see _collectCurrentTableMetrics), so this is
-    // * where it is kept with the rows. First the last row is cut, or the block
-    // * it ends with is reduced (see _keepTfootWithLastRow). If neither is
-    // * possible, the last row moves to the next part with the TFOOT.
-    // * When the last row is the only row of its part, moving it would leave
-    // * the part empty: the TFOOT goes on alone.
+    // * where it is kept with the rows (see _keepTfootWithLastRow).
     const isTfoot = this._DOM.getElementTagName(evaluation.row) === 'TFOOT';
     const lastRowIndex = rowIndex - 1;
-    const partStart = splitStartRowIndexes.at(-1) ?? 0;
     if (isTfoot && lastRowIndex >= 0) {
       const updatedIndex = this._keepTfootWithLastRow({
         tfootEvaluation: evaluation,
@@ -375,16 +385,8 @@ export default class Table {
         splitStartRowIndexes,
         extraCapacity,
       });
-      if (updatedIndex !== null) {
-        this.logGroupEnd(`Row # ${origRowIndex} (from ${origRowCount}) is checked`);
-        return updatedIndex;
-      }
-    }
-    if (isTfoot && lastRowIndex > partStart) {
-      this._debug._ && console.log('🦶 TFOOT does not fit: the last row moves to the next part with it');
-      this._registerPageStartAt(lastRowIndex, splitStartRowIndexes, 'TFOOT moves to the next part with the last row');
       this.logGroupEnd(`Row # ${origRowIndex} (from ${origRowCount}) is checked`);
-      return lastRowIndex - 1;
+      return updatedIndex;
     }
 
     // Stage 5 — the row does not fit in the current window: route the row through spans fallback / slicing / scaling decisions.
@@ -400,69 +402,277 @@ export default class Table {
 
   // ===== Row Split Internals =====
 
+  // ===== TFOOT with the last row =====
+
   _keepTfootWithLastRow({ tfootEvaluation, lastRowIndex, splitStartRowIndexes, extraCapacity }) {
-    // * The TFOOT does not fit under the last row. Two ways keep them together,
-    // * both planned by the slicer (getSplitPointsPerCells) before anything changes:
-    // * 1. Cut the last row so that the smallest piece the slicer allows goes
-    // *    to the next part with the TFOOT, and the page above stays full.
-    // * 2. If the row cannot be cut there (its end is a block that cannot be
-    // *    split, such as an image), reduce that block so the TFOOT fits under
-    // *    the row on this page. The slicer reduces it only as far as the rules
-    // *    for media allow (see canReduceBlockIntoSpace).
-    // * Returns the index to continue from, or null when neither is possible.
+    // * The TFOOT does not fit under the last row of the current part.
+    // * The TFOOT sums up the rows above it, so it is kept with the last row,
+    // * as a heading is kept with the block after it in the main flow of the
+    // * page. The ways to do it go from the smallest change of the content
+    // * to the largest:
+    // * 1. Cut the last row: its last lines go to the next part with the TFOOT
+    // *    (see _cutLastRowForTfoot).
+    // * 2. Reduce the block the row ends with, such as an image, as far as the
+    // *    rules for media allow, so that the TFOOT fits under the row on this
+    // *    page (see _reduceLastRowForTfoot).
+    // * 3. Move the row to a new page, where the TFOOT goes with it.
+    // * 4. On a new page the row has the most room it can get. If the row and
+    // *    the TFOOT still do not fit, the content of the row is reduced to the
+    // *    room the TFOOT leaves, whatever it is: there is no better place for
+    // *    it. The same is done in the main flow with a block that must keep
+    // *    its size, when it is already in its best window.
+    // *    Steps 3 and 4 are done together (see _moveLastRowForTfoot).
+    // * 5. Accident: the TFOOT is so tall that it leaves no useful room for
+    // *    a row even on a new page (see _isTfootAccident). The last row and
+    // *    the TFOOT take a page of their own, and that last part of the table
+    // *    is reduced as a whole to fit the page (see _fitTfootAccidentPart).
+    // *    The user is warned: this is a strange layout.
+    // * Each way is tried once per row, so the loop over the rows always ends.
+    // * Returns the index to continue the loop from.
     const rows = this._currentTableDistributedRows;
     const lastRow = rows[lastRowIndex];
-    if (!lastRow || this._currentTableTfootCheckedRows.has(lastRow) || this._rowHasSpan(lastRow)) {
-      return null;
+
+    if (this._currentTableTfootAccident) {
+      // * The last part is already planned as one block that is reduced
+      // * after the split: the TFOOT stays in it.
+      return lastRowIndex + 1;
     }
-    // * Each row is tried once: after a reduction the loop measures the row
-    // * again, and if the TFOOT still does not fit, the row moves with it.
-    this._currentTableTfootCheckedRows.add(lastRow);
 
     const table = this._currentTable;
     const rowTop = this._node.getTop(lastRow, table);
     const rowBottom = this._node.getBottom(lastRow, table);
-    const cells = [...this._DOM.getChildren(lastRow)];
-    const shells = this._getRowShellHeights(lastRow);
-    const fullPageHeight = this._currentTableFullPartContentHeight;
-    const hasCut = (plan) => plan.splitPointsPerCell?.some(points => points?.length);
-
-    // * 1. A window 1px lower than the row: the slicer cuts off its last
-    // *    lines, as few as its rules for a part allow.
-    const cutHeight = rowBottom - rowTop - 1;
-    if (cutHeight >= this._node.getTableRowHeight(lastRow, this._minPartLines)) {
-      const plan = this._node.getSplitPointsPerCells(cells, shells, cutHeight, fullPageHeight, lastRow) || {};
-      // * A plan that empties the first part or reduces a block to fit is not
-      // * a cut: such a row is handled by the second way.
-      if (!plan.isFirstPartEmptyInAnyCell && !plan.isFirstPartReduced && hasCut(plan)) {
-        this._debug._ && console.log('🦶 TFOOT does not fit: cut the last row, its last piece goes with the TFOOT');
-        const cutEvaluation = this._node.paginationBuildRowEvaluationContext({
-          rows,
-          rowIndex: lastRowIndex,
-          table,
-          splitBottom: rowTop + cutHeight,
-        });
-        return this._resolveSplittableRow({ evaluation: cutEvaluation, splitStartRowIndexes, extraCapacity: 0 });
-      }
-    }
-
-    // * 2. The room the row has if the TFOOT stays under it on this page.
-    // *    This is the last part, so it has no bottom signpost (extraCapacity).
-    // *    The block is reduced to the very edge of the page, so 1px is kept
-    // *    in reserve: rows are measured in whole pixels, and the table may be
-    // *    a fraction of a pixel taller than its rows (half of a collapsed border).
+    // * The TFOOT and everything between it and the last row.
     const tfootSpan = tfootEvaluation.rowBottom - rowBottom;
+    // * The room for rows in the last part of the table when it starts a new
+    // * page. The last part has no bottom signpost (extraCapacity).
+    const newPartRoom = this._currentTablePageFullPartContentHeight + extraCapacity;
+    // * The room the last row has on this page if the TFOOT stays under it.
+    // * Things are reduced to the very edge of the page, so 1px is kept in
+    // * reserve: rows are measured in whole pixels, and the table may be
+    // * a fraction of a pixel taller than its rows (half of a collapsed border).
     const roomWithTfoot = Math.floor(this._currentTableSplitBottom + extraCapacity - tfootSpan - rowTop) - 1;
-    if (roomWithTfoot > 0) {
-      const plan = this._node.getSplitPointsPerCells(cells, shells, roomWithTfoot, fullPageHeight, lastRow) || {};
-      if (plan.isFirstPartReduced && !plan.isFirstPartEmptyInAnyCell && !hasCut(plan)) {
-        this._debug._ && console.log('🦶 TFOOT does not fit: reduce the end of the last row to keep the TFOOT under it');
-        this._node.applyCellReductions(plan.reductions);
+    // * The row has its best window when it starts a part on a new page:
+    // * moving it gives it no more room.
+    // * TODO: when the table moves to a new page whole, the room of its first
+    // * part is counted with two signposts, as for a part after another part,
+    // * though it has only the one below it. The row is then reduced a little
+    // * more than needed (step 4). To be fixed together with the window of the
+    // * first part of a table.
+    const partStart = splitStartRowIndexes.at(-1) ?? 0;
+    const isBestWindow = lastRowIndex === partStart && (
+      partStart > 0
+      || this._currentTableMovedWhole
+      || this._currentTableSplitBottom - rowTop >= this._currentTablePageFullPartContentHeight
+    );
+
+    const isAccident = this._isTfootAccident({ lastRow, tfootSpan, newPartRoom });
+
+    // * 1 and 2: the row is not moved, so they are tried first.
+    // * In an accident, a cut helps when the row has other rows above it on
+    // * its page: the smaller the piece of the row that goes with the TFOOT,
+    // * the less the last part is reduced. When the row already starts a part
+    // * on a new page, a cut would only leave a short piece alone on this page.
+    // * Rows with ROWSPAN are not cut or reduced here, as in the rest of the split.
+    const mayCut = !isAccident || !isBestWindow;
+    if (!this._currentTableTfootCheckedRows.has(lastRow) && !this._rowHasSpan(lastRow)) {
+      this._currentTableTfootCheckedRows.add(lastRow);
+      const cutIndex = mayCut
+        ? this._cutLastRowForTfoot({ lastRow, lastRowIndex, rowTop, rowBottom, splitStartRowIndexes })
+        : null;
+      if (cutIndex !== null) {
+        // * The piece of the row that goes with the TFOOT starts the last part.
+        this._currentTableTfootAccident = isAccident;
+        isAccident && this._warnTfootAccident();
+        return cutIndex;
+      }
+      if (!isAccident && this._reduceLastRowForTfoot({ lastRow, rowTop, roomWithTfoot })) {
         // * Measure the reduced row and the TFOOT again.
         return lastRowIndex - 1;
       }
     }
-    return null;
+
+    if (isAccident) {
+      return this._startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes });
+    }
+
+    // * 3 and 4.
+    return this._moveLastRowForTfoot({
+      lastRow,
+      lastRowIndex,
+      rowTop,
+      rowBottom,
+      tfootSpan,
+      extraCapacity,
+      roomWithTfoot,
+      isBestWindow,
+      splitStartRowIndexes,
+    });
+  }
+
+  _moveLastRowForTfoot({
+    lastRow,
+    lastRowIndex,
+    rowTop,
+    rowBottom,
+    tfootSpan,
+    extraCapacity,
+    roomWithTfoot,
+    isBestWindow,
+    splitStartRowIndexes,
+  }) {
+    // * Steps 3 and 4: the last row starts a part on a new page, where the
+    // * TFOOT goes with it. If the row is not there yet, it moves; row 0
+    // * starts the next page, so the table moves there whole.
+    // * In the new part the row and the TFOOT must fit together. If they do
+    // * not, the content of the row is reduced to the room the TFOOT leaves
+    // * (_scaleProblematicCellsToHeight): the row cannot get more room.
+    // * The room is measured in the new window, which is known after the move.
+    // * The row is not measured again as a usual row: its window would keep
+    // * room for a bottom signpost, but the last part has none, and a row
+    // * that fits only with that room would move once more, without the TFOOT.
+    // * The TFOOT is measured next, under the row.
+    // * Returns the index to continue from.
+    if (!isBestWindow) {
+      this._debug._ && console.log('🦶 TFOOT does not fit: the last row moves to the next part with it');
+      this._registerPageStartAt(lastRowIndex, splitStartRowIndexes, 'TFOOT moves to the next part with the last row');
+    }
+    // * 1px is kept in reserve, as for roomWithTfoot.
+    const room = isBestWindow
+      ? roomWithTfoot
+      : Math.floor(this._currentTableSplitBottom + extraCapacity - tfootSpan - rowTop) - 1;
+    // * A row that has just moved may fit with the TFOOT as it is.
+    // * A row that was already in its best window did not fit, as the TFOOT
+    // * is here because it does not fit under it: it is reduced at once,
+    // * so the same check cannot repeat.
+    if (!isBestWindow && rowBottom - rowTop <= room) {
+      return lastRowIndex;
+    }
+    if (this._currentTableTfootScaledRows.has(lastRow)) {
+      // * The row is reduced, and the TFOOT still does not fit under it:
+      // * its content could not be reduced enough. This is an accident too.
+      return this._startTfootAccident({ lastRowIndex, isBestWindow: true, splitStartRowIndexes });
+    }
+    this._currentTableTfootScaledRows.add(lastRow);
+    this._debug._ && console.log('🦶 TFOOT does not fit: reduce the last row to the room the TFOOT leaves', { room });
+    this._scaleProblematicCellsToHeight(lastRow, room, this._getRowShellHeights(lastRow));
+    return lastRowIndex;
+  }
+
+  _isTfootAccident({ lastRow, tfootSpan, newPartRoom }) {
+    // * An accident is a TFOOT that leaves no useful room for a row even in
+    // * a part on a new page: less than a row with the minimal number of
+    // * lines of a part (_minPartLines). A row reduced into less room would
+    // * not be readable. This includes a TFOOT taller than the page.
+    // * The threshold may be tuned later.
+    const minRowHeight = this._node.getTableRowHeight(lastRow, this._minPartLines);
+    return tfootSpan + minRowHeight > newPartRoom;
+  }
+
+  _cutLastRowForTfoot({ lastRow, lastRowIndex, rowTop, rowBottom, splitStartRowIndexes }) {
+    // * Step 1: cut the last row so that the smallest piece the slicer allows
+    // * goes to the next part with the TFOOT, and the page above stays full.
+    // * The slicer is given a window 1px lower than the row: it cuts off the
+    // * last lines, as few as its rules for a part allow.
+    // * The cut is planned first (getSplitPointsPerCells), without changes:
+    // * a plan that empties the first part or reduces a block to fit is not
+    // * a cut, and such a row is left to the other steps.
+    // * Returns the index to continue from, or null when the row is not cut.
+    const rows = this._currentTableDistributedRows;
+    const table = this._currentTable;
+    const cutHeight = rowBottom - rowTop - 1;
+    if (cutHeight < this._node.getTableRowHeight(lastRow, this._minPartLines)) {
+      return null;
+    }
+    const cells = [...this._DOM.getChildren(lastRow)];
+    const shells = this._getRowShellHeights(lastRow);
+    const plan = this._node.getSplitPointsPerCells(cells, shells, cutHeight, this._currentTableFullPartContentHeight, lastRow) || {};
+    const hasCut = plan.splitPointsPerCell?.some(points => points?.length);
+    if (plan.isFirstPartEmptyInAnyCell || plan.isFirstPartReduced || !hasCut) {
+      return null;
+    }
+    this._debug._ && console.log('🦶 TFOOT does not fit: cut the last row, its last piece goes with the TFOOT');
+    const cutEvaluation = this._node.paginationBuildRowEvaluationContext({
+      rows,
+      rowIndex: lastRowIndex,
+      table,
+      splitBottom: rowTop + cutHeight,
+    });
+    return this._resolveSplittableRow({ evaluation: cutEvaluation, splitStartRowIndexes, extraCapacity: 0 });
+  }
+
+  _reduceLastRowForTfoot({ lastRow, rowTop, roomWithTfoot }) {
+    // * Step 2: the row cannot be cut, because it ends with a block that cannot
+    // * be split, such as an image. Reduce that block so that the TFOOT fits
+    // * under the row on this page. The slicer plans the reduction for the room
+    // * the row has with the TFOOT, and reduces the block only as far as the
+    // * rules for media allow (see canReduceBlockIntoSpace).
+    // * Returns true when the block is reduced.
+    if (!(roomWithTfoot > 0)) {
+      return false;
+    }
+    const cells = [...this._DOM.getChildren(lastRow)];
+    const shells = this._getRowShellHeights(lastRow);
+    const plan = this._node.getSplitPointsPerCells(cells, shells, roomWithTfoot, this._currentTableFullPartContentHeight, lastRow) || {};
+    const hasCut = plan.splitPointsPerCell?.some(points => points?.length);
+    if (!plan.isFirstPartReduced || plan.isFirstPartEmptyInAnyCell || hasCut) {
+      return false;
+    }
+    this._debug._ && console.log('🦶 TFOOT does not fit: reduce the end of the last row to keep the TFOOT under it');
+    this._node.applyCellReductions(plan.reductions);
+    return true;
+  }
+
+  _startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes }) {
+    // * Step 5, the accident: the last row and the TFOOT take a page of their
+    // * own as one block. The row starts the last part, unless it already
+    // * starts a part on a new page. If it is row 0, the table moves there whole.
+    // * The TFOOT is then kept in this part whatever its height, and after the
+    // * split the part is reduced as a whole to fit the page
+    // * (see _fitTfootAccidentPart).
+    // * Returns the index to continue from.
+    // * The row is not measured again as a usual row (see _moveLastRowForTfoot).
+    this._currentTableTfootAccident = true;
+    this._warnTfootAccident();
+    if (!isBestWindow) {
+      this._registerPageStartAt(lastRowIndex, splitStartRowIndexes, 'TFOOT accident: the last row and the TFOOT take a page of their own');
+    }
+    return lastRowIndex;
+  }
+
+  _warnTfootAccident() {
+    // TODO: record the accident in the journal of the split decisions.
+    console.warn(
+      '[HTML2PDF4DOC] The footer of a table (TFOOT) is so tall that it leaves no room for the rows on a page. '
+      + 'We made the last part of the table smaller to fit on the page. Check out how it looks! '
+      + 'It might make sense to fix this with styles or reduce the footer.',
+      this._currentTable,
+    );
+  }
+
+  _fitTfootAccidentPart(parts) {
+    // * After a TFOOT accident (see _startTfootAccident), the last part of the
+    // * table holds the last row and the TFOOT and is taller than its page.
+    // * It is reduced as a whole, as one block, to the room of a page.
+    // * A part after another part has a signpost above it; a table that is
+    // * not split is the whole part, and it gets the room of the page it
+    // * moves to (firstFullPageHeight in split).
+    // * The parts must be in the document to be measured.
+    // * Returns the parts with the reduced one in place of the last part.
+    const lastIndex = parts.length - 1;
+    const isSplit = parts.length > 1;
+    const room = isSplit
+      ? this._currentFullPageHeight - this._signpostHeight
+      : this._currentFirstFullPageHeight;
+    const scaler = this._node.fitElementWithinHeight(parts[lastIndex], Math.floor(room) - 1);
+    if (!scaler) {
+      return parts;
+    }
+    // * The reduced part is one block and must not be split again: inside it
+    // * is the same table, and splitting it would make the same decision and
+    // * wrap it again, without end. A table that is not split may not fit in
+    // * the rest of the current page, and then it moves to the next page whole.
+    this._node.markNoBreak(scaler);
+    return [...parts.slice(0, lastIndex), scaler];
   }
 
   _resolveOverflowingRow({ evaluation, splitStartRowIndexes, extraCapacity }) {
