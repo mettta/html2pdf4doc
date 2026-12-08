@@ -5,6 +5,8 @@ from typing import List, Dict
 from selenium.webdriver.common.by import By
 from seleniumbase import BaseCase
 
+from test.end2end.helpers import pdf
+
 # Elements should appear in the DOM on success:
 # only once
 _root_ = '//html2pdf4doc-root'
@@ -136,6 +138,35 @@ class Helper:
         with open(path_to_output_pdf, "wb") as f:
             f.write(pdf_data)
         print(f"PDF saved to {path_to_output_pdf}")
+
+    # Print
+    # The DOM shows the layout, but Chrome may still print it differently:
+    # it may cut a reduced block across two pages, or print a page empty.
+    # These checks print the open page to PDF and read what is drawn on each
+    # page (see helpers/pdf.py). They work in Chrome only.
+
+    def get_printed_pages(self):
+        return pdf.read_pages(pdf.print_to_pdf(self.test_case.driver))
+
+    def assert_printed_pages(self, count: int) -> None:
+        printed = len(pdf.print_to_pdf(self.test_case.driver).pages)
+        assert printed == count, f'{printed} pages are printed, expected {count}'
+
+    def assert_color_printed_on_page(self, color, page_number: int) -> None:
+        # A block with this solid background color is printed whole on the
+        # given page: it is drawn on that page and on no other.
+        pages = [i + 1 for i, page in enumerate(self.get_printed_pages()) if tuple(color) in page['colors']]
+        assert pages == [page_number], \
+            f'the color {color} is printed on pages {pages}, expected only on page {page_number}'
+
+    def assert_images_printed_whole(self) -> None:
+        # Every image of the document is drawn once: none is cut across
+        # pages, which Chrome draws twice, once on each page.
+        drawn = sum(page['images'] for page in self.get_printed_pages())
+        images = self.test_case.execute_script(
+            "return document.querySelectorAll('html2pdf4doc-content-flow img').length"
+        )
+        assert drawn == images, f'{images} images are printed {drawn} times: some are cut across pages'
 
     def open_case_num(self, base_folder: str, n: int, prefix: str = "case", ext: str = "html") -> None:
         """Open a numbered HTML test case from base_folder.
