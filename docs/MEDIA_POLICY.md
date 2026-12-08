@@ -139,9 +139,9 @@ A block is media, or a box, when:
   images of the figure on that page are reduced with it, with one scale.
   Whether the block stays on the page is decided by the block alone; the
   other images only share the reduction. Each page of a figure that is cut
-  has its own scale (done: `groupFigures`, `getFigureImagesAbove`, tests in
-  `5015_figure_several_images`). In table and grid cells, the images of
-  a figure are not reduced together yet.
+  has its own scale, and so does each part of a table or grid cell (done:
+  `groupFigures`, `getFigureImagesAbove`, tests in
+  `5015_figure_several_images`).
 - Content out of the flow (absolutely positioned elements) is skipped:
   where it is drawn is up to the author. A block in the flow that holds
   only such layers, as many charts do, takes space only through the height

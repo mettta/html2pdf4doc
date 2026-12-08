@@ -442,10 +442,13 @@ export function groupFigures(root) {
  * @this {Node}
  * @param {Element} block - an atomic element of the media type
  * @param {Element} root - the element the tops are measured from
- * @param {number} pageTop - the top of the current page in the root
+ * @param {number} pageTop - the top of the current page, or of the current
+ *   part of a table cell, in the root
+ * @param {(element: Element) => number} [top] - measures the top of an
+ *   element in the root, the way the caller measures pageTop
  * @returns {{ target: Element, height: number }[]}
  */
-export function getFigureImagesAbove(block, root, pageTop) {
+export function getFigureImagesAbove(block, root, pageTop, top = (element) => this.getTop(element, root)) {
   let item = block;
   let figure = this._DOM.getParentNode(item);
   while (figure && figure !== root && !this.isFigure(figure)) {
@@ -457,7 +460,7 @@ export function getFigureImagesAbove(block, root, pageTop) {
   }
   const children = this.getFlowChildren(figure);
   return children.slice(0, children.indexOf(item))
-    .filter(child => this.getAtomicType(child) === 'media' && this.getTop(child, root) >= pageTop)
+    .filter(child => this.getAtomicType(child) === 'media' && top(child) >= pageTop)
     .map(child => this.getReducedPart(child))
     .map(({ target, height }) => ({ target, height }));
 }

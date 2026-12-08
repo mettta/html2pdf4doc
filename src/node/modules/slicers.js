@@ -173,6 +173,7 @@ export function getSplitPoints({
   for (let i = 0; i < children.length; i++) {
 
     let floater; // * floater: bottom boundary (in rootNode coordinates) for the current slice.
+    // * partTop (below): the top of the current slice, floater - capacity.
     let capacity; // * capacity: vertical height budget for the current slice’s content.
     if (points.length === 0) { // * empty array => process first slice
       floater = firstPartHeight;
@@ -554,6 +555,7 @@ export function getSplitPoints({
             element: currentElement,
             rootNode,
             floater,
+            partTop: floater - capacity,
             fullPageHeight,
             tailBottom,
             mustFit: startsItsPart,
@@ -562,7 +564,7 @@ export function getSplitPoints({
             height: getOffsetHeightCached,
           });
           if (plan) {
-            reductions.push({ ...plan, inFirstPart: !points.length });
+            plan.forEach(reduction => reductions.push({ ...reduction, inFirstPart: !points.length }));
             // * The content after the block moves up by the same amount
             // * as all the content of the next part, so the next windows,
             // * which are measured from their first element, stay right.
@@ -587,7 +589,7 @@ export function getSplitPoints({
             height: getOffsetHeightCached,
           });
           if (roomPlan) {
-            reductions.push({ ...roomPlan, inFirstPart: false });
+            roomPlan.forEach(reduction => reductions.push({ ...reduction, inFirstPart: false }));
           }
           continue;
         }
@@ -950,18 +952,25 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  * When the block is the last content of its wrappers, their bottom edges
  * (tailBottom) stay in the part too, and the block is reduced so that they fit.
  * An image is reduced by itself, inside its wrappers and caption, and the
- * rules count only the image (see getReducedPart).
+ * rules count only the image (see getReducedPart). In a figure with several
+ * images, the images of the figure above the block in the same part share
+ * the reduction, with one scale, as in the main flow (see
+ * getFigureImagesAbove); whether the block stays is decided by the block
+ * alone.
  * A block that must keep its size moves on, unless the element that would
  * move with it already starts the part (isBestWindow, see
  * findNoScalePageStart): then moving gives it no more room.
  *
- * Returns { target, reducedHeight }, or null when the block moves on.
+ * Returns the planned reductions, { target, reducedHeight }[], or null
+ * when the block moves on.
  *
  * @this {Node}
  * @param {Object} params
  * @param {Element} params.element - the block, an atomic element (getAtomicType)
  * @param {Element} params.rootNode - the cell
  * @param {number} params.floater - the bottom of the current part, in the cell
+ * @param {number} [params.partTop] - the top of the current part, in the cell;
+ *   without it, no images of a figure above the block are reduced with it
  * @param {number} params.fullPageHeight - the height of a full part
  * @param {number} [params.tailBottom] - the bottom of the wrappers that end with the block
  * @param {boolean} [params.mustFit] - the block is reduced to the space without the policy:
@@ -970,7 +979,7 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  * @param {Function} params.top - measures the top of an element in the cell
  * @param {Function} params.height - measures the height of an element
  */
-function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, tailBottom, mustFit, isBestWindow, top, height }) {
+function planMiddleBlockReduction({ element, rootNode, floater, partTop, fullPageHeight, tailBottom, mustFit, isBestWindow, top, height }) {
   const outer = getOuterOnlyChildWrapper.call(this, element, rootNode);
   const outerTop = top(outer);
   const outerHeight = height(outer);
@@ -991,7 +1000,21 @@ function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, 
     element,
     isBestWindow,
   });
-  return mayReduce ? { target: part.target, reducedHeight: space } : null;
+  if (!mayReduce) {
+    return null;
+  }
+  const above = Number.isFinite(partTop) && this.getAtomicType(element) === 'media'
+    ? this.getFigureImagesAbove(element, rootNode, partTop, top)
+    : [];
+  if (!above.length) {
+    return [{ target: part.target, reducedHeight: space }];
+  }
+  const aboveHeight = above.reduce((sum, image) => sum + image.height, 0);
+  const scale = 1 - overflow / (part.height + aboveHeight);
+  return [...above, part].map(({ target, height: partHeight }) => ({
+    target,
+    reducedHeight: Math.trunc(partHeight * scale),
+  }));
 }
 
 /**

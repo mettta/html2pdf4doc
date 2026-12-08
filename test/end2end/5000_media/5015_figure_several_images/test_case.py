@@ -105,3 +105,14 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('caption'), 2)
         self.helper.assert_element_height_between(tid('picture-3'), 230, 243)
         self.assert_same_size('picture-3', 'picture-4')
+
+    def test_06(self):
+        # * The figure of case 01 in a table cell: both images share one scale.
+        self.helper.open_case(path_to_this_test_file_folder, '06')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('picture-2'), 1)
+        self.helper.assert_element_height_between(tid('picture-1'), 170, 194)
+        self.assert_same_size('picture-1', 'picture-2')
+        self.helper.assert_element_on_the_page(tid('caption'), 1)
+        self.helper.assert_element_height_between(tid('caption'), 19, 21)
+        self.helper.assert_element_on_the_page(tid('next'), 2)
