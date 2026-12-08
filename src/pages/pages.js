@@ -40,6 +40,8 @@ export default class Pages {
       forcedPageBreak: config.forcedPageBreakSelectors,
       noBreak: config.noBreakSelectors,
       noScale: config.noScaleSelectors,
+      media: config.mediaSelectors,
+      caption: config.captionSelectors,
       garbage: config.garbageSelectors,
     }
 
@@ -136,6 +138,10 @@ export default class Pages {
     });
     const _noBreakElements = this._prepareNoBreakElements(_noBreakSelectors);
     this._prepareNoScaleElements(_noScaleSelectors);
+    this._prepareMediaElements({
+      mediaSelectors: arrayFromString(this._configSelectors.media),
+      captionSelectors: arrayFromString(this._configSelectors.caption),
+    });
     this._debug._ && console.groupEnd('🗂️ prepare config selector constraints');
   }
 
@@ -252,6 +258,29 @@ export default class Pages {
       const elements = this._node.resolveConfigSelectorConstraints(selectors, this._contentFlow, 'noScales');
       elements.forEach(element => this._node.markNoScale(element));
       this._debug._ && elements.length && console.log('✓ noScales got the flag');
+    }
+  }
+
+  // * Media and caption elements from the config.
+  // * A media element is placed like an image (the media type in
+  // * getAtomicType), for markup that the library does not recognize by
+  // * itself, such as a chart drawn in a div. A caption is for markup
+  // * without the tags of a figure, such as div.figure with p.caption made
+  // * by older versions of docutils and Sphinx. A caption right before or
+  // * right after a media block is placed with it as one block, like a
+  // * figure with its caption (see groupCaptionsWithMedia). A caption
+  // * anywhere else is ordinary text.
+  _prepareMediaElements({ mediaSelectors, captionSelectors }) {
+    if (mediaSelectors.length) {
+      const elements = this._node.resolveConfigSelectorConstraints(mediaSelectors, this._contentFlow, 'media');
+      elements.forEach(element => this._node.markMedia(element));
+      this._debug._ && elements.length && console.log('✓ media got the flag');
+    }
+    if (captionSelectors.length) {
+      const elements = this._node.resolveConfigSelectorConstraints(captionSelectors, this._contentFlow, 'captions');
+      elements.forEach(element => this._node.markCaption(element));
+      const groups = this._node.groupCaptionsWithMedia(elements);
+      this._debug._ && elements.length && console.log('✓ captions got the flag', { groups });
     }
   }
 

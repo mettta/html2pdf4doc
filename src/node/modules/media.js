@@ -190,7 +190,8 @@ const FORM_TAGS = new Set([
  *   as the author made it, whatever it holds, even an image. It moves to
  *   the next page, and it is reduced only to fit a page;
  * - 'media': an image or a similar element, known by its tag (IMG, SVG,
- *   CANVAS and so on, alone in its wrappers), or a figure with its caption.
+ *   CANVAS and so on, alone in its wrappers), a block that the user lists
+ *   as media (data-media-selectors), or a figure with its caption.
  *   It cannot be split by its nature;
  * - 'box': a block with a set height and no content (see isEmptyBox).
  *   The layout would split it by its children, but it has none;
@@ -218,6 +219,11 @@ export function getAtomicType(element) {
   // * Pieces made by cutting an element are only a way to cut it.
   if (this.isCutPiece(element) || this.isWrappedTextLine(element) || this.isWrappedTextGroup(element)) {
     return null;
+  }
+  // * The user decides first: a block listed as media is media, whatever
+  // * it holds and whatever its height.
+  if (this.isMarkedMedia(element)) {
+    return 'media';
   }
   // * A formula is text, even when it is drawn with an SVG (see isFormula).
   // * A MathML formula on its own line is measured through its wrapper
@@ -298,13 +304,15 @@ export function isEmptyBox(element) {
  * Whether a block is one illustration with its caption. It is placed as one
  * block, so that the caption is not separated from the picture.
  *
- * A caption is known only by its tag: a FIGURE that holds one media block
- * and a FIGCAPTION right before or after it. This is the HTML standard, and
- * docutils and Sphinx make this markup from an RST figure. A short text next
- * to an image in an ordinary block is not a caption: such markup is common
- * in documents, and that block is laid out as usual. The length of the
- * caption does not matter: in RST, a caption can hold a legend of several
- * paragraphs.
+ * A caption is known only by its tag or by the config: a FIGURE that holds
+ * one media block and a FIGCAPTION right before or after it, or a block that
+ * holds one media block and a caption that the user lists
+ * (data-caption-selectors, see groupCaptionsWithMedia). The FIGURE is the
+ * HTML standard, and docutils and Sphinx make this markup from an RST
+ * figure. A short text next to an image in an ordinary block is not
+ * a caption: such markup is common in documents, and that block is laid
+ * out as usual. The length of the caption does not matter: in RST,
+ * a caption can hold a legend of several paragraphs.
  *
  * @this {Node}
  * @param {Element} element
@@ -316,21 +324,67 @@ export function isMediaWithCaption(element) {
 
 /**
  * The media element of a figure with its caption (see isMediaWithCaption),
- * or null when the element is not such a figure.
+ * or null when the element is not such a figure: the image in the media
+ * block, or the media block itself when the user lists it as media and it
+ * holds no single image.
  *
  * @this {Node}
  */
 function getCaptionedMedia(element) {
-  if (this._DOM.getElementTagName(element) !== 'FIGURE') {
-    return null;
-  }
   const children = this.getFlowChildren(element);
   if (children.length !== 2) {
     return null;
   }
-  const caption = children.find(child => this._DOM.getElementTagName(child) === 'FIGCAPTION');
+  const isFigure = this._DOM.getElementTagName(element) === 'FIGURE';
+  const caption = children.find(child => this.isMarkedCaption(child)
+    || (isFigure && this._DOM.getElementTagName(child) === 'FIGCAPTION'));
   const media = children.find(child => child !== caption);
-  return (caption && media && this.resolveReplacedElement(media, { prefer: 'first' })) || null;
+  if (!caption || !media) {
+    return null;
+  }
+  return this.resolveReplacedElement(media, { prefer: 'first' })
+    || (this.isMarkedMedia(media) ? media : null);
+}
+
+/**
+ * Puts each caption that the user lists (data-caption-selectors) together
+ * with the media block right before it or, if there is none, right after
+ * it, so that the two are placed as one block (see isMediaWithCaption).
+ * When their parent holds other content too, the two are wrapped in
+ * a neutral block. A caption with no media block next to it is ordinary
+ * text, and nothing is done with it.
+ * Runs before the pages are calculated. Returns the blocks that hold the
+ * pairs.
+ *
+ * @this {Node}
+ * @param {Element[]} captions
+ * @returns {Element[]}
+ */
+export function groupCaptionsWithMedia(captions) {
+  const isMedia = (element) => Boolean(element) && !this.isMarkedCaption(element)
+    && (this.isMarkedMedia(element) || Boolean(this.resolveReplacedElement(element, { prefer: 'first' })));
+  const groups = [];
+  captions.forEach(caption => {
+    const parent = this._DOM.getParentNode(caption);
+    const siblings = this.getFlowChildren(parent);
+    const index = siblings.indexOf(caption);
+    if (index < 0) return;
+    const before = siblings[index - 1];
+    const after = siblings[index + 1];
+    const media = isMedia(before) ? before : (isMedia(after) ? after : null);
+    if (!media) return;
+    if (siblings.length === 2) {
+      groups.push(parent);
+      return;
+    }
+    const group = this.createNeutral();
+    group.style.display = 'block';
+    const [first, second] = media === before ? [media, caption] : [caption, media];
+    this._DOM.insertBefore(first, group);
+    this._DOM.insertAtEnd(group, first, second);
+    groups.push(group);
+  });
+  return groups;
 }
 
 /**

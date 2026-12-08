@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Caption after an image among other paragraphs</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-media-selectors='.diagram'
+    data-caption-selectors='.caption'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .diagram {
+    width: 300px;
+    background: #eef;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    An image and its caption among other paragraphs of one block. The image
+    and the caption right after it are placed as one block.
+    Expected: the image on page 1, reduced; the caption on page 1, not
+    reduced; the paragraph after them on page 2.
+  -->
+  <div data-testid="pusher" filler style="height: 120px"></div>
+  <div data-testid="section"><p data-testid="before">A paragraph before the image.</p><img data-testid="picture" src="../assets/star600.png" width="420" height="420" alt="star" style="display: block"><p class="caption" data-testid="caption">Figure 1. A star.</p><p data-testid="next">A paragraph after the caption.</p></div>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

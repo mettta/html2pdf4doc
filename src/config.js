@@ -73,6 +73,13 @@ export default function createConfig(params) {
     // * the space left on a page, only to fit a whole page,
     // * see _prepareNoScaleElements in pages/pages.js and docs/MEDIA_POLICY.md.
     noScaleSelectors: '',
+    // * Blocks to be placed as media, for markup that the library does not
+    // * recognize by itself, and captions for markup without the tags of
+    // * a figure. A caption takes effect only right before or right after
+    // * a media block. See _prepareMediaElements in pages/pages.js and
+    // * docs/MEDIA_POLICY.md.
+    mediaSelectors: '',
+    captionSelectors: '',
 
     // toc
     tocPageNumberSelector: 'html2pdf4doc-toc-page-number', // TODO: make the config dependent on SELECTOR

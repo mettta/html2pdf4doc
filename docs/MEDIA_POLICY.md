@@ -124,7 +124,8 @@ A block is media, or a box, when:
   is one picture with a caption, and it is placed as one block, so the
   caption stays with the picture (done: `isMediaWithCaption`). This is the
   HTML standard, and docutils and Sphinx make this markup from an RST
-  figure. A caption is known only by its tag, not by its length: in RST a
+  figure. A caption is known only by its tag or by the config (see "What
+  users can change", item 3), not by its length: in RST a
   caption can hold a legend of several paragraphs. A short text next to an
   image in an ordinary block is not a caption, since such markup is common
   in documents: that block is laid out as usual. To do: a figure with
@@ -242,8 +243,8 @@ not even an image.
 
 ## What users can change
 
-These options build on the base rule. They do not replace it. Item 1 is
-done. The others are planned, and their names are not final.
+These options build on the base rule. They do not replace it. Items 1
+and 3 are done. The others are planned, and their names are not final.
 
 1. **Do not reduce some blocks (done).** `data-no-scale-selectors` in the config
    (`noScaleSelectors`) lists selectors. Matching elements, and everything
@@ -272,13 +273,20 @@ done. The others are planned, and their names are not final.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image
    is shown at the largest size the page allows.
-3. **Media and caption selectors.** Two options, which can be set
-   separately. One lists selectors of blocks to be treated as media, for
-   the markup that the library does not recognize by itself. The other
-   lists selectors of captions, for markup without the tags of a figure,
-   such as `div.figure` with `p.caption` made by older versions of docutils
-   and Sphinx. A caption takes effect only right before or right after a
-   media block: then the two are placed as one block.
+3. **Media and caption selectors (done).** Two options, which can be set
+   separately. `data-media-selectors` (`mediaSelectors`) lists selectors
+   of blocks to be treated as media, for the markup that the library does
+   not recognize by itself, such as a chart drawn in a `div`. Such a block
+   is not cut, and it is placed like an image, whatever it holds.
+   `data-caption-selectors` (`captionSelectors`) lists selectors of
+   captions, for markup without the tags of a figure, such as `div.figure`
+   with `p.caption` made by older versions of docutils and Sphinx.
+   A caption takes effect only right before or right after a media block:
+   then the two are placed as one block, like a figure with its caption,
+   and only the image is reduced. When the block that holds them has other
+   content too, the two are wrapped in a block of their own
+   (`groupCaptionsWithMedia`). A caption anywhere else is ordinary text.
+   Tests: `test/end2end/5000_media/5014_media_config`.
 4. **A media library at the end of the document.** Media is taken out of
    the flow. In its place stays a small preview, possibly with a caption,
    that links to the full copy. The full copies go to the end of the

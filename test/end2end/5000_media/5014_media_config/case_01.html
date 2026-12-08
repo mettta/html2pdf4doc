@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Block listed as media</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-media-selectors='.diagram'
+    data-caption-selectors='.caption'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .diagram {
+    width: 300px;
+    background: #eef;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A block of lines of text, listed as media in the config. The library
+    does not take it for a picture by itself, but the user says it is one:
+    it is not cut, and it is placed like an image. More than half of the
+    page is left, so it is reduced into that space.
+    Expected: the block on page 1, whole and reduced.
+  -->
+  <div data-testid="pusher" filler style="height: 150px"></div>
+  <div class="diagram" data-testid="block"><p>Line 1 of a drawing.</p><p>Line 2 of a drawing.</p><p>Line 3 of a drawing.</p><p>Line 4 of a drawing.</p><p>Line 5 of a drawing.</p><p>Line 6 of a drawing.</p><p>Line 7 of a drawing.</p><p>Line 8 of a drawing.</p><p>Line 9 of a drawing.</p><p>Line 10 of a drawing.</p><p>Line 11 of a drawing.</p><p>Line 12 of a drawing.</p><p>Line 13 of a drawing.</p><p>Line 14 of a drawing.</p><p data-testid="last-line">Line 15 of a drawing.</p></div>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
