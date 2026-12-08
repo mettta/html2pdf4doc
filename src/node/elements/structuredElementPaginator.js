@@ -38,11 +38,14 @@ function resolveLabel(adapter) {
  * (numeric absolute bottom or element marker).
  *
  * Update the current split bottom coordinate.
- * Accepts either a numeric value (absolute bottom) or an element
+ * Accepts either a numeric value (absolute bottom) or a row
  * from which bottom is computed by the adapter.
+ * A row is an element (a table row) or an array of cells (a grid row):
+ * the cells of a grid row may start at different heights, so the adapter
+ * measures the row as a whole.
  *
  * @param {object} adapter - paginator adapter implementing accessors
- * @param {number|HTMLElement} elementOrValue
+ * @param {number|HTMLElement|HTMLElement[]} elementOrValue
  * @param {string} [message]
  */
 export function updateSplitBottom(adapter, elementOrValue, message = 'unknown case') {
@@ -55,7 +58,7 @@ export function updateSplitBottom(adapter, elementOrValue, message = 'unknown ca
 
   if (typeof elementOrValue === 'number') {
     next = elementOrValue;
-  } else if (elementOrValue instanceof HTMLElement) {
+  } else if (elementOrValue instanceof HTMLElement || Array.isArray(elementOrValue)) {
     if (typeof adapter.computeSplitBottomForElement !== 'function') {
       throw new Error('updateSplitBottom: adapter must implement computeSplitBottomForElement(element).');
     }
@@ -107,9 +110,7 @@ export function registerPageStartAt(adapter, index, splitStartRowIndexes, reason
 
   if (index === 0) {
     debug && debug._ && console.log(`%c 📍 Row #0 forced to next page (no short first fragment)`, 'color:green; font-weight:bold');
-    if (rows[0] instanceof HTMLElement) {
-      updateSplitBottom(adapter, rows[0], `${reason} (index=0)`);
-    } else if (typeof rows[0] === 'number') {
+    if (isRowMarker(rows[0])) {
       updateSplitBottom(adapter, rows[0], `${reason} (index=0)`);
     }
     return;
@@ -139,7 +140,12 @@ export function registerPageStartAt(adapter, index, splitStartRowIndexes, reason
   splitStartRowIndexes.push(idx);
   debug && debug._ && console.log(`%c 📍 Row # ${idx} registered as page start`, 'color:green; font-weight:bold');
   const rowMarker = rows[idx];
-  if (rowMarker instanceof HTMLElement || typeof rowMarker === 'number') {
+  if (isRowMarker(rowMarker)) {
     updateSplitBottom(adapter, rowMarker, reason);
   }
+}
+
+// * A value updateSplitBottom accepts: a number, a table row, or a grid row (an array of cells).
+function isRowMarker(value) {
+  return typeof value === 'number' || value instanceof HTMLElement || Array.isArray(value);
 }
