@@ -14,6 +14,9 @@ const LENGTH_KEYS = [
   'headerMargin',
   'footerMargin',
   'virtualPagesGap',
+  // * The height of the split labels of tables and other split elements
+  // * ("table continued"). 0 turns the labels off.
+  'splitLabelHeight',
 ];
 
 export default function createConfig(params) {
@@ -21,6 +24,13 @@ export default function createConfig(params) {
   // * Normalize string booleans in config object
   // * (e.g. "true" → true)
   params = convertStringBools(params, LENGTH_KEYS);
+
+  // * The split labels are also turned off with an empty value, null or false
+  // * (possible in the params of init()). As a length, such a value would be
+  // * invalid and replaced with the default height.
+  if (params && [null, false, ''].includes(params.splitLabelHeight)) {
+    params = { ...params, splitLabelHeight: 0 };
+  }
 
   // ? used in style.js
   let config = {
