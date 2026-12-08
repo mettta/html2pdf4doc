@@ -11,8 +11,10 @@ const _isDebug = debugFor('pagination');
  *
  * Geometric intent:
  * - The final slice drops the bottom continuation label, restoring its height budget.
- * - TFOOT remains in the original table, so its height is also reclaimed when estimating
- *   how much of the last data row can still fit without creating a new part.
+ * - tfootHeight is for a caller that reserves the TFOOT in the window of every
+ *   part: the final part gets that height back too. The table does not reserve
+ *   it: the TFOOT is the last row of its list of rows and takes its own room,
+ *   so the table passes only the signpost height.
  */
 export function calculateFinalPartReclaimedHeight({ signpostHeight = 0, tfootHeight = 0 } = {}) {
   const safeSignpostHeight = Number.isFinite(signpostHeight) ? signpostHeight : 0;

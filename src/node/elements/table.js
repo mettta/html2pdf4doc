@@ -324,10 +324,12 @@ export default class Table {
       return rowIndex;
     }
 
-    // Stage 3 — compute reclaimed budget of the final slice (bottom signpost skipped, TFOOT stays with the table).
+    // Stage 3 — compute reclaimed budget of the final slice (bottom signpost skipped).
+    // * Only the bottom signpost is given back: the TFOOT is not reserved in
+    // * the window of a part (see _collectCurrentTableMetrics), it is the last
+    // * row of the list and takes its own room.
     const extraCapacity = this._node.calculateFinalPartReclaimedHeight({
       signpostHeight: this._signpostHeight,
-      tfootHeight: this._currentTableTfootHeight,
     });
 
     // Stage 4 — special-case the last row:
@@ -349,6 +351,22 @@ export default class Table {
       this._debug._ && console.log('🫟 last-row-fits-without-bottom-signpost: skip split');
       this.logGroupEnd(`Row # ${origRowIndex} (from ${origRowCount}) is checked`);
       return rowIndex;
+    }
+
+    // * The TFOOT does not fit under the last rows: it must not start a part
+    // * alone, apart from the rows it sums up, so the last row moves to the
+    // * next part with it. The room for the TFOOT is not reserved in every
+    // * part (see _collectCurrentTableMetrics), so this is where it is kept
+    // * with the rows. When the last row is the only row of its part,
+    // * moving it would leave the part empty: the TFOOT goes on alone.
+    const isTfoot = this._DOM.getElementTagName(evaluation.row) === 'TFOOT';
+    const lastRowIndex = rowIndex - 1;
+    const partStart = splitStartRowIndexes.at(-1) ?? 0;
+    if (isTfoot && lastRowIndex > partStart) {
+      this._debug._ && console.log('🦶 TFOOT does not fit: the last row moves to the next part with it');
+      this._registerPageStartAt(lastRowIndex, splitStartRowIndexes, 'TFOOT moves to the next part with the last row');
+      this.logGroupEnd(`Row # ${origRowIndex} (from ${origRowCount}) is checked`);
+      return lastRowIndex - 1;
     }
 
     // Stage 5 — the row does not fit in the current window: route the row through spans fallback / slicing / scaling decisions.
@@ -574,10 +592,24 @@ export default class Table {
       - tableWrapperHeight
       - this._signpostHeight;
 
-    // * Copied into each part, or left in the last part (tfoot).
+    // * The room for rows in a part that starts a page is the page less what
+    // * the part has besides the rows. Every part has the caption and THEAD
+    // * (copied into each part) and the table wrapper.
+    // * The TFOOT is not reserved here: it is the last row of the list of rows
+    // * (see _getDistributedRows) and takes its room as a row, in the last part only.
+    // * A part after another part has a signpost above it ("table continued")
+    // * and, unless it is the last, a signpost below it. Whether a part is
+    // * the last is known only at the last row, so both are reserved, and
+    // * the last row gets back the room of the bottom one
+    // * (see calculateFinalPartReclaimedHeight in _evaluateAndResolveRow).
+    // * The first part, the original table, has no signpost above it. When it
+    // * moves to the next page whole, it still keeps room for two: before the
+    // * table has a part, one height is used for every part a row may go to
+    // * (a row is scaled to it, the slicer cuts all the next pieces of a row
+    // * for it), and it must not be larger than the room of the parts after
+    // * the first one.
     const partShell = tableCaptionHeight
       + tableTheadHeight
-      + this._currentTableTfootHeight
       + tableWrapperHeight
       + 2 * this._signpostHeight;
     this._currentTablePageFullPartContentHeight = this._currentFullPageHeight - partShell;
