@@ -92,13 +92,15 @@ class Test(BaseCase):
 
     # * An illustration with its caption is placed as one block.
 
-    def check_figure(self, case, block_range):
+    def check_figure(self, case, block_range, caption_range=(19, 21)):
         self.helper.open_case(path_to_this_test_file_folder, case)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(BLOCK, 1)
         self.helper.assert_element_height_between(BLOCK, *block_range)
-        # * The caption stays with the picture, reduced with it.
+        # * The caption stays with the picture. Only the picture is reduced:
+        # * the caption keeps its size, so that it stays readable.
         self.helper.assert_element_on_the_page(tid('caption'), 1)
+        self.helper.assert_element_height_between(tid('caption'), *caption_range)
         self.assert_block_not_cut()
 
     def test_07(self):
@@ -180,5 +182,16 @@ class Test(BaseCase):
     def test_17(self):
         # * A figure with a long caption above the image: a caption is known
         # * by its tag, not by its length.
-        self.check_figure('17', (300, 380))
+        self.check_figure('17', (300, 380), caption_range=(59, 61))
         self.helper.assert_element_on_the_page(tid('after'), 2)
+
+    def test_18(self):
+        # * An image in a frame in a table cell: the image is reduced inside
+        # * the frame, and the frame keeps its padding and border, so it is
+        # * as wide as before (420px, padding 2 x 20px, border 2 x 4px).
+        self.helper.open_case(path_to_this_test_file_folder, '18')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('picture'), 1)
+        self.helper.assert_element_height_between(tid('picture'), 250, 300)
+        self.helper.assert_element_width_between(BLOCK, 467, 469)
+        self.helper.assert_element_on_the_page(tid('in-cell-after'), 2)

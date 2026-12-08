@@ -21,6 +21,27 @@ export function markNoBreak(element) {
 /**
  * @this {Node}
  */
+export function markMedia(element) {
+  this.setMark(element, 'media');
+}
+
+/**
+ * @this {Node}
+ */
+export function markCaption(element) {
+  this.setMark(element, 'caption');
+}
+
+/**
+ * @this {Node}
+ */
+export function markFigure(element) {
+  this.setMark(element, 'figure');
+}
+
+/**
+ * @this {Node}
+ */
 export function markProtected(element) {
   this.setMark(element, 'protected');
 }

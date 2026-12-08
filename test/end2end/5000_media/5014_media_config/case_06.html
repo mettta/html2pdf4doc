@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Caption with no media next to it</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-media-selectors='.diagram'
+    data-caption-selectors='.caption'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .diagram {
+    width: 300px;
+    background: #eef;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A caption listed in the config, with a paragraph before and after it.
+    A caption takes effect only next to a media block: here it is ordinary
+    text, and it is not wrapped with anything.
+    Expected: one page; the caption is not wrapped.
+  -->
+  <p data-testid="before">A paragraph before the caption.</p>
+  <p class="caption" data-testid="caption">Figure 1. A star.</p>
+  <p data-testid="next">A paragraph after the caption.</p>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

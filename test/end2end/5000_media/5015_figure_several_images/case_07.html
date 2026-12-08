@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Images side by side are reduced as one picture</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .diagram {
+    width: 300px;
+    background: #eef;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A figure of two images side by side in one line and a caption. The line
+    does not fit in the space left, but keeps more than 80% of its height
+    there. It is one picture: both images are reduced with one scale, stay
+    on one line, and stay on page 1 with the caption.
+    Expected: both images on page 1, reduced to the same size; the caption
+    on page 1, not reduced.
+  -->
+  <div data-testid="pusher" filler style="height: 230px"></div>
+  <figure data-testid="figure" style="margin: 0"><img data-testid="picture-1" src="../assets/stars_vertical.png" width="171" height="300" alt="stars" style="vertical-align: top"> <img data-testid="picture-2" src="../assets/stars_vertical.png" width="171" height="300" alt="stars" style="vertical-align: top"><figcaption data-testid="caption">Figure 1. Stars.</figcaption></figure>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

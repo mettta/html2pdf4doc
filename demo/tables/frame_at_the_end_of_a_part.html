@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Frame at the end of a part of a row</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    td {
+      border: 1px solid var(--demo-line);
+      padding: 4px 8px;
+      vertical-align: top;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
+    <h1>Frame at the end of a part of a row</h1>
+    <p class="demo-essence">A cell holds a paragraph, a note in a frame, and an image that does not fit under the note.</p>
+    <h2>Expected</h2>
+    <p>The image keeps too little of its size in the space left, so it moves to the next part of the row, on page 2. The part on page 1 ends with the note. The note ends there: nothing of it goes on to page 2, so it keeps its bottom padding and border.</p>
+    <p>Only an element that is cut, and goes on to the next part, loses its padding and border on the side of the cut. Here such an element is only the table cell.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2092_row_cut_edges</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 160px"></div>
+    <table><tr><td><p>A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all.</p><div style="padding: 12px; border: 4px solid #c60; background: #fff3e0"><p>The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description. Such a block is meant to be seen as one piece, so the layout keeps it whole and does not cut it between pages.</p></div><img class="demo-image" src="../assets/star.jpg" width="300" height="300" alt="star"><p>When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty. Both choices have a cost, and the rules of the library weigh them.</p></td></tr></table>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 160px"></div>
+    <table><tr><td><p>A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all.</p><div style="padding: 12px; border: 4px solid #c60; background: #fff3e0"><p>The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description. Such a block is meant to be seen as one piece, so the layout keeps it whole and does not cut it between pages.</p></div><img class="demo-image" src="../assets/star.jpg" width="300" height="300" alt="star"><p>When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty. Both choices have a cost, and the rules of the library weigh them.</p></td></tr></table>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

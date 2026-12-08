@@ -17,10 +17,13 @@ element itself is not changed: the styles of a document may set the size
 of an image with `!important` or with a minimum height, and a new size
 would not take effect. The element is scaled from the point that keeps its
 alignment in its line, so an image in the center stays in the center
-(tests: `test/end2end/5000_media/5012_reduce_by_transform`). To do: in
-a figure, reduce only the image, not the text and the frames of its
-wrappers and its caption; the rules for the space then apply to the place
-of the image with its wrappers.
+(tests: `test/end2end/5000_media/5012_reduce_by_transform`). In an image
+with its wrappers, or in a figure with its caption, only the image is
+reduced: the caption and the padding and borders of the wrappers keep
+their size, so the caption stays readable and the frames stay as the
+author made them. The rules for the space count the image and the space
+left for it under the rest of the block (done: `getReducedPart`, tests in
+`5010_media_recognition`).
 The type of an atomic element tells why it is not cut, and it
 decides how the element is placed (`getAtomicType` in
 `src/node/modules/media.js`):
@@ -121,11 +124,24 @@ A block is media, or a box, when:
   is one picture with a caption, and it is placed as one block, so the
   caption stays with the picture (done: `isMediaWithCaption`). This is the
   HTML standard, and docutils and Sphinx make this markup from an RST
-  figure. A caption is known only by its tag, not by its length: in RST a
+  figure. A caption is known only by its tag or by the config (see "What
+  users can change", item 3), not by its length: in RST a
   caption can hold a legend of several paragraphs. A short text next to an
   image in an ordinary block is not a caption, since such markup is common
-  in documents: that block is laid out as usual. To do: a figure with
-  several images and one caption.
+  in documents: that block is laid out as usual.
+  A figure with several images and one caption may be cut between its
+  images, but its caption is not left without the image next to it: the
+  caption is placed as one block with the image right before it, or right
+  after it if the caption comes first. Images side by side in one line are
+  one picture for the reader, and they are not separated. The part of
+  a figure on one page is one picture too, and its author has likely
+  aligned its images: so when a block of the figure is reduced, all the
+  images of the figure on that page are reduced with it, with one scale.
+  Whether the block stays on the page is decided by the block alone; the
+  other images only share the reduction. Each page of a figure that is cut
+  has its own scale, and so does each part of a table or grid cell (done:
+  `groupFigures`, `getFigureImagesAbove`, tests in
+  `5015_figure_several_images`).
 - Content out of the flow (absolutely positioned elements) is skipped:
   where it is drawn is up to the author. A block in the flow that holds
   only such layers, as many charts do, takes space only through the height
@@ -239,8 +255,8 @@ not even an image.
 
 ## What users can change
 
-These options build on the base rule. They do not replace it. Item 1 is
-done. The others are planned, and their names are not final.
+These options build on the base rule. They do not replace it. Items 1
+and 3 are done. The others are planned, and their names are not final.
 
 1. **Do not reduce some blocks (done).** `data-no-scale-selectors` in the config
    (`noScaleSelectors`) lists selectors. Matching elements, and everything
@@ -269,13 +285,20 @@ done. The others are planned, and their names are not final.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image
    is shown at the largest size the page allows.
-3. **Media and caption selectors.** Two options, which can be set
-   separately. One lists selectors of blocks to be treated as media, for
-   the markup that the library does not recognize by itself. The other
-   lists selectors of captions, for markup without the tags of a figure,
-   such as `div.figure` with `p.caption` made by older versions of docutils
-   and Sphinx. A caption takes effect only right before or right after a
-   media block: then the two are placed as one block.
+3. **Media and caption selectors (done).** Two options, which can be set
+   separately. `data-media-selectors` (`mediaSelectors`) lists selectors
+   of blocks to be treated as media, for the markup that the library does
+   not recognize by itself, such as a chart drawn in a `div`. Such a block
+   is not cut, and it is placed like an image, whatever it holds.
+   `data-caption-selectors` (`captionSelectors`) lists selectors of
+   captions, for markup without the tags of a figure, such as `div.figure`
+   with `p.caption` made by older versions of docutils and Sphinx.
+   A caption takes effect only right before or right after a media block:
+   then the two are placed as one block, like a figure with its caption,
+   and only the image is reduced. When the block that holds them has other
+   content too, the two are wrapped in a block of their own
+   (`groupCaptionsWithMedia`). A caption anywhere else is ordinary text.
+   Tests: `test/end2end/5000_media/5014_media_config`.
 4. **A media library at the end of the document.** Media is taken out of
    the flow. In its place stays a small preview, possibly with a caption,
    that links to the full copy. The full copies go to the end of the

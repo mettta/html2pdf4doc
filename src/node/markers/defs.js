@@ -16,6 +16,12 @@ export const MARK_DEFS = {
   protected: { kind: 'runtime', selectorKey: 'flagProtected' },
   noHanging: { kind: 'runtime', selectorKey: 'flagNoHanging' },
   noScale: { kind: 'runtime', selectorKey: 'flagNoScale' },
+  // * A block that the user lists as media (data-media-selectors), and a
+  // * caption the user lists (data-caption-selectors), see getAtomicType.
+  media: { kind: 'runtime', selectorKey: 'flagMedia' },
+  caption: { kind: 'runtime', selectorKey: 'flagCaption' },
+  // * A figure with several images, prepared by groupFigures.
+  figure: { kind: 'runtime', selectorKey: 'flagFigure' },
   slice: { kind: 'runtime', selectorKey: 'flagSlice' },
   // * A piece made by cutting an element: a line of a PRE, a part of a grid
   // * row, a wrapper of a part. It is not a block of its own (see getAtomicType).

@@ -46,8 +46,19 @@ PAGE = '''<!doctype html>
 {expected}
 {tests}  </div>
 
-  <div html2pdf4doc>
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
 {body}
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+{body}
+    </div>
   </div>
 </body>
 
@@ -83,6 +94,9 @@ STAR = '../assets/star.jpg'
 STAR_WIDE = '../assets/star_wide.jpg'
 STAR_TALL = '../assets/star_tall.jpg'
 STAR_BIG = '../assets/star_big.jpg'
+# * Pictures of stars with other proportions: 1344 x 768 and 768 x 1344.
+STARS_HORIZONTAL = '../assets/stars_horizontal.png'
+STARS_VERTICAL = '../assets/stars_vertical.png'
 
 
 def pusher(h):
@@ -267,16 +281,84 @@ case('inline_svg', 'SVG on its own and SVG in a line of text',
 
 case('figure_with_caption', 'Figure with its caption',
      'A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.',
-     'Placed as one block; the caption stays with the image.',
+     'Placed as one block; only the image is reduced, the caption keeps its size.',
      ['The figure is one illustration, so it is placed as one block. It does '
       'not fit in the space left, and more than half of the page is left, so '
-      'it is reduced as a whole and stays on page 1 with its caption.',
-      'To do: reduce only the image, not the caption.'],
+      'it is reduced and stays on page 1 with its caption.',
+      'Only the image is reduced. The caption keeps the size of the text of '
+      'the page, so that it stays readable.'],
      pusher(150)
      + f'    <figure style="margin: 0">{img(360, 360)}<figcaption><p>Figure 1. The caption of the image.</p>'
        '<p>A legend of the figure in a second paragraph.</p></figcaption></figure>\n'
      + after(),
      tests=['test/end2end/5000_media/5010_media_recognition'])
+
+case('figure_with_several_images', 'Figure with several images',
+     'A figure of two images of the same size, one under another, and a caption after them; the caption does not fit under the second image.',
+     'Both images are reduced with one scale and stay aligned; the caption stays with them on page 1.',
+     ['The second image fits on page 1, but the caption under it does not. A '
+      'caption is not left without the image next to it, so the image is '
+      'reduced to keep the caption on the page.',
+      'The figure on one page is one picture, and its author has likely '
+      'aligned its images. So the reduction is shared by all the images of '
+      'the figure on the page, with one scale: both images get a little '
+      'smaller, and their right edges stay on one line. Whether the block '
+      'stays on the page is decided by the last image alone, by the same '
+      'rule as for any image.'],
+     pusher(70)
+     + f'    <figure style="margin: 0">{img(220, 220)}{img(220, 220)}'
+       '<figcaption>Figure 3. Two stars of the same size, one under another.</figcaption></figure>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5015_figure_several_images'])
+
+INLINE = ' style="display: inline-block; vertical-align: top"'
+
+case('figure_with_images_in_a_line', 'Figure with images side by side',
+     'A figure of two images side by side in one line and a caption; the line does not fit in the space left.',
+     'The line of images is reduced as one picture, with one scale, and stays on page 1 with its caption.',
+     ['Images that stand side by side in one line are one picture for the '
+      'reader. They are placed as one block: they are not separated, and '
+      'when the line does not fit, both images are reduced with one scale, '
+      'so they stay the same size and on one line. The caption stays with '
+      'them and keeps its size.'],
+     pusher(230)
+     + '    <figure style="margin: 0">' + img(171, 300, INLINE, cls='', src=STARS_VERTICAL)
+     + ' ' + img(171, 300, INLINE, cls='', src=STARS_VERTICAL)
+     + '<figcaption>Figure 5. Two pictures side by side.</figcaption></figure>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5015_figure_several_images'])
+
+case('figure_cut_between_pages', 'Figure cut between pages',
+     'A figure of four images of 245px, one under another, and a caption; it is taller than a page.',
+     'Cut between its images; the images on page 2 share one scale, the images on page 1 keep their size.',
+     ['The figure is taller than a page, so it is cut between its images. '
+      'Each page holds its own part of the figure, and each part is a picture '
+      'of its own.',
+      'Images 1 and 2 fill page 1 and keep their size. Images 3 and 4 and the '
+      'caption are on page 2. The caption does not fit under image 4, so the '
+      'images on page 2 are reduced a little, both with one scale.'],
+     f'    <figure style="margin: 0">{img(245, 245)}{img(245, 245)}{img(245, 245)}{img(245, 245)}'
+     '<figcaption>Figure 4. Four stars of the same size.</figcaption></figure>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5015_figure_several_images'])
+
+case('caption_from_config', 'Caption listed in the config',
+     'A block holds a paragraph, an image, a caption p.caption and more paragraphs; the config lists .caption in data-caption-selectors.',
+     'The caption moves to page 2 with the image, instead of staying alone on page 1.',
+     ['Without the tags of a figure, the library cannot know that the line '
+      'after the image is its caption. The config says so: a caption right '
+      'before or right after an image is placed with it as one block.',
+      'Here the caption stands before the image. The image keeps too little '
+      'of its size in the space left, so it moves to page 2, and the caption '
+      'moves with it. Only the image could be reduced: the caption keeps the '
+      'size of the text.'],
+     pusher(280)
+     + '    <div><p>A paragraph before the figure.</p>'
+       '<p class="caption"><b>Figure 2.</b> The caption above the image.</p>'
+       f'{img(360, 360)}<p>A paragraph after the figure.</p></div>\n'
+     + after(),
+     config="\n    data-caption-selectors='.caption'",
+     tests=['test/end2end/5000_media/5014_media_config'])
 
 case('no_scale', 'Image that must keep its size',
      'The config lists the image in data-no-scale-selectors.',
@@ -396,6 +478,20 @@ case('formula', 'Formula on its own line',
            '      margin: 0;\n    }\n  </style>\n',
      tests=['test/end2end/5000_media/5011_formulas'])
 
+case('listed_as_media', 'Block listed as media in the config',
+     'A drawing made of lines of text in a div; the config lists it in data-media-selectors.',
+     'Not cut between its lines: reduced into the space left as one picture.',
+     ['By itself, the library takes the block for text and cuts it between '
+      'its lines. The config says it is a picture, so it is placed like an '
+      'image: more than half of the page is left, and the whole block is '
+      'reduced into that space and stays on page 1.'],
+     pusher(150)
+     + '    <div class="drawing" style="width: 300px; background: var(--demo-box)">'
+     + ''.join(f'<p>Line {i} of a drawing made of text.</p>' for i in range(1, 16)) + '</div>\n'
+     + after(),
+     config="\n    data-media-selectors='.drawing'",
+     tests=['test/end2end/5000_media/5014_media_config'])
+
 # * ------------------------------------------------------------------
 section('tables', 'Tables and grids', '''A table or a grid row is cut
 between pages by the content of its cells. Each cell decides on its own
@@ -430,6 +526,38 @@ case('image_in_the_middle_of_a_cell', 'Image in the middle of a table cell',
      + after(),
      style=TABLE_STYLE,
      tests=['test/end2end/2000_splitters/2088_row_middle_block'])
+
+FRAME = 'style="padding: 12px; border: 4px solid #c60; background: #fff3e0"'
+
+case('framed_image_in_a_cell', 'Image in a frame in a table cell',
+     'A cell holds a paragraph, an image in a frame (a wrapper with padding, a border and a background) and more paragraphs.',
+     'The image is reduced inside its frame; the frame keeps its padding and border.',
+     ['The image does not fit under the first paragraph, and it is reduced '
+      'into the space left, as in the case of an image in the middle of a '
+      'cell. Only the image is reduced: the frame around it keeps its '
+      'padding and its border, as the author made them, and stays as wide '
+      'as the cell.'],
+     pusher(60)
+     + f'    <table><tr><td>{text(1)}<div {FRAME}>{img(420, 420)}</div>{text(2, 1)}</td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     tests=['test/end2end/5000_media/5010_media_recognition'])
+
+case('frame_at_the_end_of_a_part', 'Frame at the end of a part of a row',
+     'A cell holds a paragraph, a note in a frame, and an image that does not fit under the note.',
+     'The note stays on page 1 whole, with all its borders; the image moves to page 2.',
+     ['The image keeps too little of its size in the space left, so it moves '
+      'to the next part of the row, on page 2. The part on page 1 ends with '
+      'the note. The note ends there: nothing of it goes on to page 2, so it '
+      'keeps its bottom padding and border.',
+      'Only an element that is cut, and goes on to the next part, loses its '
+      'padding and border on the side of the cut. Here such an element is '
+      'only the table cell.'],
+     pusher(160)
+     + f'    <table><tr><td>{text(1)}<div {FRAME}>{text(1, 4)}</div>{img(300, 300)}{text(1, 1)}</td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
 
 case('card_in_a_cell', 'Card with a set height in a table cell',
      'A cell holds a paragraph and a card 200px tall; the card does not fit under the paragraph.',

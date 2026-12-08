@@ -190,7 +190,8 @@ const FORM_TAGS = new Set([
  *   as the author made it, whatever it holds, even an image. It moves to
  *   the next page, and it is reduced only to fit a page;
  * - 'media': an image or a similar element, known by its tag (IMG, SVG,
- *   CANVAS and so on, alone in its wrappers), or a figure with its caption.
+ *   CANVAS and so on, alone in its wrappers), a block that the user lists
+ *   as media (data-media-selectors), or a figure with its caption.
  *   It cannot be split by its nature;
  * - 'box': a block with a set height and no content (see isEmptyBox).
  *   The layout would split it by its children, but it has none;
@@ -218,6 +219,11 @@ export function getAtomicType(element) {
   // * Pieces made by cutting an element are only a way to cut it.
   if (this.isCutPiece(element) || this.isWrappedTextLine(element) || this.isWrappedTextGroup(element)) {
     return null;
+  }
+  // * The user decides first: a block listed as media is media, whatever
+  // * it holds and whatever its height.
+  if (this.isMarkedMedia(element)) {
+    return 'media';
   }
   // * A formula is text, even when it is drawn with an SVG (see isFormula).
   // * A MathML formula on its own line is measured through its wrapper
@@ -298,29 +304,255 @@ export function isEmptyBox(element) {
  * Whether a block is one illustration with its caption. It is placed as one
  * block, so that the caption is not separated from the picture.
  *
- * A caption is known only by its tag: a FIGURE that holds one media block
- * and a FIGCAPTION right before or after it. This is the HTML standard, and
- * docutils and Sphinx make this markup from an RST figure. A short text next
- * to an image in an ordinary block is not a caption: such markup is common
- * in documents, and that block is laid out as usual. The length of the
- * caption does not matter: in RST, a caption can hold a legend of several
- * paragraphs.
+ * A caption is known only by its tag or by the config: a FIGURE that holds
+ * one media block and a FIGCAPTION right before or after it, or a block that
+ * holds one media block and a caption that the user lists
+ * (data-caption-selectors, see groupCaptionsWithMedia). The FIGURE is the
+ * HTML standard, and docutils and Sphinx make this markup from an RST
+ * figure. A short text next to an image in an ordinary block is not
+ * a caption: such markup is common in documents, and that block is laid
+ * out as usual. The length of the caption does not matter: in RST,
+ * a caption can hold a legend of several paragraphs.
  *
  * @this {Node}
  * @param {Element} element
  * @returns {boolean}
  */
 export function isMediaWithCaption(element) {
-  if (this._DOM.getElementTagName(element) !== 'FIGURE') {
-    return false;
-  }
+  return Boolean(getCaptionedMedia.call(this, element));
+}
+
+/**
+ * The media element of a figure with its caption (see isMediaWithCaption),
+ * or null when the element is not such a figure: the image in the media
+ * block, or the media block itself when the user lists it as media and it
+ * holds no single image.
+ *
+ * @this {Node}
+ */
+function getCaptionedMedia(element) {
   const children = this.getFlowChildren(element);
   if (children.length !== 2) {
-    return false;
+    return null;
   }
-  const caption = children.find(child => this._DOM.getElementTagName(child) === 'FIGCAPTION');
+  const isFigure = this._DOM.getElementTagName(element) === 'FIGURE';
+  const caption = children.find(child => this.isMarkedCaption(child)
+    || (isFigure && this._DOM.getElementTagName(child) === 'FIGCAPTION'));
   const media = children.find(child => child !== caption);
-  return Boolean(caption && media && this.resolveReplacedElement(media, { prefer: 'first' }));
+  if (!caption || !media) {
+    return null;
+  }
+  return this.resolveReplacedElement(media, { prefer: 'first' })
+    || (this.isMarkedMedia(media) ? media : null);
+}
+
+/**
+ * Puts each caption that the user lists (data-caption-selectors) together
+ * with the media block right before it or, if there is none, right after
+ * it, so that the two are placed as one block (see isMediaWithCaption).
+ * When their parent holds other content too, the two are wrapped in
+ * a neutral block. A caption with no media block next to it is ordinary
+ * text, and nothing is done with it.
+ * Runs before the pages are calculated. Returns the blocks that hold the
+ * pairs.
+ *
+ * @this {Node}
+ * @param {Element[]} captions
+ * @returns {Element[]}
+ */
+export function groupCaptionsWithMedia(captions) {
+  const isMedia = (element) => Boolean(element) && !this.isMarkedCaption(element)
+    && (this.isMarkedMedia(element) || Boolean(this.resolveReplacedElement(element, { prefer: 'first' })));
+  const groups = [];
+  captions.forEach(caption => {
+    const parent = this._DOM.getParentNode(caption);
+    groupMediaRows.call(this, parent, isMedia);
+    const siblings = this.getFlowChildren(parent);
+    const index = siblings.indexOf(caption);
+    if (index < 0) return;
+    const before = siblings[index - 1];
+    const after = siblings[index + 1];
+    const media = isMedia(before) ? before : (isMedia(after) ? after : null);
+    if (!media) return;
+    if (siblings.length === 2) {
+      groups.push(parent);
+      return;
+    }
+    const group = this.createNeutral();
+    group.style.display = 'block';
+    const [first, second] = media === before ? [media, caption] : [caption, media];
+    this._DOM.insertBefore(first, group);
+    this._DOM.insertAtEnd(group, first, second);
+    groups.push(group);
+  });
+  return groups;
+}
+
+/**
+ * Prepares each figure with several images and one caption (FIGURE with
+ * FIGCAPTION) for the layout. Such a figure may be cut between its images,
+ * but its caption is not left without the image next to it:
+ * - images that stand side by side in one line are one picture for the
+ *   reader, so they are wrapped in a block that is placed like an image
+ *   (see groupMediaRows);
+ * - the caption is placed together with the image, or the line of images,
+ *   right before it, or right after it if it comes first
+ *   (see groupCaptionsWithMedia).
+ * The other images are blocks of their own, and the figure is cut between
+ * them as any block is cut between its children. The images of the figure
+ * on one page are reduced together, with one scale (see
+ * getFigureImagesAbove). A figure with one image and its caption is placed
+ * as one block as it is (see isMediaWithCaption).
+ * Runs before the pages are calculated.
+ *
+ * @this {Node}
+ * @param {Element} root
+ * @returns {Element[]} the blocks that hold a caption with its image
+ */
+export function groupFigures(root) {
+  const captions = [...this._DOM.getAll('figcaption', root)].filter(caption => {
+    const figure = this._DOM.getParentNode(caption);
+    return this._DOM.getElementTagName(figure) === 'FIGURE' && !this.isMediaWithCaption(figure);
+  });
+  captions.forEach(caption => {
+    this.markCaption(caption);
+    this.markFigure(this._DOM.getParentNode(caption));
+  });
+  return this.groupCaptionsWithMedia(captions);
+}
+
+/**
+ * The images of a figure with several images (see groupFigures) that stand
+ * above the given block of the figure on the same page.
+ *
+ * A figure on one page is one picture for the reader, and its author has
+ * likely aligned its images: their edges, their sizes. So when a block of
+ * the figure must get lower to stay on the page, all the images of the
+ * figure on that page are reduced with one scale, not only the image of
+ * that block, and what was aligned stays aligned. Whether the block stays
+ * on the page is decided by the block alone, by the rules of its type (see
+ * canReduceBlockIntoSpace); the images above only share the reduction, so
+ * each of them is reduced less. A figure that is cut
+ * between pages is a separate picture on each page, and each part has its
+ * own scale. The images on the page before are not changed.
+ *
+ * Returns the parts to reduce (see getReducedPart), in the order of the
+ * figure, or an empty list when the block is not in such a figure.
+ *
+ * @this {Node}
+ * @param {Element} block - an atomic element of the media type
+ * @param {Element} root - the element the tops are measured from
+ * @param {number} pageTop - the top of the current page, or of the current
+ *   part of a table cell, in the root
+ * @param {(element: Element) => number} [top] - measures the top of an
+ *   element in the root, the way the caller measures pageTop
+ * @returns {{ target: Element, height: number }[]}
+ */
+export function getFigureImagesAbove(block, root, pageTop, top = (element) => this.getTop(element, root)) {
+  let item = block;
+  let figure = this._DOM.getParentNode(item);
+  while (figure && figure !== root && !this.isFigure(figure)) {
+    item = figure;
+    figure = this._DOM.getParentNode(item);
+  }
+  if (!figure || figure === root) {
+    return [];
+  }
+  const children = this.getFlowChildren(figure);
+  return children.slice(0, children.indexOf(item))
+    .filter(child => this.getAtomicType(child) === 'media' && top(child) >= pageTop)
+    .map(child => this.getReducedPart(child))
+    .map(({ target, height }) => ({ target, height }));
+}
+
+/**
+ * Wraps the media children of a parent that stand side by side in one line,
+ * such as images of a figure, in a neutral block for each line, and marks
+ * the block as media, so that it is placed like one image (see
+ * getAtomicType). The children are in one line when each one starts above
+ * the bottom of the one before it. The text between them, such as the
+ * spaces between inline images, goes into the block too, so the line looks
+ * the same.
+ *
+ * @this {Node}
+ * @param {Element} parent
+ * @param {(element: Element) => boolean} isMedia
+ */
+function groupMediaRows(parent, isMedia) {
+  const children = this.getFlowChildren(parent);
+  let row = [];
+  const flush = () => {
+    if (row.length > 1) {
+      const first = row[0];
+      const last = row.at(-1);
+      const nodes = [];
+      for (let node = first; node; node = node.nextSibling) {
+        nodes.push(node);
+        if (node === last) break;
+      }
+      const group = this.createNeutral();
+      group.style.display = 'block';
+      this._DOM.insertBefore(first, group);
+      this._DOM.insertAtEnd(group, ...nodes);
+      this.markMedia(group);
+    }
+    row = [];
+  };
+  children.forEach(child => {
+    if (!isMedia(child)) {
+      flush();
+      return;
+    }
+    const previous = row.at(-1);
+    if (previous && this._DOM.getElementBCR(child).top >= this._DOM.getElementBCR(previous).bottom - 1) {
+      flush();
+    }
+    row.push(child);
+  });
+  flush();
+}
+
+/**
+ * The part of an atomic block that is reduced when the block must get
+ * lower: for a block of the media type, only its image (see getMediaBox),
+ * and for other blocks, the block itself.
+ *
+ * A block of the media type is an image with its wrappers, or a figure
+ * with its caption. The text of the caption and the padding and borders of
+ * the wrappers keep their size: a reduced caption is hard to read, and
+ * thinner frames do not make the picture clearer. So only the image is
+ * reduced, and the block gets lower by as much as the image does.
+ *
+ * Returns { target, height, fixed, isImage }:
+ * - target: the element to reduce (see fitElementWithinHeight);
+ * - height: its height;
+ * - fixed: the height of the block that does not change, around the
+ *   target. The space for the target is the space for the block less this;
+ * - isImage: the target is the image, not the whole block.
+ * The block itself is returned when it holds no image that can be
+ * measured.
+ *
+ * @this {Node}
+ * @param {Element} block - an atomic element (see getAtomicType)
+ * @param {number} [blockHeight] - the height of the block on the page, if
+ *   it is measured with the space after it
+ * @returns {{ target: Element, height: number, fixed: number, isImage: boolean }}
+ */
+export function getReducedPart(block, blockHeight = this._DOM.getElementOffsetHeight(block)) {
+  const whole = { target: block, height: blockHeight, fixed: 0, isImage: false };
+  if (this.getAtomicType(block) !== 'media') {
+    return whole;
+  }
+  const media = this.resolveReplacedElement(block, { prefer: 'first' }) || getCaptionedMedia.call(this, block);
+  const box = media && this.getMediaBox(media);
+  if (!box) {
+    return whole;
+  }
+  const height = this._DOM.getElementOffsetHeight(box);
+  if (!(height > 0) || height > blockHeight) {
+    return whole;
+  }
+  return { target: box, height, fixed: blockHeight - height, isImage: true };
 }
 
 // * Units of a height that do not describe the block in the document:

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Image in a frame in a table cell</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .chart {
+    height: 480px;
+    width: 300px;
+    background: #eef;
+  }
+
+  .layers {
+    position: relative;
+    height: 480px;
+    width: 300px;
+    background: #efe;
+  }
+
+  .layers > div {
+    position: absolute;
+    left: 20px;
+    width: 100px;
+    height: 40px;
+    background: #8a8;
+  }
+
+  .box {
+    height: 300px;
+    width: 300px;
+    border: 1px solid #888;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    An image in a frame: a wrapper with padding and a border that holds only
+    the image, in the middle of a table cell. The image is reduced inside the
+    frame, and the frame keeps its padding and border.
+    Expected: the image on page 1, reduced; the frame as wide as before,
+    with the image in it; the paragraph after it on page 2.
+  -->
+  <div data-testid="pusher" filler style="height: 120px"></div>
+  <table class="table"><tr><td>
+    <p data-testid="before">A paragraph before the block.</p>
+    <div data-testid="block" style="padding: 20px; border: 4px solid #888; width: 420px"><img data-testid="picture" src="../assets/star600.png" width="420" height="420" alt="star" style="display: block"></div>
+    <p data-testid="in-cell-after">A paragraph after the block.</p>
+  </td></tr></table>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

@@ -173,6 +173,7 @@ export function getSplitPoints({
   for (let i = 0; i < children.length; i++) {
 
     let floater; // * floater: bottom boundary (in rootNode coordinates) for the current slice.
+    // * partTop (below): the top of the current slice, floater - capacity.
     let capacity; // * capacity: vertical height budget for the current slice’s content.
     if (points.length === 0) { // * empty array => process first slice
       floater = firstPartHeight;
@@ -285,8 +286,8 @@ export function getSplitPoints({
       // * If the current element fits, it is the last one of this part.
       // * The cut removes the bottom margin of the last element of a part
       // * (see normalizeContentCuts), so the margin does not need space here.
-      // * Its padding and border are counted: they are removed too, but with
-      // * a set height and box-sizing: border-box the element keeps its size.
+      // * Its padding and border are counted: the element ends in this part,
+      // * so they stay.
       // ⚠️ See comment above about normalization.
       currentElementBottom = getNormalizedTopCached(currentElement) + getOffsetHeightCached(currentElement);
 
@@ -554,6 +555,7 @@ export function getSplitPoints({
             element: currentElement,
             rootNode,
             floater,
+            partTop: floater - capacity,
             fullPageHeight,
             tailBottom,
             mustFit: startsItsPart,
@@ -562,7 +564,7 @@ export function getSplitPoints({
             height: getOffsetHeightCached,
           });
           if (plan) {
-            reductions.push({ ...plan, inFirstPart: !points.length });
+            plan.forEach(reduction => reductions.push({ ...reduction, inFirstPart: !points.length }));
             // * The content after the block moves up by the same amount
             // * as all the content of the next part, so the next windows,
             // * which are measured from their first element, stay right.
@@ -587,7 +589,7 @@ export function getSplitPoints({
             height: getOffsetHeightCached,
           });
           if (roomPlan) {
-            reductions.push({ ...roomPlan, inFirstPart: false });
+            roomPlan.forEach(reduction => reductions.push({ ...reduction, inFirstPart: false }));
           }
           continue;
         }
@@ -898,8 +900,10 @@ export function moveSplitPointsToReductionWrappers(splitPointsPerCell, wrappers)
  * Plans how to reduce an element that cannot be split and keeps the first part
  * of a cell empty (see firstPartBlocker in getSplitPoints), so that it fits there.
  *
- * The element is reduced together with its wrappers that hold nothing else:
- * their padding and borders belong to it on the page.
+ * The element is measured together with its wrappers that hold nothing else:
+ * their padding and borders belong to it on the page. An image is reduced
+ * by itself, inside them (see getReducedPart), and other elements are
+ * reduced with them. The heights in the plan are those of the reduced part.
  * Whether it may be reduced is decided by the caller (see canReduceBlockIntoSpace).
  *
  * Returns null when there is nothing to reduce or it cannot fit.
@@ -916,8 +920,8 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
   if (!this.getAtomicType(blocker.element)) {
     return null;
   }
-  const target = getOuterOnlyChildWrapper.call(this, blocker.element, cell);
-  const height = this._DOM.getElementOffsetHeight(target);
+  const outer = getOuterOnlyChildWrapper.call(this, blocker.element, cell);
+  const { target, height } = getReducedPartIn.call(this, blocker.element, outer, blocker.overflow);
   const reducedHeight = height - blocker.overflow;
   if (!(reducedHeight > 0)) {
     return null;
@@ -944,20 +948,29 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  *   keeps more than 80% of its height, or if the space left is at least
  *   half of a full part. Otherwise it moves on, and the space above stays
  *   empty.
- * The block is reduced together with its wrappers that hold nothing else.
+ * The block is measured together with its wrappers that hold nothing else.
  * When the block is the last content of its wrappers, their bottom edges
  * (tailBottom) stay in the part too, and the block is reduced so that they fit.
+ * An image is reduced by itself, inside its wrappers and caption, and the
+ * rules count only the image (see getReducedPart). In a figure with several
+ * images, the images of the figure above the block in the same part share
+ * the reduction, with one scale, as in the main flow (see
+ * getFigureImagesAbove); whether the block stays is decided by the block
+ * alone.
  * A block that must keep its size moves on, unless the element that would
  * move with it already starts the part (isBestWindow, see
  * findNoScalePageStart): then moving gives it no more room.
  *
- * Returns { target, reducedHeight }, or null when the block moves on.
+ * Returns the planned reductions, { target, reducedHeight }[], or null
+ * when the block moves on.
  *
  * @this {Node}
  * @param {Object} params
  * @param {Element} params.element - the block, an atomic element (getAtomicType)
  * @param {Element} params.rootNode - the cell
  * @param {number} params.floater - the bottom of the current part, in the cell
+ * @param {number} [params.partTop] - the top of the current part, in the cell;
+ *   without it, no images of a figure above the block are reduced with it
  * @param {number} params.fullPageHeight - the height of a full part
  * @param {number} [params.tailBottom] - the bottom of the wrappers that end with the block
  * @param {boolean} [params.mustFit] - the block is reduced to the space without the policy:
@@ -966,26 +979,60 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  * @param {Function} params.top - measures the top of an element in the cell
  * @param {Function} params.height - measures the height of an element
  */
-function planMiddleBlockReduction({ element, rootNode, floater, fullPageHeight, tailBottom, mustFit, isBestWindow, top, height }) {
-  const target = getOuterOnlyChildWrapper.call(this, element, rootNode);
-  const targetTop = top(target);
-  const targetHeight = height(target);
+function planMiddleBlockReduction({ element, rootNode, floater, partTop, fullPageHeight, tailBottom, mustFit, isBestWindow, top, height }) {
+  const outer = getOuterOnlyChildWrapper.call(this, element, rootNode);
+  const outerTop = top(outer);
+  const outerHeight = height(outer);
   // * A wrapper with display: contents has no bottom edge to measure,
   // * and it adds nothing under the block.
-  const bottom = Math.max(targetTop + targetHeight, Number.isFinite(tailBottom) ? tailBottom : -Infinity);
-  const space = targetHeight - (bottom - floater);
-  if (!(space > 0) || !(space < targetHeight)) {
+  const bottom = Math.max(outerTop + outerHeight, Number.isFinite(tailBottom) ? tailBottom : -Infinity);
+  const overflow = bottom - floater;
+  const part = getReducedPartIn.call(this, element, outer, overflow);
+  const space = part.height - overflow;
+  if (!(space > 0) || !(space < part.height)) {
     return null;
   }
   const mayReduce = mustFit || this.canReduceBlockIntoSpace({
     space,
-    height: targetHeight,
-    fullWindow: fullPageHeight,
+    height: part.height,
+    fullWindow: fullPageHeight - part.fixed,
     kind: this.getAtomicType(element),
     element,
     isBestWindow,
   });
-  return mayReduce ? { target, reducedHeight: space } : null;
+  if (!mayReduce) {
+    return null;
+  }
+  const above = Number.isFinite(partTop) && this.getAtomicType(element) === 'media'
+    ? this.getFigureImagesAbove(element, rootNode, partTop, top)
+    : [];
+  if (!above.length) {
+    return [{ target: part.target, reducedHeight: space }];
+  }
+  const aboveHeight = above.reduce((sum, image) => sum + image.height, 0);
+  const scale = 1 - overflow / (part.height + aboveHeight);
+  return [...above, part].map(({ target, height: partHeight }) => ({
+    target,
+    reducedHeight: Math.trunc(partHeight * scale),
+  }));
+}
+
+/**
+ * The part of a block to reduce when it must get lower by `overflow`
+ * (see getReducedPart): its image, measured against the outer wrapper of
+ * the block, or the outer wrapper itself. The image is used only when
+ * reducing it alone leaves it some height; otherwise the caption and
+ * frames take the whole space, and the whole block is reduced.
+ *
+ * @this {Node}
+ */
+function getReducedPartIn(element, outer, overflow) {
+  const outerHeight = this._DOM.getElementOffsetHeight(outer);
+  const part = this.getReducedPart(element, outerHeight);
+  if (!part.isImage || !(part.height - overflow > 0)) {
+    return { target: outer, height: outerHeight, fixed: 0, isImage: false };
+  }
+  return part;
 }
 
 /**
@@ -1068,8 +1115,17 @@ export function sliceNodeBySplitPoints({ index, rootNode, splitPoints }) {
     const startElement = splitPoints[i - 1] ?? null;
     const endElement = splitPoints[i] ?? null;
 
+    // * The parents of the split points are cut: they go on from the part
+    // * before and to the next part. They are marked before cloning, so that
+    // * their copies in the slice can be told from the elements that start
+    // * or end in it (see normalizeContentCuts).
+    const continued = [
+      ...markContinuedParents.call(this, startElement, rootNode, CONTINUED_FROM_ABOVE),
+      ...markContinuedParents.call(this, endElement, rootNode, CONTINUED_BELOW),
+    ];
     const slice = this.cloneAndCleanOutsideRange(rootNode, startElement, endElement);
     // * Range is [startElement .. endElement) — end is exclusive.
+    continued.forEach(({ element, attribute }) => element.removeAttribute(attribute));
 
     this.normalizeContentCuts({
       slice,
@@ -1087,7 +1143,40 @@ export function sliceNodeBySplitPoints({ index, rootNode, splitPoints }) {
   return slices;
 }
 
+// * Temporary attributes for the parents of a split point, see markContinuedParents.
+const CONTINUED_FROM_ABOVE = 'html2pdf4doc-continued-from-above';
+const CONTINUED_BELOW = 'html2pdf4doc-continued-below';
+
 /**
+ * Marks the parents of a split point inside the root with a temporary
+ * attribute, and returns them with it, so that the attribute can be removed.
+ *
+ * @this {Node}
+ */
+function markContinuedParents(point, root, attribute) {
+  const marked = [];
+  for (let parent = point && this._DOM.getParentNode(point); parent && parent !== root; parent = this._DOM.getParentNode(parent)) {
+    parent.setAttribute(attribute, '');
+    marked.push({ element: parent, attribute });
+  }
+  return marked;
+}
+
+/**
+ * Removes the edges of a slice where it is cut.
+ *
+ * The elements on the edge of a slice are of two kinds:
+ * - an element that is cut goes on from the part before or to the next part.
+ *   It is a parent of a split point (see markContinuedParents). Its margin,
+ *   padding and border on the cut side are removed: that edge is not the
+ *   edge of the element, and a border there would close it too early;
+ * - an element that starts or ends in this part, at its edge, is whole
+ *   there. Only its margin on that side is removed: a margin at the edge of
+ *   a page adds only empty space. Its padding and border stay, so that a
+ *   frame that ends in this part is drawn closed.
+ * The finding of split points counts the height of a part the same way (see
+ * getSplitPoints).
+ *
  * @this {Node}
  */
 export function normalizeContentCuts({
@@ -1102,15 +1191,24 @@ export function normalizeContentCuts({
 
   if (top) {
     const topChain = [...this.getFirstChildrenChain(slice)];
-    topChain.forEach(el => this.markCleanTopCut(el));
+    topChain.forEach(el => (
+      el.hasAttribute(CONTINUED_FROM_ABOVE) ? this.markCleanTopCut(el) : this.markTopCut(el)
+    ));
     _isDebug(this) && console.log('[normalizeContentCuts] topChain 👗', topChain);
   }
 
   if (bottom) {
     const bottomChain = [...this.getLastChildrenChain(slice)];
-    bottomChain.forEach(el => this.markCleanBottomCut(el));
+    bottomChain.forEach(el => (
+      el.hasAttribute(CONTINUED_BELOW) ? this.markCleanBottomCut(el) : this.markBottomCut(el)
+    ));
     _isDebug(this) && console.log('[normalizeContentCuts] bottomChain 👗', bottomChain);
   }
+
+  slice.querySelectorAll(`[${CONTINUED_FROM_ABOVE}], [${CONTINUED_BELOW}]`).forEach(el => {
+    el.removeAttribute(CONTINUED_FROM_ABOVE);
+    el.removeAttribute(CONTINUED_BELOW);
+  });
 }
 
 /**

@@ -25,16 +25,30 @@
     <h1>Figure with its caption</h1>
     <p class="demo-essence">A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.</p>
     <h2>Expected</h2>
-    <p>The figure is one illustration, so it is placed as one block. It does not fit in the space left, and more than half of the page is left, so it is reduced as a whole and stays on page 1 with its caption.</p>
-    <p>To do: reduce only the image, not the caption.</p>
+    <p>The figure is one illustration, so it is placed as one block. It does not fit in the space left, and more than half of the page is left, so it is reduced and stays on page 1 with its caption.</p>
+    <p>Only the image is reduced. The caption keeps the size of the text of the page, so that it stays readable.</p>
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5010_media_recognition</code></p>
   </div>
 
-  <div html2pdf4doc>
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
     <div class="demo-pusher" style="height: 150px"></div>
     <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="360" height="360" alt="star"><figcaption><p>Figure 1. The caption of the image.</p><p>A legend of the figure in a second paragraph.</p></figcaption></figure>
     <p>The paragraph after the case.</p>
     <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="360" height="360" alt="star"><figcaption><p>Figure 1. The caption of the image.</p><p>A legend of the figure in a second paragraph.</p></figcaption></figure>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
   </div>
 </body>
 

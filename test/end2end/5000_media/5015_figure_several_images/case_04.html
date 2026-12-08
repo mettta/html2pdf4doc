@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Figure taller than a page is cut between images</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .diagram {
+    width: 300px;
+    background: #eef;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table > tbody > tr > td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A figure of three images of 200px, one under another, and a caption.
+    It is taller than a page, so it is cut between its images. The images
+    on page 1 keep their size; the third image moves to page 2 with the
+    caption.
+    Expected: images 1 and 2 on page 1, not reduced; image 3 and the caption
+    on page 2.
+  -->
+  <figure data-testid="figure" style="margin: 0"><img data-testid="picture-1" src="../assets/star600.png" width="200" height="200" alt="star" style="display: block"><img data-testid="picture-2" src="../assets/star600.png" width="200" height="200" alt="star" style="display: block"><img data-testid="picture-3" src="../assets/star600.png" width="200" height="200" alt="star" style="display: block"><figcaption data-testid="caption">Figure 1. Stars.</figcaption></figure>
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
