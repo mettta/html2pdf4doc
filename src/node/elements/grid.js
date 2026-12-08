@@ -39,7 +39,14 @@ export default class Grid {
 
   }
 
-  split(gridNode, pageBottom, fullPageHeight, root, computedStyle) {
+  /**
+   * @param {Object} [options]
+   * @param {number} [options.firstFullPageHeight] - the room the grid gets on
+   *   the next page if it moves there whole: a page under the elements that
+   *   move with it, such as the title of the block it is in (see
+   *   _currentGridFullPartHeight). A whole page by default.
+   */
+  split(gridNode, pageBottom, fullPageHeight, root, computedStyle, { firstFullPageHeight } = {}) {
     this._resetCurrent();
 
     // Flow outline (the same as for simple tables):
@@ -197,7 +204,11 @@ export default class Grid {
     //  and collect the parts we build for downstream analysis/debugging.
     this._currentGridNode = gridNode;
     this._currentGridRows = currentRows;
-    this._currentGridFullPartHeight = fullPagePartHeight;
+    this._currentGridPageFullPartHeight = fullPagePartHeight;
+    this._currentGridFirstFullPartHeight = Number.isFinite(firstFullPageHeight)
+      ? Math.min(fullPageHeight, firstFullPageHeight) - nodeWrapperHeight
+      : fullPagePartHeight;
+    this._currentGridMovedWhole = false;
     this._currentGridSplitLog = [];
     this._currentGridEntries = PartsRecorder.createEntries({ owner: gridNode, currentRows });
     this._currentGridRecordedParts = this._currentGridEntries;
@@ -223,6 +234,7 @@ export default class Grid {
     //  so page windows and split indexes are maintained by the same helpers Table uses.
 
     const splitStartRowIndexes = [];
+    this._currentGridSplitStarts = splitStartRowIndexes;
     const entries = this._currentGridEntries;
     //  *** #tempLoopGuard
     //  loopGuardLimit is just a safety cap: the while-loop should process each grid row
@@ -314,7 +326,10 @@ export default class Grid {
     this._currentGridEntries = undefined;
     this._currentGridRecordedParts = undefined;
     this._currentGridSplitBottom = undefined;
-    this._currentGridFullPartHeight = undefined;
+    this._currentGridPageFullPartHeight = undefined;
+    this._currentGridFirstFullPartHeight = undefined;
+    this._currentGridMovedWhole = undefined;
+    this._currentGridSplitStarts = undefined;
     this._currentGridSplitLog = undefined;
     this._currentGridRowFlags = undefined;
     this._currentGridShellCache = undefined;
@@ -733,6 +748,7 @@ export default class Grid {
     // * so it cannot move a second time.
     const lastPageStart = splitStartRowIndexes.at(-1);
     const canMoveWholeGrid = lastPageStart == null
+      && !this._currentGridMovedWhole
       && this._currentGridSplitBottom < this._currentGridFullPartHeight;
     const lowestStart = lastPageStart != null
       ? lastPageStart + 1
@@ -892,6 +908,28 @@ export default class Grid {
 
   _registerPageStartAt(index, splitStartRowIndexes, reason = 'register page start') {
     Paginator.registerPageStartAt(this._getPaginatorAdapter(), index, splitStartRowIndexes, reason);
+    // * Row 0 starts the next page: the grid moves there whole.
+    if (index === 0) {
+      this._currentGridMovedWhole = true;
+    }
+  }
+
+  /**
+   * The height of a part of the grid that starts a new page.
+   *
+   * A part after another part starts at the top of a page and gets a whole
+   * page. But when nothing of the grid stays on the current page, the grid
+   * moves to the next page whole, and the elements that must stay with it,
+   * such as the title of the block it is in, move with it. Then the grid
+   * gets only the room under them (firstFullPageHeight in split). The
+   * decisions made before the grid has a part, such as whether a row fits
+   * if it moves on, and the window of the part that moves whole use that
+   * room. Without it, the grid would be measured for a whole page, kept
+   * whole, and would go past the bottom of the page under the title.
+   */
+  get _currentGridFullPartHeight() {
+    const movesWithTheElementsBefore = !this._currentGridMovedWhole && !this._currentGridSplitStarts?.length;
+    return movesWithTheElementsBefore ? this._currentGridFirstFullPartHeight : this._currentGridPageFullPartHeight;
   }
 
   _scaleGridCellsToHeight(cells, targetHeight) {

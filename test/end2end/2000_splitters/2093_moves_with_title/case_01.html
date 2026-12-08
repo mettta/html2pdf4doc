@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid that moves to the next page with the title of its node</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.title .label'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .title {
+    margin: 0;
+    padding: 8px 0;
+    font: bold 20px/24px sans-serif;
+  }
+
+  /* * A node of a document, as StrictDoc makes it: a grid of field
+   * labels and fields. */
+  .fields {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .fields ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .fields li {
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 2px 8px;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    A node with a title and a grid of field labels and fields, as StrictDoc
+    makes it. Almost nothing is left at the bottom of page 1, so the grid
+    moves to page 2, and its title, which must not end a page, moves with
+    it. The grid is lower than a whole page, but taller than the room under
+    the title. It must be measured for that room: its list is cut on page 2,
+    and nothing goes past the bottom of the page.
+    Expected: the title and the start of the list on page 2; the rest of
+    the list on page 3; nothing past the bottom of a page.
+  -->
+  <div data-testid="pusher" filler style="height: 456px"></div>
+  <div class="node" data-testid="node">
+    <div class="title" data-testid="title">Many relations</div>
+    <div class="fields" data-testid="grid"><div class="label">UID:</div><div data-testid="uid">REQ-LONG</div><div class="label">RELATIONS:</div><div><ul><li data-testid="item-1">Relation 1</li><li data-testid="item-2">Relation 2</li><li data-testid="item-3">Relation 3</li><li data-testid="item-4">Relation 4</li><li data-testid="item-5">Relation 5</li><li data-testid="item-6">Relation 6</li><li data-testid="item-7">Relation 7</li><li data-testid="item-8">Relation 8</li><li data-testid="item-9">Relation 9</li><li data-testid="item-10">Relation 10</li><li data-testid="item-11">Relation 11</li><li data-testid="item-12">Relation 12</li><li data-testid="item-13">Relation 13</li><li data-testid="item-14">Relation 14</li><li data-testid="item-15">Relation 15</li><li data-testid="item-16">Relation 16</li><li data-testid="item-17">Relation 17</li><li data-testid="item-18">Relation 18</li><li data-testid="item-19">Relation 19</li></ul></div></div>
+    <p data-testid="after">The statement of the node.</p>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
