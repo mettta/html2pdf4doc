@@ -116,3 +116,14 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('caption'), 1)
         self.helper.assert_element_height_between(tid('caption'), 19, 21)
         self.helper.assert_element_on_the_page(tid('next'), 2)
+
+    def test_07(self):
+        # * Images side by side are reduced as one picture, with one scale.
+        self.helper.open_case(path_to_this_test_file_folder, '07')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('picture-1'), 1)
+        self.helper.assert_element_on_the_page(tid('picture-2'), 1)
+        self.helper.assert_element_height_between(tid('picture-1'), 240, 299)
+        self.helper.assert_element_height_between(tid('picture-2'), 240, 299)
+        self.helper.assert_element_on_the_page(tid('caption'), 1)
+        self.helper.assert_element_height_between(tid('caption'), 19, 21)

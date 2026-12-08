@@ -308,6 +308,22 @@ case('figure_with_several_images', 'Figure with several images',
      + after(),
      tests=['test/end2end/5000_media/5015_figure_several_images'])
 
+INLINE = ' style="display: inline-block; vertical-align: top"'
+
+case('figure_with_images_in_a_line', 'Figure with images side by side',
+     'A figure of two images side by side in one line and a caption; the line does not fit in the space left.',
+     'The line of images is reduced as one picture, with one scale, and stays on page 1 with its caption.',
+     ['Images that stand side by side in one line are one picture for the '
+      'reader. They are placed as one block: they are not separated, and '
+      'when the line does not fit, both images are reduced with one scale, '
+      'so they stay the same size and on one line. The caption stays with '
+      'them and keeps its size.'],
+     pusher(230)
+     + '    <figure style="margin: 0">' + img(200, 300, INLINE, cls='') + ' ' + img(200, 300, INLINE, cls='')
+     + '<figcaption>Figure 5. Two stars side by side.</figcaption></figure>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5015_figure_several_images'])
+
 case('figure_cut_between_pages', 'Figure cut between pages',
      'A figure of four images of 245px, one under another, and a caption; it is taller than a page.',
      'Cut between its images; the images on page 2 share one scale, the images on page 1 keep their size.',
