@@ -43,6 +43,14 @@ export function isMarkedCaption(element) {
 }
 
 /**
+ * Whether the element is a figure with several images (see groupFigures).
+ * @this {Node}
+ */
+export function isFigure(element) {
+  return this.hasMark(element, 'figure');
+}
+
+/**
  * @this {Node}
  */
 export function isNoScale(element) {

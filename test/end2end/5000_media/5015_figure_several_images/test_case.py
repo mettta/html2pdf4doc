@@ -25,13 +25,29 @@ class Test(BaseCase):
         #   not separated.
         #   The cases are made by claude/cases/gen_figure_images.py.
 
+    def get_drawn_box(self, name):
+        # * The right edge and the height of an element as it is drawn,
+        # * with the transforms of its wrappers.
+        return self.execute_script(
+            'const e = document.querySelector('
+            '`html2pdf4doc-content-flow [data-testid="${arguments[0]}"]`);'
+            'const r = e.getBoundingClientRect(); return [r.right, r.height];',
+            name,
+        )
+
+    def assert_same_size(self, *names):
+        boxes = [self.get_drawn_box(name) for name in names]
+        assert all(abs(box[0] - boxes[0][0]) < 1 and abs(box[1] - boxes[0][1]) < 1 for box in boxes), \
+            f'the images have different sizes or right edges: {boxes}'
+
     def test_01(self):
-        # * The caption does not fit under the last image: the image is
-        # * reduced a little, and the caption stays with it on page 1.
+        # * The caption does not fit under the last image: both images are
+        # * reduced a little with one scale, and the caption stays on page 1.
         self.helper.open_case(path_to_this_test_file_folder, '01')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(tid('picture-2'), 1)
-        self.helper.assert_element_height_between(tid('picture-2'), 160, 194)
+        self.helper.assert_element_height_between(tid('picture-1'), 180, 194)
+        self.assert_same_size('picture-1', 'picture-2')
         self.helper.assert_element_on_the_page(tid('caption'), 1)
         self.helper.assert_element_height_between(tid('caption'), 19, 21)
 
@@ -61,3 +77,31 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(tid('picture-2'), 199, 201)
         self.helper.assert_element_on_the_page(tid('picture-3'), 2)
         self.helper.assert_element_on_the_page(tid('caption'), 2)
+
+    def test_05(self):
+        # * A cut figure: the images on page 2 share one scale, and the images
+        # * on page 1 keep their size.
+        self.helper.open_case(path_to_this_test_file_folder, '05')
+        self.helper.assert_html2pdf4doc_success()
+        # * Image 3 starts page 2 and is reduced after the page is found:
+        # * the page must not start inside the wrapper of the reduced image.
+        # * A page break inside an inline-block is not made when printing,
+        # * and the page after it is printed empty.
+        self.helper.assert_document_has_pages(3)
+        breaks_in_inline_blocks = self.execute_script('''
+            return [...document.querySelectorAll('html2pdf4doc-print-page-break')]
+              .filter(b => {
+                for (let e = b.parentElement; e && !e.matches('html2pdf4doc-content-flow'); e = e.parentElement) {
+                  if (getComputedStyle(e).display === 'inline-block') return true;
+                }
+                return false;
+              }).length;
+        ''')
+        assert breaks_in_inline_blocks == 0, 'a page starts inside the wrapper of a reduced image'
+        self.helper.assert_element_on_the_page(tid('picture-2'), 1)
+        self.helper.assert_element_height_between(tid('picture-1'), 244, 246)
+        self.helper.assert_element_height_between(tid('picture-2'), 244, 246)
+        self.helper.assert_element_on_the_page(tid('picture-3'), 2)
+        self.helper.assert_element_on_the_page(tid('caption'), 2)
+        self.helper.assert_element_height_between(tid('picture-3'), 230, 243)
+        self.assert_same_size('picture-3', 'picture-4')

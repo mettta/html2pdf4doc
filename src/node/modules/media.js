@@ -399,8 +399,10 @@ export function groupCaptionsWithMedia(captions) {
  *   right before it, or right after it if it comes first
  *   (see groupCaptionsWithMedia).
  * The other images are blocks of their own, and the figure is cut between
- * them as any block is cut between its children. A figure with one image
- * and its caption is placed as one block as it is (see isMediaWithCaption).
+ * them as any block is cut between its children. The images of the figure
+ * on one page are reduced together, with one scale (see
+ * getFigureImagesAbove). A figure with one image and its caption is placed
+ * as one block as it is (see isMediaWithCaption).
  * Runs before the pages are calculated.
  *
  * @this {Node}
@@ -412,8 +414,52 @@ export function groupFigures(root) {
     const figure = this._DOM.getParentNode(caption);
     return this._DOM.getElementTagName(figure) === 'FIGURE' && !this.isMediaWithCaption(figure);
   });
-  captions.forEach(caption => this.markCaption(caption));
+  captions.forEach(caption => {
+    this.markCaption(caption);
+    this.markFigure(this._DOM.getParentNode(caption));
+  });
   return this.groupCaptionsWithMedia(captions);
+}
+
+/**
+ * The images of a figure with several images (see groupFigures) that stand
+ * above the given block of the figure on the same page.
+ *
+ * A figure on one page is one picture for the reader, and its author has
+ * likely aligned its images: their edges, their sizes. So when a block of
+ * the figure must get lower to stay on the page, all the images of the
+ * figure on that page are reduced with one scale, not only the image of
+ * that block, and what was aligned stays aligned. Whether the block stays
+ * on the page is decided by the block alone, by the rules of its type (see
+ * canReduceBlockIntoSpace); the images above only share the reduction, so
+ * each of them is reduced less. A figure that is cut
+ * between pages is a separate picture on each page, and each part has its
+ * own scale. The images on the page before are not changed.
+ *
+ * Returns the parts to reduce (see getReducedPart), in the order of the
+ * figure, or an empty list when the block is not in such a figure.
+ *
+ * @this {Node}
+ * @param {Element} block - an atomic element of the media type
+ * @param {Element} root - the element the tops are measured from
+ * @param {number} pageTop - the top of the current page in the root
+ * @returns {{ target: Element, height: number }[]}
+ */
+export function getFigureImagesAbove(block, root, pageTop) {
+  let item = block;
+  let figure = this._DOM.getParentNode(item);
+  while (figure && figure !== root && !this.isFigure(figure)) {
+    item = figure;
+    figure = this._DOM.getParentNode(item);
+  }
+  if (!figure || figure === root) {
+    return [];
+  }
+  const children = this.getFlowChildren(figure);
+  return children.slice(0, children.indexOf(item))
+    .filter(child => this.getAtomicType(child) === 'media' && this.getTop(child, root) >= pageTop)
+    .map(child => this.getReducedPart(child))
+    .map(({ target, height }) => ({ target, height }));
 }
 
 /**

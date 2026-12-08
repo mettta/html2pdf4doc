@@ -133,8 +133,15 @@ A block is media, or a box, when:
   images, but its caption is not left without the image next to it: the
   caption is placed as one block with the image right before it, or right
   after it if the caption comes first. Images side by side in one line are
-  one picture for the reader, and they are not separated (done:
-  `groupFigures`, tests in `5015_figure_several_images`).
+  one picture for the reader, and they are not separated. The part of
+  a figure on one page is one picture too, and its author has likely
+  aligned its images: so when a block of the figure is reduced, all the
+  images of the figure on that page are reduced with it, with one scale.
+  Whether the block stays on the page is decided by the block alone; the
+  other images only share the reduction. Each page of a figure that is cut
+  has its own scale (done: `groupFigures`, `getFigureImagesAbove`, tests in
+  `5015_figure_several_images`). In table and grid cells, the images of
+  a figure are not reduced together yet.
 - Content out of the flow (absolutely positioned elements) is skipped:
   where it is drawn is up to the author. A block in the flow that holds
   only such layers, as many charts do, takes space only through the height

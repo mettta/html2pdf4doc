@@ -35,6 +35,13 @@ export function markCaption(element) {
 /**
  * @this {Node}
  */
+export function markFigure(element) {
+  this.setMark(element, 'figure');
+}
+
+/**
+ * @this {Node}
+ */
 export function markProtected(element) {
   this.setMark(element, 'protected');
 }

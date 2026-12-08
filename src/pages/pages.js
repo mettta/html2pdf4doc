@@ -461,7 +461,9 @@ export default class Pages {
    * width too, keeping its proportions.
    * In a figure with its caption, only the image is reduced (see
    * getReducedPart), and the rules count the image and the space left for
-   * it under the caption and frames.
+   * it under the caption and frames. In a figure with several images, the
+   * images of the figure above the block on this page are reduced with it,
+   * with one scale (see getFigureImagesAbove).
    */
   _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop }) {
 
@@ -472,8 +474,13 @@ export default class Pages {
     // * (see getReducedPart). The rest of the block keeps its height.
     const part = this._node.getReducedPart(currentElement, currentElementContextualHeight);
     const isWhole = !part.isImage;
+    // * The images of the same figure above the block on this page.
+    const above = this._node.getAtomicType(currentElement) === 'media'
+      ? this._node.getFigureImagesAbove(currentElement, this._root, this.pages.at(-1).pageTop)
+      : [];
+    const aboveHeight = above.reduce((sum, image) => sum + image.height, 0);
 
-    const availableSpaceFactor = (availableSpace - part.fixed) / part.height;
+    const availableSpaceFactor = (availableSpace - part.fixed + aboveHeight) / (part.height + aboveHeight);
     // * A block wider than a page is reduced to fit its width in any case.
     const currentElementWidth = this._DOM.getElementBCR(part.target).width;
     const widthFactor = Math.min(1, this._referenceWidth / currentElementWidth);
@@ -531,6 +538,8 @@ export default class Pages {
     const noScaleStart = this._node.isNoScaleBlock(currentElement)
       ? this._node.findNoScalePageStart(currentElement, this.pages.at(-1)?.pageStart, this._root)
       : null;
+    // * Whether the block stays is decided by the block alone. The images
+    // * of the figure above it only share the reduction.
     if (this._node.canReduceBlockIntoSpace({
       space: availableSpace - part.fixed,
       height: part.height,
@@ -546,6 +555,7 @@ export default class Pages {
       );
       // If, in order for it to fit, it needs to be scaled by no more than 20%,
       // we can afford to scale:
+      this._reduceFigureImages(above, availableSpaceFactor);
       reduce(Math.min(availableSpaceFactor, widthFactor));
       // and start a new page with the next element:
       this._registerPageStartAfterReduction({
@@ -615,6 +625,26 @@ export default class Pages {
     this._node.markProcessed(currentElement, `processed as a image, starts new page`);
     this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
     this._debug._parseNode && console.groupEnd();
+  }
+
+  /**
+   * Reduces the images of a figure above a block on this page with the
+   * scale of the block (see getFigureImagesAbove).
+   * Such an image may start the page, and the page is already registered at
+   * it. A reduced image is wrapped (see fitElementWithinHeight), and a page
+   * that started inside the wrapper would be broken inside it, so the start
+   * of the page moves to the wrapper. The top of the page does not change.
+   */
+  _reduceFigureImages(images, scale) {
+    images.forEach(({ target, height }) => {
+      const wrapper = this._node.fitElementWithinHeight(target, Math.trunc(height * scale));
+      const page = this.pages.at(-1);
+      if (wrapper && wrapper.contains(page.pageStart)) {
+        this._node.unmarkPageStart(page.pageStart);
+        page.pageStart = wrapper;
+        this._node.markPageStart(wrapper, this.pages.length);
+      }
+    });
   }
 
   /**
@@ -1313,8 +1343,16 @@ export default class Pages {
           ? this._node.findNoScalePageStart(pageStartElement, this.pages.at(-1)?.pageStart, this._root)
           : null;
 
+        // * The images of the same figure above this one on this page are
+        // * reduced with it, with one scale (see getFigureImagesAbove).
+        const above = this._node.getFigureImagesAbove(currentElement, this._root, this.pages.at(-1).pageTop);
+        const aboveHeight = above.reduce((sum, image) => sum + image.height, 0);
+        const figureScale = (availableImageNodeSpace + aboveHeight) / (currentImageHeight + aboveHeight);
+
         // * Reduce the image to stay on this page, or move it on.
         // * Table and grid rows follow the same rule (see canReduceBlockIntoSpace).
+        // * Whether it stays is decided by the image alone. The images of the
+        // * figure above it only share the reduction.
         if (this._node.canReduceBlockIntoSpace({
           space: availableImageNodeSpace,
           height: currentImageHeight,
@@ -1327,11 +1365,12 @@ export default class Pages {
           this._debug._parseNode && console.log('Register next elements; 🖼️🖼️🖼️ IMG RESIZE to availableImageNodeSpace:', availableImageNodeSpace, currentElement);
           this._node.markProcessed(currentElement, `IMG with ratio ${ratio}, and next starts on next`);
           // reduce it a bit
+          this._reduceFigureImages(above, figureScale);
           this._fitMediaElement({
             currentImage,
             height: currentImageHeight,
             width: currentImageWidth,
-            vspace: availableImageNodeSpace,
+            vspace: currentImageHeight * figureScale,
           });
           // and leave it on the current page
           this._registerPageStartAfterReduction({

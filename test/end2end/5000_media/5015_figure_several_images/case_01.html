@@ -55,9 +55,11 @@
     A figure of two images, one under another, and a caption after them.
     The second image fits on page 1, but the caption under it does not.
     The caption is placed with the image before it, so the two are one
-    block: the image is reduced a little, and the caption stays on page 1.
-    Expected: both images and the caption on page 1; the second image
-    reduced a little; the caption not reduced.
+    block, and the images are reduced a little to keep the caption on
+    page 1. The figure on one page is one picture, so both images are
+    reduced with one scale, and their edges stay aligned.
+    Expected: both images and the caption on page 1; the images reduced
+    a little, to the same size; the caption not reduced.
   -->
   <div data-testid="pusher" filler style="height: 100px"></div>
   <figure data-testid="figure" style="margin: 0"><img data-testid="picture-1" src="../assets/star600.png" width="195" height="195" alt="star" style="display: block"><img data-testid="picture-2" src="../assets/star600.png" width="195" height="195" alt="star" style="display: block"><figcaption data-testid="caption">Figure 1. Stars.</figcaption></figure>
