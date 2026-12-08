@@ -290,6 +290,24 @@ case('figure_with_caption', 'Figure with its caption',
      + after(),
      tests=['test/end2end/5000_media/5010_media_recognition'])
 
+case('caption_from_config', 'Caption listed in the config',
+     'A block holds a paragraph, an image, a caption p.caption and more paragraphs; the config lists .caption in data-caption-selectors.',
+     'The caption moves to page 2 with the image, instead of staying alone on page 1.',
+     ['Without the tags of a figure, the library cannot know that the line '
+      'after the image is its caption. The config says so: a caption right '
+      'before or right after an image is placed with it as one block.',
+      'Here the caption stands before the image. The image keeps too little '
+      'of its size in the space left, so it moves to page 2, and the caption '
+      'moves with it. Only the image could be reduced: the caption keeps the '
+      'size of the text.'],
+     pusher(280)
+     + '    <div><p>A paragraph before the figure.</p>'
+       '<p class="caption"><b>Figure 2.</b> The caption above the image.</p>'
+       f'{img(360, 360)}<p>A paragraph after the figure.</p></div>\n'
+     + after(),
+     config="\n    data-caption-selectors='.caption'",
+     tests=['test/end2end/5000_media/5014_media_config'])
+
 case('no_scale', 'Image that must keep its size',
      'The config lists the image in data-no-scale-selectors.',
      'Not reduced into the space left: moves to page 2 at its own size.',
@@ -407,6 +425,20 @@ case('formula', 'Formula on its own line',
            '    mjx-container[display="true"] {\n      display: block;\n      text-align: center;\n'
            '      margin: 0;\n    }\n  </style>\n',
      tests=['test/end2end/5000_media/5011_formulas'])
+
+case('listed_as_media', 'Block listed as media in the config',
+     'A drawing made of lines of text in a div; the config lists it in data-media-selectors.',
+     'Not cut between its lines: reduced into the space left as one picture.',
+     ['By itself, the library takes the block for text and cuts it between '
+      'its lines. The config says it is a picture, so it is placed like an '
+      'image: more than half of the page is left, and the whole block is '
+      'reduced into that space and stays on page 1.'],
+     pusher(150)
+     + '    <div class="drawing" style="width: 300px; background: var(--demo-box)">'
+     + ''.join(f'<p>Line {i} of a drawing made of text.</p>' for i in range(1, 16)) + '</div>\n'
+     + after(),
+     config="\n    data-media-selectors='.drawing'",
+     tests=['test/end2end/5000_media/5014_media_config'])
 
 # * ------------------------------------------------------------------
 section('tables', 'Tables and grids', '''A table or a grid row is cut

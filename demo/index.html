@@ -54,6 +54,9 @@
       <li><a href="images/figure_with_caption.html">Figure with its caption</a>
         <span class="demo-essence">A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.</span>
         <span class="demo-short">Expected: Placed as one block; only the image is reduced, the caption keeps its size.</span></li>
+      <li><a href="images/caption_from_config.html">Caption listed in the config</a>
+        <span class="demo-essence">A block holds a paragraph, an image, a caption p.caption and more paragraphs; the config lists .caption in data-caption-selectors.</span>
+        <span class="demo-short">Expected: The caption moves to page 2 with the image, instead of staying alone on page 1.</span></li>
       <li><a href="images/no_scale.html">Image that must keep its size</a>
         <span class="demo-essence">The config lists the image in data-no-scale-selectors.</span>
         <span class="demo-short">Expected: Not reduced into the space left: moves to page 2 at its own size.</span></li>
@@ -90,6 +93,9 @@
       <li><a href="whole_blocks/formula.html">Formula on its own line</a>
         <span class="demo-essence">A MathJax formula of 200px with 175px left on the page.</span>
         <span class="demo-short">Expected: Not reduced: moves to page 2 at its own size.</span></li>
+      <li><a href="whole_blocks/listed_as_media.html">Block listed as media in the config</a>
+        <span class="demo-essence">A drawing made of lines of text in a div; the config lists it in data-media-selectors.</span>
+        <span class="demo-short">Expected: Not cut between its lines: reduced into the space left as one picture.</span></li>
     </ol>
   </section>
   <section>
