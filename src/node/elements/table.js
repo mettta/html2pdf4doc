@@ -103,6 +103,11 @@ export default class Table {
     // * The TFOOT leaves no useful room for a row: the last part of the table
     // * is reduced as a whole after the split (see _startTfootAccident).
     this._currentTableTfootAccident = undefined;
+    // * The first rows of the parts that are reduced as a whole, as one block,
+    // * after the split (see _fitBlockParts).
+    this._currentTableBlockParts = undefined;
+    // * The top of the table on its first page, for the room of the first part.
+    this._currentTableTopOnFirstPage = undefined;
     // * Rows that are joined by a cell with ROWSPAN, mapped to the first row
     // * of their group (see _collectCurrentTableSpanGroups).
     this._currentTableSpanGroupStarts = undefined;
@@ -223,11 +228,21 @@ export default class Table {
       }
     );
 
+    // * After a TFOOT accident the last part is reduced as one block
+    // * (see _startTfootAccident).
+    if (this._currentTableTfootAccident) {
+      this._currentTableBlockParts.add(splitStartRowIndexes.at(-1) ?? 0);
+    }
+
     if (!splitStartRowIndexes.length) {
-      if (this._currentTableTfootAccident) {
-        // * The whole table is the last row with the TFOOT, reduced as one block.
-        this.logGroupEnd(`[_splitCurrentTable]: there are no splits, the table is reduced (TFOOT accident)`);
-        return this._fitTfootAccidentPart([this._currentTable]);
+      if (this._currentTableBlockParts.size) {
+        // * The whole table is one part, reduced as one block.
+        this.logGroupEnd(`[_splitCurrentTable]: there are no splits, the table is reduced as one block`);
+        return this._fitBlockParts({
+          parts: [this._currentTable],
+          partTables: [this._currentTable],
+          splitStartRowIndexes,
+        });
       }
       this.logGroupEnd(`[_splitCurrentTable]: there are no splits (!splitStartRowIndexes.length)`);
       return []
@@ -238,6 +253,8 @@ export default class Table {
       table: this._currentTable,
       tableEntries: this._currentTableEntries,
     });
+    // * The tables of the parts, in order, before the signposts are added.
+    const partTables = [this._currentTable, ...tableSlices];
 
     this._node.markSliceCuts([this._currentTable, ...tableSlices]);
 
@@ -256,8 +273,12 @@ export default class Table {
 
     this.logGroupEnd(`[_splitCurrentTable]`);
 
-    if (this._currentTableTfootAccident) {
-      return this._fitTfootAccidentPart([this._currentTable, ...tableSlices]);
+    if (this._currentTableBlockParts.size) {
+      return this._fitBlockParts({
+        parts: [this._currentTable, ...tableSlices],
+        partTables,
+        splitStartRowIndexes,
+      });
     }
     return [this._currentTable, ...tableSlices]
   }
@@ -270,6 +291,7 @@ export default class Table {
     this._currentTableTfootCheckedRows = new Set();
     this._currentTableTfootScaledRows = new Set();
     this._currentTableTfootAccident = false;
+    this._currentTableBlockParts = new Set();
 
     // * Walk through table rows to find where to split.
     for (let index = 0; index < this._currentTableDistributedRows.length; index++) {
@@ -429,7 +451,7 @@ export default class Table {
     // * 5. Accident: the TFOOT is so tall that it leaves no useful room for
     // *    a row even on a new page (see _isTfootAccident). The last row and
     // *    the TFOOT take a page of their own, and that last part of the table
-    // *    is reduced as a whole to fit the page (see _fitTfootAccidentPart).
+    // *    is reduced as a whole to fit the page (see _fitBlockParts).
     // *    The user is warned: this is a strange layout.
     // * Each way is tried once per row, so the loop over the rows always ends.
     // * Returns the index to continue the loop from.
@@ -639,7 +661,7 @@ export default class Table {
     // * starts a part on a new page. If it is row 0, the table moves there whole.
     // * The TFOOT is then kept in this part whatever its height, and after the
     // * split the part is reduced as a whole to fit the page
-    // * (see _fitTfootAccidentPart).
+    // * (see _fitBlockParts).
     // * Returns the index to continue from.
     // * The row is not measured again as a usual row (see _moveLastRowForTfoot).
     this._currentTableTfootAccident = true;
@@ -660,30 +682,43 @@ export default class Table {
     );
   }
 
-  _fitTfootAccidentPart(parts) {
-    // * After a TFOOT accident (see _startTfootAccident), the last part of the
-    // * table holds the last row and the TFOOT and is taller than its page.
-    // * It is reduced as a whole, as one block, to the room of a page.
-    // * A part after another part has a signpost above it; a table that is
-    // * not split is the whole part, and it gets the room of the page it
-    // * moves to (firstFullPageHeight in split).
+  _fitBlockParts({ parts, partTables, splitStartRowIndexes }) {
+    // * Some parts of the table are taller than their page and cannot be
+    // * split further: the last part after a TFOOT accident (see
+    // * _startTfootAccident), and a ROWSPAN group taller than a page (see
+    // * _startSpanGroupBlock). Each of them is reduced as a whole, as one
+    // * block, to the room it has on its page:
+    // * - a part after another part has a signpost above it;
+    // * - a part before another part has a signpost below it;
+    // * - the first part gets the rest of the first page, or, when the table
+    // *   moves to the next page whole, the room there (firstFullPageHeight).
     // * The parts must be in the document to be measured.
-    // * Returns the parts with the reduced one in place of the last part.
-    const lastIndex = parts.length - 1;
-    const isSplit = parts.length > 1;
-    const room = isSplit
-      ? this._currentFullPageHeight - this._signpostHeight
-      : this._currentFirstFullPageHeight;
-    const scaler = this._node.fitElementWithinHeight(parts[lastIndex], Math.floor(room) - 1);
-    if (!scaler) {
-      return parts;
-    }
-    // * The reduced part is one block and must not be split again: inside it
-    // * is the same table, and splitting it would make the same decision and
-    // * wrap it again, without end. A table that is not split may not fit in
-    // * the rest of the current page, and then it moves to the next page whole.
-    this._node.markNoBreak(scaler);
-    return [...parts.slice(0, lastIndex), scaler];
+    // * parts: everything the split returns, partTables: the tables of the
+    // * parts in order. Returns the parts with the reduced ones in place.
+    const result = [...parts];
+    const lastPartIndex = partTables.length - 1;
+    this._currentTableBlockParts.forEach(startRowIndex => {
+      const partIndex = startRowIndex === 0 ? 0 : splitStartRowIndexes.indexOf(startRowIndex) + 1;
+      const table = partTables[partIndex];
+      if (!table) return;
+      const pageRoom = partIndex > 0
+        ? this._currentFullPageHeight - this._signpostHeight
+        : (this._currentTableMovedWhole
+          ? this._currentFirstFullPageHeight
+          : this._currentFirstPageBottom - this._currentTableTopOnFirstPage);
+      const room = pageRoom - (partIndex < lastPartIndex ? this._signpostHeight : 0);
+      // * 1px is kept in reserve: the table may be a fraction of a pixel
+      // * taller than it is measured.
+      const scaler = this._node.fitElementWithinHeight(table, Math.floor(room) - 1);
+      if (!scaler) return;
+      // * The reduced part is one block and must not be split again: inside it
+      // * is the same table, and splitting it would make the same decision and
+      // * wrap it again, without end. A table that is not split may not fit in
+      // * the rest of the current page, and then it moves to the next page whole.
+      this._node.markNoBreak(scaler);
+      result[result.indexOf(table)] = scaler;
+    });
+    return result;
   }
 
   _resolveOverflowingRow({ evaluation, splitStartRowIndexes, extraCapacity }) {
@@ -929,6 +964,56 @@ export default class Table {
     return startIndex >= 0 ? startIndex : index;
   }
 
+  _getSpanGroupEndIndex(index) {
+    // * The index of the last row of the ROWSPAN group the row is in,
+    // * or the index itself for a row that is not in a group.
+    const rows = this._currentTableDistributedRows;
+    const start = this._currentTableSpanGroupStarts?.get(rows[index]);
+    if (!start) return index;
+    let end = index;
+    while (end + 1 < rows.length && this._currentTableSpanGroupStarts.get(rows[end + 1]) === start) end++;
+    return end;
+  }
+
+  _startSpanGroupBlock({ index, partStart, splitStartRowIndexes }) {
+    // * A ROWSPAN group starts the current part and is taller than the part:
+    // * it cannot move to a part where it would have more room, and a cut
+    // * inside it would break the cell that spans it. The group becomes
+    // * a part of its own, and after the split this part is reduced as one
+    // * block to fit its page (see _fitBlockParts). This is a strange layout,
+    // * so the user is warned.
+    // * The next part starts after the group. When only the TFOOT follows
+    // * the group, the TFOOT stays in its part: the TFOOT must not start
+    // * a part alone. Then the split window is moved to the end of the table,
+    // * so that the rest of the rows count as placed.
+    const rows = this._currentTableDistributedRows;
+    const groupEnd = this._getSpanGroupEndIndex(index);
+    const blockStart = Math.max(partStart, 0);
+    if (this._currentTableBlockParts.has(blockStart)) return;
+    this._currentTableBlockParts.add(blockStart);
+    this._warnSpanGroupBlock();
+    const next = groupEnd + 1;
+    const isTableEnd = next >= rows.length
+      || (next === rows.length - 1 && this._DOM.getElementTagName(rows[next]) === 'TFOOT');
+    if (isTableEnd) {
+      this._debug._ && console.log(`🔗 The ROWSPAN group from row # ${blockStart} ends the table: the last part is reduced as one block`);
+      this._updateCurrentTableSplitBottom(this._node.getBottom(rows.at(-1), this._currentTable), 'ROWSPAN group ends the table: the rest is placed');
+      return;
+    }
+    this._debug._ && console.log(`🔗 The ROWSPAN group from row # ${blockStart} is taller than a part: it is reduced as one block, the next part starts at row # ${next}`);
+    Paginator.registerPageStartAt(this._getPaginatorAdapter(), next, splitStartRowIndexes, 'after a ROWSPAN group that is reduced as one block');
+  }
+
+  _warnSpanGroupBlock() {
+    // TODO: record the reduced group in the journal of the split decisions.
+    console.warn(
+      '[HTML2PDF4DOC] A group of table rows joined by a cell with ROWSPAN is taller than a page. '
+      + 'We made it smaller to fit on the page. Check out how it looks! '
+      + 'It might make sense to fix this with styles or split the group.',
+      this._currentTable,
+    );
+  }
+
   _collectCurrentTableMetrics() {
     // * Calculate table wrapper (empty table element) height
     // * to estimate the available space for table content.
@@ -942,6 +1027,7 @@ export default class Table {
 
     // TODO: Top margin is excluded since it's reset on new pages now!
     const tableTop = this._node.getTopForPageStartCandidate(this._currentTable, this._currentRoot);
+    this._currentTableTopOnFirstPage = tableTop;
     // * getTopWithMargin vs getTop
     // * The margin must be taken into account,
     // * because it is included in the calculation of the tableWrapperHeight
@@ -1132,20 +1218,18 @@ export default class Table {
     // * A part does not start inside a ROWSPAN group: it starts at the first
     // * row of the group, and the whole group goes to the next part
     // * (see _collectCurrentTableSpanGroups). If the group already starts
-    // * the current part, it does not fit in a part at all, and the part
-    // * starts where it was asked to.
-    // TODO: a group taller than a page; reduce it as one block, as the last
-    // part in a TFOOT accident (see _fitTfootAccidentPart).
+    // * the current part, it does not fit in a part at all: it becomes a part
+    // * of its own and is reduced as one block (see _startSpanGroupBlock).
     const groupStart = this._getSpanGroupStartIndex(index);
     if (groupStart < index) {
       const partStart = splitStartRowIndexes.at(-1) ?? (this._currentTableMovedWhole ? 0 : -1);
-      if (groupStart > partStart) {
-        this._debug._ && console.log(`🔗 Row # ${index} is in a ROWSPAN group: the part starts at its first row # ${groupStart}`);
-        index = groupStart;
-        reason = `${reason} (from the first row of its ROWSPAN group)`;
-      } else {
-        this._debug._ && console.warn(`[table.split] The ROWSPAN group of row # ${index} does not fit in a part: it is split.`);
+      if (groupStart <= partStart) {
+        this._startSpanGroupBlock({ index, partStart, splitStartRowIndexes });
+        return;
       }
+      this._debug._ && console.log(`🔗 Row # ${index} is in a ROWSPAN group: the part starts at its first row # ${groupStart}`);
+      index = groupStart;
+      reason = `${reason} (from the first row of its ROWSPAN group)`;
     }
     // Delegate to element-level paginator helper (no behavior change)
     Paginator.registerPageStartAt(this._getPaginatorAdapter(), index, splitStartRowIndexes, reason);

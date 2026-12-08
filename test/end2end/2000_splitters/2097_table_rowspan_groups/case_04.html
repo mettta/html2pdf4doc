@@ -49,10 +49,11 @@
 <body>
 <!--
     Row 1 has a cell with rowspan=3 that covers rows 2 and 3, each of
-    10 lines: the group is taller than a page. It cannot go to the next
-    part whole, so it is split, as before. This case checks that the split
-    ends and keeps all rows.
-    Expected: row 1 on page 1, row 4 on the last page.
+    10 lines: the group is taller than a page. It cannot go to a part where
+    it has more room, and a cut inside it would break the cell. The group
+    takes a part of its own and is reduced as one block to fit the page.
+    The user is warned.
+    Expected: 2 pages; rows 1 to 3 on page 1; row 4 on page 2.
 -->
   <table data-testid="table">
     <thead><tr><th>Name</th><th>Value</th></tr></thead>
