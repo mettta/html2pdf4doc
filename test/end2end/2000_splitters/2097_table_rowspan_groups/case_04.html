@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A ROWSPAN group taller than a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    line-height: 18px;
+  }
+
+  tfoot td {
+    height: 100px;
+    background: #def;
+  }
+</style>
+
+<body>
+<!--
+    Row 1 has a cell with rowspan=3 that covers rows 2 and 3, each of
+    10 lines: the group is taller than a page. It cannot go to the next
+    part whole, so it is split, as before. This case checks that the split
+    ends and keeps all rows.
+    Expected: row 1 on page 1, row 4 on the last page.
+-->
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="3" data-testid="span-1">Span</td><td><span data-testid="r1-line-1">Row 1, line 1</span><br><span data-testid="r1-line-2">Row 1, line 2</span><br><span data-testid="r1-line-3">Row 1, line 3</span><br><span data-testid="r1-line-4">Row 1, line 4</span><br><span data-testid="r1-line-5">Row 1, line 5</span><br><span data-testid="r1-line-6">Row 1, line 6</span><br><span data-testid="r1-line-7">Row 1, line 7</span><br><span data-testid="r1-line-8">Row 1, line 8</span><br><span data-testid="r1-line-9">Row 1, line 9</span><br><span data-testid="r1-line-10">Row 1, line 10</span></td></tr>
+      <tr><td><span data-testid="r2-line-1">Row 2, line 1</span><br><span data-testid="r2-line-2">Row 2, line 2</span><br><span data-testid="r2-line-3">Row 2, line 3</span><br><span data-testid="r2-line-4">Row 2, line 4</span><br><span data-testid="r2-line-5">Row 2, line 5</span><br><span data-testid="r2-line-6">Row 2, line 6</span><br><span data-testid="r2-line-7">Row 2, line 7</span><br><span data-testid="r2-line-8">Row 2, line 8</span><br><span data-testid="r2-line-9">Row 2, line 9</span><br><span data-testid="r2-line-10">Row 2, line 10</span></td></tr>
+      <tr><td><span data-testid="r3-line-1">Row 3, line 1</span><br><span data-testid="r3-line-2">Row 3, line 2</span><br><span data-testid="r3-line-3">Row 3, line 3</span><br><span data-testid="r3-line-4">Row 3, line 4</span><br><span data-testid="r3-line-5">Row 3, line 5</span><br><span data-testid="r3-line-6">Row 3, line 6</span><br><span data-testid="r3-line-7">Row 3, line 7</span><br><span data-testid="r3-line-8">Row 3, line 8</span><br><span data-testid="r3-line-9">Row 3, line 9</span><br><span data-testid="r3-line-10">Row 3, line 10</span></td></tr>
+      <tr><td>Row 4</td><td><span data-testid="r4-line-1">Row 4, line 1</span><br><span data-testid="r4-line-2">Row 4, line 2</span><br><span data-testid="r4-line-3">Row 4, line 3</span></td></tr>
+    </tbody>
+  </table>
+</body>
+
+</html>

@@ -103,6 +103,9 @@ export default class Table {
     // * The TFOOT leaves no useful room for a row: the last part of the table
     // * is reduced as a whole after the split (see _startTfootAccident).
     this._currentTableTfootAccident = undefined;
+    // * Rows that are joined by a cell with ROWSPAN, mapped to the first row
+    // * of their group (see _collectCurrentTableSpanGroups).
+    this._currentTableSpanGroupStarts = undefined;
     // ** current Table parameters updated dynamically during splitting
     this._currentTableSplitBottom = undefined;
     // 🤖 Keep raw split-bottom checkpoints for debugging;
@@ -148,6 +151,7 @@ export default class Table {
     // Run structural guards (non-fatal): detect spans/inconsistencies and log.
     // TODO(table): consider early fallback (no split + scaling) on irregular tables.
     this._analyzeCurrentTableStructure();
+    this._collectCurrentTableSpanGroups();
     this._collectCurrentTableMetrics();
   }
 
@@ -458,11 +462,16 @@ export default class Table {
     // * though it has only the one below it. The row is then reduced a little
     // * more than needed (step 4). To be fixed together with the window of the
     // * first part of a table.
+    // * If the row is in a ROWSPAN group, the whole group moves with it
+    // * (see _registerPageStartAt), and the best window is the one where the
+    // * group starts a part.
     const partStart = splitStartRowIndexes.at(-1) ?? 0;
-    const isBestWindow = lastRowIndex === partStart && (
+    const unitStart = this._getSpanGroupStartIndex(lastRowIndex);
+    const unitTop = unitStart === lastRowIndex ? rowTop : this._node.getTop(rows[unitStart], table);
+    const isBestWindow = unitStart === partStart && (
       partStart > 0
       || this._currentTableMovedWhole
-      || this._currentTableSplitBottom - rowTop >= this._currentTablePageFullPartContentHeight
+      || this._currentTableSplitBottom - unitTop >= this._currentTablePageFullPartContentHeight
     );
 
     const isAccident = this._isTfootAccident({ lastRow, tfootSpan, newPartRoom });
@@ -472,9 +481,11 @@ export default class Table {
     // * its page: the smaller the piece of the row that goes with the TFOOT,
     // * the less the last part is reduced. When the row already starts a part
     // * on a new page, a cut would only leave a short piece alone on this page.
-    // * Rows with ROWSPAN are not cut or reduced here, as in the rest of the split.
+    // * Rows with ROWSPAN, and rows of a ROWSPAN group, are not cut or reduced
+    // * here, as in the rest of the split.
     const mayCut = !isAccident || !isBestWindow;
-    if (!this._currentTableTfootCheckedRows.has(lastRow) && !this._rowHasSpan(lastRow)) {
+    const hasSpan = this._rowHasSpan(lastRow) || this._isRowInSpanGroup(lastRow);
+    if (!this._currentTableTfootCheckedRows.has(lastRow) && !hasSpan) {
       this._currentTableTfootCheckedRows.add(lastRow);
       const cutIndex = mayCut
         ? this._cutLastRowForTfoot({ lastRow, lastRowIndex, rowTop, rowBottom, splitStartRowIndexes })
@@ -681,7 +692,9 @@ export default class Table {
     return this._node.paginationResolveOverflowingRow({
       evaluation,
       utils: {
-        rowHasSpan: (row) => this._rowHasSpan(row),
+        // * A row of a ROWSPAN group is not cut either: its parts would not
+        // * match the cell that spans it.
+        rowHasSpan: (row) => this._rowHasSpan(row) || this._isRowInSpanGroup(row),
         isSlice: (row) => this._node.isSlice(row),
       },
       handlers: {
@@ -853,6 +866,67 @@ export default class Table {
       if (Number.isFinite(rs) && rs > 1) return true;
     }
     return false;
+  }
+
+  _collectCurrentTableSpanGroups() {
+    // * A cell with ROWSPAN joins its row with the rows below it: the cell is
+    // * drawn across all of them. A part of the table must not start inside
+    // * such a group: the rows of the group in the next part would lose the
+    // * cell, their own cells would move to its column, and the part would
+    // * be wider than the table.
+    // * Groups are found once, before the split, on the rows of the TBODY.
+    // * A ROWSPAN ends at the end of its TBODY; ROWSPAN="0" spans to that end.
+    // * Groups that overlap or touch are one group. A row with ROWSPAN that
+    // * has no rows below it joins nothing.
+    // * The rows of a group are not cut (see _isRowInSpanGroup), so they stay
+    // * the same elements during the split.
+    const rows = this._currentTableEntries?.rows || [];
+    const groupStarts = new Map();
+    const sectionEnd = (index) => {
+      let end = index;
+      while (end + 1 < rows.length && rows[end + 1].parentElement === rows[index].parentElement) end++;
+      return end;
+    };
+    let index = 0;
+    while (index < rows.length) {
+      let groupEnd = index;
+      for (let current = index; current <= groupEnd; current++) {
+        const lastInSection = sectionEnd(current);
+        for (const cell of this._DOM.getChildren(rows[current])) {
+          const tag = this._DOM.getElementTagName(cell);
+          if (tag !== 'TD' && tag !== 'TH') continue;
+          const span = parseInt(cell.getAttribute('rowspan'));
+          if (span === 0) {
+            groupEnd = Math.max(groupEnd, lastInSection);
+          } else if (span > 1) {
+            groupEnd = Math.max(groupEnd, Math.min(current + span - 1, lastInSection));
+          }
+        }
+      }
+      if (groupEnd > index) {
+        for (let member = index; member <= groupEnd; member++) {
+          groupStarts.set(rows[member], rows[index]);
+        }
+      }
+      index = groupEnd + 1;
+    }
+    this._currentTableSpanGroupStarts = groupStarts;
+  }
+
+  _isRowInSpanGroup(row) {
+    // * Whether the row is joined with other rows by a ROWSPAN
+    // * (see _collectCurrentTableSpanGroups).
+    return Boolean(this._currentTableSpanGroupStarts?.has(row));
+  }
+
+  _getSpanGroupStartIndex(index) {
+    // * The index of the first row of the ROWSPAN group the row is in,
+    // * or the index itself for a row that is not in a group.
+    const rows = this._currentTableDistributedRows;
+    const start = this._currentTableSpanGroupStarts?.get(rows[index]);
+    if (!start) return index;
+    const startIndex = rows.indexOf(start);
+    return startIndex >= 0 ? startIndex : index;
   }
 
   _collectCurrentTableMetrics() {
@@ -1055,6 +1129,24 @@ export default class Table {
   }
 
   _registerPageStartAt(index, splitStartRowIndexes, reason = 'register page start') {
+    // * A part does not start inside a ROWSPAN group: it starts at the first
+    // * row of the group, and the whole group goes to the next part
+    // * (see _collectCurrentTableSpanGroups). If the group already starts
+    // * the current part, it does not fit in a part at all, and the part
+    // * starts where it was asked to.
+    // TODO: a group taller than a page; reduce it as one block, as the last
+    // part in a TFOOT accident (see _fitTfootAccidentPart).
+    const groupStart = this._getSpanGroupStartIndex(index);
+    if (groupStart < index) {
+      const partStart = splitStartRowIndexes.at(-1) ?? (this._currentTableMovedWhole ? 0 : -1);
+      if (groupStart > partStart) {
+        this._debug._ && console.log(`🔗 Row # ${index} is in a ROWSPAN group: the part starts at its first row # ${groupStart}`);
+        index = groupStart;
+        reason = `${reason} (from the first row of its ROWSPAN group)`;
+      } else {
+        this._debug._ && console.warn(`[table.split] The ROWSPAN group of row # ${index} does not fit in a part: it is split.`);
+      }
+    }
     // Delegate to element-level paginator helper (no behavior change)
     Paginator.registerPageStartAt(this._getPaginatorAdapter(), index, splitStartRowIndexes, reason);
     // * Row 0 starts the next page: the table moves there whole.
