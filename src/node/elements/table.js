@@ -34,13 +34,22 @@ export default class Table {
     this._resetCurrent();
   }
 
-  split(_table, _pageBottom, _fullPageHeight, _root, computedStyle) {
+  /**
+   * @param {Object} [options]
+   * @param {number} [options.firstFullPageHeight] - the room the table gets on
+   *   the next page if it moves there whole, under the elements that move with
+   *   it (see _currentTableFullPartContentHeight). A whole page by default.
+   */
+  split(_table, _pageBottom, _fullPageHeight, _root, computedStyle, { firstFullPageHeight } = {}) {
     // * Paginate a <table> into print-sized parts.
     // * - Clones caption/thead/colgroup into each non-final part; keeps tfoot only in the final part.
     // * - Adds continuation signposts above/below parts per configuration.
     // * - Returns an array of part wrappers with the original table as the last entry;
     // *   returns [] when the table fits without splitting.
     this._setCurrent(_table, _pageBottom, _fullPageHeight, _root);
+    this._currentFirstFullPageHeight = Number.isFinite(firstFullPageHeight)
+      ? Math.min(_fullPageHeight, firstFullPageHeight)
+      : _fullPageHeight;
     const splits = this._splitCurrentTable();
     this._resetCurrent();
     return splits;
@@ -80,7 +89,11 @@ export default class Table {
     // 🤖 Working array of rows (tbody + trailing tfoot) that Stage-5 logic mutates when slices are produced.
     this._currentTableDistributedRows = undefined;
     this._currentTableFirstPartContentBottom = undefined;
-    this._currentTableFullPartContentHeight = undefined;
+    this._currentTablePageFullPartContentHeight = undefined;
+    this._currentTableFirstFullPartContentHeight = undefined;
+    this._currentTableMovedWhole = undefined;
+    this._currentTableSplitStarts = undefined;
+    this._currentFirstFullPageHeight = undefined;
     this._currentTableTfootHeight = undefined;
     // ** current Table parameters updated dynamically during splitting
     this._currentTableSplitBottom = undefined;
@@ -232,6 +245,8 @@ export default class Table {
   _resolveCurrentTableDistributedRowsInPlace() { // ** this._current-TableDistributedRows may be mutated.
     // * Collect row indexes where new table parts should start after splitting.
     let splitStartRowIndexes = [];
+    this._currentTableSplitStarts = splitStartRowIndexes;
+    this._currentTableMovedWhole = false;
 
     // * Walk through table rows to find where to split.
     for (let index = 0; index < this._currentTableDistributedRows.length; index++) {
@@ -559,12 +574,14 @@ export default class Table {
       - tableWrapperHeight
       - this._signpostHeight;
 
-    this._currentTableFullPartContentHeight = this._currentFullPageHeight
-      - tableCaptionHeight // * copied into each part
-      - tableTheadHeight // * copied into each part
-      - this._currentTableTfootHeight // * remains in the last part (in the table)
-      - tableWrapperHeight
-      - 2 * this._signpostHeight;
+    // * Copied into each part, or left in the last part (tfoot).
+    const partShell = tableCaptionHeight
+      + tableTheadHeight
+      + this._currentTableTfootHeight
+      + tableWrapperHeight
+      + 2 * this._signpostHeight;
+    this._currentTablePageFullPartContentHeight = this._currentFullPageHeight - partShell;
+    this._currentTableFirstFullPartContentHeight = (this._currentFirstFullPageHeight ?? this._currentFullPageHeight) - partShell;
   }
 
   _getDistributedRows(entries) {
@@ -637,6 +654,7 @@ export default class Table {
         this._currentTableFullPartContentHeight,
         "SPECIAL CASE: start immediately from the full height of the page"
       );
+      this._currentTableMovedWhole = true;
       this._debug._ && console.log(`The Row 0 goes to the 2nd page`);
     } else {
       this._updateCurrentTableSplitBottom(
@@ -714,6 +732,30 @@ export default class Table {
   _registerPageStartAt(index, splitStartRowIndexes, reason = 'register page start') {
     // Delegate to element-level paginator helper (no behavior change)
     Paginator.registerPageStartAt(this._getPaginatorAdapter(), index, splitStartRowIndexes, reason);
+    // * Row 0 starts the next page: the table moves there whole.
+    if (index === 0) {
+      this._currentTableMovedWhole = true;
+    }
+  }
+
+  /**
+   * The height of the content of a part of the table that starts a new page.
+   *
+   * A part after another part starts at the top of a page and gets a whole
+   * page. But when nothing of the table stays on the current page, the table
+   * moves to the next page whole, and the elements that must stay with it,
+   * such as a heading, move with it. Then the table gets only the room under
+   * them (firstFullPageHeight in split). The decisions made before the table
+   * has a part, such as whether a row fits if it moves on, and the window of
+   * the part that moves whole use that room. Without it, the table would be
+   * measured for a whole page and go past the bottom of the page under the
+   * heading.
+   */
+  get _currentTableFullPartContentHeight() {
+    const movesWithTheElementsBefore = !this._currentTableMovedWhole && !this._currentTableSplitStarts?.length;
+    return movesWithTheElementsBefore
+      ? this._currentTableFirstFullPartContentHeight
+      : this._currentTablePageFullPartContentHeight;
   }
 
   // ===== Overflow / Scaling =====

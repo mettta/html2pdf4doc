@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Long table after a title in the middle of a page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.title .label'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .title {
+    margin: 0;
+    padding: 8px 0;
+    font: bold 20px/24px sans-serif;
+  }
+
+  /* * A node of a document, as StrictDoc makes it: a grid of field
+   * labels and fields. */
+  .fields {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .fields ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .fields li {
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 2px 8px;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    A title in the middle of page 1 and a long table after it. The first
+    rows of the table stay on page 1 under the title, so the title does not
+    move. Every next part of the table starts at the top of a page and gets
+    a whole page, not a page less the title.
+    Expected: four pages; rows 10, 28 and 46 start pages 2, 3 and 4: a whole
+    page holds 18 rows.
+  -->
+  <div data-testid="pusher" filler style="height: 200px"></div>
+  <div class="title" data-testid="title">A long table under a title</div>
+  <table class="table" data-testid="table"><tr><td data-testid="row-1">Row 1</td><td>The text of row 1.</td></tr><tr><td data-testid="row-2">Row 2</td><td>The text of row 2.</td></tr><tr><td data-testid="row-3">Row 3</td><td>The text of row 3.</td></tr><tr><td data-testid="row-4">Row 4</td><td>The text of row 4.</td></tr><tr><td data-testid="row-5">Row 5</td><td>The text of row 5.</td></tr><tr><td data-testid="row-6">Row 6</td><td>The text of row 6.</td></tr><tr><td data-testid="row-7">Row 7</td><td>The text of row 7.</td></tr><tr><td data-testid="row-8">Row 8</td><td>The text of row 8.</td></tr><tr><td data-testid="row-9">Row 9</td><td>The text of row 9.</td></tr><tr><td data-testid="row-10">Row 10</td><td>The text of row 10.</td></tr><tr><td data-testid="row-11">Row 11</td><td>The text of row 11.</td></tr><tr><td data-testid="row-12">Row 12</td><td>The text of row 12.</td></tr><tr><td data-testid="row-13">Row 13</td><td>The text of row 13.</td></tr><tr><td data-testid="row-14">Row 14</td><td>The text of row 14.</td></tr><tr><td data-testid="row-15">Row 15</td><td>The text of row 15.</td></tr><tr><td data-testid="row-16">Row 16</td><td>The text of row 16.</td></tr><tr><td data-testid="row-17">Row 17</td><td>The text of row 17.</td></tr><tr><td data-testid="row-18">Row 18</td><td>The text of row 18.</td></tr><tr><td data-testid="row-19">Row 19</td><td>The text of row 19.</td></tr><tr><td data-testid="row-20">Row 20</td><td>The text of row 20.</td></tr><tr><td data-testid="row-21">Row 21</td><td>The text of row 21.</td></tr><tr><td data-testid="row-22">Row 22</td><td>The text of row 22.</td></tr><tr><td data-testid="row-23">Row 23</td><td>The text of row 23.</td></tr><tr><td data-testid="row-24">Row 24</td><td>The text of row 24.</td></tr><tr><td data-testid="row-25">Row 25</td><td>The text of row 25.</td></tr><tr><td data-testid="row-26">Row 26</td><td>The text of row 26.</td></tr><tr><td data-testid="row-27">Row 27</td><td>The text of row 27.</td></tr><tr><td data-testid="row-28">Row 28</td><td>The text of row 28.</td></tr><tr><td data-testid="row-29">Row 29</td><td>The text of row 29.</td></tr><tr><td data-testid="row-30">Row 30</td><td>The text of row 30.</td></tr><tr><td data-testid="row-31">Row 31</td><td>The text of row 31.</td></tr><tr><td data-testid="row-32">Row 32</td><td>The text of row 32.</td></tr><tr><td data-testid="row-33">Row 33</td><td>The text of row 33.</td></tr><tr><td data-testid="row-34">Row 34</td><td>The text of row 34.</td></tr><tr><td data-testid="row-35">Row 35</td><td>The text of row 35.</td></tr><tr><td data-testid="row-36">Row 36</td><td>The text of row 36.</td></tr><tr><td data-testid="row-37">Row 37</td><td>The text of row 37.</td></tr><tr><td data-testid="row-38">Row 38</td><td>The text of row 38.</td></tr><tr><td data-testid="row-39">Row 39</td><td>The text of row 39.</td></tr><tr><td data-testid="row-40">Row 40</td><td>The text of row 40.</td></tr><tr><td data-testid="row-41">Row 41</td><td>The text of row 41.</td></tr><tr><td data-testid="row-42">Row 42</td><td>The text of row 42.</td></tr><tr><td data-testid="row-43">Row 43</td><td>The text of row 43.</td></tr><tr><td data-testid="row-44">Row 44</td><td>The text of row 44.</td></tr><tr><td data-testid="row-45">Row 45</td><td>The text of row 45.</td></tr><tr><td data-testid="row-46">Row 46</td><td>The text of row 46.</td></tr><tr><td data-testid="row-47">Row 47</td><td>The text of row 47.</td></tr><tr><td data-testid="row-48">Row 48</td><td>The text of row 48.</td></tr><tr><td data-testid="row-49">Row 49</td><td>The text of row 49.</td></tr><tr><td data-testid="row-50">Row 50</td><td>The text of row 50.</td></tr><tr><td data-testid="row-51">Row 51</td><td>The text of row 51.</td></tr><tr><td data-testid="row-52">Row 52</td><td>The text of row 52.</td></tr><tr><td data-testid="row-53">Row 53</td><td>The text of row 53.</td></tr><tr><td data-testid="row-54">Row 54</td><td>The text of row 54.</td></tr><tr><td data-testid="row-55">Row 55</td><td>The text of row 55.</td></tr><tr><td data-testid="row-56">Row 56</td><td>The text of row 56.</td></tr><tr><td data-testid="row-57">Row 57</td><td>The text of row 57.</td></tr><tr><td data-testid="row-58">Row 58</td><td>The text of row 58.</td></tr><tr><td data-testid="row-59">Row 59</td><td>The text of row 59.</td></tr><tr><td data-testid="row-60">Row 60</td><td>The text of row 60.</td></tr></table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

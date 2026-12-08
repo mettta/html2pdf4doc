@@ -191,6 +191,9 @@ export function getFlowLastChild(element) {
  *
  * INPUT: A DOM node and pagination metrics (firstPageBottom, fullPageHeight, root).
  *        Known types (tables, pre, complex text) invoke specific split functions.
+ *        A table and a grid also take firstFullPageHeight: the room they get on
+ *        the next page if they move there whole, under the elements that move
+ *        with them (see _currentGridFullPartHeight in grid.js).
  *        Fallback to getPreparedChildren for generic cases.
  *
  * EXPECTED_RESULTS: An array of elements or fragments suitable for page layout.
@@ -199,7 +202,7 @@ export function getFlowLastChild(element) {
 /**
  * @this {Node}
  */
-export function getSplitChildren(node, firstPageBottom, fullPageHeight, root) {
+export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { firstFullPageHeight } = {}) {
 
   let children = [];
 
@@ -244,6 +247,7 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root) {
       fullPageHeight,
       root,
       nodeComputedStyle,
+      { firstFullPageHeight },
     ) || [];
 
   } else if (this.isTableLikeNode(node, nodeComputedStyle)) {
@@ -285,6 +289,8 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root) {
       firstPageBottom,
       fullPageHeight,
       root,
+      undefined,
+      { firstFullPageHeight },
     ) || [];
 
 

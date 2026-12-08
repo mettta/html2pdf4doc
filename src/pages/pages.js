@@ -1485,7 +1485,21 @@ export default class Pages {
       }
 
       // otherwise try to break it and loop the children:
-      const children = this._node.getSplitChildren(currentElement, this.pages.at(-1).pageBottom, this._referenceHeight, this._root);
+      // * If nothing of the element stays on this page, it moves to the next
+      // * page whole, and the elements that must stay with it, such as the
+      // * title of the block it is in, move with it (see findBetterPageStart).
+      // * Then it gets only the room under them on the next page, and it is
+      // * measured for that room (firstFullPageHeight).
+      const nextPageStart = this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
+      const roomUnderElementsBefore = this._referenceHeight
+        - (currentElementTop - this._node.getTop(nextPageStart, this._root));
+      const children = this._node.getSplitChildren(
+        currentElement,
+        this.pages.at(-1).pageBottom,
+        this._referenceHeight,
+        this._root,
+        { firstFullPageHeight: roomUnderElementsBefore },
+      );
       this._debug._parseNode && console.log(
         'try to break it and loop the children:', children
       );

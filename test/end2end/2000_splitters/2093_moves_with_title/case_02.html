@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table that moves to the next page with its title</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.title .label'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .title {
+    margin: 0;
+    padding: 8px 0;
+    font: bold 20px/24px sans-serif;
+  }
+
+  /* * A node of a document, as StrictDoc makes it: a grid of field
+   * labels and fields. */
+  .fields {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .fields ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .fields li {
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 2px 8px;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    A title and a table after it. Almost nothing is left at the bottom of
+    page 1, so the table moves to page 2 with the title. The table is lower
+    than a whole page, but taller than the room under the title. It must be
+    cut on page 2, and nothing goes past the bottom of the page.
+    Expected: the title and the first rows on page 2; the last rows on
+    page 3; nothing past the bottom of a page.
+  -->
+  <div data-testid="pusher" filler style="height: 456px"></div>
+  <div class="title" data-testid="title">A table under a title</div>
+  <table class="table" data-testid="table"><tr><td data-testid="row-1">Row 1</td><td>The text of row 1.</td></tr><tr><td data-testid="row-2">Row 2</td><td>The text of row 2.</td></tr><tr><td data-testid="row-3">Row 3</td><td>The text of row 3.</td></tr><tr><td data-testid="row-4">Row 4</td><td>The text of row 4.</td></tr><tr><td data-testid="row-5">Row 5</td><td>The text of row 5.</td></tr><tr><td data-testid="row-6">Row 6</td><td>The text of row 6.</td></tr><tr><td data-testid="row-7">Row 7</td><td>The text of row 7.</td></tr><tr><td data-testid="row-8">Row 8</td><td>The text of row 8.</td></tr><tr><td data-testid="row-9">Row 9</td><td>The text of row 9.</td></tr><tr><td data-testid="row-10">Row 10</td><td>The text of row 10.</td></tr><tr><td data-testid="row-11">Row 11</td><td>The text of row 11.</td></tr><tr><td data-testid="row-12">Row 12</td><td>The text of row 12.</td></tr><tr><td data-testid="row-13">Row 13</td><td>The text of row 13.</td></tr><tr><td data-testid="row-14">Row 14</td><td>The text of row 14.</td></tr><tr><td data-testid="row-15">Row 15</td><td>The text of row 15.</td></tr><tr><td data-testid="row-16">Row 16</td><td>The text of row 16.</td></tr><tr><td data-testid="row-17">Row 17</td><td>The text of row 17.</td></tr><tr><td data-testid="row-18">Row 18</td><td>The text of row 18.</td></tr><tr><td data-testid="row-19">Row 19</td><td>The text of row 19.</td></tr><tr><td data-testid="row-20">Row 20</td><td>The text of row 20.</td></tr></table>
+  <p data-testid="after">The paragraph after the table.</p>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
