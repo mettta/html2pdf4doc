@@ -833,35 +833,18 @@ export default class Grid {
       label: 'grid',
       getSplitBottom: () => this._currentGridSplitBottom,
       setSplitBottom: (value) => { this._currentGridSplitBottom = value; },
-      computeSplitBottomForElement: (element) => {
-        if (!element || !this._currentGridNode) {
+      // * A new part starts at the top of its first row, which is the top of
+      // * the highest cell of the row. The cells of a row may start at
+      // * different heights (align-items: end or center), so the top of one
+      // * cell is not enough: counted from a cell that starts lower, the
+      // * window would reach past the bottom of the page.
+      computeSplitBottomForElement: (row) => {
+        if (!row || !this._currentGridNode) {
           return this._currentGridSplitBottom || 0;
         }
-        return this._node.getTop(element, this._currentGridNode) + (this._currentGridFullPartHeight || 0);
+        return this._getRowTop(row, this._currentGridNode) + (this._currentGridFullPartHeight || 0);
       },
-      getRows: () => {
-        if (!Array.isArray(this._currentGridRows)) {
-          return [];
-        }
-        return this._currentGridRows.map((group) => {
-          if (!group) {
-            return null;
-          }
-          if (group instanceof HTMLElement) {
-            return group;
-          }
-          if (Array.isArray(group)) {
-            const cell = group.find((candidate) => candidate instanceof HTMLElement);
-            if (cell) {
-              return cell;
-            }
-            const top = this._getRowTop(group, this._currentGridNode);
-            return Number.isFinite(top) ? top : null;
-          }
-          const top = this._getRowTop(group, this._currentGridNode);
-          return Number.isFinite(top) ? top : null;
-        });
-      },
+      getRows: () => (Array.isArray(this._currentGridRows) ? this._currentGridRows : []),
       shouldAssert: () => this._assert,
       getDebug: () => this._debug,
       getSplitBottomLog: () => this._currentGridSplitLog,
@@ -990,7 +973,7 @@ export default class Grid {
 
     node.before(part);
 
-    const currentRows = entries?.currentRows || fallbackCurrentRows || [];
+    const currentRows = entries?.currentRows || this._currentGridRows || [];
     // currentRows arrive via the shared entries container; fallback keeps older callers working.
 
     // Allow the DOM module to tell us what counts as an element.
@@ -1264,9 +1247,42 @@ export default class Grid {
     });
   }
 
+  // * The bounds of a grid row are the bounds of the margin boxes of its cells.
+  // * The margins of grid items do not collapse: they are inside the row,
+  // * and a part of the grid that ends on a row ends below the bottom margin
+  // * of its cells. Measured by the border boxes, a row with bottom margins
+  // * looks lower than it is, the split loop keeps it in a window it does
+  // * not fit, and the part goes past the bottom of the page. The same holds
+  // * for the top margins of the first row of a part.
+  // * The margins are read from the styles, not by inserting a test element
+  // * after the cell (getBottomWithMargin): in a grid such an element would
+  // * become one more cell and move the others.
   _getRowBounds(row, gridNode, want = 'both') {
-    // Delegate to shared helper so grid/table share one implementation.
-    return this._node.resolveRowBoundsGeneric(row, gridNode, want);
+    const cells = Array.isArray(row) ? row.filter(cell => cell instanceof HTMLElement) : [];
+    if (!cells.length) {
+      // * Not a row of cells: the shared helper measures it or reports it.
+      return this._node.resolveRowBoundsGeneric(row, gridNode, want);
+    }
+    let top = Infinity;
+    let bottom = -Infinity;
+    cells.forEach((cell) => {
+      const style = this._getComputedStyleCached(cell);
+      if (want !== 'bottom') {
+        const marginTop = parseFloat(style?.marginTop) || 0;
+        top = Math.min(top, this._node.getTop(cell, gridNode) - marginTop);
+      }
+      if (want !== 'top') {
+        const marginBottom = parseFloat(style?.marginBottom) || 0;
+        bottom = Math.max(bottom, this._node.getBottom(cell, gridNode) + marginBottom);
+      }
+    });
+    if (want === 'top') {
+      return { top, bottom: top };
+    }
+    if (want === 'bottom') {
+      return { top: bottom, bottom };
+    }
+    return { top, bottom };
   }
 
   _getRowTop(row, gridNode) {
