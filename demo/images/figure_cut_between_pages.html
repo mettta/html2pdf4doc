@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Figure cut between pages</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Images</p>
+    <h1>Figure cut between pages</h1>
+    <p class="demo-essence">A figure of four images of 245px, one under another, and a caption; it is taller than a page.</p>
+    <h2>Expected</h2>
+    <p>The figure is taller than a page, so it is cut between its images. Each page holds its own part of the figure, and each part is a picture of its own.</p>
+    <p>Images 1 and 2 fill page 1 and keep their size. Images 3 and 4 and the caption are on page 2. The caption does not fit under image 4, so the images on page 2 are reduced a little, both with one scale.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5015_figure_several_images</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="245" height="245" alt="star"><img class="demo-image" src="../assets/star.jpg" width="245" height="245" alt="star"><img class="demo-image" src="../assets/star.jpg" width="245" height="245" alt="star"><img class="demo-image" src="../assets/star.jpg" width="245" height="245" alt="star"><figcaption>Figure 4. Four stars of the same size.</figcaption></figure>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="245" height="245" alt="star"><img class="demo-image" src="../assets/star.jpg" width="245" height="245" alt="star"><img class="demo-image" src="../assets/star.jpg" width="245" height="245" alt="star"><img class="demo-image" src="../assets/star.jpg" width="245" height="245" alt="star"><figcaption>Figure 4. Four stars of the same size.</figcaption></figure>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

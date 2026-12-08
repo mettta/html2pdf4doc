@@ -291,18 +291,34 @@ case('figure_with_caption', 'Figure with its caption',
      tests=['test/end2end/5000_media/5010_media_recognition'])
 
 case('figure_with_several_images', 'Figure with several images',
-     'A figure of two images, one under another, and a caption after them; the caption does not fit under the second image.',
-     'The second image is reduced a little, and the caption stays with it on page 1.',
-     ['A figure with several images may be cut between its images, but its '
-      'caption is not left without the image next to it. The caption is '
-      'placed as one block with the image right before it. Here the second '
-      'image fits on page 1, but the caption under it does not, so the image '
-      'is reduced a little to keep its caption, instead of the caption going '
-      'alone to page 2.',
-      'Images side by side in one line are one picture and are not separated.'],
-     pusher(100)
-     + f'    <figure style="margin: 0">{img(195, 195)}{img(195, 195)}'
-       '<figcaption>Figure 3. Two stars, one under another.</figcaption></figure>\n'
+     'A figure of two images of the same size, one under another, and a caption after them; the caption does not fit under the second image.',
+     'Both images are reduced with one scale and stay aligned; the caption stays with them on page 1.',
+     ['The second image fits on page 1, but the caption under it does not. A '
+      'caption is not left without the image next to it, so the image is '
+      'reduced to keep the caption on the page.',
+      'The figure on one page is one picture, and its author has likely '
+      'aligned its images. So the reduction is shared by all the images of '
+      'the figure on the page, with one scale: both images get a little '
+      'smaller, and their right edges stay on one line. Whether the block '
+      'stays on the page is decided by the last image alone, by the same '
+      'rule as for any image.'],
+     pusher(70)
+     + f'    <figure style="margin: 0">{img(220, 220)}{img(220, 220)}'
+       '<figcaption>Figure 3. Two stars of the same size, one under another.</figcaption></figure>\n'
+     + after(),
+     tests=['test/end2end/5000_media/5015_figure_several_images'])
+
+case('figure_cut_between_pages', 'Figure cut between pages',
+     'A figure of four images of 245px, one under another, and a caption; it is taller than a page.',
+     'Cut between its images; the images on page 2 share one scale, the images on page 1 keep their size.',
+     ['The figure is taller than a page, so it is cut between its images. '
+      'Each page holds its own part of the figure, and each part is a picture '
+      'of its own.',
+      'Images 1 and 2 fill page 1 and keep their size. Images 3 and 4 and the '
+      'caption are on page 2. The caption does not fit under image 4, so the '
+      'images on page 2 are reduced a little, both with one scale.'],
+     f'    <figure style="margin: 0">{img(245, 245)}{img(245, 245)}{img(245, 245)}{img(245, 245)}'
+     '<figcaption>Figure 4. Four stars of the same size.</figcaption></figure>\n'
      + after(),
      tests=['test/end2end/5000_media/5015_figure_several_images'])
 

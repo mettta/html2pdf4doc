@@ -23,10 +23,10 @@
   <div class="demo-about">
     <p class="demo-nav"><a href="../index.html">All cases</a> / Images</p>
     <h1>Figure with several images</h1>
-    <p class="demo-essence">A figure of two images, one under another, and a caption after them; the caption does not fit under the second image.</p>
+    <p class="demo-essence">A figure of two images of the same size, one under another, and a caption after them; the caption does not fit under the second image.</p>
     <h2>Expected</h2>
-    <p>A figure with several images may be cut between its images, but its caption is not left without the image next to it. The caption is placed as one block with the image right before it. Here the second image fits on page 1, but the caption under it does not, so the image is reduced a little to keep its caption, instead of the caption going alone to page 2.</p>
-    <p>Images side by side in one line are one picture and are not separated.</p>
+    <p>The second image fits on page 1, but the caption under it does not. A caption is not left without the image next to it, so the image is reduced to keep the caption on the page.</p>
+    <p>The figure on one page is one picture, and its author has likely aligned its images. So the reduction is shared by all the images of the figure on the page, with one scale: both images get a little smaller, and their right edges stay on one line. Whether the block stays on the page is decided by the last image alone, by the same rule as for any image.</p>
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5015_figure_several_images</code></p>
   </div>
 
@@ -36,16 +36,16 @@
   <div class="demo-stage">
     <div class="demo-original">
       <div class="demo-original-content">
-    <div class="demo-pusher" style="height: 100px"></div>
-    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="195" height="195" alt="star"><img class="demo-image" src="../assets/star.jpg" width="195" height="195" alt="star"><figcaption>Figure 3. Two stars, one under another.</figcaption></figure>
+    <div class="demo-pusher" style="height: 70px"></div>
+    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="220" height="220" alt="star"><img class="demo-image" src="../assets/star.jpg" width="220" height="220" alt="star"><figcaption>Figure 3. Two stars of the same size, one under another.</figcaption></figure>
     <p>The paragraph after the case.</p>
     <p>One more paragraph after it.</p>
       </div>
     </div>
 
     <div html2pdf4doc>
-    <div class="demo-pusher" style="height: 100px"></div>
-    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="195" height="195" alt="star"><img class="demo-image" src="../assets/star.jpg" width="195" height="195" alt="star"><figcaption>Figure 3. Two stars, one under another.</figcaption></figure>
+    <div class="demo-pusher" style="height: 70px"></div>
+    <figure style="margin: 0"><img class="demo-image" src="../assets/star.jpg" width="220" height="220" alt="star"><img class="demo-image" src="../assets/star.jpg" width="220" height="220" alt="star"><figcaption>Figure 3. Two stars of the same size, one under another.</figcaption></figure>
     <p>The paragraph after the case.</p>
     <p>One more paragraph after it.</p>
     </div>
