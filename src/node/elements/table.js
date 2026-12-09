@@ -213,7 +213,6 @@ export default class Table extends RowSplitter {
     // TODO test more complex tables
 
     this._prepareCurrentTableForSplitting();
-    this._setCurrentTableFirstSplitBottom();
 
     // TODO(table): colSpan/rowSpan are not supported yet; guard later in split path
 
@@ -306,6 +305,7 @@ export default class Table extends RowSplitter {
     this._currentTableTfootScaledRows = new Set();
     this._currentTableTfootAccident = false;
     this._currentTableBlockParts = new Set();
+    this._setCurrentTableFirstSplitBottom(splitStartRowIndexes);
 
     // * Walk through table rows to find where to split.
     for (let index = 0; index < this._currentRows.length; index++) {
@@ -1205,24 +1205,22 @@ export default class Table extends RowSplitter {
 
   // ===== Split Geometry =====
 
-  _setCurrentTableFirstSplitBottom() {
-    // * Start with a short first part or immediately from the full height of the page.
-    if (this._node.getTop(this._currentRows[0], this._currentElement) > this._currentSplitBottom) {
-      // * SPECIAL CASE: SHORT FIRST PART:
-      // * If the beginning of the first line is immediately on the second page
-      // * then even the header doesn't fit.
-      // * Go immediately to the second page, update the split bottom.
-      this._updateSplitBottom(
-        this._currentFullPartHeight,
-        "SPECIAL CASE: start immediately from the full height of the page"
-      );
-      this._currentMovedWhole = true;
+  _setCurrentTableFirstSplitBottom(splitStartRowIndexes) {
+    // * Start with a short first part on the current page, or move the
+    // * table to the next page whole.
+    // * SPECIAL CASE: SHORT FIRST PART:
+    // * If the beginning of the first row is already below the window of the
+    // * first part, then even the caption and the THEAD do not fit on the
+    // * current page. The table moves to the next page whole at once, the
+    // * same way as when its first row does not fit (see
+    // * _registerPageStartAt), without trying to cut the first row for
+    // * a window it does not reach.
+    const firstPartBottom = this._currentTableFirstPartContentBottom;
+    if (this._node.getTop(this._currentRows[0], this._currentElement) > firstPartBottom) {
       this._debug._ && console.log(`The Row 0 goes to the 2nd page`);
+      this._registerPageStartAt(0, splitStartRowIndexes, 'SPECIAL CASE: even the header does not fit on the current page');
     } else {
-      this._updateSplitBottom(
-        this._currentTableFirstPartContentBottom,
-        'start with a short first part'
-      );
+      this._updateSplitBottom(firstPartBottom, 'start with a short first part');
     }
   }
 
