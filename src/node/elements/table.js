@@ -778,58 +778,6 @@ export default class Table extends RowSplitter {
     return result;
   }
 
-  _placeCurrentTableRowPieces({
-    evaluation,
-    newRows,
-    insufficientRemainingWindow,
-    isFirstPartEmptyInAnyTD,
-    needsScalingInFullPage,
-    splitStartRowIndexes,
-  }) {
-    // Decide where freshly generated slices should live: keep first slice in the current
-    // tail window (possibly trimming to the remaining height) or escalate the whole row
-    // to a full-page window (see decideRowSlicesPlacement).
-    // Returns the updated rowIndex (usually decremented to re-check).
-    const { rowIndex } = evaluation;
-    const firstSlice = newRows[0];
-
-    if (!firstSlice) {
-      // Defensive fallback: if we somehow lost the first slice, move the row to next page.
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Row split produced empty first slice');
-      return rowIndex - 1;
-    }
-
-    const { top: firstSliceTop, bottom: firstSliceBottom } = this._node.resolveRowBoundsGeneric(firstSlice, this._currentElement);
-    const placement = this._node.decideRowSlicesPlacement({
-      firstSliceTop,
-      firstSliceBottom,
-      insufficientRemainingWindow,
-      isFirstPartEmptyInAnyTD,
-      pageBottom: this._currentSplitBottom,
-    });
-
-    if (placement.placeOnCurrentPage) {
-      // * Scale only the first slice to fit the remaining page space.
-      if (placement.remainingWindowSpace > 0) {
-        this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
-        this._scaleProblematicCellsToHeight(firstSlice, placement.remainingWindowSpace, this._getRowShellHeights(firstSlice));
-      }
-      this._registerPageStartAt(rowIndex + 1, splitStartRowIndexes, 'Row split — next slice starts new page');
-    } else {
-      // * Escalate to full-page window and scale the first slice if slicer reported it.
-      if (needsScalingInFullPage) {
-        const fullPageHeight = this._currentFullPartHeight;
-        this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
-        const scaled = this._scaleProblematicCellsToHeight(firstSlice, fullPageHeight, this._getRowShellHeights(firstSlice));
-        this._node.paginationReportFullPageScaling({ scaled, payload: { row: firstSlice, targetHeight: fullPageHeight } });
-      }
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Empty first part — move row to next page');
-    }
-
-    // * Roll back index to re-check from the newly updated splitBottom context.
-    return rowIndex - 1;
-  }
-
   _cutCurrentTableRow({ row, rowIndex, firstPartHeight, fullPageHeight }) {
     // * Cuts the row into pieces: the shared code cuts its cells
     // * (see paginationCutRowCells), and each piece becomes a row of its own.
@@ -990,7 +938,7 @@ export default class Table extends RowSplitter {
         });
       }
       this._replaceCurrentTableRowWithSlices(rowIndex, newRows);
-      updatedIndex = this._placeCurrentTableRowPieces({
+      updatedIndex = this._placeRowPieces({
         evaluation,
         newRows,
         insufficientRemainingWindow: budget.insufficientRemainingWindow,
@@ -1347,6 +1295,10 @@ export default class Table extends RowSplitter {
 
   _getRowTop(row, table) {
     return this._node.getTop(row, table);
+  }
+
+  _getRowBounds(row, table) {
+    return this._node.resolveRowBoundsGeneric(row, table);
   }
 
   // ===== Overflow / Scaling =====

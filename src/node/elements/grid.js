@@ -343,57 +343,6 @@ export default class Grid extends RowSplitter {
     this._gridComputedStyleCache = new WeakMap();
   }
 
-  _placeCurrentGridRowPieces({
-    evaluation,
-    newRows,
-    insufficientRemainingWindow,
-    isFirstPartEmptyInAnyTD,
-    needsScalingInFullPage,
-    splitStartRowIndexes,
-  }) {
-    // Decide where freshly generated slices should live: keep first slice in the current
-    // tail window (possibly trimming to the remaining height) or escalate the whole row
-    // to a full-page window (see decideRowSlicesPlacement).
-    // Returns the updated rowIndex (usually decremented to re-check).
-    const { rowIndex } = evaluation;
-    const firstSlice = newRows[0];
-
-    if (!firstSlice) {
-      // Defensive fallback: if we somehow lost the first slice, move the row to next page.
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Row split produced empty first slice');
-      return rowIndex - 1;
-    }
-
-    // * A grid row is an array of cells: its bounds are those of its cells.
-    const { top: firstSliceTop, bottom: firstSliceBottom } = this._getRowBounds(firstSlice, this._currentElement);
-    const placement = this._node.decideRowSlicesPlacement({
-      firstSliceTop,
-      firstSliceBottom,
-      insufficientRemainingWindow,
-      isFirstPartEmptyInAnyTD,
-      pageBottom: this._currentSplitBottom,
-    });
-
-    if (placement.placeOnCurrentPage) {
-      // * Scale only the first slice to fit the remaining page space.
-      if (placement.remainingWindowSpace > 0) {
-        this._scaleProblematicCellsToHeight(firstSlice, placement.remainingWindowSpace);
-      }
-      this._registerPageStartAt(rowIndex + 1, splitStartRowIndexes, 'Row split — next slice starts new page');
-    } else {
-      // * Escalate to full-page window and scale the first slice if slicer reported it.
-      if (needsScalingInFullPage) {
-        const fullPageHeight = this._currentFullPartHeight;
-        const scaled = this._scaleProblematicCellsToHeight(firstSlice, fullPageHeight);
-        this._node.paginationReportFullPageScaling({ scaled, payload: { cells: firstSlice, targetHeight: fullPageHeight } });
-      }
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Empty first part — move row to next page');
-    }
-
-    // * Roll back index to re-check from the newly updated splitBottom context.
-    return rowIndex - 1;
-  }
-
   _buildGridRowEvaluation({ rows, rowIndex, gridNode, splitBottom }) {
     if (!Array.isArray(rows)) {
       return null;
@@ -509,7 +458,7 @@ export default class Grid extends RowSplitter {
       // * updating it twice would put the slices into the list twice.
       this._removeOriginalGridRowCells(evaluation.row);
       this._replaceCurrentGridRowWithSlices(rowIndex, newRows);
-      updatedIndex = this._placeCurrentGridRowPieces({
+      updatedIndex = this._placeRowPieces({
         evaluation,
         newRows,
         insufficientRemainingWindow: budget.insufficientRemainingWindow,

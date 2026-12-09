@@ -15,9 +15,12 @@ import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
  *
  * Table and Grid extend this class. They collect and measure their own rows
  * and build their own parts. The base class keeps the window, starts the
- * parts and writes the journal of decisions. A subclass defines:
+ * parts, moves or reduces a row that is not cut, places the pieces of a cut
+ * row, and writes the journal of decisions. A subclass defines:
  * - _getRowTop(row, element): the top of a row in the coordinates of the
  *   element (a table row is a TR, a grid row is an array of cells);
+ * - _getRowBounds(row, element): the top and the bottom of a row in the
+ *   coordinates of the element. A grid row is measured by its cells;
  * - _scaleProblematicCellsToHeight(row, targetHeight): reduce the content of
  *   the cells of a row that overflow, so that the row fits in the target
  *   height. The row itself (a TR, the cells of a grid row) keeps its
@@ -285,5 +288,59 @@ export default class RowSplitter {
       return rowIndex - 1;
     }
     return rowIndex;
+  }
+
+  // ===== Placement of the pieces of a cut row =====
+
+  _placeRowPieces({
+    evaluation,
+    newRows,
+    insufficientRemainingWindow,
+    isFirstPartEmptyInAnyTD,
+    needsScalingInFullPage,
+    splitStartRowIndexes,
+  }) {
+    // Decide where freshly generated slices should live: keep first slice in the current
+    // tail window (possibly trimming to the remaining height) or escalate the whole row
+    // to a full-page window (see decideRowSlicesPlacement).
+    // Returns the updated rowIndex (usually decremented to re-check).
+    const { rowIndex } = evaluation;
+    const firstSlice = newRows[0];
+
+    if (!firstSlice) {
+      // Defensive fallback: if we somehow lost the first slice, move the row to next page.
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Row split produced empty first slice');
+      return rowIndex - 1;
+    }
+
+    const { top: firstSliceTop, bottom: firstSliceBottom } = this._getRowBounds(firstSlice, this._currentElement);
+    const placement = this._node.decideRowSlicesPlacement({
+      firstSliceTop,
+      firstSliceBottom,
+      insufficientRemainingWindow,
+      isFirstPartEmptyInAnyTD,
+      pageBottom: this._currentSplitBottom,
+    });
+
+    if (placement.placeOnCurrentPage) {
+      // * Scale only the first slice to fit the remaining page space.
+      if (placement.remainingWindowSpace > 0) {
+        this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
+        this._scaleProblematicCellsToHeight(firstSlice, placement.remainingWindowSpace);
+      }
+      this._registerPageStartAt(rowIndex + 1, splitStartRowIndexes, 'Row split — next slice starts new page');
+    } else {
+      // * Escalate to full-page window and scale the first slice if slicer reported it.
+      if (needsScalingInFullPage) {
+        const fullPageHeight = this._currentFullPartHeight;
+        this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
+        const scaled = this._scaleProblematicCellsToHeight(firstSlice, fullPageHeight);
+        this._node.paginationReportFullPageScaling({ scaled, payload: { row: firstSlice, targetHeight: fullPageHeight } });
+      }
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Empty first part — move row to next page');
+    }
+
+    // * Roll back index to re-check from the newly updated splitBottom context.
+    return rowIndex - 1;
   }
 }
