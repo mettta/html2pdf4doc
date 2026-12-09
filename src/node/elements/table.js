@@ -844,7 +844,8 @@ export default class Table extends RowSplitter {
     // 🤖 Route an overflowing row through ROWSPAN fallback, fresh slicing, or already-sliced recovery while keeping paginator state in sync.
     // Row exceeds the current window: decide between conservative fallback, slicing, or scaling.
     const { row, rowIndex, tailWindowHeight } = evaluation;
-    const fullPageHeight = this._currentFullPartHeight;
+    // * The most room the row can get (see _getFullRoomForRow).
+    const fullPageHeight = this._getFullRoomForRow(rowIndex);
 
     // * A row of a ROWSPAN group is not cut either: its parts would not
     // * match the cell that spans it.
@@ -930,7 +931,6 @@ export default class Table extends RowSplitter {
       evaluation,
       splitResult,
       insufficientRemainingWindow: budget.insufficientRemainingWindow,
-      fullPageHeight,
       splitStartRowIndexes,
       extraCapacity,
       reasonTail: 'Split failed — move row to next page',

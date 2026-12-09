@@ -198,6 +198,16 @@ export default class RowSplitter {
     if (start > 0) {
       splitStartRowIndexes.push(start);
     }
+    if (start === 0 && !splitStartRowIndexes.length) {
+      // * Row 0 starts the next page: the element moves there whole, and its
+      // * window is the room of the part that moves whole. It is the same
+      // * each time row 0 starts the page again (see _getFullRoomForRow).
+      this._updateSplitBottom(
+        this._getRowTop(rows[0], this._currentElement) + this._getRoomOfPartThatMovesWhole(),
+        `${reason} (index=0)`,
+      );
+      return start;
+    }
     this._updateSplitBottom(rows[start], start === 0 ? `${reason} (index=0)` : reason);
     return start;
   }
@@ -207,18 +217,7 @@ export default class RowSplitter {
    * start to the journal.
    */
   _registerPageStartAt(index, splitStartRowIndexes, reason = 'register page start') {
-    const wasMovedWhole = this._currentMovedWhole;
     const start = this._startPartAt(index, splitStartRowIndexes, reason);
-    // * The element moves to the next page whole: the window of its first
-    // * part may get more room than a part after another part
-    // * (see _getExtraRoomOfPartThatMovesWhole).
-    const extraRoom = this._getExtraRoomOfPartThatMovesWhole();
-    if (start === 0 && !wasMovedWhole && !splitStartRowIndexes.length && extraRoom > 0) {
-      this._updateSplitBottom(
-        this._currentSplitBottom + extraRoom,
-        'the first part of the element that moves whole gets more room',
-      );
-    }
     // * The start may move to the next row, or be ignored
     // * (see resolvePageStartIndex): the journal gets the start that is taken.
     if (start > 0) {
@@ -246,6 +245,33 @@ export default class RowSplitter {
     return 0;
   }
 
+  /**
+   * The room of the first part of the element when it moves to the next
+   * page whole: the room under the elements that move with it, and the
+   * extra room this part may have (see _getExtraRoomOfPartThatMovesWhole).
+   */
+  _getRoomOfPartThatMovesWhole() {
+    return this._currentFirstFullPartHeight + this._getExtraRoomOfPartThatMovesWhole();
+  }
+
+  /**
+   * The most room a row can get if it moves on: the room of a part that
+   * starts a page (see _currentFullPartHeight). A row that does not fit is
+   * moved when it has less room than this, and reduced to this room when it
+   * already has it.
+   * Row 0 of an element that has already moved to the next page whole
+   * starts the page it moved to: moving it again gives it no more room, so
+   * its room is the window of that part. Measured as a part after another
+   * part, it would get the room of a whole page, which is more than there
+   * is under the elements that moved with it.
+   */
+  _getFullRoomForRow(rowIndex) {
+    if (rowIndex === 0 && this._currentMovedWhole && !this._currentSplitStarts?.length) {
+      return this._getRoomOfPartThatMovesWhole();
+    }
+    return this._currentFullPartHeight;
+  }
+
   // ===== Overflow / Scaling =====
 
   /**
@@ -267,8 +293,8 @@ export default class RowSplitter {
    * @param {number} [params.availableRowHeight] - the room left for the row
    *   in the current window. When it is not given, the row is always reduced
    *   to the room of a full page.
-   * @param {number} [params.fullPageHeight] - the room of a part that starts
-   *   a page
+   * @param {number} [params.fullPageHeight] - the most room the row can get
+   *   (see _getFullRoomForRow)
    * @param {number[]} params.splitStartRowIndexes
    * @param {string} params.reasonTail - the reason for moving the row
    * @param {string} params.reasonFull - the reason for reducing the row
@@ -279,7 +305,7 @@ export default class RowSplitter {
     rowIndex,
     row,
     availableRowHeight,
-    fullPageHeight = this._currentFullPartHeight,
+    fullPageHeight = this._getFullRoomForRow(rowIndex),
     splitStartRowIndexes,
     reasonTail,
     reasonFull,
@@ -364,7 +390,7 @@ export default class RowSplitter {
     } else {
       // * Escalate to full-page window and scale the first slice if slicer reported it.
       if (needsScalingInFullPage) {
-        const fullPageHeight = this._currentFullPartHeight;
+        const fullPageHeight = this._getFullRoomForRow(rowIndex);
         this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
         const scaled = this._scaleProblematicCellsToHeight(firstSlice, fullPageHeight);
         this._node.paginationReportFullPageScaling({ scaled, payload: { row: firstSlice, targetHeight: fullPageHeight } });
@@ -391,7 +417,6 @@ export default class RowSplitter {
     evaluation,
     splitResult,
     insufficientRemainingWindow,
-    fullPageHeight,
     splitStartRowIndexes,
     extraCapacity,
     reasonTail,
@@ -419,7 +444,6 @@ export default class RowSplitter {
       rowIndex,
       row,
       availableRowHeight: evaluation.tailWindowHeight,
-      fullPageHeight,
       splitStartRowIndexes,
       reasonTail,
       reasonFull,
