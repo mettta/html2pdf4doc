@@ -1419,11 +1419,7 @@ export default class Table extends RowSplitter {
 
   _replaceRowInDOM(row, newRows) {
     // 🤖 Swap the original TR with generated slices, tagging the source row for debug visibility.
-    const label = this._rowLabel(row);
-    newRows.forEach((piece, index) => {
-      label && this._currentRowLabels.set(piece, `${label}/${index + 1}`);
-    });
-    this._record(DECISION.rowCut, { row, values: { pieces: newRows.length } });
+    this._recordRowCut(row, newRows);
     this._debug._ && this._DOM.setAttribute(row, '.🚫_must_be_removed');
     this._DOM.insertInsteadOf(row, ...newRows);
   }

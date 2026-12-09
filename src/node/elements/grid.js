@@ -769,14 +769,9 @@ export default class Grid extends RowSplitter {
   _replaceCurrentGridRowWithSlices(rowIndex, rowSlices) {
     // * The pieces of a cut row take its place in the list of rows the split
     // * goes through. Each piece gets the label of the row with its number
-    // * (see _record).
+    // * (see _recordRowCut).
     if (!Array.isArray(this._currentRows)) return;
-    const row = this._currentRows[rowIndex];
-    const label = this._rowLabel(row);
-    rowSlices.forEach((piece, index) => {
-      label && this._currentRowLabels.set(piece, `${label}/${index + 1}`);
-    });
-    this._record(DECISION.rowCut, { row, values: { pieces: rowSlices.length } });
+    this._recordRowCut(this._currentRows[rowIndex], rowSlices);
     this._node.replaceCurrentRowsAfterRowSplit({
       currentRows: this._currentRows,
       index: rowIndex,

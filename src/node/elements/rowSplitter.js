@@ -101,6 +101,16 @@ export default class RowSplitter {
     });
   }
 
+  _recordRowCut(row, pieces) {
+    // * Each piece of a cut row gets the label of the row with its number,
+    // * "row-N/K", and the cut is written to the journal.
+    const label = this._rowLabel(row);
+    pieces.forEach((piece, index) => {
+      label && this._currentRowLabels.set(piece, `${label}/${index + 1}`);
+    });
+    this._record(DECISION.rowCut, { row, values: { pieces: pieces.length } });
+  }
+
   // ===== Split Geometry =====
 
   /**
