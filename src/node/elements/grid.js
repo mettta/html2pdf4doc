@@ -357,9 +357,8 @@ export default class Grid {
 
   _getGridSplittableHandlers({ evaluation, splitStartRowIndexes }) {
     return {
-      getRowSliceAdapter: ({ row }) => this._createGridRowSliceAdapter({ row, rowIndex: evaluation.rowIndex }),
-      // * The cells of the slices are already in the grid (see finalizeRow
-      // * in _createGridRowSliceAdapter), so only the original cells are removed here.
+      // * The cells of the slices are already in the grid
+      // * (see _assembleGridRowPieces), so only the original cells are removed here.
       // * The list of rows is updated once, in onRefreshRows: updating it twice
       // * would put the slices into the list twice.
       onReplaceRow: () => {
@@ -553,18 +552,10 @@ export default class Grid {
       return placedIndex;
     }
 
-    const splitResult = this._node.paginationSplitRow({
-      rowIndex,
+    const splitResult = this._cutCurrentGridRow({
       row: evaluation.row,
+      cellStyles: evaluation.cellStyles,
       firstPartHeight: budget.firstPartHeight,
-      fullPageHeight: this._currentGridFullPartHeight,
-      debug: this._debug,
-      decorateRowSlice: ({ rowWrapper, rowIndex: sourceRowIndex, sliceIndex }) => {
-        if (rowWrapper instanceof HTMLElement) {
-          this._DOM.setAttribute(rowWrapper, `.grid_row_${sourceRowIndex}_part_${sliceIndex}`);
-        }
-      },
-      rowAdapter: this._createGridRowSliceAdapter({ row: evaluation.row, rowIndex, cellStyles: evaluation.cellStyles }),
     });
 
     const updatedIndex = this._node.paginationProcessRowSplitResult({
@@ -792,36 +783,70 @@ export default class Grid {
       && row.every(cell => this._node.isNoHanging(cell));
   }
 
-  _createGridRowSliceAdapter({ row, rowIndex, cellStyles }) {
-    if (!Array.isArray(row)) {
-      return null;
+  _cutCurrentGridRow({ row, cellStyles, firstPartHeight }) {
+    // * Cuts the row into pieces: the shared code cuts its cells
+    // * (see paginationCutRowCells), and each piece becomes a row of its own.
+    // * A grid row is an array of cells in the grid itself: the cells of the
+    // * pieces go into the grid, before the cells of the row.
+    // * Returns the new rows (empty when the row is not cut) and what the
+    // * cut found about the first piece.
+    const cells = Array.isArray(row) ? [...row] : [];
+    if (!cells.length) {
+      return { newRows: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
     }
+    const shells = this._getGridShellHeights(row, cellStyles);
+    cells.forEach(cell => this._node.markSlice(cell));
 
-    const gridNode = this._currentGridNode;
-    const anchor = row[0] || null;
-    const self = this;
+    const cut = this._node.paginationCutRowCells({
+      cells,
+      shells,
+      parentForSplit: this._currentGridNode,
+      firstPartHeight,
+      fullPageHeight: this._currentGridFullPartHeight,
+      debug: this._debug,
+    });
+
+    const newRows = this._assembleGridRowPieces({ row, cells, cellPieces: cut.cellPieces });
+
+    // ********************
+    // * normalize cuts in the resulting cells in rows
+    newRows.length && this._node.markSliceCutsInRows(newRows);
+
+    this._debug._ && console.log('%c newRows \n', 'color:magenta; font-weight:bold', newRows);
 
     return {
-      getParentContainer: () => gridNode,
-      getOriginalCells: () => [...row],
-      getShellHeights: () => self._getGridShellHeights(row, cellStyles),
-      markOriginalRow: ({ cells }) => {
-        cells.forEach(cell => self._node.markSlice(cell));
-      },
-      beginRow: () => ({ fragment: self._DOM.createDocumentFragment(), cells: [] }),
-      cloneCellFallback: (originalCell) => self._DOM.cloneNodeWrapper(originalCell),
-      handleCell: ({ context, cellClone }) => {
-        self._node.markSlice(cellClone);
-        context.fragment.append(cellClone);
-        context.cells.push(cellClone);
-      },
-      finalizeRow: ({ context }) => {
-        if (anchor) {
-          self._DOM.insertBefore(anchor, context.fragment);
-        }
-        return context.cells;
-      },
+      newRows,
+      isFirstPartEmptyInAnyTD: cut.isFirstPartEmptyInAnyTD,
+      needsScalingInFullPage: cut.needsScalingInFullPage,
+      isFirstPartReduced: cut.isFirstPartReduced,
     };
+  }
+
+  _assembleGridRowPieces({ row, cells, cellPieces }) {
+    // * Each piece of the row is an array of cells. The cells share the grid
+    // * of the row: they are put into the grid before the first cell of the
+    // * row, with one fragment per piece. A cell with fewer pieces than the
+    // * others gets an empty copy of itself, so that every piece has all the
+    // * columns. Each cell of a piece is marked as a slice on its own: marks
+    // * are kept outside the DOM, and a clone does not inherit them.
+    const anchor = row[0] || null;
+    const pieces = [];
+    const count = this._node.countRowPieces(cellPieces);
+    for (let pieceIndex = 0; pieceIndex < count; pieceIndex++) {
+      const fragment = this._DOM.createDocumentFragment();
+      const pieceCells = [];
+      cells.forEach((cell, cellIndex) => {
+        const cellClone = cellPieces[cellIndex][pieceIndex] || this._DOM.cloneNodeWrapper(cell);
+        this._node.markSlice(cellClone);
+        fragment.append(cellClone);
+        pieceCells.push(cellClone);
+      });
+      if (anchor) {
+        this._DOM.insertBefore(anchor, fragment);
+      }
+      pieces.push(pieceCells);
+    }
+    return pieces;
   }
 
   _removeOriginalGridRowCells(row) {

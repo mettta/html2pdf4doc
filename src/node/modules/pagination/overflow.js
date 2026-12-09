@@ -119,7 +119,7 @@ export function handleRowOverflow({
   //      paginationResolveAlreadySlicedRow → resolveSplitFailure → _resolveRowSplitFailure → handleRowSplitFailure → handleRowOverflow
   // * 3) A fresh row that could not be sliced into fragments
   //      Entry condition: Stage 5 went through handleSplittableRow,
-  //      but paginationSplitRow returned an empty array newRows.
+  //      but the cut of the row (paginationCutRowCells) gave no pieces: newRows is empty.
   //      paginationProcessRowSplitResult calls onSplitFailure → _resolveRowSplitFailure → handleRowSplitFailure → handleRowOverflow
   // *************
   //  So these cases involve scaling problematic content.

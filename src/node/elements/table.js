@@ -817,6 +817,68 @@ export default class Table {
     return result;
   }
 
+  _cutCurrentTableRow({ row, rowIndex, firstPartHeight, fullPageHeight }) {
+    // * Cuts the row into pieces: the shared code cuts its cells
+    // * (see paginationCutRowCells), and each piece becomes a row of its own.
+    // * Returns the new rows (empty when the row is not cut) and what the
+    // * cut found about the first piece.
+    const cells = [...this._DOM.getChildren(row)];
+    if (!cells.length) {
+      return { newRows: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
+    }
+    const shells = this._node.getTableRowShellHeightByTD(row);
+    this._node.markSlice(row);
+
+    const cut = this._node.paginationCutRowCells({
+      cells,
+      shells,
+      parentForSplit: row,
+      firstPartHeight,
+      fullPageHeight,
+      debug: this._debug,
+    });
+
+    const newRows = this._assembleTableRowPieces({ row, rowIndex, cells, cellPieces: cut.cellPieces });
+
+    // ********************
+    // * normalize cuts in the resulting cells in rows
+    newRows.length && this._node.markSliceCutsInRows(newRows);
+
+    this._debug._ && console.log('%c newRows \n', 'color:magenta; font-weight:bold', newRows);
+
+    return {
+      newRows,
+      isFirstPartEmptyInAnyTD: cut.isFirstPartEmptyInAnyTD,
+      needsScalingInFullPage: cut.needsScalingInFullPage,
+      isFirstPartReduced: cut.isFirstPartReduced,
+    };
+  }
+
+  _assembleTableRowPieces({ row, rowIndex, cells, cellPieces }) {
+    // * Each piece of the row is a clone of the TR, so that it keeps the
+    // * borders, attributes and width limits of the row, with the pieces of
+    // * the cells in it. A cell with fewer pieces than the others gets an
+    // * empty copy of itself, so that every piece has all the columns.
+    const pieces = [];
+    const count = this._node.countRowPieces(cellPieces);
+    for (let pieceIndex = 0; pieceIndex < count; pieceIndex++) {
+      const rowWrapper = this._DOM.cloneNodeWrapper(row);
+      // * Each slice is marked on its own: marks are kept outside the DOM,
+      // * so the clone does not inherit the mark of the original row.
+      // * The split loop must know that the row is already sliced:
+      // * a slice that does not fit moves on or is scaled as a whole,
+      // * and is never sliced again (its size was chosen for a full page).
+      this._node.markSlice(rowWrapper);
+      // Tag generated slices with source indices so DevTools trace origins.
+      this._DOM.setAttribute(rowWrapper, `.splitted_row_${rowIndex}_part_${pieceIndex}`);
+      cells.forEach((cell, cellIndex) => {
+        this._DOM.insertAtEnd(rowWrapper, cellPieces[cellIndex][pieceIndex] || this._DOM.cloneNodeWrapper(cell));
+      });
+      pieces.push(rowWrapper);
+    }
+    return pieces;
+  }
+
   _resolveOverflowingRow({ evaluation, splitStartRowIndexes, extraCapacity }) {
     // 🤖 Route an overflowing row through ROWSPAN fallback, fresh slicing, or already-sliced recovery while keeping paginator state in sync.
     // Row exceeds the current window: decide between conservative fallback, slicing, or scaling.
@@ -879,8 +941,8 @@ export default class Table {
   }
 
   _resolveSplittableRow({ evaluation, splitStartRowIndexes, extraCapacity }) {
-    // 🤖 Delegate the Stage-5 "splittable" branch to shared pagination helpers and wire table-specific adapters for DOM mutations.
-    const { rowIndex } = evaluation;
+    // 🤖 Stage-5 "splittable" branch: compute the budget, cut the row, then post-process placement with shared helpers.
+    const { rowIndex, row } = evaluation;
 
     this._debug._ && console.group(
       `%c 🔳 Try to split the ROW ${rowIndex} %c (from ${this._currentTableDistributedRows.length})`,
@@ -888,27 +950,39 @@ export default class Table {
       '',
     );
 
-    const updatedIndex = this._node.paginationResolveSplittableRow({
-      evaluation,
-      splitStartRowIndexes,
-      extraCapacity,
-      fullPageHeight: this._currentTableFullPartContentHeight,
-      minPartLines: this._minPartLines,
+    const fullPageHeight = this._currentTableFullPartContentHeight;
+    const minMeaningfulRowSpace = this._node.getTableRowHeight(row, this._minPartLines);
+    const budget = this._node.paginationCalculateRowSplitBudget({
+      tailWindowHeight: evaluation.tailWindowHeight,
+      minMeaningfulRowSpace,
+      fullPartHeight: fullPageHeight,
       debug: this._debug,
-      // Tag generated slices with source indices so DevTools trace origins.
-      decorateRowSlice: ({ rowWrapper, rowIndex: sourceRowIndex, sliceIndex }) => {
-        this._DOM.setAttribute(rowWrapper, `.splitted_row_${sourceRowIndex}_part_${sliceIndex}`);
-      },
-      onBudgetInfo: ({ evaluation, firstPartHeight, fullPartHeight }) => {
-        this._debug._ && console.info({
-          currRowTop: evaluation.rowTop,
-          '• splitBottom': this._currentTableSplitBottom,
-          '• is row sliced?': false,
-          'remaining page space': evaluation.tailWindowHeight,
-          'first part height': firstPartHeight,
-          'full part height': fullPartHeight,
-        });
-      },
+    });
+
+    this._debug._ && console.info({
+      currRowTop: evaluation.rowTop,
+      '• splitBottom': this._currentTableSplitBottom,
+      '• is row sliced?': false,
+      'remaining page space': evaluation.tailWindowHeight,
+      'first part height': budget.firstPartHeight,
+      'full part height': fullPageHeight,
+    });
+
+    const splitResult = this._cutCurrentTableRow({
+      row,
+      rowIndex,
+      firstPartHeight: budget.firstPartHeight,
+      fullPageHeight,
+    });
+
+    const updatedIndex = this._node.paginationProcessRowSplitResult({
+      evaluation,
+      splitResult,
+      splitStartRowIndexes,
+      insufficientRemainingWindow: budget.insufficientRemainingWindow,
+      extraCapacity,
+      fullPageHeight,
+      debug: this._debug,
       handlers: {
         onReplaceRow: ({ evaluation, newRows }) => {
           this._replaceRowInDOM(evaluation.row, newRows);

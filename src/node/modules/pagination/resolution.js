@@ -121,38 +121,49 @@ export function paginationCalculateRowSplitBudget({
 }
 
 /**
- * 🤖 Generate balanced row slices using shared split-point calculations and adapter callbacks.
+ * 🤖 Cut the cells of a row by shared split-point calculations.
  * 🤖 Geometry: pre-measures cell shells then slices each cell so resulting rows preserve column alignment.
+ *
+ * Finds where each cell of the row is cut for the first part and the full
+ * parts (getSplitPointsPerCells), applies the reductions the cuts were
+ * planned with, and cuts the cells. The element (a table, a grid) builds
+ * the rows from the pieces: each element has its own row (a TR, or an array
+ * of cells of a grid).
+ *
+ * The caller marks the original row as sliced before this call.
+ *
+ * @this {Node}
+ * @param {Object} params
+ * @param {HTMLElement[]} params.cells - the cells of the row
+ * @param {number[]} params.shells - the height each cell takes besides its
+ *   content (padding, borders)
+ * @param {HTMLElement|null} params.parentForSplit - the element the cells
+ *   are measured in
+ * @param {number} params.firstPartHeight - the room of the first piece
+ * @param {number} params.fullPageHeight - the room of the next pieces
+ * @param {Object} [params.debug]
+ * @returns {{ cellPieces: HTMLElement[][], isFirstPartEmptyInAnyTD: boolean,
+ *   needsScalingInFullPage: boolean, isFirstPartReduced: boolean }}
+ *   cellPieces holds the pieces of each cell, in the order of the cells;
+ *   it is empty when the row is not cut.
  */
-export function paginationSplitRow({
-  rowIndex,
-  row,
+export function paginationCutRowCells({
+  cells,
+  shells,
+  parentForSplit,
   firstPartHeight,
   fullPageHeight,
   debug,
-  decorateRowSlice,
-  rowAdapter,
 }) {
-  if (!row) {
-    return { newRows: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
+  if (!Array.isArray(cells) || cells.length === 0) {
+    return { cellPieces: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
   }
 
-  const adapter = rowAdapter ?? createDefaultRowAdapter.call(this, { row, rowIndex, decorateRowSlice });
-
-  const parentForSplit = adapter.getParentContainer?.({ row, rowIndex }) ?? row;
-  const originalCells = adapter.getOriginalCells?.({ row, rowIndex }) ?? [];
-  if (!Array.isArray(originalCells) || originalCells.length === 0) {
-    return { newRows: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
-  }
-
-  const shellHeights = adapter.getShellHeights?.({ row, rowIndex, cells: originalCells }) ?? [];
-  debug && debug._ && console.log('🧿 row shell heights', shellHeights);
-
-  adapter.markOriginalRow?.({ row, rowIndex, cells: originalCells });
+  debug && debug._ && console.log('🧿 row shell heights', shells);
 
   const computed = this.getSplitPointsPerCells(
-    originalCells,
-    shellHeights,
+    cells,
+    shells,
     firstPartHeight,
     fullPageHeight,
     parentForSplit,
@@ -169,99 +180,31 @@ export function paginationSplitRow({
   const reductionWrappers = this.applyCellReductions(computed.reductions);
   splitPointsPerCell = this.moveSplitPointsToReductionWrappers(splitPointsPerCell, reductionWrappers);
 
-  const sliceCell = adapter.sliceCell || (({ cell, index, splitPoints }) => this.sliceNodeBySplitPoints({ index, rootNode: cell, splitPoints }));
-  const beginRow = adapter.beginRow || (({ originalRow, sliceIndex }) => {
-    const rowWrapper = this._DOM.cloneNodeWrapper(originalRow);
-    decorateRowSlice?.({ rowWrapper, rowIndex, sliceIndex, originalRow });
-    return { rowWrapper };
-  });
-  const cloneCellFallback = adapter.cloneCellFallback || ((origCell) => this._DOM.cloneNodeWrapper(origCell));
-  const handleCell = adapter.handleCell || (({ context, cellClone }) => {
-    this._DOM.insertAtEnd(context.rowWrapper, cellClone);
-  });
-  const finalizeRow = adapter.finalizeRow || (({ context }) => context.rowWrapper);
-
-  const newRows = [];
   const hasSplits = splitPointsPerCell.some(points => Array.isArray(points) && points.length);
-  if (hasSplits) {
-    const generatedRows = this.paginationBuildBalancedRowSlices({
-      originalRow: row,
-      originalCells,
-      splitPointsPerCell,
-      sliceCell,
-      beginRow,
-      cloneCellFallback,
-      handleCell,
-      finalizeRow,
-    });
-    newRows.push(...generatedRows);
-  } else {
+  if (!hasSplits) {
     _isDebug(this) && console.log('🔴 There is no Split');
+    return { cellPieces: [], isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced };
   }
 
-  // ********************
-  // * normalize cuts in the resulting cells in rows
-  newRows.length && this.markSliceCutsInRows(newRows);
+  const cellPieces = this.sliceCellsBySplitPoints({
+    cells,
+    splitPointsPerCell,
+    sliceCell: ({ cell, index, splitPoints }) => this.sliceNodeBySplitPoints({ index, rootNode: cell, splitPoints }),
+  });
 
-  debug && debug._ && console.log('%c newRows \n', 'color:magenta; font-weight:bold', newRows);
-
-  return { newRows, isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced };
+  return { cellPieces, isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced };
 }
 
-function createDefaultRowAdapter({ row, rowIndex, decorateRowSlice }) {
-  const isArrayRow = Array.isArray(row);
-  const self = this;
-
-  return {
-    getParentContainer: () => (isArrayRow ? null : row),
-    getOriginalCells: () => (
-      isArrayRow
-        ? [...row]
-        : [...self._DOM.getChildren(row)]
-    ),
-    getShellHeights: ({ cells }) => (
-      isArrayRow
-        ? []
-        : self.getTableRowShellHeightByTD(row)
-    ),
-    markOriginalRow: ({ cells }) => {
-      if (isArrayRow) {
-        // cells.forEach(cell => self.markSlice(cell));
-      } else {
-        self.markSlice(row);
-      }
-    },
-    // * beginRow is the starter template for each future slice.
-    // * For grid (row = array of cells) we prep { cells: [] } — only the cells are kept; they share the original grid container.
-    // * For table (row = <tr>), we clone the <tr> so the new fragment inherits borders, attributes, and width limits; dev-attrs/log flags are applied right away.
-    beginRow: ({ originalRow, sliceIndex }) => {
-      if (isArrayRow) {
-        return { cells: [] };
-      }
-      const rowWrapper = self._DOM.cloneNodeWrapper(originalRow);
-      // * Each slice is marked on its own: marks are kept outside the DOM,
-      // * so the clone does not inherit the mark of the original row.
-      // * The split loop must know that the row is already sliced:
-      // * a slice that does not fit moves on or is scaled as a whole,
-      // * and is never sliced again (its size was chosen for a full page).
-      self.markSlice(rowWrapper);
-      decorateRowSlice?.({ rowWrapper, rowIndex, sliceIndex, originalRow });
-      return { rowWrapper };
-    },
-    cloneCellFallback: (origCell) => self._DOM.cloneNodeWrapper(origCell),
-    handleCell: ({ context, cellClone }) => {
-      if (isArrayRow) {
-        self.markSlice(cellClone);
-        context.cells.push(cellClone);
-      } else {
-        self._DOM.insertAtEnd(context.rowWrapper, cellClone);
-      }
-    },
-    // * finalizeRow returns what paginationProcessRowSplitResult will insert:
-    // * For grid it returns the built cell array (context.cells) that the grid-adapter can render into a DOM fragment.
-    // * For table it returns the ready <tr> clone (context.rowWrapper) — directly inserted into the table.
-    finalizeRow: ({ context }) => (isArrayRow ? context.cells : context.rowWrapper),
-  };
+/**
+ * The number of rows a cut row becomes: the largest number of pieces of
+ * one of its cells. A cell with fewer pieces gets an empty copy of itself
+ * in the rows after its last piece, so that every row has all the columns.
+ *
+ * @param {HTMLElement[][]} cellPieces
+ * @returns {number}
+ */
+export function countRowPieces(cellPieces) {
+  return cellPieces.length ? Math.max(...cellPieces.map(pieces => pieces.length)) : 0;
 }
 
 /**
@@ -328,60 +271,6 @@ export function paginationProcessRowSplitResult({
     availableRowHeight: tailWindowHeight,
     fullPageHeight,
   }) ?? evaluation.rowIndex;
-}
-
-/**
- * 🤖 Full Stage-5 pipeline for splittable rows: compute budget, slice, then post-process placement.
- */
-export function paginationResolveSplittableRow({
-  evaluation,
-  splitStartRowIndexes,
-  extraCapacity,
-  fullPageHeight,
-  minPartLines,
-  debug,
-  decorateRowSlice,
-  onBudgetInfo,
-  handlers = {},
-}) {
-  if (!evaluation || !evaluation.row) {
-    return evaluation?.rowIndex ?? 0;
-  }
-
-  const { row } = evaluation;
-  const minMeaningfulRowSpace = this.getTableRowHeight(row, minPartLines);
-  const budget = this.paginationCalculateRowSplitBudget({
-    tailWindowHeight: evaluation.tailWindowHeight,
-    minMeaningfulRowSpace,
-    fullPartHeight: fullPageHeight,
-    debug,
-  });
-
-  onBudgetInfo?.({ evaluation, firstPartHeight: budget.firstPartHeight, fullPartHeight: fullPageHeight });
-
-  const rowSliceAdapterFactory = handlers.getRowSliceAdapter;
-  const rowSliceAdapter = rowSliceAdapterFactory?.({ evaluation, row, rowIndex: evaluation.rowIndex, decorateRowSlice });
-
-  const splitResult = this.paginationSplitRow({
-    rowIndex: evaluation.rowIndex,
-    row,
-    firstPartHeight: budget.firstPartHeight,
-    fullPageHeight,
-    debug,
-    decorateRowSlice,
-    rowAdapter: rowSliceAdapter,
-  });
-
-  return this.paginationProcessRowSplitResult({
-    evaluation,
-    splitResult,
-    splitStartRowIndexes,
-    insufficientRemainingWindow: budget.insufficientRemainingWindow,
-    extraCapacity,
-    fullPageHeight,
-    debug,
-    handlers,
-  });
 }
 
 /**
