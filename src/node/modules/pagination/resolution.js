@@ -1,92 +1,25 @@
-// Shared branching logic for resolving overflowing rows during pagination.
-// Heavy DOM mutations are delegated through adapter callbacks so table/grid can reuse the same flow.
+// Shared logic for rows that overflow their window during pagination.
+// The functions compute and decide; the element (table, grid) changes the DOM.
 
 import { debugFor } from '../../utils/debugFor.js';
 const _isDebug = debugFor('pagination');
 
 /**
- * 🤖 Route an overflowing row through ROWSPAN fallback, fresh slicing, or already-sliced handling.
- * 🤖 Geometry: inspects flags (ROWSPAN, slice markers) to pick the appropriate Stage-5 branch without duplicating caller logic.
+ * 🤖 Log the conservative overflow strategy for ROWSPAN rows: move to next page or scale in a full-page window.
+ * 🤖 Geometry: ROWSPAN prevents slicing, so the caller reuses the overflow resolver with the current tail height as available budget.
  */
-export function paginationResolveOverflowingRow({
-  evaluation,
-  utils = {},
-  handlers = {},
-}) {
-  if (!evaluation || !evaluation.row) {
-    return evaluation?.rowIndex ?? 0;
-  }
-
-  const {
-    rowHasSpan = () => false,
-    isSlice = () => false,
-  } = utils;
-
-  const {
-    handleRowWithRowspan = () => evaluation.rowIndex,
-    handleSplittableRow = () => evaluation.rowIndex,
-    handleAlreadySlicedRow = () => evaluation.rowIndex,
-  } = handlers;
-
-  const { row } = evaluation;
-
-  if (rowHasSpan(row, evaluation)) {
-    return handleRowWithRowspan({ evaluation });
-  }
-
-  if (!isSlice(row, evaluation)) {
-    return handleSplittableRow({ evaluation });
-  }
-
-  return handleAlreadySlicedRow({ evaluation });
-}
-
-/**
- * 🤖 Apply conservative overflow strategy for ROWSPAN rows: move to next page or scale in a full-page window.
- * 🤖 Geometry: ROWSPAN prevents slicing, so we reuse the overflow resolver with the current tail height as available budget.
- */
-export function paginationResolveRowWithRowspan({
-  evaluation,
-  splitStartRowIndexes,
-  fullPageHeight,
-  resolveOverflow,
-  debug,
-  afterResolve,
-}) {
-  const { rowIndex, tailWindowHeight } = evaluation;
+export function logRowWithRowspanFallback() {
   _isDebug(this) && console.log('%c ⚠️ Row has ROWSPAN; use conservative fallback (no slicing)', 'color:DarkOrange; font-weight:bold');
-  const result = resolveOverflow({
-    rowIndex,
-    evaluation,
-    availableRowHeight: tailWindowHeight,
-    splitStartRowIndexes,
-    fullPageHeight,
-  });
-  afterResolve?.({ evaluation, tailWindowHeight, fullPageHeight, result });
-  return result;
 }
 
 /**
- * 🤖 Handle rows that are already marked as slices but still overflow, forwarding to overflow fallback.
- * 🤖 Geometry: re-evaluates tail space and logging before invoking row-level recovery.
+ * 🤖 Log a row that is already marked as a slice but still overflows; the caller forwards it to the overflow fallback.
  */
-export function paginationResolveAlreadySlicedRow({
-  evaluation,
-  splitStartRowIndexes,
-  resolveSplitFailure,
-  fullPageHeight,
-  debug,
-}) {
-  const { rowIndex, row, tailWindowHeight, delta } = evaluation;
+export function logAlreadySlicedRowOverflow({ evaluation, fullPageHeight }) {
+  const { rowIndex, row, delta } = evaluation;
   _isDebug(this) && console.log(`%c Row # ${rowIndex} is slice! but don't fit`, 'color:DarkOrange; font-weight:bold', row);
   _isDebug(this) && console.warn('%c SUPER BIG', 'background:red;color:white', delta, {
     part: fullPageHeight,
-  });
-  return resolveSplitFailure({
-    evaluation,
-    splitStartRowIndexes,
-    availableRowHeight: tailWindowHeight,
-    fullPageHeight,
   });
 }
 
@@ -207,54 +140,40 @@ export function countRowPieces(cellPieces) {
   return cellPieces.length ? Math.max(...cellPieces.map(pieces => pieces.length)) : 0;
 }
 
-/**
- * 🤖 Orchestrate DOM replacement, recorder updates, placement, and fallback after slicing.
- * 🤖 Geometry: decides whether the new slices stay on current page, absorb tail, or require full-page scaling.
- */
-export function paginationProcessRowSplitResult({
-  evaluation,
-  splitResult,
-  splitStartRowIndexes,
-  insufficientRemainingWindow,
-  extraCapacity,
-  fullPageHeight,
-  debug,
-  handlers = {},
-}) {
-  // * Shared post-processing: coordinates DOM replacement, recorder updates, placement, and fallback.
-  const { newRows, isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced } = splitResult || {};
-  const { rowIndex, row, isLastRow, tailWindowHeight } = evaluation;
+// * What the cut of a row gave (see classifyRowSplitResult).
+export const ROW_SPLIT_OUTCOME = Object.freeze({
+  // * The row is cut into pieces.
+  cut: 'cut',
+  // * The slicer reduced the element the row starts with, and now the whole
+  // * row fits in the first window: there is nothing to cut.
+  fitsAfterReduction: 'fitsAfterReduction',
+  // * The row is not cut, and it does not fit: the overflow fallback decides.
+  notCut: 'notCut',
+});
 
-  const {
-    onReplaceRow,
-    onAbsorbTail,
-    onRefreshRows,
-    onPlacement,
-    onSplitFailure,
-  } = handlers;
+/**
+ * 🤖 Classify the result of the cut of a row, before the element places the pieces, measures the row again, or falls back.
+ *
+ * @this {Node}
+ * @param {Object} params
+ * @param {Object} params.evaluation - the evaluation of the row
+ * @param {Object} params.splitResult - { newRows, isFirstPartReduced, ... }
+ * @returns {string} one of ROW_SPLIT_OUTCOME
+ */
+export function classifyRowSplitResult({ evaluation, splitResult }) {
+  const { newRows, isFirstPartReduced } = splitResult || {};
+  const { rowIndex, row } = evaluation;
 
   if (Array.isArray(newRows) && newRows.length) {
-    onReplaceRow?.({ evaluation, newRows });
-    if (isLastRow) {
-      onAbsorbTail?.({ evaluation, newRows, extraCapacity });
-    }
-    onRefreshRows?.({ evaluation, newRows, splitStartRowIndexes });
-    return onPlacement?.({
-      evaluation,
-      newRows,
-      insufficientRemainingWindow,
-      isFirstPartEmptyInAnyTD,
-      needsScalingInFullPage,
-      splitStartRowIndexes,
-    }) ?? evaluation.rowIndex;
+    return ROW_SPLIT_OUTCOME.cut;
   }
 
   // * The slicer reduced the element the row starts with, and now the whole row
   // * fits in the first window: there is nothing to split.
-  // * Roll back the index so that the split loop measures the row again.
+  // * The caller rolls back the index so that the split loop measures the row again.
   if (isFirstPartReduced) {
     _isDebug(this) && console.log(`%c The row fits after reducing its first element. (ROW.${rowIndex})`, 'color:green', row);
-    return rowIndex - 1;
+    return ROW_SPLIT_OUTCOME.fitsAfterReduction;
   }
 
   // * If the split failed and the array of new rows is empty,
@@ -264,54 +183,31 @@ export function paginationProcessRowSplitResult({
       'color:orange',
       row,
     );
-
-  return onSplitFailure?.({
-    evaluation,
-    splitStartRowIndexes,
-    availableRowHeight: tailWindowHeight,
-    fullPageHeight,
-  }) ?? evaluation.rowIndex;
+  return ROW_SPLIT_OUTCOME.notCut;
 }
 
 /**
  * 🤖 Decide where the first slice lives: stay in tail window (with optional trimming) or move entire row to a full-page window.
- * 🤖 Geometry: compares slice top/bottom against current splitBottom and registers page starts accordingly.
+ * 🤖 Geometry: compares slice top/bottom against current splitBottom; the element registers page starts accordingly.
+ *
+ * The element measures the first piece of the cut row (its top and bottom)
+ * and acts on the decision:
+ * - placeOnCurrentPage: the first piece stays in the current window, and
+ *   the next piece starts a new part. When remainingWindowSpace > 0, the
+ *   first piece is scaled to fit the remaining page space.
+ * - otherwise: the whole row moves to a full-page window, and the first
+ *   piece is scaled there if the slicer reported it (needsScalingInFullPage).
+ *
+ * @this {Node}
+ * @returns {{ placeOnCurrentPage: boolean, remainingWindowSpace: number }}
  */
-export function paginationHandleRowSlicesPlacement({
-  evaluation,
-  table,
-  newRows,
+export function decideRowSlicesPlacement({
+  firstSliceTop,
+  firstSliceBottom,
   insufficientRemainingWindow,
   isFirstPartEmptyInAnyTD,
-  needsScalingInFullPage,
-  splitStartRowIndexes,
   pageBottom,
-  fullPageHeight,
-  debug,
-  resolveRowBounds, // for GRID only
-  registerPageStartCallback,
-  scaleProblematicSliceCallback,
-  applyFullPageScalingCallback,
 }) {
-  // Decide where freshly generated slices should live: keep first slice in the current
-  // tail window (possibly trimming to the remaining height) or escalate the whole row
-  // to a full-page window. Returns the updated rowIndex (usually decremented to re-check).
-
-  const { rowIndex } = evaluation;
-  const firstSlice = Array.isArray(newRows) ? newRows[0] : null;
-
-  if (!firstSlice) {
-    // Defensive fallback: if we somehow lost the first slice, move the row to next page.
-    registerPageStartCallback?.({ targetIndex: rowIndex, reason: 'Row split produced empty first slice' });
-    return rowIndex - 1;
-  }
-
-  // * Table row is HTML element.
-  // * Grid row is array of cells; compute bounds via provided resolver or generic helper.
-  const fallbackResolveRowBounds = (row) => this.resolveRowBoundsGeneric(row, table); // for TABLE
-  const resolveBounds = typeof resolveRowBounds === 'function' ? resolveRowBounds : fallbackResolveRowBounds;
-  const { top: firstSliceTop, bottom: firstSliceBottom } = resolveBounds(firstSlice);
-
   // * Decide whether the first slice can remain in the current tail window or must escalate to a full-page window.
   const placement = this.evaluateRowSplitPlacement({
     usedRemainingWindow: !insufficientRemainingWindow,
@@ -330,22 +226,8 @@ export function paginationHandleRowSlicesPlacement({
   //    ? Maryna Balioura on 9/7/2025, 5:23:42 PM
 
   // TODO: CASE IN /table.html in the 1st slice (empty space vs ???)
-  if (placement.placeOnCurrentPage) {
-    // * Scale only the first slice to fit the remaining page space.
-    if (placement.remainingWindowSpace > 0) {
-      scaleProblematicSliceCallback?.(firstSlice, placement.remainingWindowSpace);
-    }
-    registerPageStartCallback?.({ targetIndex: rowIndex + 1, reason: 'Row split — next slice starts new page' });
-  } else {
-    // * Escalate to full-page window and scale the first slice if slicer reported it.
-    applyFullPageScalingCallback?.({
-      row: firstSlice,
-      needsScalingInFullPage,
-      fullPageHeight,
-    });
-    registerPageStartCallback?.({ targetIndex: rowIndex, reason: 'Empty first part — move row to next page' });
-  }
-
-  // * Roll back index to re-check from the newly updated splitBottom context.
-  return rowIndex - 1;
+  return {
+    placeOnCurrentPage: placement.placeOnCurrentPage,
+    remainingWindowSpace: placement.remainingWindowSpace,
+  };
 }

@@ -109,14 +109,16 @@ export function decideRowOverflow({
   // *
   // * 1) ROWSPAN fallback
   //      rowHasSpan(row) == true
-  //      paginationResolveOverflowingRow → handleRowWithRowspan → paginationResolveRowWithRowspan
+  //      _resolveOverflowingRow (table) → _forwardOverflowFallback (branch 'rowspan') → decideRowOverflow
   // * 2) Already-sliced row, which again does not fit
   //      isSlice(row) == true
-  //      paginationResolveAlreadySlicedRow → resolveSplitFailure → _resolveRowSplitFailure → decideRowSplitFailure → decideRowOverflow
+  //      _resolveOverflowingRow → _forwardOverflowFallback (branch 'alreadySliced') → decideRowOverflow
+  //      (in the grid: _resolveGridOverflowingRow → _forwardGridOverflowFallback)
   // * 3) A fresh row that could not be sliced into fragments
-  //      Entry condition: Stage 5 went through handleSplittableRow,
+  //      Entry condition: Stage 5 went through the splittable row path,
   //      but the cut of the row (paginationCutRowCells) gave no pieces: newRows is empty.
-  //      paginationProcessRowSplitResult calls onSplitFailure → _resolveRowSplitFailure → decideRowSplitFailure → decideRowOverflow
+  //      classifyRowSplitResult gives notCut, and _resolveSplittableRow falls back:
+  //      _forwardOverflowFallback (branch 'splitFailure') → decideRowSplitFailure → decideRowOverflow
   // *************
   //  So these cases involve scaling problematic content.
   //  But the budget for scaling is always maximum — and that is fullPageHeight.

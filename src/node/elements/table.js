@@ -3,6 +3,7 @@ import * as Paginator from './structuredElementPaginator.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION, REASON } from '../../journal/decisions.js';
 import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
+import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 
 // TODO(table): Unsupported features planned later
 // - colSpan/rowSpan splitting across pages (complex layout heuristics)
@@ -816,6 +817,58 @@ export default class Table {
     return result;
   }
 
+  _placeCurrentTableRowPieces({
+    evaluation,
+    newRows,
+    insufficientRemainingWindow,
+    isFirstPartEmptyInAnyTD,
+    needsScalingInFullPage,
+    splitStartRowIndexes,
+  }) {
+    // Decide where freshly generated slices should live: keep first slice in the current
+    // tail window (possibly trimming to the remaining height) or escalate the whole row
+    // to a full-page window (see decideRowSlicesPlacement).
+    // Returns the updated rowIndex (usually decremented to re-check).
+    const { rowIndex } = evaluation;
+    const firstSlice = newRows[0];
+
+    if (!firstSlice) {
+      // Defensive fallback: if we somehow lost the first slice, move the row to next page.
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Row split produced empty first slice');
+      return rowIndex - 1;
+    }
+
+    const { top: firstSliceTop, bottom: firstSliceBottom } = this._node.resolveRowBoundsGeneric(firstSlice, this._currentTable);
+    const placement = this._node.decideRowSlicesPlacement({
+      firstSliceTop,
+      firstSliceBottom,
+      insufficientRemainingWindow,
+      isFirstPartEmptyInAnyTD,
+      pageBottom: this._currentTableSplitBottom,
+    });
+
+    if (placement.placeOnCurrentPage) {
+      // * Scale only the first slice to fit the remaining page space.
+      if (placement.remainingWindowSpace > 0) {
+        this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
+        this._scaleProblematicCellsToHeight(firstSlice, placement.remainingWindowSpace, this._getRowShellHeights(firstSlice));
+      }
+      this._registerPageStartAt(rowIndex + 1, splitStartRowIndexes, 'Row split — next slice starts new page');
+    } else {
+      // * Escalate to full-page window and scale the first slice if slicer reported it.
+      if (needsScalingInFullPage) {
+        const fullPageHeight = this._currentTableFullPartContentHeight;
+        this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
+        const scaled = this._scaleProblematicCellsToHeight(firstSlice, fullPageHeight, this._getRowShellHeights(firstSlice));
+        this._node.paginationReportFullPageScaling({ scaled, payload: { row: firstSlice, targetHeight: fullPageHeight } });
+      }
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Empty first part — move row to next page');
+    }
+
+    // * Roll back index to re-check from the newly updated splitBottom context.
+    return rowIndex - 1;
+  }
+
   _cutCurrentTableRow({ row, rowIndex, firstPartHeight, fullPageHeight }) {
     // * Cuts the row into pieces: the shared code cuts its cells
     // * (see paginationCutRowCells), and each piece becomes a row of its own.
@@ -881,61 +934,47 @@ export default class Table {
   _resolveOverflowingRow({ evaluation, splitStartRowIndexes, extraCapacity }) {
     // 🤖 Route an overflowing row through ROWSPAN fallback, fresh slicing, or already-sliced recovery while keeping paginator state in sync.
     // Row exceeds the current window: decide between conservative fallback, slicing, or scaling.
-    return this._node.paginationResolveOverflowingRow({
-      evaluation,
-      utils: {
-        // * A row of a ROWSPAN group is not cut either: its parts would not
-        // * match the cell that spans it.
-        rowHasSpan: (row) => this._rowHasSpan(row) || this._isRowInSpanGroup(row),
-        isSlice: (row) => this._node.isSlice(row),
-      },
-      handlers: {
-        // Conservative fallback: defer to shared ROWSPAN handler with table-specific overflow logic.
-        handleRowWithRowspan: () => this._node.paginationResolveRowWithRowspan({
-          evaluation,
-          splitStartRowIndexes,
-          fullPageHeight: this._currentTableFullPartContentHeight,
-          resolveOverflow: ({ evaluation, splitStartRowIndexes: indexes, availableRowHeight, fullPageHeight }) => (
-            this._forwardOverflowFallback({
-              rowIndex: evaluation.rowIndex,
-              row: evaluation.row,
-              availableRowHeight,
-              fullPageHeight,
-              splitStartRowIndexes: indexes,
-              reasonTail: 'Row with ROWSPAN — move to next page',
-              reasonFull: 'Row with ROWSPAN — scaled TDs to full page',
-              branch: 'rowspan',
-            })
-          ),
-          debug: this._debug,
-          afterResolve: ({ tailWindowHeight, fullPageHeight }) => {
-            if (this._debug._ && tailWindowHeight >= fullPageHeight) {
-              console.warn('[table.fallback] ROWSPAN row required full-page scaling to fit.');
-            }
-          },
-        }),
-        // Primary path (Stage 5): attempt to slice the row using shared helpers + table-specific adapters.
-        handleSplittableRow: () => this._resolveSplittableRow({ evaluation, splitStartRowIndexes, extraCapacity }),
-        // Already sliced row overflow: reuse shared handler to either move or scale.
-        handleAlreadySlicedRow: () => this._node.paginationResolveAlreadySlicedRow({
-          evaluation,
-          splitStartRowIndexes,
-          fullPageHeight: this._currentTableFullPartContentHeight,
-          debug: this._debug,
-          resolveSplitFailure: ({ evaluation, splitStartRowIndexes: indexes, availableRowHeight, fullPageHeight }) => (
-            this._forwardOverflowFallback({
-              rowIndex: evaluation.rowIndex,
-              row: evaluation.row,
-              availableRowHeight,
-              fullPageHeight,
-              splitStartRowIndexes: indexes,
-              reasonTail: `Slice doesn't fit tail — move to next page`,
-              reasonFull: 'Scaled TD content to fit full page',
-              branch: 'alreadySliced',
-            })
-          ),
-        }),
-      },
+    const { row, rowIndex, tailWindowHeight } = evaluation;
+    const fullPageHeight = this._currentTableFullPartContentHeight;
+
+    // * A row of a ROWSPAN group is not cut either: its parts would not
+    // * match the cell that spans it.
+    if (this._rowHasSpan(row) || this._isRowInSpanGroup(row)) {
+      // Conservative fallback: ROWSPAN prevents slicing, so the row moves or
+      // is scaled in a full-page window, with the current tail height as budget.
+      this._node.logRowWithRowspanFallback();
+      const result = this._forwardOverflowFallback({
+        rowIndex,
+        row,
+        availableRowHeight: tailWindowHeight,
+        fullPageHeight,
+        splitStartRowIndexes,
+        reasonTail: 'Row with ROWSPAN — move to next page',
+        reasonFull: 'Row with ROWSPAN — scaled TDs to full page',
+        branch: 'rowspan',
+      });
+      if (this._debug._ && tailWindowHeight >= fullPageHeight) {
+        console.warn('[table.fallback] ROWSPAN row required full-page scaling to fit.');
+      }
+      return result;
+    }
+
+    // Primary path (Stage 5): attempt to slice the row.
+    if (!this._node.isSlice(row)) {
+      return this._resolveSplittableRow({ evaluation, splitStartRowIndexes, extraCapacity });
+    }
+
+    // Already sliced row overflow: move it or scale it.
+    this._node.logAlreadySlicedRowOverflow({ evaluation, fullPageHeight });
+    return this._forwardOverflowFallback({
+      rowIndex,
+      row,
+      availableRowHeight: tailWindowHeight,
+      fullPageHeight,
+      splitStartRowIndexes,
+      reasonTail: `Slice doesn't fit tail — move to next page`,
+      reasonFull: 'Scaled TD content to fit full page',
+      branch: 'alreadySliced',
     });
   }
 
@@ -974,76 +1013,45 @@ export default class Table {
       fullPageHeight,
     });
 
-    const updatedIndex = this._node.paginationProcessRowSplitResult({
-      evaluation,
-      splitResult,
-      splitStartRowIndexes,
-      insufficientRemainingWindow: budget.insufficientRemainingWindow,
-      extraCapacity,
-      fullPageHeight,
-      debug: this._debug,
-      handlers: {
-        onReplaceRow: ({ evaluation, newRows }) => {
-          this._replaceRowInDOM(evaluation.row, newRows);
-        },
-        onAbsorbTail: ({ newRows, extraCapacity }) => {
-          this._node.absorbShortTrailingSliceIfFits({
-            slices: newRows,
-            extraCapacity,
-            ownerLabel: 'table',
-            debug: this._debug,
-          });
-        },
-        onRefreshRows: ({ evaluation, newRows }) => {
-          this._replaceCurrentTableRowWithSlices(evaluation.rowIndex, newRows);
-        },
-        onPlacement: ({ evaluation, newRows, insufficientRemainingWindow, isFirstPartEmptyInAnyTD, needsScalingInFullPage }) => (
-          this._node.paginationHandleRowSlicesPlacement({
-            evaluation,
-            table: this._currentTable,
-            newRows,
-            insufficientRemainingWindow,
-            isFirstPartEmptyInAnyTD,
-            needsScalingInFullPage,
-            splitStartRowIndexes,
-            pageBottom: this._currentTableSplitBottom,
-            fullPageHeight: this._currentTableFullPartContentHeight,
-            debug: this._debug,
-            registerPageStartCallback: ({ targetIndex, reason }) => this._registerPageStartAt(targetIndex, splitStartRowIndexes, reason),
-            scaleProblematicSliceCallback: (slice, targetHeight) => {
-              if (!(targetHeight > 0)) return;
-              this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
-              this._scaleProblematicCellsToHeight(slice, targetHeight, this._getRowShellHeights(slice));
-            },
-            applyFullPageScalingCallback: ({ row: slice, needsScalingInFullPage: needsScaling, fullPageHeight }) => {
-              this._node.paginationApplyFullPageScaling({
-                needsScalingInFullPage: needsScaling && Boolean(slice),
-                payload: {
-                  row: slice,
-                  targetHeight: fullPageHeight,
-                },
-                scaleCallback: ({ row, targetHeight }) => {
-                  this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
-                  return this._scaleProblematicCellsToHeight(row, targetHeight, this._getRowShellHeights(row));
-                },
-              });
-            },
-          })
-        ),
-      onSplitFailure: ({ evaluation, splitStartRowIndexes, availableRowHeight, fullPageHeight }) => (
-        this._forwardOverflowFallback({
-          rowIndex: evaluation.rowIndex,
-          row: evaluation.row,
-          availableRowHeight,
-          fullPageHeight,
-          splitStartRowIndexes,
-          reasonTail: 'Split failed — move row to next page',
-          reasonFull: 'Scaled TDs to fit full-page',
-          branch: 'splitFailure',
-        })
-      ),
-      },
-    });
+    // * Shared post-processing, done by the table: replace the row with its
+    // * pieces, place them, or fall back when the row is not cut.
+    const outcome = this._node.classifyRowSplitResult({ evaluation, splitResult });
+    let updatedIndex;
+    if (outcome === ROW_SPLIT_OUTCOME.cut) {
+      const { newRows } = splitResult;
+      this._replaceRowInDOM(row, newRows);
+      if (evaluation.isLastRow) {
+        this._node.absorbShortTrailingSliceIfFits({
+          slices: newRows,
+          extraCapacity,
+          ownerLabel: 'table',
+          debug: this._debug,
+        });
+      }
+      this._replaceCurrentTableRowWithSlices(rowIndex, newRows);
+      updatedIndex = this._placeCurrentTableRowPieces({
+        evaluation,
+        newRows,
+        insufficientRemainingWindow: budget.insufficientRemainingWindow,
+        isFirstPartEmptyInAnyTD: splitResult.isFirstPartEmptyInAnyTD,
+        needsScalingInFullPage: splitResult.needsScalingInFullPage,
+        splitStartRowIndexes,
+      });
+    } else if (outcome === ROW_SPLIT_OUTCOME.fitsAfterReduction) {
+      // * Roll back the index so that the split loop measures the row again.
+      updatedIndex = rowIndex - 1;
+    } else {
+      updatedIndex = this._forwardOverflowFallback({
+        rowIndex,
+        row,
+        availableRowHeight: evaluation.tailWindowHeight,
+        fullPageHeight,
+        splitStartRowIndexes,
+        reasonTail: 'Split failed — move row to next page',
+        reasonFull: 'Scaled TDs to fit full-page',
+        branch: 'splitFailure',
+      });
+    }
 
     this.logGroupEnd(`🔳 Try to split the ROW ${rowIndex} (from ${this._currentTableDistributedRows.length})`);
     return updatedIndex;

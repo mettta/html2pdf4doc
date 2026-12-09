@@ -3,6 +3,7 @@ import * as Paginator from './structuredElementPaginator.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION } from '../../journal/decisions.js';
 import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
+import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 import { createLoopGuard } from '../../utils/loopGuard.js';
 
 const CONSOLE_CSS_END_LABEL = `background:#999;color:#FFF;padding: 0 4px;`;
@@ -356,56 +357,55 @@ export default class Grid {
     this._gridComputedStyleCache = new WeakMap();
   }
 
-  _getGridSplittableHandlers({ evaluation, splitStartRowIndexes }) {
-    return {
-      // * The cells of the slices are already in the grid
-      // * (see _assembleGridRowPieces), so only the original cells are removed here.
-      // * The list of rows is updated once, in onRefreshRows: updating it twice
-      // * would put the slices into the list twice.
-      onReplaceRow: () => {
-        this._removeOriginalGridRowCells(evaluation.row);
-      },
-      onAbsorbTail: () => {},
-      onRefreshRows: ({ newRows }) => {
-        this._replaceCurrentGridRowWithSlices(evaluation.rowIndex, newRows);
-      },
-      onPlacement: ({ evaluation, newRows, insufficientRemainingWindow, isFirstPartEmptyInAnyTD, needsScalingInFullPage }) => (
-        this._node.paginationHandleRowSlicesPlacement({
-          evaluation,
-          table: this._currentGridNode,
-          newRows,
-          insufficientRemainingWindow,
-          isFirstPartEmptyInAnyTD,
-          needsScalingInFullPage,
-          splitStartRowIndexes,
-          pageBottom: this._currentGridSplitBottom,
-          fullPageHeight: this._currentGridFullPartHeight,
-          debug: this._debug,
-          resolveRowBounds: (row) => this._getRowBounds(row, this._currentGridNode),
-          registerPageStartCallback: ({ targetIndex, reason }) => this._registerPageStartAt(targetIndex, splitStartRowIndexes, reason),
-          scaleProblematicSliceCallback: (slice, targetHeight) => this._scaleGridCellsToHeight(slice, targetHeight),
-          applyFullPageScalingCallback: ({ row: slice, needsScalingInFullPage: needsScaling, fullPageHeight }) => {
-            this._node.paginationApplyFullPageScaling({
-              needsScalingInFullPage: needsScaling && Boolean(slice),
-              payload: {
-                cells: slice,
-                targetHeight: fullPageHeight,
-              },
-              scaleCallback: ({ cells, targetHeight }) => this._scaleGridCellsToHeight(cells, targetHeight),
-            });
-          },
-        })
-      ),
-      onSplitFailure: ({ evaluation, splitStartRowIndexes: indexes, availableRowHeight, fullPageHeight }) => (
-        this._forwardGridOverflowFallback({
-          evaluation,
-          splitStartRowIndexes: indexes,
-          availableRowHeight,
-          fullPageHeight,
-          branch: 'splitFailure',
-        })
-      ),
-    };
+  _placeCurrentGridRowPieces({
+    evaluation,
+    newRows,
+    insufficientRemainingWindow,
+    isFirstPartEmptyInAnyTD,
+    needsScalingInFullPage,
+    splitStartRowIndexes,
+  }) {
+    // Decide where freshly generated slices should live: keep first slice in the current
+    // tail window (possibly trimming to the remaining height) or escalate the whole row
+    // to a full-page window (see decideRowSlicesPlacement).
+    // Returns the updated rowIndex (usually decremented to re-check).
+    const { rowIndex } = evaluation;
+    const firstSlice = newRows[0];
+
+    if (!firstSlice) {
+      // Defensive fallback: if we somehow lost the first slice, move the row to next page.
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Row split produced empty first slice');
+      return rowIndex - 1;
+    }
+
+    // * A grid row is an array of cells: its bounds are those of its cells.
+    const { top: firstSliceTop, bottom: firstSliceBottom } = this._getRowBounds(firstSlice, this._currentGridNode);
+    const placement = this._node.decideRowSlicesPlacement({
+      firstSliceTop,
+      firstSliceBottom,
+      insufficientRemainingWindow,
+      isFirstPartEmptyInAnyTD,
+      pageBottom: this._currentGridSplitBottom,
+    });
+
+    if (placement.placeOnCurrentPage) {
+      // * Scale only the first slice to fit the remaining page space.
+      if (placement.remainingWindowSpace > 0) {
+        this._scaleGridCellsToHeight(firstSlice, placement.remainingWindowSpace);
+      }
+      this._registerPageStartAt(rowIndex + 1, splitStartRowIndexes, 'Row split — next slice starts new page');
+    } else {
+      // * Escalate to full-page window and scale the first slice if slicer reported it.
+      if (needsScalingInFullPage) {
+        const fullPageHeight = this._currentGridFullPartHeight;
+        const scaled = this._scaleGridCellsToHeight(firstSlice, fullPageHeight);
+        this._node.paginationReportFullPageScaling({ scaled, payload: { cells: firstSlice, targetHeight: fullPageHeight } });
+      }
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Empty first part — move row to next page');
+    }
+
+    // * Roll back index to re-check from the newly updated splitBottom context.
+    return rowIndex - 1;
   }
 
   _forwardGridOverflowFallback({ evaluation, splitStartRowIndexes, availableRowHeight, fullPageHeight = this._currentGridFullPartHeight, branch, reasonTail, reasonFull }) {
@@ -476,25 +476,16 @@ export default class Grid {
 
 
   _resolveGridOverflowingRow({ evaluation, splitStartRowIndexes }) {
-    return this._node.paginationResolveOverflowingRow({
+    // * A grid with row spans is not split at all (see _scanGridLayout),
+    // * so a row here never spans other rows: it is either cut, or, when it
+    // * is already a piece of a cut row, moved or scaled.
+    if (!this._isGridRowSlice(evaluation.row)) {
+      return this._resolveGridSplittableRow({ evaluation, splitStartRowIndexes });
+    }
+    return this._forwardGridOverflowFallback({
       evaluation,
-      utils: {
-        rowHasSpan: () => false,
-        isSlice: (row) => this._isGridRowSlice(row),
-      },
-      handlers: {
-        handleRowWithRowspan: () => {
-          this._debug._ && console.warn('[grid.split] ROWSPAN guard triggered unexpectedly.', { evaluation });
-          this._registerPageStartAt(evaluation.rowIndex, splitStartRowIndexes, 'Grid ROWSPAN fallback — move row to next page');
-          return evaluation.rowIndex - 1;
-        },
-        handleSplittableRow: () => this._resolveGridSplittableRow({ evaluation, splitStartRowIndexes }),
-        handleAlreadySlicedRow: () => this._forwardGridOverflowFallback({
-          evaluation,
-          splitStartRowIndexes,
-          branch: 'alreadySliced',
-        }),
-      },
+      splitStartRowIndexes,
+      branch: 'alreadySliced',
     });
   }
 
@@ -550,16 +541,40 @@ export default class Grid {
       firstPartHeight: budget.firstPartHeight,
     });
 
-    const updatedIndex = this._node.paginationProcessRowSplitResult({
-      evaluation,
-      splitResult,
-      splitStartRowIndexes,
-      insufficientRemainingWindow: budget.insufficientRemainingWindow,
-      extraCapacity: 0,
-      fullPageHeight: this._currentGridFullPartHeight,
-      debug: this._debug,
-      handlers: this._getGridSplittableHandlers({ evaluation, splitStartRowIndexes }),
-    });
+    // * Shared post-processing, done by the grid: replace the row with its
+    // * pieces, place them, or fall back when the row is not cut.
+    // * A grid does not absorb a short last piece (there is no bottom signpost
+    // * to give back in a grid part).
+    const outcome = this._node.classifyRowSplitResult({ evaluation, splitResult });
+    let updatedIndex;
+    if (outcome === ROW_SPLIT_OUTCOME.cut) {
+      const { newRows } = splitResult;
+      // * The cells of the slices are already in the grid
+      // * (see _assembleGridRowPieces), so only the original cells are removed here.
+      // * The list of rows is updated once, in _replaceCurrentGridRowWithSlices:
+      // * updating it twice would put the slices into the list twice.
+      this._removeOriginalGridRowCells(evaluation.row);
+      this._replaceCurrentGridRowWithSlices(rowIndex, newRows);
+      updatedIndex = this._placeCurrentGridRowPieces({
+        evaluation,
+        newRows,
+        insufficientRemainingWindow: budget.insufficientRemainingWindow,
+        isFirstPartEmptyInAnyTD: splitResult.isFirstPartEmptyInAnyTD,
+        needsScalingInFullPage: splitResult.needsScalingInFullPage,
+        splitStartRowIndexes,
+      });
+    } else if (outcome === ROW_SPLIT_OUTCOME.fitsAfterReduction) {
+      // * Roll back the index so that the split loop measures the row again.
+      updatedIndex = rowIndex - 1;
+    } else {
+      updatedIndex = this._forwardGridOverflowFallback({
+        evaluation,
+        splitStartRowIndexes,
+        availableRowHeight: evaluation.tailWindowHeight,
+        fullPageHeight: this._currentGridFullPartHeight,
+        branch: 'splitFailure',
+      });
+    }
 
     this.logGroupEnd('[grid.split] Stage5 — splittable row');
     return updatedIndex;
