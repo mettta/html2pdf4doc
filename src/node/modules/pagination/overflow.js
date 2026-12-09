@@ -113,7 +113,7 @@ export function decideRowOverflow({
   // * 2) Already-sliced row, which again does not fit
   //      isSlice(row) == true
   //      _resolveOverflowingRow → _forwardOverflowFallback (branch 'alreadySliced') → decideRowOverflow
-  //      (in the grid: _resolveGridOverflowingRow → _forwardGridOverflowFallback)
+  //      (in the grid: _resolveGridOverflowingRow → _forwardOverflowFallback)
   // * 3) A fresh row that could not be sliced into fragments
   //      Entry condition: Stage 5 went through the splittable row path,
   //      but the cut of the row (paginationCutRowCells) gave no pieces: newRows is empty.

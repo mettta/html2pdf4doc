@@ -1,7 +1,6 @@
 import RowSplitter from './rowSplitter.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION, REASON } from '../../journal/decisions.js';
-import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
 import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 
 // TODO(table): Unsupported features planned later
@@ -1373,58 +1372,6 @@ export default class Table extends RowSplitter {
     });
     scaled && this._record(DECISION.rowReduced, { row, values: { targetHeight } });
     return scaled;
-  }
-
-  _forwardOverflowFallback({
-    rowIndex,
-    row,
-    availableRowHeight,
-    fullPageHeight,
-    splitStartRowIndexes,
-    reasonTail,
-    reasonFull,
-    branch,
-  }) {
-    // 🤖 Common entry point for overflow recovery: the shared helpers decide, the table acts.
-    // 🤖 Geometry: preserves detailed diagnostics per branch (ROWSPAN, already-sliced, split failure) while reusing one wiring path.
-    // 🤖 Branch legend:
-    // 🤖   - 'rowspan'       → Stage 5 fallback for rows containing ROWSPAN cells.
-    // 🤖   - 'alreadySliced' → Rows that already carry slice markers but still overflow the window.
-    // 🤖   - 'splitFailure'  → Fresh row failed to produce slices (shared splitter returned newRows = []).
-    const decisionInput = {
-      ownerLabel: `table:${branch}`,
-      rowIndex,
-      row,
-      availableRowHeight,
-      fullPageHeight,
-      reasonFull,
-      debug: this._debug,
-    };
-
-    if (this._debug._) {
-      console.log(
-        `%c[table.overflow] branch=${branch} rowIndex=${rowIndex} tail=${availableRowHeight} full=${fullPageHeight}`,
-        'color:orange; font-weight:bold',
-        { reasonTail, reasonFull }
-      );
-    }
-
-    const action = branch === 'splitFailure'
-      ? this._node.decideRowSplitFailure(decisionInput)
-      : this._node.decideRowOverflow(decisionInput);
-
-    if (action === ROW_OVERFLOW_ACTION.moveRow) {
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonTail);
-      return rowIndex - 1;
-    }
-    if (action === ROW_OVERFLOW_ACTION.reduceRowAndMove) {
-      // * Reduce the problematic cells to the room of a full page, then
-      // * register/update splitBottom, and reevaluate the row (rowIndex - 1).
-      this._scaleProblematicCellsToHeight(row, fullPageHeight);
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonFull);
-      return rowIndex - 1;
-    }
-    return rowIndex;
   }
 
   _getRowShellHeights(row) {

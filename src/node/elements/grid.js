@@ -1,7 +1,6 @@
 import RowSplitter from './rowSplitter.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION } from '../../journal/decisions.js';
-import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
 import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 import { createLoopGuard } from '../../utils/loopGuard.js';
 
@@ -285,7 +284,7 @@ export default class Grid extends RowSplitter {
       }
 
       const updatedIndex = this._resolveGridOverflowingRow({ evaluation, splitStartRowIndexes });
-      // 🤖 If Stage 5 fails to produce slices (needsScalingInFullPage), _forwardGridOverflowFallback handles full-page scaling before we retry the row.
+      // 🤖 If Stage 5 fails to produce slices (needsScalingInFullPage), _forwardOverflowFallback handles full-page scaling before we retry the row.
       if (updatedIndex < rowIndex) {
         rowIndex = Math.max(updatedIndex, -1);
       }
@@ -378,14 +377,14 @@ export default class Grid extends RowSplitter {
     if (placement.placeOnCurrentPage) {
       // * Scale only the first slice to fit the remaining page space.
       if (placement.remainingWindowSpace > 0) {
-        this._scaleGridCellsToHeight(firstSlice, placement.remainingWindowSpace);
+        this._scaleProblematicCellsToHeight(firstSlice, placement.remainingWindowSpace);
       }
       this._registerPageStartAt(rowIndex + 1, splitStartRowIndexes, 'Row split — next slice starts new page');
     } else {
       // * Escalate to full-page window and scale the first slice if slicer reported it.
       if (needsScalingInFullPage) {
         const fullPageHeight = this._currentFullPartHeight;
-        const scaled = this._scaleGridCellsToHeight(firstSlice, fullPageHeight);
+        const scaled = this._scaleProblematicCellsToHeight(firstSlice, fullPageHeight);
         this._node.paginationReportFullPageScaling({ scaled, payload: { cells: firstSlice, targetHeight: fullPageHeight } });
       }
       this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Empty first part — move row to next page');
@@ -393,44 +392,6 @@ export default class Grid extends RowSplitter {
 
     // * Roll back index to re-check from the newly updated splitBottom context.
     return rowIndex - 1;
-  }
-
-  _forwardGridOverflowFallback({ evaluation, splitStartRowIndexes, availableRowHeight, fullPageHeight = this._currentFullPartHeight, branch, reasonTail, reasonFull }) {
-    // * The shared helpers decide what to do with the row that does not fit
-    // * (see decideRowOverflow); the grid does it.
-    const { rowIndex, row } = evaluation;
-    const decisionInput = {
-      ownerLabel: `grid:${branch}` ,
-      gridNode: this._currentElement,
-      evaluation,
-      rowIndex,
-      row,
-      availableRowHeight,
-      fullPageHeight,
-      splitStartRowIndexes,
-      reasonTail: reasonTail || (branch === 'splitFailure' ? 'Grid split failed — move row to next page' : 'Grid slice overflow — move row to next page'),
-      reasonFull: reasonFull || (branch === 'splitFailure' ? 'Grid split failed — scaled cells to full page' : 'Grid slice overflow — scaled cells to full page'),
-      debug: this._debug,
-    };
-
-    this._debug._ && console.log('[grid.overflow]', branch, decisionInput);
-
-    const action = branch === 'splitFailure'
-      ? this._node.decideRowSplitFailure(decisionInput)
-      : this._node.decideRowOverflow(decisionInput);
-
-    if (action === ROW_OVERFLOW_ACTION.moveRow) {
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, decisionInput.reasonTail);
-      return rowIndex - 1;
-    }
-    if (action === ROW_OVERFLOW_ACTION.reduceRowAndMove) {
-      // 🤖 Scale problematic cells before re-evaluating the row on a full page.
-      // 🤖 Mirrors Table's _scaleProblematicCellsToHeight: shrink only overflowing cells so the row fits the window.
-      Array.isArray(row) && this._scaleGridCellsToHeight(row, fullPageHeight);
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, decisionInput.reasonFull);
-      return rowIndex - 1;
-    }
-    return rowIndex;
   }
 
   _buildGridRowEvaluation({ rows, rowIndex, gridNode, splitBottom }) {
@@ -469,9 +430,14 @@ export default class Grid extends RowSplitter {
     if (!this._isGridRowSlice(evaluation.row)) {
       return this._resolveGridSplittableRow({ evaluation, splitStartRowIndexes });
     }
-    return this._forwardGridOverflowFallback({
-      evaluation,
+    // * The piece is moved or scaled with no room given for it: it is always
+    // * reduced to the room of a full page (see decideRowOverflow).
+    return this._forwardOverflowFallback({
+      rowIndex: evaluation.rowIndex,
+      row: evaluation.row,
       splitStartRowIndexes,
+      reasonTail: 'Grid slice overflow — move row to next page',
+      reasonFull: 'Grid slice overflow — scaled cells to full page',
       branch: 'alreadySliced',
     });
   }
@@ -493,8 +459,9 @@ export default class Grid extends RowSplitter {
 
     if (!(minMeaningfulRowSpace > 0)) {
       console.warn('[grid.metrics] Meaningful row space is unavailable; falling back to overflow handler.');
-      return this._forwardGridOverflowFallback({
-        evaluation,
+      return this._forwardOverflowFallback({
+        rowIndex: evaluation.rowIndex,
+        row: evaluation.row,
         splitStartRowIndexes,
         availableRowHeight: evaluation.tailWindowHeight,
         fullPageHeight: this._currentFullPartHeight,
@@ -554,11 +521,14 @@ export default class Grid extends RowSplitter {
       // * Roll back the index so that the split loop measures the row again.
       updatedIndex = rowIndex - 1;
     } else {
-      updatedIndex = this._forwardGridOverflowFallback({
-        evaluation,
+      updatedIndex = this._forwardOverflowFallback({
+        rowIndex,
+        row: evaluation.row,
         splitStartRowIndexes,
         availableRowHeight: evaluation.tailWindowHeight,
         fullPageHeight: this._currentFullPartHeight,
+        reasonTail: 'Grid split failed — move row to next page',
+        reasonFull: 'Grid split failed — scaled cells to full page',
         branch: 'splitFailure',
       });
     }
@@ -893,7 +863,10 @@ export default class Grid extends RowSplitter {
     });
   }
 
-  _scaleGridCellsToHeight(cells, targetHeight) {
+  _scaleProblematicCellsToHeight(cells, targetHeight) {
+    // * Reduces the content of the cells of a grid row (an array of cells)
+    // * so that the row fits in the target height (see
+    // * paginationScaleCellsToHeight). Returns true when something is reduced.
     if (!Array.isArray(cells) || !cells.length || !(targetHeight > 0)) {
       return false;
     }

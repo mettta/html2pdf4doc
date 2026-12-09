@@ -1,6 +1,7 @@
 import * as Logging from '../../utils/logging.js';
 import * as Paginator from './structuredElementPaginator.js';
 import { DECISION } from '../../journal/decisions.js';
+import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
 
 /**
  * The steps that Table and Grid take in the same way when they split an
@@ -16,7 +17,11 @@ import { DECISION } from '../../journal/decisions.js';
  * and build their own parts. The base class keeps the window, starts the
  * parts and writes the journal of decisions. A subclass defines:
  * - _getRowTop(row, element): the top of a row in the coordinates of the
- *   element (a table row is a TR, a grid row is an array of cells).
+ *   element (a table row is a TR, a grid row is an array of cells);
+ * - _scaleProblematicCellsToHeight(row, targetHeight): reduce the content of
+ *   the cells of a row that overflow, so that the row fits in the target
+ *   height. The row itself (a TR, the cells of a grid row) keeps its
+ *   structure. Returns true when something is reduced.
  */
 export default class RowSplitter {
   /**
@@ -204,5 +209,81 @@ export default class RowSplitter {
       });
       this._currentMovedWhole = true;
     }
+  }
+
+  // ===== Overflow / Scaling =====
+
+  /**
+   * Resolves a row that does not fit in the current window and is not cut:
+   * the shared helpers decide (see decideRowOverflow), the element acts.
+   * The row moves to the next page, or its problematic cells are reduced to
+   * the room of a full page and then it moves, or it is left where it is.
+   *
+   * 🤖 Geometry: preserves detailed diagnostics per branch while reusing one wiring path.
+   * 🤖 Branch legend:
+   * 🤖   - 'rowspan'        → table rows with ROWSPAN cells, which are not cut.
+   * 🤖   - 'alreadySliced'  → rows that already carry slice markers but still overflow the window.
+   * 🤖   - 'splitFailure'   → a fresh row failed to produce slices (the cut returned no pieces).
+   * 🤖   - 'metricsMissing' → a grid row whose cells give no line height to plan a cut.
+   *
+   * @param {Object} params
+   * @param {number} params.rowIndex
+   * @param {HTMLElement|HTMLElement[]} params.row
+   * @param {number} [params.availableRowHeight] - the room left for the row
+   *   in the current window. When it is not given, the row is always reduced
+   *   to the room of a full page.
+   * @param {number} [params.fullPageHeight] - the room of a part that starts
+   *   a page
+   * @param {number[]} params.splitStartRowIndexes
+   * @param {string} params.reasonTail - the reason for moving the row
+   * @param {string} params.reasonFull - the reason for reducing the row
+   * @param {string} params.branch - see the legend above
+   * @returns {number} the index for the split loop to continue from
+   */
+  _forwardOverflowFallback({
+    rowIndex,
+    row,
+    availableRowHeight,
+    fullPageHeight = this._currentFullPartHeight,
+    splitStartRowIndexes,
+    reasonTail,
+    reasonFull,
+    branch,
+  }) {
+    const decisionInput = {
+      ownerLabel: `${this._elementKind}:${branch}`,
+      rowIndex,
+      row,
+      availableRowHeight,
+      fullPageHeight,
+      reasonFull,
+      debug: this._debug,
+    };
+
+    if (this._debug._) {
+      console.log(
+        `%c[${this._elementKind}.overflow] branch=${branch} rowIndex=${rowIndex} tail=${availableRowHeight} full=${fullPageHeight}`,
+        'color:orange; font-weight:bold',
+        { reasonTail, reasonFull, row }
+      );
+    }
+
+    const action = branch === 'splitFailure'
+      ? this._node.decideRowSplitFailure(decisionInput)
+      : this._node.decideRowOverflow(decisionInput);
+
+    if (action === ROW_OVERFLOW_ACTION.moveRow) {
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonTail);
+      return rowIndex - 1;
+    }
+    if (action === ROW_OVERFLOW_ACTION.reduceRowAndMove) {
+      // * Reduce the problematic cells to the room of a full page, then
+      // * register/update splitBottom, and reevaluate the row (rowIndex - 1).
+      // 🤖 Shrink only overflowing cells so the row fits the window.
+      this._scaleProblematicCellsToHeight(row, fullPageHeight);
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonFull);
+      return rowIndex - 1;
+    }
+    return rowIndex;
   }
 }
