@@ -2,6 +2,7 @@ import * as Logging from '../../utils/logging.js';
 import * as Paginator from './structuredElementPaginator.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION, REASON } from '../../journal/decisions.js';
+import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
 
 // TODO(table): Unsupported features planned later
 // - colSpan/rowSpan splitting across pages (complex layout heuristics)
@@ -123,7 +124,6 @@ export default class Table {
     this._logSplitBottom_ = [];
     // ** current per-run caches
     this._currentRowShellCache = undefined;
-    this._currentOverflowHelpers = undefined;
 
     // ** analysis flags (guards) — set by _analyzeCurrentTableStructure()
     // Whether any row contains ROWSPAN>1; triggers conservative fallback (no slicing for that row)
@@ -143,7 +143,6 @@ export default class Table {
     this._currentFullPageHeight = _fullPageHeight;
     this._currentRoot = _root;
     this._currentRowShellCache = new WeakMap();
-    this._currentOverflowHelpers = this._composeOverflowHelpers();
   }
 
   // ===== Preparation =====
@@ -1478,51 +1477,27 @@ export default class Table {
 
   // ===== Overflow / Scaling =====
 
-  _composeOverflowHelpers() {
-    // 🤖 Bundle paginator callbacks and scaling hooks so overflow resolvers can issue page breaks and cell scaling without touching Table internals.
-    // Shared callbacks wrapping paginator + scaling hooks for reuse across helpers.
-    // Scaling callback must only shrink overflowing cell content (TD/TH for tables, cells for grids),
-    // keeping the structural row wrapper untouched so geometric reasoning remains predictable.
-    const scaleCellsToHeightCallback = this._node.scaleCellsToHeight.bind(this._node);
-    const getRowShellHeightsCallback = this._getRowShellHeights.bind(this);
-    const registerPageStartCallback = this._registerPageStartAt.bind(this);
-    const debugLogger = this._debug && this._debug._
-      ? (message, payload) => console.log(message, payload)
-      : undefined;
-
-    const helpers = {
-      ownerLabel: 'table',
-      registerPageStartCallback,
-      debugLogger,
-      scaleProblematicCellsCallback: (row, targetHeight, cachedShells) => {
-        const scaled = this._node.scaleRowCellsToHeight({
-          ownerLabel: 'table',
-          DOM: this._DOM,
-          row,
-          targetHeight,
-          cachedShells,
-          getRowShellHeightsCallback,
-          scaleCellsToHeightCallback,
-        });
-        scaled && this._record(DECISION.rowReduced, { row, values: { targetHeight } });
-        return scaled;
-      },
-    };
-
-    this._currentOverflowHelpers = helpers;
-    return helpers;
-  }
-
   _scaleProblematicCellsToHeight(row, targetHeight, shellsOpt) {
     // 🤖 Escalate to shared overflow scaler, passing cached shell heights so TD content shrinks precisely to the available height budget.
     // Scale only overflowing TD contents inside the row (shell height budget) — structure remains intact.
+    // Scaling must only shrink overflowing cell content (TD/TH for tables, cells for grids),
+    // keeping the structural row wrapper untouched so geometric reasoning remains predictable.
     // Two-tier safety note:
     // - Fine-grained scaling may already occur inside slicers.js (getSplitPoints), targeting nested nodes.
     // - This helper is the coarse fallback that touches only overflowing TD contents so the row fits the budget.
     //   TR geometry and non-problematic cells stay intact; grid/table callers wire their cell selectors.
     // - Tail windows still prefer moving the row; scaling kicks in only in full-page contexts via overflow helpers.
-    const helpers = this._currentOverflowHelpers || this._composeOverflowHelpers();
-    return helpers.scaleProblematicCellsCallback(row, targetHeight, shellsOpt);
+    const scaled = this._node.scaleRowCellsToHeight({
+      ownerLabel: 'table',
+      DOM: this._DOM,
+      row,
+      targetHeight,
+      cachedShells: shellsOpt,
+      getRowShellHeightsCallback: this._getRowShellHeights.bind(this),
+      scaleCellsToHeightCallback: this._node.scaleCellsToHeight.bind(this._node),
+    });
+    scaled && this._record(DECISION.rowReduced, { row, values: { targetHeight } });
+    return scaled;
   }
 
   _forwardOverflowFallback({
@@ -1535,25 +1510,20 @@ export default class Table {
     reasonFull,
     branch,
   }) {
-    // 🤖 Common entry point for overflow recovery: delegate to shared helpers with table-specific adapters.
+    // 🤖 Common entry point for overflow recovery: the shared helpers decide, the table acts.
     // 🤖 Geometry: preserves detailed diagnostics per branch (ROWSPAN, already-sliced, split failure) while reusing one wiring path.
     // 🤖 Branch legend:
     // 🤖   - 'rowspan'       → Stage 5 fallback for rows containing ROWSPAN cells.
     // 🤖   - 'alreadySliced' → Rows that already carry slice markers but still overflow the window.
     // 🤖   - 'splitFailure'  → Fresh row failed to produce slices (shared splitter returned newRows = []).
-    const helpers = this._currentOverflowHelpers || this._composeOverflowHelpers();
-    const payload = {
+    const decisionInput = {
       ownerLabel: `table:${branch}`,
       rowIndex,
       row,
       availableRowHeight,
       fullPageHeight,
-      splitStartRowIndexes,
-      reasonTail,
       reasonFull,
-      registerPageStartCallback: helpers.registerPageStartCallback,
-      scaleProblematicCellsCallback: helpers.scaleProblematicCellsCallback,
-      debugLogger: helpers.debugLogger,
+      debug: this._debug,
     };
 
     if (this._debug._) {
@@ -1564,10 +1534,22 @@ export default class Table {
       );
     }
 
-    if (branch === 'splitFailure') {
-      return this._node.handleRowSplitFailure(payload);
+    const action = branch === 'splitFailure'
+      ? this._node.decideRowSplitFailure(decisionInput)
+      : this._node.decideRowOverflow(decisionInput);
+
+    if (action === ROW_OVERFLOW_ACTION.moveRow) {
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonTail);
+      return rowIndex - 1;
     }
-    return this._node.handleRowOverflow(payload);
+    if (action === ROW_OVERFLOW_ACTION.reduceRowAndMove) {
+      // * Reduce the problematic cells to the room of a full page, then
+      // * register/update splitBottom, and reevaluate the row (rowIndex - 1).
+      this._scaleProblematicCellsToHeight(row, fullPageHeight);
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonFull);
+      return rowIndex - 1;
+    }
+    return rowIndex;
   }
 
   _getRowShellHeights(row) {

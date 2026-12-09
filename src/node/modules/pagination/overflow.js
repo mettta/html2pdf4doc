@@ -1,8 +1,20 @@
 // Shared overflow helpers for table-like pagination. Keep geometry decisions reusable.
-// All functions expect adapters/callbacks so table, grid and future splitters
-// can share the tail-vs-full-page logic without duplicating DOM wiring.
+// The decision functions (decideRowOverflow, decideRowSplitFailure) return what
+// to do with a row that does not fit; the element (table, grid) does it, so
+// table, grid and future splitters share the tail-vs-full-page logic.
 // Important: helpers operate on problematic cell content only — caller controls
 // which nodes are scaled so TR/grid-row structure remains unchanged.
+
+// * What to do with a row that does not fit in the current window.
+export const ROW_OVERFLOW_ACTION = Object.freeze({
+  // * Start a new part at the row: it moves to the next page.
+  moveRow: 'moveRow',
+  // * Reduce the content of the problematic cells to the room of a full page,
+  // * then start a new part at the row.
+  reduceRowAndMove: 'reduceRowAndMove',
+  // * Leave the row where it is: nothing more can be done with it.
+  keepRow: 'keepRow',
+});
 
 import { debugFor } from '../../utils/debugFor.js';
 const _isDebug = debugFor('pagination');
@@ -71,43 +83,27 @@ export function scaleRowCellsToHeight({
  * @param {object} params
  * @param {string} [params.ownerLabel]
  * @param {number} params.rowIndex
- * @param {HTMLElement} params.row
+ * @param {HTMLElement|HTMLElement[]} params.row
  * @param {number} params.availableRowHeight - remaining space in current window.
  * @param {number} params.fullPageHeight - height budget for a dedicated page.
- * @param {number[]} params.splitStartRowIndexes - accumulator with split markers.
- * @param {string} params.reasonTail - log message for tail move.
- * @param {string} params.reasonFull - log message for full-page handling.
- * @param {function(number, number[], string):void} params.registerPageStartCallback - shared paginator hook.
- * @param {function(HTMLElement, number, Array<number>=):boolean} params.scaleProblematicCellsCallback
- * @param {function(string, object):void} [params.debugLogger]
- * @returns {number} - next row index to evaluate (re-check under new window)
+ * @param {string} [params.reasonFull] - log message for full-page handling.
+ * @param {Object} [params.debug] - the debug flags of the element
+ * @returns {string} one of ROW_OVERFLOW_ACTION
  */
-export function handleRowOverflow({
+export function decideRowOverflow({
   ownerLabel,
   rowIndex,
   row,
   availableRowHeight,
   fullPageHeight,
-  splitStartRowIndexes,
-  reasonTail,
   reasonFull,
-  registerPageStartCallback,
-  scaleProblematicCellsCallback,
-  debugLogger,
+  debug,
 }) {
   if (!ownerLabel) {
-    _isDebug(this) && console.warn('[handleRowOverflow] 👤 Owner wanted!', { owner: ownerLabel });
-  }
-  if (!Array.isArray(splitStartRowIndexes)) {
-    _isDebug(this) && console.warn('[pagination.overflow] splitStartRowIndexes must be an array.', { owner: ownerLabel });
-    return rowIndex;
-  }
-  if (typeof registerPageStartCallback !== 'function') {
-    _isDebug(this) && console.warn('[pagination.overflow] registerPageStart callback is required.', { owner: ownerLabel });
-    return rowIndex;
+    _isDebug(this) && console.warn('[decideRowOverflow] 👤 Owner wanted!', { owner: ownerLabel });
   }
 
-  // * handleRowOverflow (and its wrapper handleRowSplitFailure) are only called
+  // * decideRowOverflow (and its wrapper decideRowSplitFailure) are only called
   // * after Stage 5 in the table has determined that “the row does not fit in the current window.”
   // * Next come three specific branches, each with its own conditions.
   // *
@@ -116,11 +112,11 @@ export function handleRowOverflow({
   //      paginationResolveOverflowingRow → handleRowWithRowspan → paginationResolveRowWithRowspan
   // * 2) Already-sliced row, which again does not fit
   //      isSlice(row) == true
-  //      paginationResolveAlreadySlicedRow → resolveSplitFailure → _resolveRowSplitFailure → handleRowSplitFailure → handleRowOverflow
+  //      paginationResolveAlreadySlicedRow → resolveSplitFailure → _resolveRowSplitFailure → decideRowSplitFailure → decideRowOverflow
   // * 3) A fresh row that could not be sliced into fragments
   //      Entry condition: Stage 5 went through handleSplittableRow,
   //      but the cut of the row (paginationCutRowCells) gave no pieces: newRows is empty.
-  //      paginationProcessRowSplitResult calls onSplitFailure → _resolveRowSplitFailure → handleRowSplitFailure → handleRowOverflow
+  //      paginationProcessRowSplitResult calls onSplitFailure → _resolveRowSplitFailure → decideRowSplitFailure → decideRowOverflow
   // *************
   //  So these cases involve scaling problematic content.
   //  But the budget for scaling is always maximum — and that is fullPageHeight.
@@ -128,39 +124,28 @@ export function handleRowOverflow({
   if (availableRowHeight < fullPageHeight) {
     //      Here, availableRowHeight is the same as evaluation.tailWindowHeight,
     //      passed without changes (if there is no remainder, the value will be ≤ 0).
-    registerPageStartCallback(rowIndex, splitStartRowIndexes, reasonTail);
-    return rowIndex - 1;
+    //      When it is not given (undefined), the comparison is false, and the
+    //      row goes to the full-page branch below.
+    return ROW_OVERFLOW_ACTION.moveRow;
   }
 
   //  A row that still overflows a full page after one attempt cannot be fixed
   //  by moving or scaling it again: keep it in place and let it overflow.
   const canTrackRow = row !== null && typeof row === 'object';
   if (canTrackRow && rowsWithFullPageAttempt.has(row)) {
-    if (typeof debugLogger === 'function') {
-      debugLogger('⚠️ Full-page overflow persists after scaling: keep the row', { owner: ownerLabel, rowIndex });
-    }
-    return rowIndex;
+    debug && debug._ && console.log('⚠️ Full-page overflow persists after scaling: keep the row', { owner: ownerLabel, rowIndex });
+    return ROW_OVERFLOW_ACTION.keepRow;
   }
   canTrackRow && rowsWithFullPageAttempt.add(row);
 
-  if (typeof debugLogger === 'function') {
-    debugLogger('⚠️ Full-page overflow: scaling row before moving', { owner: ownerLabel, rowIndex, reasonFull });
-  }
+  debug && debug._ && console.log('⚠️ Full-page overflow: scaling row before moving', { owner: ownerLabel, rowIndex, reasonFull });
 
   //  ... otherwise we can try to “resolve” it in the full window by scaling the problematic CELLs content
-  //  (scaleProblematicCells)...
-  if (typeof scaleProblematicCellsCallback === 'function') {
-    scaleProblematicCellsCallback(row, fullPageHeight);
-  } else {
-    _isDebug(this) && console.warn('[pagination.overflow] scaleProblematicCells callback is missing.', { owner: ownerLabel, rowIndex });
-  }
-
-  // ... then register/update splitBottom, and reevaluate the row (rowIndex - 1)).
-  registerPageStartCallback(rowIndex, splitStartRowIndexes, reasonFull);
-  return rowIndex - 1;
+  //  (scaleProblematicCells), then register/update splitBottom, and reevaluate the row (rowIndex - 1)).
+  return ROW_OVERFLOW_ACTION.reduceRowAndMove;
 }
 
-//  handleRowSplitFailure exists so the “split produced no usable fragments” branch
+//  decideRowSplitFailure exists so the “split produced no usable fragments” branch
 //  has its own gatekeeper before we hand control back to the general overflow resolver.
 //  When Stage 5 fails to slice a row we’re dealing with the highest-risk scenario:
 //  the DOM may already contain half-inserted nodes, geometry caches might be stale,
@@ -169,21 +154,23 @@ export function handleRowOverflow({
 //  and a non‑negative availableRowHeight; missing data here means we cannot safely
 //  call the generic resolver. Second, it emits the failure‑specific diagnostics,
 //  making it obvious in logs that the slicer returned nothing and we’re falling back.
-//  Only after these guardrails does it delegate to handleRowOverflow,
+//  Only after these guardrails does it delegate to decideRowOverflow,
 //  which assumes geometry is sane and focuses on the pure decision
 //  “move to next page or scale in full-page context”.
-//  Putting those checks directly into handleRowOverflow would force
+//  Putting those checks directly into decideRowOverflow would force
 //  every normal overflow call to pay for failure-specific validation and logging,
-//  and would blur responsibility—handleRowOverflow would silently be doing two different jobs.
-//  By keeping handleRowSplitFailure as a dedicated shim, we isolate the slow path,
+//  and would blur responsibility—decideRowOverflow would silently be doing two different jobs.
+//  By keeping decideRowSplitFailure as a dedicated shim, we isolate the slow path,
 //  retain explicit logging for the failure case, and keep the core overflow logic tight and single-purpose.
 /**
- * Wrapper around handleRowOverflow used when slicing failed and the row must fallback.
+ * Wrapper around decideRowOverflow used when slicing failed and the row must fallback.
  * Performs additional validation so callers see diagnostics before routing to overflow resolver.
  *
  * 🤖 Validate fallback parameters and forward to tail/full-page resolver when slicing produced no usable fragments.
+ *
+ * @returns {string} one of ROW_OVERFLOW_ACTION
  */
-export function handleRowSplitFailure(params) {
+export function decideRowSplitFailure(params) {
   // * If only short tail space is available, move the row to next page (no scaling on tail).
   // * If we are already in full-page context, scale ONLY problematic TD/Cell content to fit full-page height.
   const {
@@ -194,7 +181,7 @@ export function handleRowSplitFailure(params) {
   } = params;
 
   if (!ownerLabel) {
-    _isDebug(this) && console.warn('[handleRowSplitFailure] 👤 Owner wanted!', { owner: ownerLabel });
+    _isDebug(this) && console.warn('[decideRowSplitFailure] 👤 Owner wanted!', { owner: ownerLabel });
   }
 
   if (!Number.isFinite(availableRowHeight) || availableRowHeight < 0) {
@@ -209,8 +196,8 @@ export function handleRowSplitFailure(params) {
       owner: ownerLabel,
       rowIndex,
     });
-    return rowIndex;
+    return ROW_OVERFLOW_ACTION.keepRow;
   }
 
-  return handleRowOverflow(params);
+  return decideRowOverflow.call(this, params);
 }

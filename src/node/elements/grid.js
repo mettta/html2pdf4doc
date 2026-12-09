@@ -2,6 +2,7 @@ import * as Logging from '../../utils/logging.js';
 import * as Paginator from './structuredElementPaginator.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION } from '../../journal/decisions.js';
+import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
 import { createLoopGuard } from '../../utils/loopGuard.js';
 
 const CONSOLE_CSS_END_LABEL = `background:#999;color:#FFF;padding: 0 4px;`;
@@ -408,30 +409,41 @@ export default class Grid {
   }
 
   _forwardGridOverflowFallback({ evaluation, splitStartRowIndexes, availableRowHeight, fullPageHeight = this._currentGridFullPartHeight, branch, reasonTail, reasonFull }) {
-    const helpers = this._composeGridOverflowHelpers();
-    const payload = {
+    // * The shared helpers decide what to do with the row that does not fit
+    // * (see decideRowOverflow); the grid does it.
+    const { rowIndex, row } = evaluation;
+    const decisionInput = {
       ownerLabel: `grid:${branch}` ,
       gridNode: this._currentGridNode,
       evaluation,
-      rowIndex: evaluation.rowIndex,
-      row: evaluation.row,
+      rowIndex,
+      row,
       availableRowHeight,
       fullPageHeight,
       splitStartRowIndexes,
       reasonTail: reasonTail || (branch === 'splitFailure' ? 'Grid split failed — move row to next page' : 'Grid slice overflow — move row to next page'),
       reasonFull: reasonFull || (branch === 'splitFailure' ? 'Grid split failed — scaled cells to full page' : 'Grid slice overflow — scaled cells to full page'),
-      registerPageStartCallback: helpers.registerPageStartCallback,
-      scaleProblematicCellsCallback: helpers.scaleProblematicCellsCallback,
-      debugLogger: helpers.debugLogger,
+      debug: this._debug,
     };
 
-    this._debug._ && console.log('[grid.overflow]', branch, payload);
+    this._debug._ && console.log('[grid.overflow]', branch, decisionInput);
 
-    if (branch === 'splitFailure') {
-      return this._node.handleRowSplitFailure(payload);
-    // 🤖 Shared helper scales problematic cells via scaleProblematicCellsCallback before re-evaluating the row on a full page.
+    const action = branch === 'splitFailure'
+      ? this._node.decideRowSplitFailure(decisionInput)
+      : this._node.decideRowOverflow(decisionInput);
+
+    if (action === ROW_OVERFLOW_ACTION.moveRow) {
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, decisionInput.reasonTail);
+      return rowIndex - 1;
     }
-    return this._node.handleRowOverflow(payload);
+    if (action === ROW_OVERFLOW_ACTION.reduceRowAndMove) {
+      // 🤖 Scale problematic cells before re-evaluating the row on a full page.
+      // 🤖 Mirrors Table's _scaleProblematicCellsToHeight: shrink only overflowing cells so the row fits the window.
+      Array.isArray(row) && this._scaleGridCellsToHeight(row, fullPageHeight);
+      this._registerPageStartAt(rowIndex, splitStartRowIndexes, decisionInput.reasonFull);
+      return rowIndex - 1;
+    }
+    return rowIndex;
   }
 
   _buildGridRowEvaluation({ rows, rowIndex, gridNode, splitBottom }) {
@@ -461,26 +473,6 @@ export default class Grid {
       cellStyles,
     };
   }
-
-
-  _composeGridOverflowHelpers() {
-    const registerPageStartCallback = this._registerPageStartAt.bind(this);
-    // const scaleCellsToHeightCallback = this._scaleGridCellsToHeight.bind(this);
-    const debugLogger = this._debug && this._debug._
-      ? (message, payload) => console.log(message, payload)
-      : undefined;
-
-    return {
-      registerPageStartCallback,
-      scaleProblematicCellsCallback: (row, targetHeight) => {
-        if (!Array.isArray(row)) return false;
-        return this._scaleGridCellsToHeight(row, targetHeight);
-      // 🤖 Mirrors Table's scaleProblematicCellsCallback: shrink only overflowing cells so the row fits the window.
-      },
-      debugLogger,
-    };
-  }
-
 
 
   _resolveGridOverflowingRow({ evaluation, splitStartRowIndexes }) {
