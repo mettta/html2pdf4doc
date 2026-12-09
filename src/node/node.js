@@ -21,7 +21,6 @@ import * as Cache from './modules/cache.js';
 import * as PaginationRows from './modules/pagination/rows.js';
 import * as PaginationFitters from './modules/pagination/fitters.js';
 import * as PaginationState from './modules/pagination/state.js';
-import * as PaginationKernel from './modules/pagination/kernel.js';
 import * as PaginationMetrics from './modules/pagination/metrics.js';
 import * as PaginationOverflow from './modules/pagination/overflow.js';
 import * as PaginationShortTail from './modules/pagination/shortTail.js';
@@ -121,7 +120,6 @@ export default class Node {
     Object.assign(this, PaginationRows);
     Object.assign(this, PaginationFitters);
     Object.assign(this, PaginationState);
-    Object.assign(this, PaginationKernel);
     Object.assign(this, PaginationMetrics);
     Object.assign(this, PaginationOverflow);
     Object.assign(this, PaginationShortTail);

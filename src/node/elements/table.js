@@ -922,10 +922,7 @@ export default class Table {
           });
         },
         onRefreshRows: ({ evaluation, newRows }) => {
-          this._node.paginationRefreshRowsAfterSplit(this._getSplitterAdapter(), {
-            rowIndex: evaluation.rowIndex,
-            rowSlices: newRows,
-          });
+          this._replaceCurrentTableRowWithSlices(evaluation.rowIndex, newRows);
         },
         onPlacement: ({ evaluation, newRows, insufficientRemainingWindow, isFirstPartEmptyInAnyTD, needsScalingInFullPage }) => (
           this._node.paginationHandleRowSlicesPlacement({
@@ -1102,7 +1099,7 @@ export default class Table {
       return;
     }
     this._debug._ && console.log(`🔗 The ROWSPAN group from row # ${blockStart} is taller than a part: it is reduced as one block, the next part starts at row # ${next}`);
-    Paginator.registerPageStartAt(this._getPaginatorAdapter(), next, splitStartRowIndexes, 'after a ROWSPAN group that is reduced as one block');
+    this._startPartAt(next, splitStartRowIndexes, 'after a ROWSPAN group that is reduced as one block');
   }
 
   _warnSpanGroupBlock() {
@@ -1250,25 +1247,24 @@ export default class Table {
     }
   }
 
-  _getPaginatorAdapter() {
-    // 🤖 Provide table-specific accessors so shared paginator utilities can read and update split-bottom geometry.
-    return {
-      label: 'table',
-      getSplitBottom: () => this._currentTableSplitBottom,
-      setSplitBottom: (value) => { this._currentTableSplitBottom = value; },
-      computeSplitBottomForElement: (element) => (
-        this._node.getTop(element, this._currentTable) + this._currentTableFullPartContentHeight
-      ),
-      getRows: () => this._currentTableDistributedRows,
-      shouldAssert: () => this._assert,
-      getDebug: () => this._debug,
-      getSplitBottomLog: () => this._logSplitBottom_,
-    };
+  _replaceCurrentTableRowWithSlices(rowIndex, rowSlices) {
+    // * The pieces of a cut row take its place in the rows of the table, and
+    // * the list of rows the split goes through is built again from them.
+    this._node.applyRowSlicesToEntriesAfterRowSplit(this._currentTableEntries, rowIndex, rowSlices);
+    this._updateCurrentTableDistributedRows();
+    if (this._currentTableRecordedParts) {
+      this._currentTableRecordedParts.currentRows = this._currentTableDistributedRows;
+    }
+    this._refreshCurrentTableRowFlags();
   }
 
-  _getSplitterAdapter() {
-    // 🤖 Expose row collection/guard hooks for shared slicer helpers; keeps table entries and recorder metadata in sync after DOM edits.
-    const guardConfigFactory = () => ({
+  _refreshCurrentTableRowFlags() {
+    // * The flags of the structure of the rows (ROWSPAN, COLSPAN, a different
+    // * number of cells) are computed again after each cut. This reads the
+    // * attributes of the cells only, with no layout. Nothing reads these
+    // * flags yet: they are kept for a fallback for irregular tables
+    // * (see _analyzeCurrentTableStructure).
+    const flags = this._node.computeRowFlags({
       rows: this._currentTableDistributedRows || [],
       DOM: this._DOM,
       cellTagFilter: (tag, cell) => {
@@ -1277,42 +1273,68 @@ export default class Table {
         return containerTag !== 'TFOOT' && (tag === 'TD' || tag === 'TH');
       },
     });
-
-    return {
-      label: 'table',
-      rows: {
-        getCurrentRows: () => this._currentTableDistributedRows || [],
-        replaceRow: ({ rowIndex, rowSlices }) => {
-          this._node.applyRowSlicesToEntriesAfterRowSplit(this._currentTableEntries, rowIndex, rowSlices);
-        },
-        syncEntries: () => {
-          this._updateCurrentTableDistributedRows();
-          if (this._currentTableRecordedParts) {
-            this._currentTableRecordedParts.currentRows = this._currentTableDistributedRows;
-          }
-        },
-        getGuardConfig: guardConfigFactory,
-        onRowsChanged: () => {
-          if (this._currentTableRecordedParts) {
-            this._currentTableRecordedParts.currentRows = this._currentTableDistributedRows;
-          }
-        },
-      },
-      guards: {
-        getConfig: guardConfigFactory,
-        onFlags: ({ flags }) => {
-          if (!flags) return;
-          this._currentTableHasRowspan = Boolean(flags.hasRowspan);
-          this._currentTableHasColspan = Boolean(flags.hasColspan);
-          this._currentTableInconsistentCells = Boolean(flags.inconsistentCells);
-        },
-      },
-    };
+    if (!flags) return;
+    this._currentTableHasRowspan = Boolean(flags.hasRowspan);
+    this._currentTableHasColspan = Boolean(flags.hasColspan);
+    this._currentTableInconsistentCells = Boolean(flags.inconsistentCells);
   }
 
-  _updateCurrentTableSplitBottom(elementOrValue, message = 'unknown case') {
-    // Delegate to element-level paginator helper (no behavior change)
-    Paginator.updateSplitBottom(this._getPaginatorAdapter(), elementOrValue, message);
+  /**
+   * Updates the split bottom: the bottom of the window of the current part,
+   * in the coordinates of the table.
+   * Accepts either a numeric value (absolute bottom) or a row from which
+   * the bottom is computed: the top of the row and the room of a part
+   * that starts a page.
+   *
+   * @param {number|HTMLElement} rowOrValue
+   * @param {string} [message]
+   */
+  _updateCurrentTableSplitBottom(rowOrValue, message = 'unknown case') {
+    const previous = this._currentTableSplitBottom;
+    const next = typeof rowOrValue === 'number'
+      ? rowOrValue
+      : this._node.getTop(rowOrValue, this._currentTable) + this._currentTableFullPartContentHeight;
+    this._currentTableSplitBottom = next;
+    this._logSplitBottom_.push(next);
+    Paginator.logSplitBottomUpdate({
+      label: 'table',
+      previous,
+      next,
+      source: rowOrValue,
+      message,
+      splitBottomLog: this._logSplitBottom_,
+      debug: this._debug,
+    });
+  }
+
+  /**
+   * Registers the start of a new part at a given row index and immediately
+   * advances the split bottom to the window of that part.
+   * Keeps splitStartRowIndexes strictly increasing; ignores invalid and
+   * duplicate indexes (see resolvePageStartIndex). Row 0 is not added to the
+   * starts: the table moves to the next page whole.
+   *
+   * @returns {number|null} the row where the part starts, or null when the
+   *   request is ignored
+   */
+  _startPartAt(index, splitStartRowIndexes, reason = 'register page start') {
+    const rows = this._currentTableDistributedRows;
+    const start = Paginator.resolvePageStartIndex({
+      index,
+      rowCount: rows.length,
+      lastStart: splitStartRowIndexes.at(-1),
+      assert: this._assert,
+      debug: this._debug,
+    });
+    if (start === null) return null;
+    // * The start is added before the window is computed: the window of
+    // * a part after another part is the room of a whole page
+    // * (see _currentTableFullPartContentHeight).
+    if (start > 0) {
+      splitStartRowIndexes.push(start);
+    }
+    this._updateCurrentTableSplitBottom(rows[start], start === 0 ? `${reason} (index=0)` : reason);
+    return start;
   }
 
   _registerPageStartAt(index, splitStartRowIndexes, reason = 'register page start') {
@@ -1336,19 +1358,20 @@ export default class Table {
       index = groupStart;
       reason = `${reason} (from the first row of its ROWSPAN group)`;
     }
-    // Delegate to element-level paginator helper (no behavior change)
-    const partCount = splitStartRowIndexes.length;
-    Paginator.registerPageStartAt(this._getPaginatorAdapter(), index, splitStartRowIndexes, reason);
-    // * The paginator may move the start to the next row, or ignore it
-    // * (see registerPageStartAt): the journal gets the start that is taken.
-    if (splitStartRowIndexes.length > partCount) {
+    const start = this._startPartAt(index, splitStartRowIndexes, reason);
+    // * The start may move to the next row, or be ignored
+    // * (see resolvePageStartIndex): the journal gets the start that is taken.
+    if (start > 0) {
       this._record(DECISION.partStartsAtRow, {
-        row: this._currentTableDistributedRows[splitStartRowIndexes.at(-1)],
+        row: this._currentTableDistributedRows[start],
         detail: reason,
         values: { splitBottom: this._currentTableSplitBottom },
       });
     }
     // * Row 0 starts the next page: the table moves there whole.
+    // * The flag is set after the window is computed: the window of the table
+    // * that moves whole is the room under the elements that move with it
+    // * (see _currentTableFullPartContentHeight).
     if (index === 0) {
       this._record(DECISION.elementMovesWhole, {
         row: this._currentTableDistributedRows[0],
