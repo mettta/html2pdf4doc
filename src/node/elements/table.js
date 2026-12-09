@@ -1080,13 +1080,18 @@ export default class Table extends RowSplitter {
   _collectCurrentTableMetrics() {
     // * Calculate table wrapper (empty table element) height
     // * to estimate the available space for table content.
+    // * In the separate border model, the empty table has a vertical
+    // * border-spacing above its row and one below it. The spacing above the
+    // * first row is already in the offset of the first row (tableTheadHeight
+    // * below, and the top of the rows in the window), so the wrapper keeps
+    // * only the spacing below the last row.
     const tableWrapperHeight = this._node.getEmptyNodeHeightByProbe(
       this._currentElement,
       // * We need content for the outer table tag to be rendered, but we reset
       // * the TD/TR styles because they are later considered individually for each cell.
       '<tr style="padding:0;border:0;"><td style="padding:0;border:0;"></td></tr>',
       false // * margins on the chunks are cleared
-    );
+    ) - this._getTableVerticalBorderSpacing();
 
     // TODO: Top margin is excluded since it's reset on new pages now!
     const tableTop = this._node.getTopForPageStartCandidate(this._currentElement, this._currentRoot);
@@ -1130,6 +1135,15 @@ export default class Table extends RowSplitter {
       + 2 * this._signpostHeight;
     this._currentPageFullPartHeight = this._currentFullPageHeight - partShell;
     this._currentFirstFullPartHeight = (this._currentFirstFullPageHeight ?? this._currentFullPageHeight) - partShell;
+  }
+
+  _getTableVerticalBorderSpacing() {
+    // * The vertical border-spacing of the table, or 0 when the borders are
+    // * collapsed (then the spacing is not drawn). The computed value is one
+    // * length for both directions, or two: horizontal, then vertical.
+    const style = this._DOM.getComputedStyle(this._currentElement);
+    if (style.borderCollapse !== 'separate') return 0;
+    return parseFloat(String(style.borderSpacing).split(' ').at(-1)) || 0;
   }
 
   _getDistributedRows(entries) {

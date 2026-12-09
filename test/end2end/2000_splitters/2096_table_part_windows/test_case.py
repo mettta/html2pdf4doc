@@ -225,6 +225,20 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('r8-line-3'), 2)
         self.helper.assert_element_on_the_page(tid('foot'), 2)
 
+    def test_18(self):
+        # * In the separate border model, the vertical border-spacing above
+        # * the first row of a part is counted once.
+        self.helper.open_case(path_to_this_test_file_folder, '18')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(4)
+        self.helper.assert_printed_pages(4)
+        self.helper.assert_element_on_the_page(tid('row-13'), 1)
+        self.helper.assert_element_on_the_page(tid('row-14'), 2)
+        self.helper.assert_element_on_the_page(tid('row-25'), 2)
+        self.helper.assert_element_on_the_page(tid('row-26'), 3)
+        self.helper.assert_element_on_the_page(tid('row-37'), 3)
+        self.helper.assert_element_on_the_page(tid('row-38'), 4)
+
     def open_case_with_logs(self, n):
         # * The usual way to open a case reads the console logs to check
         # * for errors, and reading them clears them. This one leaves them
