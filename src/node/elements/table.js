@@ -1282,6 +1282,16 @@ export default class Table extends RowSplitter {
     super._registerPageStartAt(index, splitStartRowIndexes, reason);
   }
 
+  _getExtraRoomOfPartThatMovesWhole() {
+    // * The table moves to the next page whole: its first part starts that
+    // * page and has no signpost above it. The room of a part that starts
+    // * a page (_currentFullPartHeight) keeps room for two signposts, because
+    // * before the table has a part it is also the size the rows are cut and
+    // * reduced for, and it must fit the parts after the first one. Only the
+    // * window of the first part gets back the room of the top signpost.
+    return this._signpostHeight;
+  }
+
   _getRowTop(row, table) {
     return this._node.getTop(row, table);
   }

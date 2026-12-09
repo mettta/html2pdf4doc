@@ -28,6 +28,10 @@ import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
  *   structure. Returns true when something is reduced;
  * - _replaceRowWithPieces({ evaluation, newRows, extraCapacity }): put the
  *   pieces of a cut row in its place, in the element and in the list of rows.
+ * A subclass may define:
+ * - _getExtraRoomOfPartThatMovesWhole(): the room the first part gets on top
+ *   of _currentFullPartHeight when the element moves to the next page whole
+ *   (0 by default).
  */
 export default class RowSplitter {
   /**
@@ -203,7 +207,18 @@ export default class RowSplitter {
    * start to the journal.
    */
   _registerPageStartAt(index, splitStartRowIndexes, reason = 'register page start') {
+    const wasMovedWhole = this._currentMovedWhole;
     const start = this._startPartAt(index, splitStartRowIndexes, reason);
+    // * The element moves to the next page whole: the window of its first
+    // * part may get more room than a part after another part
+    // * (see _getExtraRoomOfPartThatMovesWhole).
+    const extraRoom = this._getExtraRoomOfPartThatMovesWhole();
+    if (start === 0 && !wasMovedWhole && !splitStartRowIndexes.length && extraRoom > 0) {
+      this._updateSplitBottom(
+        this._currentSplitBottom + extraRoom,
+        'the first part of the element that moves whole gets more room',
+      );
+    }
     // * The start may move to the next row, or be ignored
     // * (see resolvePageStartIndex): the journal gets the start that is taken.
     if (start > 0) {
@@ -225,6 +240,10 @@ export default class RowSplitter {
       });
       this._currentMovedWhole = true;
     }
+  }
+
+  _getExtraRoomOfPartThatMovesWhole() {
+    return 0;
   }
 
   // ===== Overflow / Scaling =====

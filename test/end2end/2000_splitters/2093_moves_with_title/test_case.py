@@ -40,12 +40,17 @@ class Test(BaseCase):
 
     def test_02(self):
         # * A table after a title.
+        # * The table moves to page 2 whole, with the title. Its first part
+        # * starts the page and has no signpost above it, so it gets the room
+        # * of that signpost: row 17 fits there.
         self.helper.open_case(path_to_this_test_file_folder, '02')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(3)
         self.helper.assert_printed_pages(3)
         self.helper.assert_element_on_the_page(tid('title'), 2)
         self.helper.assert_element_on_the_page(tid('row-1'), 2)
+        self.helper.assert_element_on_the_page(tid('row-17'), 2)
+        self.helper.assert_element_on_the_page(tid('row-18'), 3)
         self.helper.assert_element_on_the_page(tid('row-20'), 3)
 
     def test_03(self):
