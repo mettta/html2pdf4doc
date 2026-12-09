@@ -16,12 +16,23 @@ import { normalizeLegacyConfigParams } from './config.js';
 import { forceLayoutParticipation } from './utils/forceLayoutParticipation.js';
 import { createMutationQueue } from './mutations/queue.js';
 import { waitForProgrammaticRenderReady } from './renderReady.js';
+import RunContext from './runContext.js';
 
 const CONSOLE_CSS_LABEL = `color:Gray;border:1px solid;`
 
 export default class App {
-  constructor(params) {
+  /**
+   * @param {Object} params - the options of the run
+   * @param {Object} [hooks]
+   * @param {function(RunContext):void} [hooks.onRunContext] - called when the
+   *   context of the run is created, so that the caller can reach its journal
+   *   (see index.js)
+   */
+  constructor(params, { onRunContext } = {}) {
     this.params = normalizeLegacyConfigParams(params);
+    this.onRunContext = onRunContext;
+    // * The context of the run (see runContext.js), created in render.
+    this.context = null;
     this.forcedDebugMode = isTruthy(params.forcedDebugMode);
     this.debugMode = isTruthy(params.debugMode) || this.forcedDebugMode;
     this.preloader = params.preloader;
@@ -88,12 +99,22 @@ export default class App {
     });
     this.debugMode && console.timeEnd("⏱️ DOM helpers init time");
 
+    this.context = new RunContext({
+      config: this.config,
+      DOM,
+      selector: this.selector,
+    });
+    this.onRunContext?.(this.context);
+
     this.debugMode && console.time("⏱️ node helpers init time");
     const node = new Node({
       config: this.config,
       DOM: DOM,
       selector: this.selector,
+      context: this.context,
     });
+    this.context.node = node;
+    this.context.markers = node._markers;
     this.debugMode && console.timeEnd("⏱️ node helpers init time");
 
     // * ⏰ window.addEventListener("load")
@@ -131,6 +152,7 @@ export default class App {
       node: node,
     });
     layout.create();
+    this.context.layout = layout;
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Layout time");
     if (!layout.success) {
@@ -158,6 +180,7 @@ export default class App {
       layout: layout,
     });
     this.debugMode && console.timeEnd("⏱️ Paper time");
+    this.context.paper = paper;
     if (!paper || !paper.bodyHeight || !paper.bodyWidth) {
       this.debugMode && console.error('Failed to create paper calculations.\n\nWe have to interrupt the process of creating PDF preview.');
       return
@@ -181,6 +204,7 @@ export default class App {
       referenceWidth: paper.bodyWidth,
       mutationQueue,
     }).calculate();
+    this.context.pages = pages;
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Pages time");
 
@@ -238,6 +262,8 @@ export default class App {
       previewValidations,
     }).init();
     this.debugMode && console.timeEnd("⏱️ Validator time");
+
+    this.context.journal.complete();
 
     // * set the attribute that means that rendering is completed successfully
     DOM.setAttribute(layout.root, '[success]');

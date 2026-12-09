@@ -40,9 +40,13 @@ export default class Node {
   constructor({
     config,
     DOM,
-    selector
+    selector,
+    context = null,
   }) {
     this._config = config;
+    // * The context of the run (see runContext.js): the journal of decisions
+    // * and the other objects the parts of the layout share.
+    this._context = context;
     this._DOM = DOM;
     this._selector = selector;
     // * From config:
