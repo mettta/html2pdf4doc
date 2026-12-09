@@ -32,7 +32,11 @@ class Test(BaseCase):
             for record in journal['records']
             if record['decision'] != 'rowFits'
         ]
+        # * The slicer first reduces the image to the room of a part that
+        # * starts a page, while it plans the cut of the row; the row is not
+        # * cut, and later it is reduced again to the room the TFOOT leaves.
         assert story == [
+            ('table-1', 'row-2', 'blockReducedInRow'),
             ('table-1', 'row-2', 'lastRowMovesWithTfoot'),
             ('table-1', 'row-2', 'partStartsAtRow'),
             ('table-1', 'row-2', 'lastRowReducedForTfoot'),
@@ -44,3 +48,17 @@ class Test(BaseCase):
         # * Each record has the exact values and the rounded ones.
         reduced = next(r for r in journal['records'] if r['decision'] == 'rowReduced')
         assert reduced['rounded']['targetHeight'] == round(reduced['values']['targetHeight']), reduced
+
+    def test_02(self):
+        # * A block that the slicer reduces while it plans the cut of a row
+        # * is in the journal, with the height it is reduced to.
+        self.helper.open_case(path_to_this_test_file_folder, '02')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="tall-box"]', 2)
+        records = self.execute_script('return HTML2PDF4DOC.getJournal()')['records']
+        reduced = [r for r in records if r['decision'] == 'blockReducedInRow']
+        assert [r['target'] for r in reduced] == ['row-2'], records
+        height = self.execute_script(
+            "return document.querySelector('[data-testid=tall-box]').getBoundingClientRect().height")
+        assert abs(reduced[0]['values']['reducedHeight'] - height) <= 1, (reduced, height)
+

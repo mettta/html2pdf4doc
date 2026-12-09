@@ -19,6 +19,9 @@ export const DECISION = Object.freeze({
   rowCut: 'rowCut',
   // * The content of the row is reduced to a height.
   rowReduced: 'rowReduced',
+  // * A block in the row that cannot be cut, such as an image, is reduced
+  // * by the slicer, so that the row can be cut or fit in the room it has.
+  blockReducedInRow: 'blockReducedInRow',
 
   // * Tables and grids: the parts.
 

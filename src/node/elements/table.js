@@ -799,6 +799,8 @@ export default class Table extends RowSplitter {
       debug: this._debug,
     });
 
+    this._recordBlockReductions(row, cut.reductions);
+
     const newRows = this._assembleTableRowPieces({ row, rowIndex, cells, cellPieces: cut.cellPieces });
 
     // ********************

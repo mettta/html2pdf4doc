@@ -76,9 +76,13 @@ export function paginationCalculateRowSplitBudget({
  * @param {number} params.fullPageHeight - the room of the next pieces
  * @param {Object} [params.debug]
  * @returns {{ cellPieces: HTMLElement[][], isFirstPartEmptyInAnyTD: boolean,
- *   needsScalingInFullPage: boolean, isFirstPartReduced: boolean }}
+ *   needsScalingInFullPage: boolean, isFirstPartReduced: boolean,
+ *   reductions: Object[] }}
  *   cellPieces holds the pieces of each cell, in the order of the cells;
- *   it is empty when the row is not cut.
+ *   it is empty when the row is not cut. reductions are the blocks reduced
+ *   for the cut, as planned by getSplitPointsPerCells: they are applied
+ *   whether the row is cut or not, and the element writes them to the
+ *   journal of decisions.
  */
 export function paginationCutRowCells({
   cells,
@@ -110,13 +114,14 @@ export function paginationCutRowCells({
 
   // * The row is cut by these split points, so the reductions they were
   // * planned with are applied now, before the cells are cut.
-  const reductionWrappers = this.applyCellReductions(computed.reductions);
+  const reductions = computed.reductions || [];
+  const reductionWrappers = this.applyCellReductions(reductions);
   splitPointsPerCell = this.moveSplitPointsToReductionWrappers(splitPointsPerCell, reductionWrappers);
 
   const hasSplits = splitPointsPerCell.some(points => Array.isArray(points) && points.length);
   if (!hasSplits) {
     _isDebug(this) && console.log('🔴 There is no Split');
-    return { cellPieces: [], isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced };
+    return { cellPieces: [], isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced, reductions };
   }
 
   const cellPieces = this.sliceCellsBySplitPoints({
@@ -125,7 +130,7 @@ export function paginationCutRowCells({
     sliceCell: ({ cell, index, splitPoints }) => this.sliceNodeBySplitPoints({ index, rootNode: cell, splitPoints }),
   });
 
-  return { cellPieces, isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced };
+  return { cellPieces, isFirstPartEmptyInAnyTD, needsScalingInFullPage, isFirstPartReduced, reductions };
 }
 
 /**

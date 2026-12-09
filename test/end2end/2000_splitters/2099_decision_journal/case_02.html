@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A block reduced while the row is cut</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='300px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+
+    <!-- styles for test element -->
+    <style>
+      .line-red {
+        line-height: 10px;
+      }
+
+      .line-green {
+        line-height: 10px;
+      }
+
+      .line-blue {
+        line-height: 10px;
+      }
+
+      .table-testing {
+        font-family: Arial, Helvetica, sans-serif;
+        width: 100%;
+        margin: 10px 0;
+
+        border-collapse: collapse;
+
+        font-size: 9px;
+        line-height: 10px;
+      }
+    </style>
+    <!-- line-height = 1 (10) -->
+    <!-- 1 step to shift by 1 line is 20 pixels -->
+</head>
+
+<body>
+  <!--
+    A table with two rows on a page of 200px. The second row has a block of
+    200px that cannot be cut. It does not fit on page 1: the slicer reduces
+    the block to the room of a part that starts a page, the row is not cut,
+    and it moves to page 2. The journal of decisions tells that the block
+    was reduced, and to what height.
+    Expected: the row on page 2, the block reduced; the journal has
+    a blockReducedInRow record for row 2 with that height.
+  -->
+  <!-- <div data-testid="pusher" filler style="height:50px"></div> -->
+  <table class="table-testing" border="1">
+    <caption>Table: caption</caption>
+    <colgroup>
+      <col width="20%">
+      <col width="80%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>TH1</th>
+        <th>TH2</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td></td>
+        <td>
+          <div data-testid="box" filler="yellow" style="height: 100px;"><!-- it doesn't scale --></div>
+        </td>
+      </tr>
+      <tr>
+        <td></td>
+        <td>
+          <div data-testid="tall-box" filler="yellow" style="height: 200px;"></div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+
+</html>

@@ -115,6 +115,19 @@ export default class RowSplitter {
     this._record(DECISION.rowCut, { row, values: { pieces: pieces.length } });
   }
 
+  _recordBlockReductions(row, reductions) {
+    // * The slicer may reduce a block that cannot be cut, such as an image,
+    // * while it plans the cut of a row (see getSplitPointsPerCells). Each
+    // * reduction is written to the journal, with the height the block is
+    // * reduced to and whether it is in the first piece of the row.
+    (reductions || []).forEach(({ reducedHeight, inFirstPart }) => {
+      this._record(DECISION.blockReducedInRow, {
+        row,
+        values: { reducedHeight, inFirstPart: Boolean(inFirstPart) },
+      });
+    });
+  }
+
   // ===== Split Geometry =====
 
   /**

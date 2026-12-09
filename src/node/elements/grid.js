@@ -607,6 +607,7 @@ export default class Grid extends RowSplitter {
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
     if (startsInWindow) {
       this._node.applyCellReductions(reductions);
+      this._recordBlockReductions(row, reductions);
     }
     const fitsWhole = Boolean(isFirstPartReduced) && Boolean(this._buildGridRowEvaluation({
       rows: this._currentRows,
@@ -692,6 +693,8 @@ export default class Grid extends RowSplitter {
       fullPageHeight: this._currentFullPartHeight,
       debug: this._debug,
     });
+
+    this._recordBlockReductions(row, cut.reductions);
 
     const newRows = this._assembleGridRowPieces({ row, cells, cellPieces: cut.cellPieces });
 
