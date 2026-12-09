@@ -1,7 +1,6 @@
 import RowSplitter from './rowSplitter.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION } from '../../journal/decisions.js';
-import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 import { createLoopGuard } from '../../utils/loopGuard.js';
 
 const CONSOLE_CSS_END_LABEL = `background:#999;color:#FFF;padding: 0 4px;`;
@@ -444,43 +443,18 @@ export default class Grid extends RowSplitter {
       firstPartHeight: budget.firstPartHeight,
     });
 
-    // * Shared post-processing, done by the grid: replace the row with its
-    // * pieces, place them, or fall back when the row is not cut.
-    // * A grid does not absorb a short last piece (there is no bottom signpost
-    // * to give back in a grid part).
-    const outcome = this._node.classifyRowSplitResult({ evaluation, splitResult });
-    let updatedIndex;
-    if (outcome === ROW_SPLIT_OUTCOME.cut) {
-      const { newRows } = splitResult;
-      // * The cells of the slices are already in the grid
-      // * (see _assembleGridRowPieces), so only the original cells are removed here.
-      // * The list of rows is updated once, in _replaceCurrentGridRowWithSlices:
-      // * updating it twice would put the slices into the list twice.
-      this._removeOriginalGridRowCells(evaluation.row);
-      this._replaceCurrentGridRowWithSlices(rowIndex, newRows);
-      updatedIndex = this._placeRowPieces({
-        evaluation,
-        newRows,
-        insufficientRemainingWindow: budget.insufficientRemainingWindow,
-        isFirstPartEmptyInAnyTD: splitResult.isFirstPartEmptyInAnyTD,
-        needsScalingInFullPage: splitResult.needsScalingInFullPage,
-        splitStartRowIndexes,
-      });
-    } else if (outcome === ROW_SPLIT_OUTCOME.fitsAfterReduction) {
-      // * Roll back the index so that the split loop measures the row again.
-      updatedIndex = rowIndex - 1;
-    } else {
-      updatedIndex = this._forwardOverflowFallback({
-        rowIndex,
-        row: evaluation.row,
-        splitStartRowIndexes,
-        availableRowHeight: evaluation.tailWindowHeight,
-        fullPageHeight: this._currentFullPartHeight,
-        reasonTail: 'Grid split failed — move row to next page',
-        reasonFull: 'Grid split failed — scaled cells to full page',
-        branch: 'splitFailure',
-      });
-    }
+    // * Shared post-processing: replace the row with its pieces
+    // * (see _replaceRowWithPieces), place them, or fall back when the row
+    // * is not cut.
+    const updatedIndex = this._applyRowSplitResult({
+      evaluation,
+      splitResult,
+      insufficientRemainingWindow: budget.insufficientRemainingWindow,
+      fullPageHeight: this._currentFullPartHeight,
+      splitStartRowIndexes,
+      reasonTail: 'Grid split failed — move row to next page',
+      reasonFull: 'Grid split failed — scaled cells to full page',
+    });
 
     this.logGroupEnd('[grid.split] Stage5 — splittable row');
     return updatedIndex;
@@ -760,6 +734,17 @@ export default class Grid extends RowSplitter {
       pieces.push(pieceCells);
     }
     return pieces;
+  }
+
+  _replaceRowWithPieces({ evaluation, newRows }) {
+    // * The cells of the slices are already in the grid
+    // * (see _assembleGridRowPieces), so only the original cells are removed here.
+    // * The list of rows is updated once, in _replaceCurrentGridRowWithSlices:
+    // * updating it twice would put the slices into the list twice.
+    // * A grid does not absorb a short last piece (there is no bottom signpost
+    // * to give back in a grid part).
+    this._removeOriginalGridRowCells(evaluation.row);
+    this._replaceCurrentGridRowWithSlices(evaluation.rowIndex, newRows);
   }
 
   _removeOriginalGridRowCells(row) {

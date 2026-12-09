@@ -2,6 +2,7 @@ import * as Logging from '../../utils/logging.js';
 import * as Paginator from './structuredElementPaginator.js';
 import { DECISION } from '../../journal/decisions.js';
 import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
+import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 
 /**
  * The steps that Table and Grid take in the same way when they split an
@@ -24,7 +25,9 @@ import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
  * - _scaleProblematicCellsToHeight(row, targetHeight): reduce the content of
  *   the cells of a row that overflow, so that the row fits in the target
  *   height. The row itself (a TR, the cells of a grid row) keeps its
- *   structure. Returns true when something is reduced.
+ *   structure. Returns true when something is reduced;
+ * - _replaceRowWithPieces({ evaluation, newRows, extraCapacity }): put the
+ *   pieces of a cut row in its place, in the element and in the list of rows.
  */
 export default class RowSplitter {
   /**
@@ -342,5 +345,56 @@ export default class RowSplitter {
 
     // * Roll back index to re-check from the newly updated splitBottom context.
     return rowIndex - 1;
+  }
+
+  /**
+   * Acts on the result of the cut of a row (see classifyRowSplitResult):
+   * - the row is cut: its pieces take its place (see _replaceRowWithPieces)
+   *   and are placed (see _placeRowPieces);
+   * - the row is not cut, but the slicer reduced it so that it fits: the
+   *   split loop measures it again;
+   * - the row is not cut: it moves or is reduced (see
+   *   _forwardOverflowFallback, branch 'splitFailure').
+   *
+   * @returns {number} the index for the split loop to continue from
+   */
+  _applyRowSplitResult({
+    evaluation,
+    splitResult,
+    insufficientRemainingWindow,
+    fullPageHeight,
+    splitStartRowIndexes,
+    extraCapacity,
+    reasonTail,
+    reasonFull,
+  }) {
+    const { rowIndex, row } = evaluation;
+    const outcome = this._node.classifyRowSplitResult({ evaluation, splitResult });
+    if (outcome === ROW_SPLIT_OUTCOME.cut) {
+      const { newRows } = splitResult;
+      this._replaceRowWithPieces({ evaluation, newRows, extraCapacity });
+      return this._placeRowPieces({
+        evaluation,
+        newRows,
+        insufficientRemainingWindow,
+        isFirstPartEmptyInAnyTD: splitResult.isFirstPartEmptyInAnyTD,
+        needsScalingInFullPage: splitResult.needsScalingInFullPage,
+        splitStartRowIndexes,
+      });
+    }
+    if (outcome === ROW_SPLIT_OUTCOME.fitsAfterReduction) {
+      // * Roll back the index so that the split loop measures the row again.
+      return rowIndex - 1;
+    }
+    return this._forwardOverflowFallback({
+      rowIndex,
+      row,
+      availableRowHeight: evaluation.tailWindowHeight,
+      fullPageHeight,
+      splitStartRowIndexes,
+      reasonTail,
+      reasonFull,
+      branch: 'splitFailure',
+    });
   }
 }

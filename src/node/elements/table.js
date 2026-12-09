@@ -1,7 +1,6 @@
 import RowSplitter from './rowSplitter.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION, REASON } from '../../journal/decisions.js';
-import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 
 // TODO(table): Unsupported features planned later
 // - colSpan/rowSpan splitting across pages (complex layout heuristics)
@@ -922,45 +921,19 @@ export default class Table extends RowSplitter {
       fullPageHeight,
     });
 
-    // * Shared post-processing, done by the table: replace the row with its
-    // * pieces, place them, or fall back when the row is not cut.
-    const outcome = this._node.classifyRowSplitResult({ evaluation, splitResult });
-    let updatedIndex;
-    if (outcome === ROW_SPLIT_OUTCOME.cut) {
-      const { newRows } = splitResult;
-      this._replaceRowInDOM(row, newRows);
-      if (evaluation.isLastRow) {
-        this._node.absorbShortTrailingSliceIfFits({
-          slices: newRows,
-          extraCapacity,
-          ownerLabel: 'table',
-          debug: this._debug,
-        });
-      }
-      this._replaceCurrentTableRowWithSlices(rowIndex, newRows);
-      updatedIndex = this._placeRowPieces({
-        evaluation,
-        newRows,
-        insufficientRemainingWindow: budget.insufficientRemainingWindow,
-        isFirstPartEmptyInAnyTD: splitResult.isFirstPartEmptyInAnyTD,
-        needsScalingInFullPage: splitResult.needsScalingInFullPage,
-        splitStartRowIndexes,
-      });
-    } else if (outcome === ROW_SPLIT_OUTCOME.fitsAfterReduction) {
-      // * Roll back the index so that the split loop measures the row again.
-      updatedIndex = rowIndex - 1;
-    } else {
-      updatedIndex = this._forwardOverflowFallback({
-        rowIndex,
-        row,
-        availableRowHeight: evaluation.tailWindowHeight,
-        fullPageHeight,
-        splitStartRowIndexes,
-        reasonTail: 'Split failed — move row to next page',
-        reasonFull: 'Scaled TDs to fit full-page',
-        branch: 'splitFailure',
-      });
-    }
+    // * Shared post-processing: replace the row with its pieces
+    // * (see _replaceRowWithPieces), place them, or fall back when the row
+    // * is not cut.
+    const updatedIndex = this._applyRowSplitResult({
+      evaluation,
+      splitResult,
+      insufficientRemainingWindow: budget.insufficientRemainingWindow,
+      fullPageHeight,
+      splitStartRowIndexes,
+      extraCapacity,
+      reasonTail: 'Split failed — move row to next page',
+      reasonFull: 'Scaled TDs to fit full-page',
+    });
 
     this.logGroupEnd(`🔳 Try to split the ROW ${rowIndex} (from ${this._currentRows.length})`);
     return updatedIndex;
@@ -1424,6 +1397,24 @@ export default class Table extends RowSplitter {
     const signpost = this._node.createSignpost('(table continues on the next page)', this._signpostDrawnHeight);
     signpost && this._node.markBottomSignpost(signpost);
     return signpost
+  }
+
+  _replaceRowWithPieces({ evaluation, newRows, extraCapacity }) {
+    // * The pieces of a cut row take its place in the table and in the list
+    // * of rows. A short last piece of the last row may join the piece before
+    // * it, in the room the bottom signpost gives back (see
+    // * absorbShortTrailingSliceIfFits).
+    const { row, rowIndex } = evaluation;
+    this._replaceRowInDOM(row, newRows);
+    if (evaluation.isLastRow) {
+      this._node.absorbShortTrailingSliceIfFits({
+        slices: newRows,
+        extraCapacity,
+        ownerLabel: 'table',
+        debug: this._debug,
+      });
+    }
+    this._replaceCurrentTableRowWithSlices(rowIndex, newRows);
   }
 
   _replaceRowInDOM(row, newRows) {
