@@ -1,5 +1,5 @@
 // Shared helpers for building row evaluation snapshots during pagination.
-// Mixed into Node so helpers can reuse measurement utilities and stay adapter-friendly.
+// Mixed into Node so helpers can reuse its measurement utilities.
 
 import { debugFor } from '../../utils/debugFor.js';
 const _isDebug = debugFor('pagination');
@@ -7,7 +7,7 @@ const _isDebug = debugFor('pagination');
 /**
  * 🤖 Capture per-row geometry relative to the current split bottom.
  * 🤖 Geometry: stores row top/bottom, next marker, and tail window height
- * so Stage-5 decisions can reason about available space.
+ * so the decisions about a row that does not fit can reason about available space.
  *
  * Returns null when rowIndex falls outside the provided rows array.
  */

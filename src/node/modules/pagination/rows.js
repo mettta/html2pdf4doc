@@ -1,5 +1,6 @@
 // Shared helpers for balancing row slices across table-like elements.
-// Each helper is adapter-driven so table/grid can plug in their DOM utilities.
+// Each helper takes the data and the callbacks it needs as parameters, so
+// a table and a grid can use it with their own rows and cells.
 
 import { debugFor } from '../../utils/debugFor.js';
 const _isDebug = debugFor('pagination');

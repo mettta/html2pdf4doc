@@ -437,7 +437,8 @@ export default class Table extends RowSplitter {
       return updatedIndex;
     }
 
-    // Stage 5 — the row does not fit in the current window: route the row through spans fallback / slicing / scaling decisions.
+    // * The row does not fit in the current window: it is cut, moved or
+    // * reduced (see _resolveOverflowingRow).
     const updatedIndex = this._resolveOverflowingRow({
       evaluation,
       splitStartRowIndexes,
@@ -867,7 +868,7 @@ export default class Table extends RowSplitter {
       return result;
     }
 
-    // Primary path (Stage 5): attempt to slice the row.
+    // * The usual case: try to cut the row.
     if (!this._node.isSlice(row)) {
       return this._resolveSplittableRow({ evaluation, splitStartRowIndexes, extraCapacity });
     }
@@ -887,7 +888,8 @@ export default class Table extends RowSplitter {
   }
 
   _resolveSplittableRow({ evaluation, splitStartRowIndexes, extraCapacity }) {
-    // 🤖 Stage-5 "splittable" branch: compute the budget, cut the row, then post-process placement with shared helpers.
+    // * A row that can be cut: compute the room for its first piece, cut the
+    // * row, then act on the result (see _applyRowSplitResult).
     const { rowIndex, row } = evaluation;
 
     this._debug._ && console.group(

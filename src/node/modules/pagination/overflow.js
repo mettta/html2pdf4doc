@@ -104,7 +104,7 @@ export function decideRowOverflow({
   }
 
   // * decideRowOverflow (and its wrapper decideRowSplitFailure) are only called
-  // * after Stage 5 in the table has determined that “the row does not fit in the current window.”
+  // * after the split loop has found that the row does not fit in the current window.
   // * Next come three specific branches, each with its own conditions.
   // *
   // * 1) ROWSPAN fallback
@@ -115,10 +115,12 @@ export function decideRowOverflow({
   //      _resolveOverflowingRow → _forwardOverflowFallback (branch 'alreadySliced') → decideRowOverflow
   //      (in the grid: _resolveGridOverflowingRow → _forwardOverflowFallback)
   // * 3) A fresh row that could not be sliced into fragments
-  //      Entry condition: Stage 5 went through the splittable row path,
+  //      Entry condition: the row went through the splittable row path,
   //      but the cut of the row (paginationCutRowCells) gave no pieces: newRows is empty.
-  //      classifyRowSplitResult gives notCut, and _resolveSplittableRow falls back:
+  //      classifyRowSplitResult gives notCut, and _applyRowSplitResult (rowSplitter.js) falls back:
   //      _forwardOverflowFallback (branch 'splitFailure') → decideRowSplitFailure → decideRowOverflow
+  // * 4) A grid row whose cells give no line height to plan a cut
+  //      _resolveGridSplittableRow → _forwardOverflowFallback (branch 'metricsMissing') → decideRowOverflow
   // *************
   //  So these cases involve scaling problematic content.
   //  But the budget for scaling is always maximum — and that is fullPageHeight.

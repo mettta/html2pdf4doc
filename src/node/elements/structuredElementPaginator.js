@@ -82,10 +82,11 @@ export function resolvePageStartIndex({ index, rowCount, lastStart, assert = fal
   }
 
   if (idx >= rowCount) {
-    // * Stage 5 always replays the same row after it tweaks the window:
-    // * the handler returns rowIndex - 1, the surrounding for immediately does index++,
-    // * and that lands the row back on the next iteration with the updated splitBottom.
-    // * Until the tail has truly moved to the next part, the different Stage 5 branches
+    // * The handling of a row that does not fit always replays the same row
+    // * after it changes the window: it returns rowIndex - 1, the split loop
+    // * immediately does index++, and that lands the row back on the next
+    // * iteration with the updated splitBottom.
+    // * Until the tail has truly moved to the next part, the different branches
     // * keep issuing the very same targetIndex, so the final call sometimes tries
     // * to “advance” past the end of rows. The guard (and early return) doesn’t signal a bug -
     // * it just cancels that redundant request so the source table never ends up empty

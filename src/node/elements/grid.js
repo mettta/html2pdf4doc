@@ -189,11 +189,10 @@ export default class Grid extends RowSplitter {
 
     this.log('grid.split', {firstPartHeight, fullPagePartHeight});
 
-    //? #grid_refactor
-    //  captures the active grid node, current rows, and full-page metrics
-    //  in instance fields, letting the adapter feed consistent data
-    //  into the shared paginator log, share currentRows through a single entries container,
-    //  and collect the parts we build for downstream analysis/debugging.
+    // * The split state: the grid, its rows and the room of a part that
+    // * starts a page (see _resetSplitState in rowSplitter.js). The rows are
+    // * also shared through the entries container, which collects the parts
+    // * for analysis and debugging.
     this._currentElement = gridNode;
     this._currentRows = currentRows;
     this._currentPageFullPartHeight = fullPagePartHeight;
@@ -231,9 +230,9 @@ export default class Grid extends RowSplitter {
     }
 
     // === Pagination across rows ===
-    //? #grid_refactor
-    //  replaces bespoke split-bottom math with updateSplitBottom/registerPageStartAt,
-    //  so page windows and split indexes are maintained by the same helpers Table uses.
+    // * The window of the current part and the starts of the parts are kept
+    // * by the same methods as for a table (_updateSplitBottom and
+    // * _registerPageStartAt in rowSplitter.js).
 
     const splitStartRowIndexes = [];
     this._currentSplitStarts = splitStartRowIndexes;
@@ -259,7 +258,7 @@ export default class Grid extends RowSplitter {
     for (let rowIndex = 0; rowIndex < currentRows.length; rowIndex += 1) {
       tickLoopGuard();
 
-      // 🤖 Stage 5 — build row evaluation shared with Table; includes cached cell styles for reuse in split helpers.
+      // 🤖 Measure the row against the window; includes cached cell styles for reuse in split helpers.
 
       const evaluation = this._buildGridRowEvaluation({
         rows: currentRows,
@@ -283,7 +282,7 @@ export default class Grid extends RowSplitter {
       }
 
       const updatedIndex = this._resolveGridOverflowingRow({ evaluation, splitStartRowIndexes });
-      // 🤖 If Stage 5 fails to produce slices (needsScalingInFullPage), _forwardOverflowFallback handles full-page scaling before we retry the row.
+      // 🤖 If the cut gives no slices, _forwardOverflowFallback moves the row or scales it to a full page before we retry the row.
       if (updatedIndex < rowIndex) {
         rowIndex = Math.max(updatedIndex, -1);
       }
@@ -393,7 +392,7 @@ export default class Grid extends RowSplitter {
   _resolveGridSplittableRow({ evaluation, splitStartRowIndexes }) {
     const { rowIndex } = evaluation;
 
-    this._debug._ && console.group('%c[grid.split] Stage5 — splittable row', 'color:#0080ff', {
+    this._debug._ && console.group('%c[grid.split] cut a row that does not fit', 'color:#0080ff', {
       rowIndex,
       row: evaluation.row,
       tailWindowHeight: evaluation.tailWindowHeight,
@@ -433,7 +432,7 @@ export default class Grid extends RowSplitter {
       budget,
     });
     if (placedIndex != null) {
-      this.logGroupEnd('[grid.split] Stage5 — splittable row');
+      this.logGroupEnd('[grid.split] cut a row that does not fit');
       return placedIndex;
     }
 
@@ -456,7 +455,7 @@ export default class Grid extends RowSplitter {
       reasonFull: 'Grid split failed — scaled cells to full page',
     });
 
-    this.logGroupEnd('[grid.split] Stage5 — splittable row');
+    this.logGroupEnd('[grid.split] cut a row that does not fit');
     return updatedIndex;
   }
 
@@ -858,7 +857,7 @@ export default class Grid extends RowSplitter {
     // currentRows arrive via the shared entries container; fallback keeps older callers working.
 
     // Allow the DOM module to tell us what counts as an element.
-    // Grid adapters sit between plain HTMLElements and wrappers returned by getPreparedChildren,
+    // The cells may be plain HTMLElements or wrappers returned by getPreparedChildren,
     // and test/SSR environments may not expose global HTMLElement reliably.
     const isElementNodeFn = (this && this._DOM && typeof this._DOM.isElementNode === 'function')
       ? this._DOM.isElementNode.bind(this._DOM)
