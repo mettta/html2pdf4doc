@@ -1,5 +1,4 @@
-import * as Logging from '../../utils/logging.js';
-import * as Paginator from './structuredElementPaginator.js';
+import RowSplitter from './rowSplitter.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION } from '../../journal/decisions.js';
 import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
@@ -8,22 +7,14 @@ import { createLoopGuard } from '../../utils/loopGuard.js';
 
 const CONSOLE_CSS_END_LABEL = `background:#999;color:#FFF;padding: 0 4px;`;
 
-export default class Grid {
+export default class Grid extends RowSplitter {
   constructor({
     config,
     DOM,
     node,
     selector,
   }) {
-    // * From config:
-    this._debug = config.debugMode ? { ...config.debugConfig.grid } : {};
-    this._assert = config.consoleAssert ? true : false;
-    Object.assign(this, Logging);
-
-    // * Private
-    this._DOM = DOM;
-    this._selector = selector;
-    this._node = node;
+    super({ config, DOM, node, selector, elementKind: 'grid' });
 
     this._resetCurrent();
 
@@ -47,7 +38,7 @@ export default class Grid {
    * @param {number} [options.firstFullPageHeight] - the room the grid gets on
    *   the next page if it moves there whole: a page under the elements that
    *   move with it, such as the title of the block it is in (see
-   *   _currentGridFullPartHeight). A whole page by default.
+   *   _currentFullPartHeight in rowSplitter.js). A whole page by default.
    */
   split(gridNode, pageBottom, fullPageHeight, root, computedStyle, { firstFullPageHeight } = {}) {
     this._resetCurrent();
@@ -205,26 +196,26 @@ export default class Grid {
     //  in instance fields, letting the adapter feed consistent data
     //  into the shared paginator log, share currentRows through a single entries container,
     //  and collect the parts we build for downstream analysis/debugging.
-    this._currentGridNode = gridNode;
-    this._currentGridRows = currentRows;
-    this._currentGridPageFullPartHeight = fullPagePartHeight;
-    this._currentGridFirstFullPartHeight = Number.isFinite(firstFullPageHeight)
+    this._currentElement = gridNode;
+    this._currentRows = currentRows;
+    this._currentPageFullPartHeight = fullPagePartHeight;
+    this._currentFirstFullPartHeight = Number.isFinite(firstFullPageHeight)
       ? Math.min(fullPageHeight, firstFullPageHeight) - nodeWrapperHeight
       : fullPagePartHeight;
-    this._currentGridMovedWhole = false;
-    this._currentGridSplitLog = [];
+    this._currentMovedWhole = false;
+    this._currentSplitBottomLog = [];
     this._currentGridEntries = PartsRecorder.createEntries({ owner: gridNode, currentRows });
     this._currentGridRecordedParts = this._currentGridEntries;
     // FIXME: the journal of decisions (see journal/decisionJournal.js) is to
     // replace this property; it is kept until the telemetry is done, as
     // external code may read it.
-    this._currentGridNode.__html2pdf4docRecordedParts = this._currentGridRecordedParts; // Expose for DevTools and external diagnostics
+    this._currentElement.__html2pdf4docRecordedParts = this._currentGridRecordedParts; // Expose for DevTools and external diagnostics
     // * The labels of the rows in the journal of decisions: "row-N" for the
     // * N-th row of the grid, "row-N/K" for the K-th piece of a cut row.
     // * A row is an array of cells, and the same array stays in the list of
     // * rows until the row is cut, so the label is kept for the array.
-    this._currentGridRowLabels = new WeakMap();
-    currentRows.forEach((row, index) => this._currentGridRowLabels.set(row, `row-${index + 1}`));
+    this._currentRowLabels = new WeakMap();
+    currentRows.forEach((row, index) => this._currentRowLabels.set(row, `row-${index + 1}`));
     this._currentGridShellCache = new WeakMap();
 
     // ** If there are enough rows for the split to be readable,
@@ -247,7 +238,7 @@ export default class Grid {
     //  so page windows and split indexes are maintained by the same helpers Table uses.
 
     const splitStartRowIndexes = [];
-    this._currentGridSplitStarts = splitStartRowIndexes;
+    this._currentSplitStarts = splitStartRowIndexes;
     const entries = this._currentGridEntries;
     //  *** #tempLoopGuard
     //  loopGuardLimit is just a safety cap: the while-loop should process each grid row
@@ -265,7 +256,7 @@ export default class Grid {
       assert: this._assert,
     });
 
-    this._updateCurrentGridSplitBottom(firstPartHeight, 'start with initial window');
+    this._updateSplitBottom(firstPartHeight, 'start with initial window');
 
     for (let rowIndex = 0; rowIndex < currentRows.length; rowIndex += 1) {
       tickLoopGuard();
@@ -276,7 +267,7 @@ export default class Grid {
         rows: currentRows,
         rowIndex,
         gridNode,
-        splitBottom: this._currentGridSplitBottom,
+        splitBottom: this._currentSplitBottom,
       });
 
       if (!evaluation?.row) {
@@ -284,12 +275,12 @@ export default class Grid {
         continue;
       }
 
-      if (evaluation.rowBottom <= this._currentGridSplitBottom) {
+      if (evaluation.rowBottom <= this._currentSplitBottom) {
         this._record(DECISION.rowFits, {
           row: evaluation.row,
-          values: { rowBottom: evaluation.rowBottom, splitBottom: this._currentGridSplitBottom },
+          values: { rowBottom: evaluation.rowBottom, splitBottom: this._currentSplitBottom },
         });
-        this.log('grid.split', 'Row fits current window', { rowIndex, splitBottom: this._currentGridSplitBottom });
+        this.log('grid.split', 'Row fits current window', { rowIndex, splitBottom: this._currentSplitBottom });
         continue;
       }
 
@@ -318,7 +309,7 @@ export default class Grid {
 
     this._disableGridPartsScrolling(splits, nodeComputedStyle);
     this._record(DECISION.elementLaidOut, {
-      values: { parts: splits.length, movedWhole: Boolean(this._currentGridMovedWhole) },
+      values: { parts: splits.length, movedWhole: Boolean(this._currentMovedWhole) },
     });
 
     this.log('grid.split', {
@@ -341,16 +332,12 @@ export default class Grid {
   }
 
   _resetCurrent() {
-    this._currentGridNode = undefined;
-    this._currentGridRows = undefined;
+    // * The split state shared with Table: the grid (_currentElement), its
+    // * rows (_currentRows), the window of the current part
+    // * (see _resetSplitState in rowSplitter.js).
+    this._resetSplitState();
     this._currentGridEntries = undefined;
     this._currentGridRecordedParts = undefined;
-    this._currentGridSplitBottom = undefined;
-    this._currentGridPageFullPartHeight = undefined;
-    this._currentGridFirstFullPartHeight = undefined;
-    this._currentGridMovedWhole = undefined;
-    this._currentGridSplitStarts = undefined;
-    this._currentGridSplitLog = undefined;
     this._currentGridRowFlags = undefined;
     this._currentGridShellCache = undefined;
     this._gridCellLineHeightCache = new WeakMap();
@@ -379,13 +366,13 @@ export default class Grid {
     }
 
     // * A grid row is an array of cells: its bounds are those of its cells.
-    const { top: firstSliceTop, bottom: firstSliceBottom } = this._getRowBounds(firstSlice, this._currentGridNode);
+    const { top: firstSliceTop, bottom: firstSliceBottom } = this._getRowBounds(firstSlice, this._currentElement);
     const placement = this._node.decideRowSlicesPlacement({
       firstSliceTop,
       firstSliceBottom,
       insufficientRemainingWindow,
       isFirstPartEmptyInAnyTD,
-      pageBottom: this._currentGridSplitBottom,
+      pageBottom: this._currentSplitBottom,
     });
 
     if (placement.placeOnCurrentPage) {
@@ -397,7 +384,7 @@ export default class Grid {
     } else {
       // * Escalate to full-page window and scale the first slice if slicer reported it.
       if (needsScalingInFullPage) {
-        const fullPageHeight = this._currentGridFullPartHeight;
+        const fullPageHeight = this._currentFullPartHeight;
         const scaled = this._scaleGridCellsToHeight(firstSlice, fullPageHeight);
         this._node.paginationReportFullPageScaling({ scaled, payload: { cells: firstSlice, targetHeight: fullPageHeight } });
       }
@@ -408,13 +395,13 @@ export default class Grid {
     return rowIndex - 1;
   }
 
-  _forwardGridOverflowFallback({ evaluation, splitStartRowIndexes, availableRowHeight, fullPageHeight = this._currentGridFullPartHeight, branch, reasonTail, reasonFull }) {
+  _forwardGridOverflowFallback({ evaluation, splitStartRowIndexes, availableRowHeight, fullPageHeight = this._currentFullPartHeight, branch, reasonTail, reasonFull }) {
     // * The shared helpers decide what to do with the row that does not fit
     // * (see decideRowOverflow); the grid does it.
     const { rowIndex, row } = evaluation;
     const decisionInput = {
       ownerLabel: `grid:${branch}` ,
-      gridNode: this._currentGridNode,
+      gridNode: this._currentElement,
       evaluation,
       rowIndex,
       row,
@@ -510,7 +497,7 @@ export default class Grid {
         evaluation,
         splitStartRowIndexes,
         availableRowHeight: evaluation.tailWindowHeight,
-        fullPageHeight: this._currentGridFullPartHeight,
+        fullPageHeight: this._currentFullPartHeight,
         branch: 'metricsMissing',
         reasonTail: 'Grid row metrics missing — move row to next page',
         reasonFull: 'Grid row metrics missing — scaled cells to full page',
@@ -520,7 +507,7 @@ export default class Grid {
     const budget = this._node.paginationCalculateRowSplitBudget({
       tailWindowHeight: evaluation.tailWindowHeight,
       minMeaningfulRowSpace,
-      fullPartHeight: this._currentGridFullPartHeight,
+      fullPartHeight: this._currentFullPartHeight,
       debug: this._debug,
     });
 
@@ -571,7 +558,7 @@ export default class Grid {
         evaluation,
         splitStartRowIndexes,
         availableRowHeight: evaluation.tailWindowHeight,
-        fullPageHeight: this._currentGridFullPartHeight,
+        fullPageHeight: this._currentFullPartHeight,
         branch: 'splitFailure',
       });
     }
@@ -642,7 +629,7 @@ export default class Grid {
   // * or null when the row is sliced as usual.
   _placeRowAfterNoHangingRows({ evaluation, splitStartRowIndexes, budget }) {
     const { rowIndex, row, tailWindowHeight } = evaluation;
-    const rows = this._currentGridRows;
+    const rows = this._currentRows;
     const currentPartStart = splitStartRowIndexes.at(-1) ?? 0;
     const previousRowIsOnThisPage = rowIndex - 1 >= currentPartStart;
     if (!previousRowIsOnThisPage || !this._isGridRowNoHanging(rows?.[rowIndex - 1])) {
@@ -720,8 +707,8 @@ export default class Grid {
       row,
       shells,
       windowHeight,
-      this._currentGridFullPartHeight,
-      this._currentGridNode,
+      this._currentFullPartHeight,
+      this._currentElement,
       { minReductionRatio, isBestWindow },
     ) || {};
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
@@ -729,10 +716,10 @@ export default class Grid {
       this._node.applyCellReductions(reductions);
     }
     const fitsWhole = Boolean(isFirstPartReduced) && Boolean(this._buildGridRowEvaluation({
-      rows: this._currentGridRows,
+      rows: this._currentRows,
       rowIndex,
-      gridNode: this._currentGridNode,
-      splitBottom: this._currentGridSplitBottom,
+      gridNode: this._currentElement,
+      splitBottom: this._currentSplitBottom,
     })?.fitsCurrentWindow);
     return {
       startsInWindow,
@@ -741,7 +728,7 @@ export default class Grid {
   }
 
   _findNoHangingPageStart(rowIndex, splitStartRowIndexes) {
-    const rows = this._currentGridRows;
+    const rows = this._currentRows;
     if (!Array.isArray(rows) || !(rowIndex > 0)) {
       return null;
     }
@@ -761,8 +748,8 @@ export default class Grid {
     // * so it cannot move a second time.
     const lastPageStart = splitStartRowIndexes.at(-1);
     const canMoveWholeGrid = lastPageStart == null
-      && !this._currentGridMovedWhole
-      && this._currentGridSplitBottom < this._currentGridFullPartHeight;
+      && !this._currentMovedWhole
+      && this._currentSplitBottom < this._currentFullPartHeight;
     const lowestStart = lastPageStart != null
       ? lastPageStart + 1
       : (canMoveWholeGrid ? 0 : 1);
@@ -807,9 +794,9 @@ export default class Grid {
     const cut = this._node.paginationCutRowCells({
       cells,
       shells,
-      parentForSplit: this._currentGridNode,
+      parentForSplit: this._currentElement,
       firstPartHeight,
-      fullPageHeight: this._currentGridFullPartHeight,
+      fullPageHeight: this._currentFullPartHeight,
       debug: this._debug,
     });
 
@@ -879,156 +866,31 @@ export default class Grid {
     // * The pieces of a cut row take its place in the list of rows the split
     // * goes through. Each piece gets the label of the row with its number
     // * (see _record).
-    if (!Array.isArray(this._currentGridRows)) return;
-    const row = this._currentGridRows[rowIndex];
+    if (!Array.isArray(this._currentRows)) return;
+    const row = this._currentRows[rowIndex];
     const label = this._rowLabel(row);
     rowSlices.forEach((piece, index) => {
-      label && this._currentGridRowLabels.set(piece, `${label}/${index + 1}`);
+      label && this._currentRowLabels.set(piece, `${label}/${index + 1}`);
     });
     this._record(DECISION.rowCut, { row, values: { pieces: rowSlices.length } });
     this._node.replaceCurrentRowsAfterRowSplit({
-      currentRows: this._currentGridRows,
+      currentRows: this._currentRows,
       index: rowIndex,
       rowSlices,
     });
     if (this._currentGridEntries) {
-      this._currentGridEntries.currentRows = this._currentGridRows;
+      this._currentGridEntries.currentRows = this._currentRows;
     }
     if (this._currentGridRecordedParts) {
-      this._currentGridRecordedParts.currentRows = this._currentGridRows;
+      this._currentGridRecordedParts.currentRows = this._currentRows;
     }
     // * The flags of the structure of the rows are computed again after each
     // * cut. This reads the attributes of the cells only, with no layout.
     // * Nothing reads these flags yet.
     this._currentGridRowFlags = this._node.computeRowFlags({
-      rows: this._currentGridRows,
+      rows: this._currentRows,
       DOM: this._DOM,
     });
-  }
-
-  /**
-   * Updates the split bottom: the bottom of the window of the current part,
-   * in the coordinates of the grid.
-   * Accepts either a numeric value (absolute bottom) or a row from which
-   * the bottom is computed. A row is an array of cells.
-   * A new part starts at the top of its first row, which is the top of
-   * the highest cell of the row. The cells of a row may start at
-   * different heights (align-items: end or center), so the top of one
-   * cell is not enough: counted from a cell that starts lower, the
-   * window would reach past the bottom of the page.
-   *
-   * @param {number|HTMLElement[]} rowOrValue
-   * @param {string} [message]
-   */
-  _updateCurrentGridSplitBottom(rowOrValue, message = 'unknown case') {
-    const previous = this._currentGridSplitBottom;
-    let next;
-    if (typeof rowOrValue === 'number') {
-      next = rowOrValue;
-    } else if (!rowOrValue || !this._currentGridNode) {
-      next = this._currentGridSplitBottom || 0;
-    } else {
-      next = this._getRowTop(rowOrValue, this._currentGridNode) + (this._currentGridFullPartHeight || 0);
-    }
-    this._currentGridSplitBottom = next;
-    Array.isArray(this._currentGridSplitLog) && this._currentGridSplitLog.push(next);
-    Paginator.logSplitBottomUpdate({
-      label: 'grid',
-      previous,
-      next,
-      source: rowOrValue,
-      message,
-      splitBottomLog: this._currentGridSplitLog,
-      debug: this._debug,
-    });
-  }
-
-  /**
-   * Registers the start of a new part at a given row index and immediately
-   * advances the split bottom to the window of that part.
-   * Keeps splitStartRowIndexes strictly increasing; ignores invalid and
-   * duplicate indexes (see resolvePageStartIndex). Row 0 is not added to the
-   * starts: the grid moves to the next page whole.
-   */
-  _registerPageStartAt(index, splitStartRowIndexes, reason = 'register page start') {
-    const rows = Array.isArray(this._currentGridRows) ? this._currentGridRows : [];
-    const start = Paginator.resolvePageStartIndex({
-      index,
-      rowCount: rows.length,
-      lastStart: splitStartRowIndexes.at(-1),
-      assert: this._assert,
-      debug: this._debug,
-    });
-    if (start !== null) {
-      // * The start is added before the window is computed: the window of
-      // * a part after another part is the room of a whole page
-      // * (see _currentGridFullPartHeight).
-      if (start > 0) {
-        splitStartRowIndexes.push(start);
-      }
-      this._updateCurrentGridSplitBottom(rows[start], start === 0 ? `${reason} (index=0)` : reason);
-    }
-    // * The start may move to the next row, or be ignored
-    // * (see resolvePageStartIndex): the journal gets the start that is taken.
-    if (start > 0) {
-      this._record(DECISION.partStartsAtRow, {
-        row: this._currentGridRows?.[start],
-        detail: reason,
-        values: { splitBottom: this._currentGridSplitBottom },
-      });
-    }
-    // * Row 0 starts the next page: the grid moves there whole.
-    // * The flag is set after the window is computed: the window of the grid
-    // * that moves whole is the room under the elements that move with it
-    // * (see _currentGridFullPartHeight).
-    if (index === 0) {
-      this._record(DECISION.elementMovesWhole, {
-        row: this._currentGridRows?.[0],
-        detail: reason,
-        values: { splitBottom: this._currentGridSplitBottom },
-      });
-      this._currentGridMovedWhole = true;
-    }
-  }
-
-  // ===== Journal of decisions =====
-
-  _rowLabel(row) {
-    return (row && this._currentGridRowLabels?.get(row)) ?? null;
-  }
-
-  _record(decision, { row = null, reason = null, detail = null, level = 'decision', values = {} } = {}) {
-    // * Adds a record about the current grid to the journal of decisions.
-    const journal = this._node._context?.journal;
-    if (!journal || !this._currentGridNode) return;
-    journal.record({
-      owner: this._currentGridNode,
-      ownerKind: 'grid',
-      target: row ? this._rowLabel(row) : null,
-      decision,
-      reason,
-      detail,
-      level,
-      values,
-    });
-  }
-
-  /**
-   * The height of a part of the grid that starts a new page.
-   *
-   * A part after another part starts at the top of a page and gets a whole
-   * page. But when nothing of the grid stays on the current page, the grid
-   * moves to the next page whole, and the elements that must stay with it,
-   * such as the title of the block it is in, move with it. Then the grid
-   * gets only the room under them (firstFullPageHeight in split). The
-   * decisions made before the grid has a part, such as whether a row fits
-   * if it moves on, and the window of the part that moves whole use that
-   * room. Without it, the grid would be measured for a whole page, kept
-   * whole, and would go past the bottom of the page under the title.
-   */
-  get _currentGridFullPartHeight() {
-    const movesWithTheElementsBefore = !this._currentGridMovedWhole && !this._currentGridSplitStarts?.length;
-    return movesWithTheElementsBefore ? this._currentGridFirstFullPartHeight : this._currentGridPageFullPartHeight;
   }
 
   _scaleGridCellsToHeight(cells, targetHeight) {
@@ -1049,7 +911,7 @@ export default class Grid {
   }
 
   _buildGridSplit({ startId, endId, node, entries }) {
-    const currentRows = entries?.currentRows || this._currentGridRows || [];
+    const currentRows = entries?.currentRows || this._currentRows || [];
     if (startId === endId) {
       // Empty slice means pagination markers collided; log and assert in dev.
       this._debug._ && console.warn('[grid.split] _buildGridSplit: skip empty slice request', startId, endId);
@@ -1090,7 +952,7 @@ export default class Grid {
 
     node.before(part);
 
-    const currentRows = entries?.currentRows || this._currentGridRows || [];
+    const currentRows = entries?.currentRows || this._currentRows || [];
     // currentRows arrive via the shared entries container; fallback keeps older callers working.
 
     // Allow the DOM module to tell us what counts as an element.
@@ -1141,7 +1003,7 @@ export default class Grid {
     this._node.markNoBreak(finalPart);
     this._node.markCutPiece(finalPart);
 
-    const currentRows = entries?.currentRows || this._currentGridRows || [];
+    const currentRows = entries?.currentRows || this._currentRows || [];
     const telemetryRows = this._collectGridTelemetryRows(currentRows, startId);
     this._recordGridPart(finalPart, {
       startId,
@@ -1402,6 +1264,11 @@ export default class Grid {
     return { top, bottom };
   }
 
+  // * A new part starts at the top of its first row, which is the top of
+  // * the highest cell of the row (see _updateSplitBottom in rowSplitter.js).
+  // * The cells of a row may start at different heights (align-items: end
+  // * or center), so the top of one cell is not enough: counted from a cell
+  // * that starts lower, the window would reach past the bottom of the page.
   _getRowTop(row, gridNode) {
     return this._getRowBounds(row, gridNode, 'top').top;
   }
