@@ -138,6 +138,21 @@ export default class StatusPanel {
   }
 
   /**
+   * Shows that the page was laid out before, for example a copy saved after
+   * the layout, and is shown as it is.
+   *
+   * @param {number|null} pageCount
+   */
+  showAlreadyLaidOut(pageCount) {
+    if (!this._host) return;
+    this._document.removeEventListener(PROGRESS_EVENT, this._onProgress);
+    const pages = pageCount ? `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}, ` : '';
+    this._text.textContent = `${pages}laid out before this copy was saved. It is shown as it is.`;
+    this._bar.hidden = true;
+    this._host.setAttribute('result', 'success');
+  }
+
+  /**
    * Shows that the work failed.
    *
    * @param {string} text

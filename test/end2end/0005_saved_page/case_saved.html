@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <title>Saved page: the source document</title>
+  <script defer="" data-console-assert="true" data-paper-height="600px" data-paper-width="600px" data-print-left-margin="50px" data-print-right-margin="50px" data-print-top-margin="50px" data-print-bottom-margin="50px" data-print-font-size="16px" src="../../../dist/bundle.js"></script>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+</style><style data-html2pdf-sanitize="">html2pdf4doc-content-flow * { contain: none !important; content-visibility: visible !important; }</style><style data-html2pdf4doc-status-panel="">@media print { html2pdf4doc-status-panel { display: none !important; } }</style><style html2pdf4doc-style="">@page {
+  size: A4;
+  size: 600px 600px;
+  margin-left: 50px;
+  margin-right: 50px;
+  margin-top: 50px;
+  margin-bottom: 0;
+}
+html2pdf4doc-root {
+  --paper-color: white;
+  display: flow-root;
+  position: relative;
+  z-index: 1;
+  width: 500px;
+  margin: 0 auto;
+  font-size: 16px;
+  padding-bottom: 100px;
+}
+
+html2pdf4doc-content-flow {
+  display: block;
+}
+
+html2pdf4doc-paper-flow {
+  display: block;
+  position: absolute;
+  width: 100%;
+  z-index: -1;
+  padding-bottom: 100px;
+  pointer-events: none;
+}
+
+html2pdf4doc-overlay-flow {
+  display: block;
+  position: absolute;
+  width: 100%;
+  z-index: 2147483647;
+  padding-bottom: 100px;
+  pointer-events: none;
+}
+
+html2pdf4doc-virtual-paper {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(min-content, max-content) minmax(min-content, max-content) 1fr minmax(min-content, max-content) minmax(min-content, max-content);
+  place-items: stretch stretch;
+  place-content: stretch stretch;
+  width: 500px;
+  height: 600px;
+  font-size: 16px;
+}
+
+html2pdf4doc-virtual-paper::before {
+  position: absolute;
+  content: '';
+  width: 600px;
+  height: 600px;
+  left: -50px;
+  background: var(--paper-color, white);
+  box-shadow: rgba(0, 0, 0, 0.1) 2px 2px 12px 0px;
+  z-index: -1;
+}
+
+html2pdf4doc-page-chrome {
+  display: block;
+  pointer-events: none;
+}
+
+html2pdf4doc-page-body-spacer {
+  display: block;
+  pointer-events: none;
+}
+
+html2pdf4doc-page-footer,
+html2pdf4doc-page-header {
+  display: block;
+  position: relative;
+  pointer-events: auto;
+}
+
+html2pdf4doc-page-footer::before,
+html2pdf4doc-page-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  left: -10px;
+  right: -10px;
+  z-index: -1;
+  background: var(--paper-color, white);
+}
+
+html2pdf4doc-page-footer::before {
+  top: 2px;
+}
+
+html2pdf4doc-page-header::before {
+  bottom: 2px;
+}
+
+html2pdf4doc-virtual-paper-margin-top {
+  display: block;
+  height: 50px;
+}
+
+html2pdf4doc-virtual-paper-margin-bottom {
+  display: block;
+  height: 50px;
+}
+
+html2pdf4doc-virtual-paper-gap {
+  display: block;
+  padding-top: 16px;
+}
+
+html2pdf4doc-content-flow-start,
+html2pdf4doc-content-flow-end,
+html2pdf4doc-page,
+html2pdf4doc-print-running {
+  display: flow-root;
+}
+    
+@media print {
+
+  html2pdf4doc-root,
+  html2pdf4doc-overlay-flow,
+  html2pdf4doc-paper-flow {
+    padding: 0;
+  }
+
+  html2pdf4doc-paper-flow,
+  [html2pdf4doc-print-hide] {
+    display: none !important;
+  }
+
+  [html2pdf4doc-print-ignore] {
+    display: contents !important;
+  }
+
+  html2pdf4doc-virtual-paper-margin-top,
+  html2pdf4doc-virtual-paper-margin-bottom,
+  html2pdf4doc-virtual-paper-gap {
+    display: none !important;
+  }
+
+  html2pdf4doc-page-chrome,
+  html2pdf4doc-frontpage,
+  html2pdf4doc-page-body-spacer {
+    break-inside: avoid;
+  }
+}
+    
+html2pdf4doc-header,
+html2pdf4doc-footer {
+  display: block;
+  font-size: small;
+}
+
+html2pdf4doc-header p,
+html2pdf4doc-footer p {
+  margin: 0;
+}
+
+html2pdf4doc-header {
+  padding-bottom: 16px;
+  padding-top: 10px; /* for page numbers */
+}
+
+html2pdf4doc-footer {
+  padding-top: 16px;
+  min-height: 32px; /* for page numbers */
+}
+
+html2pdf4doc-toc-page-number {
+  min-width: 3ch;
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+}
+
+/* The page numbers of a TOC are set after the layout of the pages. An empty
+   box would be lower than the box with its number, and the content after it
+   would move down once the numbers are set, past the pages already laid out.
+   An invisible character of zero width gives the empty box the height of
+   a line from the start. */
+html2pdf4doc-toc-page-number::before {
+  content: '\200B';
+}
+
+[html2pdf4doc-page-number],[html2pdf-page-number] {
+  display: flex;
+  column-gap: 2px;
+  position: absolute;
+  right: 0;
+  text-align: right;
+  line-height: 1;
+}
+
+html2pdf4doc-header [html2pdf4doc-page-number],html2pdf4doc-header [html2pdf-page-number] {
+  top: 0;
+}
+
+html2pdf4doc-footer [html2pdf4doc-page-number],html2pdf4doc-footer [html2pdf-page-number] {
+  bottom: 0;
+}
+    
+.null {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  font: 0;
+  color: transparent;
+  line-height: 0;
+  border: none;
+  outline: none;
+  background: none;
+  background-color: transparent;
+}
+
+html2pdf4doc-word,
+html2pdf4doc-text-node,
+html2pdf4doc-text-line,
+html2pdf4doc-text-group,
+html2pdf4doc-neutral,
+html2pdf4doc-neutral span {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  background: none;
+  background-color: transparent;
+}
+
+html2pdf4doc-text-group {
+  display: block;
+}
+
+html2pdf4doc-complex-text-block {
+  display: block;
+}
+
+html2pdf4doc-complex-text-block html2pdf4doc-complex-text-block {
+  display: inline;
+}
+
+html2pdf4doc-print-page-break {
+  display: flow-root;
+}
+
+html2pdf4doc-print-forced-page-break {
+  display: block;
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+
+html2pdf4doc-unsupported {
+  display: block;
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 1px dashed #999;
+  color: #555;
+  font: italic 12px/1.4 sans-serif;
+}
+    
+@media print {
+
+  html2pdf4doc-print-page-break {
+    break-after: page;
+  }
+
+}
+    
+.html2pdf4doc-top-cut {
+  margin-top: 0 !important;
+}
+.html2pdf4doc-bottom-cut {
+  margin-bottom: 0 !important;
+}
+.html2pdf4doc-clean-top-cut {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: none !important;
+}
+.html2pdf4doc-clean-bottom-cut {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+}
+    </style><style html2pdf4doc-style="mask">
+    @media screen {
+      html2pdf4doc-content-flow {
+        
+    -webkit-mask-image: linear-gradient(
+      black 0,
+      black 500px,
+      transparent 500px,
+      transparent 616px
+    );
+            mask-image: linear-gradient(
+              black 0,
+              black 500px,
+              transparent 500px,
+              transparent 616px
+            );
+    -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 616px;
+            mask-size: 100% 616px;
+    -webkit-mask-position: 100% 50px;
+            mask-position: 100% 50px;
+    -webkit-mask-repeat: repeat-y;
+            mask-repeat: repeat-y;
+    -webkit-mask-origin: border-box;
+            mask-origin: border-box;
+    
+      }
+    }
+    @media print {
+      html2pdf4doc-root::after {
+        /* Safety placeholder for the bottom margin of the paper.
+          Remove if the margins at the bottom of the page are replaced with padding.
+          Placed under the footer.
+        */
+        --paper-color: white;
+        background: var(--paper-color, white);
+        content: '';
+        position: fixed;
+        pointer-events: none;
+        z-index: 11;
+        inset: 0;
+        top: unset;
+        height: 50px;
+      }
+    }</style></head>
+
+
+<body html2pdf4doc-print-ignore=""><html2pdf4doc-root success="" pages="3" style="visibility: visible;"><html2pdf4doc-paper-flow><html2pdf4doc-virtual-paper></html2pdf4doc-virtual-paper><html2pdf4doc-virtual-paper-gap></html2pdf4doc-virtual-paper-gap><html2pdf4doc-virtual-paper></html2pdf4doc-virtual-paper><html2pdf4doc-virtual-paper-gap></html2pdf4doc-virtual-paper-gap><html2pdf4doc-virtual-paper></html2pdf4doc-virtual-paper></html2pdf4doc-paper-flow><html2pdf4doc-overlay-flow><html2pdf4doc-page-chrome><html2pdf4doc-virtual-paper-margin-top></html2pdf4doc-virtual-paper-margin-top><html2pdf4doc-page-header></html2pdf4doc-page-header><html2pdf4doc-page-body-spacer style="height: 500px;"></html2pdf4doc-page-body-spacer><html2pdf4doc-page-footer></html2pdf4doc-page-footer><html2pdf4doc-virtual-paper-margin-bottom></html2pdf4doc-virtual-paper-margin-bottom></html2pdf4doc-page-chrome><html2pdf4doc-virtual-paper-gap></html2pdf4doc-virtual-paper-gap><html2pdf4doc-page-chrome><html2pdf4doc-virtual-paper-margin-top></html2pdf4doc-virtual-paper-margin-top><html2pdf4doc-page-header></html2pdf4doc-page-header><html2pdf4doc-page-body-spacer style="height: 500px;"></html2pdf4doc-page-body-spacer><html2pdf4doc-page-footer></html2pdf4doc-page-footer><html2pdf4doc-virtual-paper-margin-bottom></html2pdf4doc-virtual-paper-margin-bottom></html2pdf4doc-page-chrome><html2pdf4doc-virtual-paper-gap></html2pdf4doc-virtual-paper-gap><html2pdf4doc-page-chrome><html2pdf4doc-virtual-paper-margin-top></html2pdf4doc-virtual-paper-margin-top><html2pdf4doc-page-header></html2pdf4doc-page-header><html2pdf4doc-page-body-spacer style="height: 500px;"></html2pdf4doc-page-body-spacer><html2pdf4doc-page-footer></html2pdf4doc-page-footer><html2pdf4doc-virtual-paper-margin-bottom></html2pdf4doc-virtual-paper-margin-bottom></html2pdf4doc-page-chrome></html2pdf4doc-overlay-flow><html2pdf4doc-content-flow><html2pdf4doc-page page="1"><html2pdf4doc-virtual-paper-margin-top></html2pdf4doc-virtual-paper-margin-top><html2pdf4doc-print-running></html2pdf4doc-print-running></html2pdf4doc-page><html2pdf4doc-content-flow-start style="margin-top: 0px !important;"></html2pdf4doc-content-flow-start>
+<!--
+    A plain document of a few pages. case_saved.html is this document as
+    the browser saves it after the layout (see gen_saved_page.py).
+-->
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p><html2pdf4doc-text-node><html2pdf4doc-text-group data-child="0" style="margin-bottom: 0px !important;"><html2pdf4doc-text-line>This paragraph fills the page. The layout puts it on a page and moves on. The </html2pdf4doc-text-line><html2pdf4doc-text-line>layout puts it on a page and moves on. The layout puts it on a page and </html2pdf4doc-text-line></html2pdf4doc-text-group><html2pdf4doc-page page="2"><html2pdf4doc-print-running style="margin-bottom: 8px;"></html2pdf4doc-print-running><html2pdf4doc-virtual-paper-margin-bottom></html2pdf4doc-virtual-paper-margin-bottom><html2pdf4doc-print-page-break></html2pdf4doc-print-page-break><html2pdf4doc-virtual-paper-gap></html2pdf4doc-virtual-paper-gap><html2pdf4doc-virtual-paper-margin-top></html2pdf4doc-virtual-paper-margin-top><html2pdf4doc-print-running></html2pdf4doc-print-running></html2pdf4doc-page><html2pdf4doc-text-group data-child="1" style="margin-top: 0px !important;"><html2pdf4doc-text-line>moves on. The layout puts it on a page and moves on. The layout puts it on a </html2pdf4doc-text-line><html2pdf4doc-text-line>page and moves on. The layout puts it on a page and moves on. </html2pdf4doc-text-line></html2pdf4doc-text-group></html2pdf4doc-text-node></p>
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p>This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<p style="margin-bottom: 0px !important;">This paragraph fills the page. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. The layout puts it on a page and moves on. </p>
+<html2pdf4doc-page page="3"><html2pdf4doc-print-running style="margin-bottom: 24px;"></html2pdf4doc-print-running><html2pdf4doc-virtual-paper-margin-bottom></html2pdf4doc-virtual-paper-margin-bottom><html2pdf4doc-print-page-break></html2pdf4doc-print-page-break><html2pdf4doc-virtual-paper-gap></html2pdf4doc-virtual-paper-gap><html2pdf4doc-virtual-paper-margin-top></html2pdf4doc-virtual-paper-margin-top><html2pdf4doc-print-running></html2pdf4doc-print-running></html2pdf4doc-page><p style="margin-top: 0px !important; margin-bottom: 0px !important;"><html2pdf4doc-text-node><html2pdf4doc-text-group data-child="0"><html2pdf4doc-text-line>This paragraph fills the page. The layout puts it on a page and moves on. The </html2pdf4doc-text-line><html2pdf4doc-text-line>layout puts it on a page and moves on. The layout puts it on a page and </html2pdf4doc-text-line></html2pdf4doc-text-group><html2pdf4doc-text-group data-child="1"><html2pdf4doc-text-line>moves on. The layout puts it on a page and moves on. The layout puts it on a </html2pdf4doc-text-line><html2pdf4doc-text-line>page and moves on. The layout puts it on a page and moves on. </html2pdf4doc-text-line></html2pdf4doc-text-group></html2pdf4doc-text-node></p>
+
+
+
+
+<html2pdf4doc-content-flow-end></html2pdf4doc-content-flow-end></html2pdf4doc-content-flow></html2pdf4doc-root></body><html2pdf4doc-status-panel placement="popup" style="display: block !important; visibility: visible !important; opacity: 1 !important; transform: none !important; filter: none !important; margin: 0 !important; padding: 0 !important; border: none !important; float: none !important; position: fixed !important; top: auto !important; left: auto !important; right: 16px !important; bottom: 16px !important; z-index: 2147483647 !important; width: min(360px, calc(100vw - 32px)) !important; height: auto !important;" result="success"></html2pdf4doc-status-panel></html>

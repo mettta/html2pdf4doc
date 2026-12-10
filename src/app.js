@@ -1,5 +1,5 @@
 
-import SELECTOR from './selector.js';
+import SELECTOR, { withLegacySelector } from './selector.js';
 import DocumentObjectModel from './DOM.js';
 import Layout from './layout.js';
 import Node from './node/index.js';
@@ -99,6 +99,26 @@ export default class App {
 
     this.statusPanel = new StatusPanel({ config: this.config, document });
     this.statusPanel.create();
+
+    // * A page that is laid out already: the browser saved it after the
+    // * layout ("Save page as", the whole page or MHTML). Such a copy holds
+    // * the result of the layout, its styles, and the script of the library
+    // * too. Laid out again, the result is broken: the layout takes its own
+    // * pages as the content. So the copy is shown as it is, and it can be
+    // * printed as it is. The root of an older version has the legacy name.
+    // * The console gets the page count and the total time as after a
+    // * layout, because tools such as html2pdf4doc_python wait for them.
+    const laidOutRoot = document.querySelector(withLegacySelector(`${this.selector.root}[success]`));
+    if (laidOutRoot) {
+      const pageCount = Number(laidOutRoot.getAttribute('pages')) || null;
+      this.statusPanel.showAlreadyLaidOut(pageCount);
+      preloader.remove();
+      console.info('[HTML2PDF4DOC] The page is laid out already, for example a copy saved after the layout. It is shown as it is.');
+      console.info(`[HTML2PDF4DOC] Page count:`, pageCount);
+      console.timeEnd("[HTML2PDF4DOC] Total time");
+      return;
+    }
+
     this.statusPanel.showStage('Waiting for the page to load');
 
     // * `this.config.debugConfig.testSignals.forcedModeLog` is FALSE by default,
