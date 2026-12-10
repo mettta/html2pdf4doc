@@ -66,6 +66,20 @@ export default class Node {
     // * reduced by this many pixels to stay in the space left on a page,
     // * so that a tiny difference does not move it on and leave a gap.
     this._noScaleTolerance = 4;
+    // * A block may be reduced in any case where it moves to: in a table or
+    // * grid row, a block that must keep its size (see isNoScaleBlock) but
+    // * is taller than the room it would get on a new part (see
+    // * canReduceBlockIntoSpace), or the last row of a table that does not
+    // * fit there together with the TFOOT (see _keepTfootWithLastRow in
+    // * table.js). Then it keeps its size in neither place, and moving it on
+    // * would leave the current page almost empty for a block that is only
+    // * a little larger on the next one. It is reduced here when the room
+    // * here is at least this share of the room it would get there.
+    // * This is not minRatio below, the share of its own height that a block
+    // * keeps when it is reduced into the space left: this one compares the
+    // * rooms of two places for a block that is reduced in both. The two are
+    // * set apart, so each can be changed by itself.
+    this._reduceAnywayHereMinRoomShare = 0.75;
     // * How an atomic element (a block that is placed whole, see
     // * getAtomicType) is reduced to stay in the space left on a page,
     // * for each type (see canReduceBlockIntoSpace and docs/MEDIA_POLICY.md):

@@ -792,6 +792,7 @@ export function getSplitPointsPerCells(
           minRatio: minReductionRatio,
           element: plan.target,
           isBestWindow: isBestWindow ?? rowFirstPartHeight >= rowFullPageHeight,
+          isInRow: true,
         }),
       };
     });
@@ -999,6 +1000,7 @@ function planMiddleBlockReduction({ element, rootNode, floater, partTop, fullPag
     kind: this.getAtomicType(element),
     element,
     isBestWindow,
+    isInRow: true,
   });
   if (!mayReduce) {
     return null;

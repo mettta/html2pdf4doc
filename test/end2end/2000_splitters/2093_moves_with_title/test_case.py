@@ -84,12 +84,18 @@ class Test(BaseCase):
 
     def assert_row_0_reduced_to_its_part(self):
         # * The journal of decisions tells the window of the part that moves
-        # * whole (the first record of it) and the height row 0 is reduced to.
-        # * Row 0 is the top of the window, so the row must not be reduced to
+        # * whole (the first record of it) and the height row 0, or the block
+        # * in it, is reduced to. The row is reduced as a whole (rowReduced),
+        # * or the slicer reduces the block in it (blockReducedInRow).
+        # * Row 0 is the top of the window, so nothing must be reduced to
         # * more than the window.
         records = self.execute_script('return HTML2PDF4DOC.getJournal()')['records']
         moved = next(r for r in records if r['decision'] == 'elementMovesWhole')
-        reduced = [r for r in records if r['decision'] == 'rowReduced' and r['target'] == 'row-1']
-        assert reduced, records
-        for record in reduced:
-            assert record['values']['targetHeight'] <= moved['values']['splitBottom'], (record, moved)
+        heights = [
+            r['values']['targetHeight'] if r['decision'] == 'rowReduced' else r['values']['reducedHeight']
+            for r in records
+            if r['target'] == 'row-1' and r['decision'] in ('rowReduced', 'blockReducedInRow')
+        ]
+        assert heights, records
+        for height in heights:
+            assert height <= moved['values']['splitBottom'], (height, moved)

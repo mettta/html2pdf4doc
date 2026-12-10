@@ -64,3 +64,19 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="label-image"]', 1)
         self.helper.assert_element_on_the_page(BLOCK, 1)
         self.helper.assert_element_height_between(BLOCK, 400, 480)
+
+    def test_05(self):
+        # * A block taller than a page is reduced on any page: with at
+        # * least 3/4 of the room of a new part left, it is reduced here.
+        self.helper.open_case(path_to_this_test_file_folder, '05')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="row-1"]', 1)
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+
+    def test_06(self):
+        # * With less room left, the block moves on and is reduced there.
+        self.helper.open_case(path_to_this_test_file_folder, '06')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="row-1"]', 1)
+        self.helper.assert_element_on_the_page(BLOCK, 2)

@@ -65,18 +65,6 @@ export default class Table extends RowSplitter {
     // TODO(table): consider moving `_minPartLines` to paragraph/general splitting policy
     this._minPartLines = 2; // Minimum lines required for a row part
 
-    // * The last row and the TFOOT may not fit together even in a new part:
-    // * then the row is reduced anyway, there or here (see
-    // * _keepTfootWithLastRow). It is reduced here, on the current page, when
-    // * the room here is at least this share of the room it would get in the
-    // * new part: the row is a little smaller, and the table does not leave
-    // * this page almost empty and take a new one.
-    // * This is not the share of its own height that a block keeps when it
-    // * is reduced in the main flow (see docs/MEDIA_POLICY.md): this one
-    // * compares the rooms of two places for a row that is reduced in both.
-    // * The two are set apart, so each can be changed by itself.
-    this._lastRowWithTfootReduceHereMinRoomShare = 0.75;
-
   }
 
   _resetCurrent() {
@@ -610,7 +598,7 @@ export default class Table extends RowSplitter {
     // * and the TFOOT do not fit together even there (step 4). Then the row
     // * keeps its size in neither place, and the question is only where it
     // * loses less. When the room here is close to the room there (see
-    // * _lastRowWithTfootReduceHereMinRoomShare), the row is reduced here:
+    // * _reduceAnywayHereMinRoomShare in node.js), the row is reduced here:
     // * the table does not leave this page almost empty for a row that is
     // * only a little larger on the next one.
     // * Returns true when the row is reduced.
@@ -625,7 +613,7 @@ export default class Table extends RowSplitter {
     ) - 1;
     const rowHeight = rowBottom - rowTop;
     const isReducedThereToo = rowHeight > newPartRowRoom;
-    const isRoomHereCloseEnough = roomWithTfoot >= newPartRowRoom * this._lastRowWithTfootReduceHereMinRoomShare;
+    const isRoomHereCloseEnough = roomWithTfoot >= newPartRowRoom * this._node._reduceAnywayHereMinRoomShare;
     if (!isReducedThereToo || !isRoomHereCloseEnough || !(roomWithTfoot > 0)) {
       return false;
     }

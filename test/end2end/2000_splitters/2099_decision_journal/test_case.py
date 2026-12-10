@@ -34,19 +34,18 @@ class Test(BaseCase):
         ]
         # * The slicer first reduces the image to the room of a part that
         # * starts a page, while it plans the cut of the row; the row is not
-        # * cut. The row and the TFOOT would not fit together on a new page
-        # * either, so the row is reduced here, to the room the TFOOT leaves.
+        # * cut. The image is taller than that room, so it is reduced on any
+        # * page, and the slicer reduces it here, to the room the TFOOT leaves.
         assert story == [
             ('table-1', 'row-2', 'blockReducedInRow'),
-            ('table-1', 'row-2', 'rowReduced'),
             ('table-1', 'row-2', 'lastRowReducedInPlaceForTfoot'),
             ('table-1', 'tfoot', 'lastRowFitsWithoutBottomSignpost'),
             ('table-1', None, 'elementLaidOut'),
         ], story
 
         # * Each record has the exact values and the rounded ones.
-        reduced = next(r for r in journal['records'] if r['decision'] == 'rowReduced')
-        assert reduced['rounded']['targetHeight'] == round(reduced['values']['targetHeight']), reduced
+        reduced = next(r for r in journal['records'] if r['decision'] == 'blockReducedInRow')
+        assert reduced['rounded']['reducedHeight'] == round(reduced['values']['reducedHeight']), reduced
 
     def test_02(self):
         # * A block that the slicer reduces while it plans the cut of a row

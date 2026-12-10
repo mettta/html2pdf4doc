@@ -134,6 +134,18 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  * When the block is already in that window, for example at the top of
  * a page, the caller says so with isBestWindow, and the block is reduced
  * to fit here: moving it on would give it no more room.
+ * In the main flow this is strict: a block that must keep its size gets
+ * the largest size it can have, even when it is taller than a page and
+ * leaves the current page almost empty. The user asked for its size, and
+ * the empty space is the price of that.
+ * In a table or grid row (isInRow) a block that must keep its size but is
+ * taller than the full window (after it is fitted to the width of the page)
+ * is reduced here when the space here is at least a share of the full
+ * window (_reduceAnywayHereMinRoomShare): it keeps its size nowhere, and
+ * the room of a row is bound by its part, the signposts and the other
+ * cells anyway. A large image in a table that must not be reduced is not
+ * what a table is for, so the layout does not leave a page of the table
+ * almost empty for it. In the usual layout this reduction is small.
  *
  * @this {Node}
  * @param {Object} params
@@ -151,18 +163,26 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  *   the block can get
  * @param {number} [params.minRatio] - overrides the minRatio of the kind;
  *   0 allows any reduction
+ * @param {boolean} [params.isInRow] - the block is in a table or grid row
  * @returns {boolean}
  */
-export function canReduceBlockIntoSpace({ space, height, fullWindow, width, fullWidth, kind = 'media', minRatio, element, isBestWindow = false }) {
+export function canReduceBlockIntoSpace({ space, height, fullWindow, width, fullWidth, kind = 'media', minRatio, element, isBestWindow = false, isInRow = false }) {
   if (!(space > 0) || !(height > 0)) {
     return false;
   }
+  const widthScale = (width > 0 && fullWidth > 0) ? Math.min(1, fullWidth / width) : 1;
   if (element && this.isNoScaleBlock(element)) {
-    return isBestWindow || space >= height - this._noScaleTolerance;
+    if (isBestWindow || space >= height - this._noScaleTolerance) {
+      return true;
+    }
+    if (!isInRow) {
+      return false;
+    }
+    const isReducedThereAnyway = fullWindow > 0 && height * widthScale > fullWindow;
+    return isReducedThereAnyway && space >= fullWindow * this._reduceAnywayHereMinRoomShare;
   }
   const params = this._blockReductionParams[kind] || this._blockReductionParams.media;
   const ratioLimit = minRatio ?? params.minRatio;
-  const widthScale = (width > 0 && fullWidth > 0) ? Math.min(1, fullWidth / width) : 1;
   const heightOtherwise = Math.min(height * widthScale, fullWindow > 0 ? fullWindow : Infinity);
   const keepsEnough = space / heightOtherwise > ratioLimit;
   const getsHalfPage = params.halfPage && fullWindow > 0 && space >= fullWindow / 2;

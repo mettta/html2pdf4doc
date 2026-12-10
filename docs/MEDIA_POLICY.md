@@ -235,7 +235,9 @@ page. For a table row this is the page without the signposts that a table
 part shows above and below ("continued on the next page" and the like).
 
 The rule applies in the main flow of the page and in table and grid rows,
-so a block behaves the same inside and outside a table. For the reader,
+so a block behaves the same inside and outside a table. The one exception
+is a block that must keep its size and is taller than a page (see item 1
+of "What users can change"). For the reader,
 the content of a table cell is a flow like the main flow of the page.
 The only difference is in how the page break is made: in the main flow the
 library marks where the next page starts, and a row is cut into parts
@@ -276,6 +278,26 @@ and 3 are done. The others are planned, and their names are not final.
    the next page with the block, and the rest of the chain stays.
    A small reduction of a few pixels is allowed, so that a tiny difference
    does not leave an empty space on a page.
+
+   In the main flow of the page this means the largest size the block can
+   have. A block taller than a page also moves on and is reduced to fit
+   the next page, even when it leaves most of the current page empty: the
+   user asked for its size, and the empty space is the price of that.
+
+   In table and grid rows the rule is softer, and this is the one place
+   where a block in a row is placed differently from the main flow.
+   A large image in a table that must not be reduced is not what a table
+   is for, and the room of a row is bound by its part, the signposts and
+   the other cells anyway. A block that fits a new part still moves on
+   and keeps its size. A block that is reduced in any case, because it is
+   taller than a new part, is reduced into the space left when that space
+   is at least 3/4 of the room it would get there
+   (`_reduceAnywayHereMinRoomShare` in `src/node/node.js`), so that it does
+   not leave a page of the table almost empty. Its height counts after it
+   is fitted to the width of the page. The same share decides for the last
+   row of a table that does not fit on a new page together with the TFOOT
+   (see `_keepTfootWithLastRow` in `src/node/elements/table.js`): that row
+   is reduced in any case too.
 
    This works in the main flow of the page and in table and grid rows.
    Tests: `test/end2end/5000_media/5008_no_scale` and
