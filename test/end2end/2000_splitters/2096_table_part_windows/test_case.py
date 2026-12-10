@@ -239,6 +239,15 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('row-37'), 3)
         self.helper.assert_element_on_the_page(tid('row-38'), 4)
 
+    def test_19(self):
+        # * The bottom margin of the last part of the table, at the end of
+        # * the document, is reset and does not go past the bottom of the page.
+        self.helper.open_case(path_to_this_test_file_folder, '19')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_printed_pages(2)
+        self.helper.assert_element_on_the_page(tid('row-47'), 2)
+
     def open_case_with_logs(self, n):
         # * The usual way to open a case reads the console logs to check
         # * for errors, and reading them clears them. This one leaves them

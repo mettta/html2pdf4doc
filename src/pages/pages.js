@@ -88,7 +88,6 @@ export default class Pages {
 
     // * ***
     this._contentFlowEnd;
-    this._contentFlowLastChild;
     // * Public
 
     this.pages = [];
@@ -418,10 +417,9 @@ export default class Pages {
     // ✳️ continue to analyze contentFlow children
 
     const content = this._node.getPreparedChildren(this._contentFlow);
-    // * Register last visible (!) content flow child to reset bottom margins.
-    // * Very last is <html2pdf4doc-content-flow-end>, so we get the one before them : at(-2).
+    // * Very last is <html2pdf4doc-content-flow-end>: it ends the last page
+    // * (see _resolvePageEnds).
     this._contentFlowEnd = content.at(-1);
-    this._contentFlowLastChild = content.at(-2);
 
     this._debug._ && console.groupCollapsed('%c🚸 children(contentFlow)', CONSOLE_CSS_LABEL_PAGES);
     this._debug._ && console.log(content);
@@ -440,8 +438,26 @@ export default class Pages {
       // * For the last page, there is no previously marked pageEnd.
     }
     // * For the last page:
-    this.pages[this.pages.length - 1].toResetBottom = this._contentFlowLastChild;
+    this.pages[this.pages.length - 1].toResetBottom = this._findLastFlowElement();
     this.pages[this.pages.length - 1].pageEnd = this._contentFlowEnd;
+  }
+
+  _findLastFlowElement() {
+    // * The last visible (!) content flow child, to reset its bottom margin
+    // * (see _preventPageOverflow in preview.js): at the end of the document
+    // * the margin separates the content from nothing, and it may push the
+    // * end of the content past the bottom of the last page.
+    // * It is found after the layout, not before it: a split element may
+    // * have new parts after it (a table keeps the original as its first
+    // * part), and then the last part ends the document.
+    // * The elements that are not in the flow (display: none, SCRIPT and so
+    // * on) are skipped, by the same rules as for the children of the flow.
+    if (!this._contentFlowEnd) return undefined;
+    let element = this._DOM.getLeftNeighbor(this._contentFlowEnd);
+    while (element && this._node.shouldSkipFlowElement(element, { context: 'last flow element' })) {
+      element = this._DOM.getLeftNeighbor(element);
+    }
+    return element || undefined;
   }
 
   /**
