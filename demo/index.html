@@ -140,6 +140,39 @@
         <span class="demo-short">Expected: The short one is kept whole; the long one is replaced with a note.</span></li>
     </ol>
   </section>
+  <section>
+    <h2>Parts of tables</h2>
+    <p class="demo-intro">A table taller than the space left is cut between its rows into parts, one part per page. Each part repeats the THEAD, and short notes (signposts) say that the table goes on. A row taller than the space left is cut too, between the lines of its cells. Some rows belong together: the last row and the TFOOT that sums it up, the rows of a ROWSPAN group, a table and its heading.</p>
+    <ol>
+      <li><a href="parts/last_lines_go_with_the_footer.html">Last lines of a row go with the TFOOT</a>
+        <span class="demo-essence">The last row of a table has 10 lines of text; it fits on page 1, but the TFOOT of 100px does not fit under it.</span>
+        <span class="demo-short">Expected: The row is cut: its last lines go to page 2 with the TFOOT.</span></li>
+      <li><a href="parts/last_row_goes_with_the_footer.html">Last row goes with the TFOOT</a>
+        <span class="demo-essence">The rows of a table end low on page 1; the TFOOT of 100px does not fit under them, and the last row has one line.</span>
+        <span class="demo-short">Expected: The last row moves to page 2 with the TFOOT.</span></li>
+      <li><a href="parts/image_reduced_for_the_footer.html">Image reduced to keep the TFOOT on the page</a>
+        <span class="demo-essence">The last row of a table holds an image of 380px; the row fits on page 1, but the TFOOT does not fit under it.</span>
+        <span class="demo-short">Expected: The image is reduced a little, and the TFOOT stays under it on page 1.</span></li>
+      <li><a href="parts/rowspan_group_stays_together.html">Rows of a ROWSPAN group stay together</a>
+        <span class="demo-essence">A table of rows of 3 lines; a cell of row 8 spans rows 8 and 9, and page 1 has room up to row 8.</span>
+        <span class="demo-short">Expected: Rows 8 and 9 go to page 2 together.</span></li>
+      <li><a href="parts/table_moves_with_its_heading.html">Table moves with its heading</a>
+        <span class="demo-essence">A heading and a long table start at the bottom of page 1, with room for the heading only.</span>
+        <span class="demo-short">Expected: The heading moves to page 2 with the table; the part on page 2 fits under the heading.</span></li>
+      <li><a href="parts/row_taller_than_a_page.html">Row of text taller than a page</a>
+        <span class="demo-essence">A table row holds paragraphs of text taller than a page.</span>
+        <span class="demo-short">Expected: The row is cut between lines of text into parts, one part per page.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Reports</h2>
+    <p class="demo-intro">While the library works, a panel at the bottom right of the window shows its progress; at the end it shows the number of pages and the time, and the issues, if there were any. An issue is a result worse than planned. It is also sent as the html2pdf4doc:layout-issue event and written to the browser console. The panel is never printed. See "Status panel" and "Reporting issues" in the README.</p>
+    <ol>
+      <li><a href="reports/issue_in_the_panel.html">Issue shown in the status panel</a>
+        <span class="demo-essence">A grid of a requirement: a title 300px tall that must not end a page, then an image that does not fit under it.</span>
+        <span class="demo-short">Expected: The image is reduced beyond the usual limit; the panel shows 1 issue.</span></li>
+    </ol>
+  </section>
 </body>
 
 </html>

@@ -637,6 +637,129 @@ case('nested_table', 'Table inside a table cell',
      tests=['test/end2end/2000_splitters/2085_table_nested'])
 
 
+# * ------------------------------------------------------------------
+section('parts', 'Parts of tables', """A table taller than the space left is
+cut between its rows into parts, one part per page. Each part repeats the
+THEAD, and short notes (signposts) say that the table goes on. A row taller
+than the space left is cut too, between the lines of its cells. Some rows
+belong together: the last row and the TFOOT that sums it up, the rows of a
+ROWSPAN group, a table and its heading.""")
+
+PARTS_STYLE = ('  <style>\n    table {\n      width: 100%;\n      border-collapse: collapse;\n    }\n\n'
+               '    th,\n    td {\n      border: 1px solid var(--demo-line);\n      padding: 0 8px;\n'
+               '      line-height: 18px;\n      vertical-align: top;\n    }\n\n'
+               '    tfoot td {\n      height: 100px;\n      background: var(--demo-box);\n    }\n  </style>\n')
+
+
+def rows(n, start=1):
+    return ''.join(f'<tr><td>Row {i}</td><td>Value {i}</td></tr>' for i in range(start, start + n))
+
+
+def lines(n, prefix='Line'):
+    return '<br>'.join(f'{prefix} {i}' for i in range(1, n + 1))
+
+
+def table(body, foot=False):
+    tfoot = '<tfoot><tr><td>Footer</td><td>Total</td></tr></tfoot>' if foot else ''
+    return f'    <table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>{body}</tbody>{tfoot}</table>\n'
+
+
+case('last_lines_go_with_the_footer', 'Last lines of a row go with the TFOOT',
+     'The last row of a table has 10 lines of text; it fits on page 1, but the TFOOT of 100px does not fit under it.',
+     'The row is cut: its last lines go to page 2 with the TFOOT.',
+     ['A TFOOT sums up the rows above it, so it must not start a page alone. '
+      'The last row is text and can be cut, so it is cut as low as possible: '
+      'page 1 stays full, and only the last lines of the row go to page 2 '
+      'with the TFOOT.'],
+     pusher(150) + table(rows(3) + f'<tr><td>Text</td><td>{lines(10)}</td></tr>', foot=True) + after(),
+     style=PARTS_STYLE,
+     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+
+case('last_row_goes_with_the_footer', 'Last row goes with the TFOOT',
+     'The rows of a table end low on page 1; the TFOOT of 100px does not fit under them, and the last row has one line.',
+     'The last row moves to page 2 with the TFOOT.',
+     ['A row of one line cannot be cut. So that the TFOOT does not start '
+      'page 2 alone, apart from the rows it sums up, the last row moves to '
+      'page 2 with it.'],
+     pusher(330) + table(rows(6), foot=True) + after(),
+     style=PARTS_STYLE,
+     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+
+case('image_reduced_for_the_footer', 'Image reduced to keep the TFOOT on the page',
+     'The last row of a table holds an image of 380px; the row fits on page 1, but the TFOOT does not fit under it.',
+     'The image is reduced a little, and the TFOOT stays under it on page 1.',
+     ['An image cannot be cut. It keeps more than 80% of its height when it '
+      'is reduced to leave room for the TFOOT, so by the rules for images it '
+      'is reduced, and the whole table stays on page 1.'],
+     table(rows(3) + f'<tr><td>Image</td><td>{img(380, 380)}</td></tr>', foot=True) + after(),
+     style=PARTS_STYLE,
+     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+
+case('rowspan_group_stays_together', 'Rows of a ROWSPAN group stay together',
+     'A table of rows of 3 lines; a cell of row 8 spans rows 8 and 9, and page 1 has room up to row 8.',
+     'Rows 8 and 9 go to page 2 together.',
+     ['A cell with ROWSPAN belongs to all the rows it spans, and a page break '
+      'between them would break the table. So a part never starts inside such '
+      'a group: rows 8 and 9 move to page 2 together, and page 1 ends with '
+      'row 7.'],
+     '    <table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>'
+     + ''.join(f'<tr><td>Row {i}</td><td>{lines(3, f"Row {i}, line")}</td></tr>' for i in range(1, 8))
+     + f'<tr><td rowspan="2">Rows 8 and 9</td><td>{lines(3, "Row 8, line")}</td></tr>'
+     + f'<tr><td>{lines(3, "Row 9, line")}</td></tr>'
+     + f'<tr><td>Row 10</td><td>{lines(3, "Row 10, line")}</td></tr>'
+     + '</tbody></table>\n' + after(),
+     style=PARTS_STYLE,
+     tests=['test/end2end/2000_splitters/2097_table_rowspan_groups'])
+
+case('table_moves_with_its_heading', 'Table moves with its heading',
+     'A heading and a long table start at the bottom of page 1, with room for the heading only.',
+     'The heading moves to page 2 with the table; the part on page 2 fits under the heading.',
+     ['A heading must not end a page without the content it introduces, so it '
+      'moves to page 2 with the table. The first part of the table then has '
+      'less room than a whole page: the room under the heading. The table is '
+      'cut for that room, and nothing goes past the bottom of page 2.'],
+     pusher(440) + '    <h2>A table under a heading</h2>\n' + table(rows(30)) + after(),
+     style=PARTS_STYLE,
+     tests=['test/end2end/2000_splitters/2093_moves_with_title'])
+
+case('row_taller_than_a_page', 'Row of text taller than a page',
+     'A table row holds paragraphs of text taller than a page.',
+     'The row is cut between lines of text into parts, one part per page.',
+     ['A row is cut at the same place in all its cells, between lines of '
+      'text. Each part of the row is on its own page, with the signposts of '
+      'the table above and below it, and no line is cut through.'],
+     pusher(100) + f'    <table><tbody><tr><td>{text(5)}</td><td>{text(3, 5)}</td></tr></tbody></table>\n' + after(),
+     style=PARTS_STYLE,
+     tests=['test/end2end/2000_splitters/2084_row_parts_text'])
+
+# * ------------------------------------------------------------------
+section('reports', 'Reports', """While the library works, a panel at the
+bottom right of the window shows its progress; at the end it shows the
+number of pages and the time, and the issues, if there were any. An issue is
+a result worse than planned. It is also sent as the html2pdf4doc:layout-issue
+event and written to the browser console. The panel is never printed. See
+"Status panel" and "Reporting issues" in the README.""")
+
+case('issue_in_the_panel', 'Issue shown in the status panel',
+     'A grid of a requirement: a title 300px tall that must not end a page, then an image that does not fit under it.',
+     'The image is reduced beyond the usual limit; the panel shows 1 issue.',
+     ['By the usual rule the image would move to page 2: less than half of '
+      'the page is left under the title. But the title must not end a page, '
+      'and moving both would bring the same problem to page 2. So the image '
+      'is reduced more than usual and stays under the title.',
+      'This result is worse than planned, so it is reported: the panel shows '
+      '"1 issue" with the page and the reason.'],
+     '    <div class="demo-req">\n'
+     '      <div class="title html2pdf4doc-no-hanging" style="height: 300px">Requirement title</div>\n'
+     f'      <div>{img(400, 400)}</div>\n'
+     '    </div>\n' + after(),
+     style='  <style>\n    .demo-req {\n      display: grid;\n      grid-template-columns: minmax(0, 1fr);\n'
+           '      gap: 1px;\n      border: 1px solid var(--demo-line);\n      background: var(--demo-line-light);\n    }\n\n'
+           '    .demo-req > * {\n      background: #fff;\n      padding: 8px 16px;\n    }\n\n'
+           '    .demo-req .title {\n      font-weight: bold;\n    }\n  </style>\n',
+     config="\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'",
+     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:

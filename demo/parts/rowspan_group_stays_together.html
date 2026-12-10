@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Rows of a ROWSPAN group stay together</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--demo-line);
+      padding: 0 8px;
+      line-height: 18px;
+      vertical-align: top;
+    }
+
+    tfoot td {
+      height: 100px;
+      background: var(--demo-box);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Parts of tables</p>
+    <h1>Rows of a ROWSPAN group stay together</h1>
+    <p class="demo-essence">A table of rows of 3 lines; a cell of row 8 spans rows 8 and 9, and page 1 has room up to row 8.</p>
+    <h2>Expected</h2>
+    <p>A cell with ROWSPAN belongs to all the rows it spans, and a page break between them would break the table. So a part never starts inside such a group: rows 8 and 9 move to page 2 together, and page 1 ends with row 7.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2097_table_rowspan_groups</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>Row 1</td><td>Row 1, line 1<br>Row 1, line 2<br>Row 1, line 3</td></tr><tr><td>Row 2</td><td>Row 2, line 1<br>Row 2, line 2<br>Row 2, line 3</td></tr><tr><td>Row 3</td><td>Row 3, line 1<br>Row 3, line 2<br>Row 3, line 3</td></tr><tr><td>Row 4</td><td>Row 4, line 1<br>Row 4, line 2<br>Row 4, line 3</td></tr><tr><td>Row 5</td><td>Row 5, line 1<br>Row 5, line 2<br>Row 5, line 3</td></tr><tr><td>Row 6</td><td>Row 6, line 1<br>Row 6, line 2<br>Row 6, line 3</td></tr><tr><td>Row 7</td><td>Row 7, line 1<br>Row 7, line 2<br>Row 7, line 3</td></tr><tr><td rowspan="2">Rows 8 and 9</td><td>Row 8, line 1<br>Row 8, line 2<br>Row 8, line 3</td></tr><tr><td>Row 9, line 1<br>Row 9, line 2<br>Row 9, line 3</td></tr><tr><td>Row 10</td><td>Row 10, line 1<br>Row 10, line 2<br>Row 10, line 3</td></tr></tbody></table>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>Row 1</td><td>Row 1, line 1<br>Row 1, line 2<br>Row 1, line 3</td></tr><tr><td>Row 2</td><td>Row 2, line 1<br>Row 2, line 2<br>Row 2, line 3</td></tr><tr><td>Row 3</td><td>Row 3, line 1<br>Row 3, line 2<br>Row 3, line 3</td></tr><tr><td>Row 4</td><td>Row 4, line 1<br>Row 4, line 2<br>Row 4, line 3</td></tr><tr><td>Row 5</td><td>Row 5, line 1<br>Row 5, line 2<br>Row 5, line 3</td></tr><tr><td>Row 6</td><td>Row 6, line 1<br>Row 6, line 2<br>Row 6, line 3</td></tr><tr><td>Row 7</td><td>Row 7, line 1<br>Row 7, line 2<br>Row 7, line 3</td></tr><tr><td rowspan="2">Rows 8 and 9</td><td>Row 8, line 1<br>Row 8, line 2<br>Row 8, line 3</td></tr><tr><td>Row 9, line 1<br>Row 9, line 2<br>Row 9, line 3</td></tr><tr><td>Row 10</td><td>Row 10, line 1<br>Row 10, line 2<br>Row 10, line 3</td></tr></tbody></table>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

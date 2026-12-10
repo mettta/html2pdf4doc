@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Issue shown in the status panel</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-req {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1px;
+      border: 1px solid var(--demo-line);
+      background: var(--demo-line-light);
+    }
+
+    .demo-req > * {
+      background: #fff;
+      padding: 8px 16px;
+    }
+
+    .demo-req .title {
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Reports</p>
+    <h1>Issue shown in the status panel</h1>
+    <p class="demo-essence">A grid of a requirement: a title 300px tall that must not end a page, then an image that does not fit under it.</p>
+    <h2>Expected</h2>
+    <p>By the usual rule the image would move to page 2: less than half of the page is left under the title. But the title must not end a page, and moving both would bring the same problem to page 2. So the image is reduced more than usual and stays under the title.</p>
+    <p>This result is worse than planned, so it is reported: the panel shows &quot;1 issue&quot; with the page and the reason.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2062_grid_no_hanging</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-req">
+      <div class="title html2pdf4doc-no-hanging" style="height: 300px">Requirement title</div>
+      <div><img class="demo-image" src="../assets/star.jpg" width="400" height="400" alt="star"></div>
+    </div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-req">
+      <div class="title html2pdf4doc-no-hanging" style="height: 300px">Requirement title</div>
+      <div><img class="demo-image" src="../assets/star.jpg" width="400" height="400" alt="star"></div>
+    </div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>
