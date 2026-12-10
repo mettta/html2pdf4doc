@@ -8,20 +8,24 @@ export const MARK_DEFS = {
   // ✴️ runtime-only
   // * local logic marks; read via hasMark(element, key). No registry or global lookup is needed.
   // * DOM attributes are written only in debug/test.
-  noBreak: { kind: 'runtime', selectorKey: 'flagNoBreak' },
+  // * followsClones: the mark tells what the element is, so a copy of the
+  // * element made by cutting it gets the mark too (see cloneWithMarks).
+  // * The other marks tell the role of the element itself in the layout,
+  // * such as a slice or a page start, and do not follow its copies.
+  noBreak: { kind: 'runtime', selectorKey: 'flagNoBreak', followsClones: true },
   // * An element that the user does not allow to split (data-no-break-selectors).
   // * The noBreak mark is set on it too, but the library also sets noBreak on
   // * its own elements; this mark tells the user's elements from them
   // * (see getAtomicType).
-  protected: { kind: 'runtime', selectorKey: 'flagProtected' },
-  noHanging: { kind: 'runtime', selectorKey: 'flagNoHanging' },
-  noScale: { kind: 'runtime', selectorKey: 'flagNoScale' },
+  protected: { kind: 'runtime', selectorKey: 'flagProtected', followsClones: true },
+  noHanging: { kind: 'runtime', selectorKey: 'flagNoHanging', followsClones: true },
+  noScale: { kind: 'runtime', selectorKey: 'flagNoScale', followsClones: true },
   // * A block that the user lists as media (data-media-selectors), and a
   // * caption the user lists (data-caption-selectors), see getAtomicType.
-  media: { kind: 'runtime', selectorKey: 'flagMedia' },
-  caption: { kind: 'runtime', selectorKey: 'flagCaption' },
+  media: { kind: 'runtime', selectorKey: 'flagMedia', followsClones: true },
+  caption: { kind: 'runtime', selectorKey: 'flagCaption', followsClones: true },
   // * A figure with several images, prepared by groupFigures.
-  figure: { kind: 'runtime', selectorKey: 'flagFigure' },
+  figure: { kind: 'runtime', selectorKey: 'flagFigure', followsClones: true },
   slice: { kind: 'runtime', selectorKey: 'flagSlice' },
   // * A piece made by cutting an element: a line of a PRE, a part of a grid
   // * row, a wrapper of a part. It is not a block of its own (see getAtomicType).

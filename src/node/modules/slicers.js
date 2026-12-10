@@ -1294,7 +1294,9 @@ export function isFirstSliceEmpty(points) {
 export function cloneAndCleanOutsideRange(root, startElement, endElement) {
   startElement && startElement.setAttribute('split', `start`);
   endElement && endElement.setAttribute('split', `end`);
-  let clone = root.cloneNode(true);
+  // * The copy keeps the marks of the elements in it (see cloneWithMarks):
+  // * a piece must know, for example, that an image in it must keep its size.
+  let clone = this.cloneWithMarks(root);
 
   // Delete elements before startPoint (if startPoint is not the first)
   if (startElement) {
