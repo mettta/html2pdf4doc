@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>TFOOT under an image that must keep its size, little room, no signposts</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.noscale'
+    data-split-label-height='0px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    line-height: 18px;
+  }
+
+  tfoot td {
+    height: 100px;
+    background: #def;
+  }
+</style>
+
+<body>
+<!--
+    The same as case 20 (little room on page 1), with the signposts turned
+    off (data-split-label-height = 0). The row moves to page 2 with the
+    TFOOT and is reduced there, in a part that has no signpost above it:
+    the room there is counted with no signposts.
+    Expected: 2 pages; row 1 on page 1; the image and the TFOOT on page 2.
+-->
+  <div data-testid="filler" style="height:250px; background:#eee"></div>
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td data-testid="row-1">Row 1</td><td>Value 1</td></tr>
+      <tr><td>Image</td><td data-testid="image"><svg class="noscale" width="200" height="440" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="440" fill="#9bd"/></svg></td></tr>
+    </tbody>
+    <tfoot><tr><td data-testid="foot">Footer</td><td>Total</td></tr></tfoot>
+  </table>
+</body>
+
+</html>

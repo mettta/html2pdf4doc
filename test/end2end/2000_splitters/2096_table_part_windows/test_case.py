@@ -191,7 +191,8 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('foot'), 2)
 
     def test_15(self):
-        # * Case 07 without signposts: the image is reduced on page 1 too.
+        # * Case 07 without signposts: the image is reduced on page 1 too;
+        # * the rooms are compared with no room given back for a signpost.
         self.open_case_with_logs('15')
         self.assert_no_tfoot_warning()
         self.helper.assert_html2pdf4doc_success()
@@ -252,6 +253,18 @@ class Test(BaseCase):
         # * Case 07 with little room on page 1: the row moves with the TFOOT
         # * and the image is reduced to the room the TFOOT leaves on page 2.
         self.helper.open_case(path_to_this_test_file_folder, '20')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_printed_pages(2)
+        self.helper.assert_element_on_the_page(tid('row-1'), 1)
+        self.helper.assert_element_on_the_page(tid('image'), 2)
+        self.helper.assert_element_on_the_page(tid('foot'), 2)
+
+    def test_21(self):
+        # * Case 20 without signposts: the row moves with the TFOOT and is
+        # * reduced in a part that has no signpost above it.
+        self.open_case_with_logs('21')
+        self.assert_no_tfoot_warning()
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
         self.helper.assert_printed_pages(2)
