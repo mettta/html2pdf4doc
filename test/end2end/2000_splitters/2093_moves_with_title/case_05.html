@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table with a tall image in row 0 that moves with its title</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.title .label'
+    data-no-scale-selectors='.noscale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .title {
+    margin: 0;
+    padding: 8px 0;
+    font: bold 20px/24px sans-serif;
+  }
+
+  /* * A node of a document, as StrictDoc makes it: a grid of field
+   * labels and fields. */
+  .fields {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .fields ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .fields li {
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 2px 8px;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    A title and a table whose first row has an image that must keep its
+    size (noscale) and is taller than the room under the title. The table
+    moves to page 2 with the title. The row cannot be cut, and it cannot get
+    more room on another page, because the title must stay with it, so it is
+    reduced to the room under the title, not to a whole page.
+    Expected: the title and the image on page 2; the row is reduced to no
+    more than the window of the part; nothing past the bottom of a page.
+  -->
+  <div data-testid="pusher" filler style="height: 456px"></div>
+  <div class="title" data-testid="title">A table under a title</div>
+  <table class="table" data-testid="table"><tr><td data-testid="row-1">Image</td><td><svg class="noscale" data-testid="image" width="200" height="470" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="470" fill="#9bd"/></svg></td></tr><tr><td data-testid="row-2">Row 2</td><td>The text of row 2.</td></tr></table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

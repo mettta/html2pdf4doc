@@ -51,12 +51,12 @@
 <!--
     1 row, then a row with an image of 440px that must keep its size
     (data-no-scale-selectors): the row fits on page 1, the TFOOT does not.
-    The image cannot be cut or reduced here. The row moves to page 2 with
-    the TFOOT. There they do not fit together, and the row cannot get more
-    room: the image is reduced to the room the TFOOT leaves, though it must
-    keep its size, as such a block is reduced in its best window in the
-    main flow of the page.
-    Expected: 2 pages; the image and the TFOOT on page 2.
+    The image cannot be cut. On page 2 the row and the TFOOT would not fit
+    together either, so the image is reduced in any case, though it must
+    keep its size. The room on page 1 is close to the room on page 2 (at
+    least 3/4 of it), so the image is reduced on page 1, and the table does
+    not leave page 1 almost empty. See case 20 for less room on page 1.
+    Expected: 1 page; the image and the TFOOT on page 1.
 -->
   <table data-testid="table">
     <thead><tr><th>Name</th><th>Value</th></tr></thead>

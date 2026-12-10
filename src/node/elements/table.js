@@ -65,6 +65,18 @@ export default class Table extends RowSplitter {
     // TODO(table): consider moving `_minPartLines` to paragraph/general splitting policy
     this._minPartLines = 2; // Minimum lines required for a row part
 
+    // * The last row and the TFOOT may not fit together even in a new part:
+    // * then the row is reduced anyway, there or here (see
+    // * _keepTfootWithLastRow). It is reduced here, on the current page, when
+    // * the room here is at least this share of the room it would get in the
+    // * new part: the row is a little smaller, and the table does not leave
+    // * this page almost empty and take a new one.
+    // * This is not the share of its own height that a block keeps when it
+    // * is reduced in the main flow (see docs/MEDIA_POLICY.md): this one
+    // * compares the rooms of two places for a row that is reduced in both.
+    // * The two are set apart, so each can be changed by itself.
+    this._lastRowWithTfootReduceHereMinRoomShare = 0.75;
+
   }
 
   _resetCurrent() {
@@ -213,7 +225,6 @@ export default class Table extends RowSplitter {
     // TODO test more complex tables
 
     this._prepareCurrentTableForSplitting();
-    this._setCurrentTableFirstSplitBottom();
 
     // TODO(table): colSpan/rowSpan are not supported yet; guard later in split path
 
@@ -306,6 +317,7 @@ export default class Table extends RowSplitter {
     this._currentTableTfootScaledRows = new Set();
     this._currentTableTfootAccident = false;
     this._currentTableBlockParts = new Set();
+    this._setCurrentTableFirstSplitBottom(splitStartRowIndexes);
 
     // * Walk through table rows to find where to split.
     for (let index = 0; index < this._currentRows.length; index++) {
@@ -502,11 +514,10 @@ export default class Table extends RowSplitter {
     const roomWithTfoot = Math.floor(this._currentSplitBottom + extraCapacity - tfootSpan - rowTop) - 1;
     // * The row has its best window when it starts a part on a new page:
     // * moving it gives it no more room.
-    // * TODO: when the table moves to a new page whole, the room of its first
-    // * part is counted with two signposts, as for a part after another part,
-    // * though it has only the one below it. The row is then reduced a little
-    // * more than needed (step 4). To be fixed together with the window of the
-    // * first part of a table.
+    // * When the table moves to a new page whole, the window of its first part
+    // * has no room for a signpost above it (see
+    // * _getExtraRoomOfPartThatMovesWhole), and the room of step 4 is measured
+    // * in that window, after the move.
     // * If the row is in a ROWSPAN group, the whole group moves with it
     // * (see _registerPageStartAt), and the best window is the one where the
     // * group starts a part.
@@ -558,6 +569,18 @@ export default class Table extends RowSplitter {
         // * Measure the reduced row and the TFOOT again.
         return lastRowIndex - 1;
       }
+      if (!isAccident && !isBestWindow && this._reduceLastRowHereForTfoot({
+        lastRow,
+        lastRowIndex,
+        rowTop,
+        rowBottom,
+        tfootSpan,
+        extraCapacity,
+        roomWithTfoot,
+      })) {
+        // * Measure the reduced row and the TFOOT again.
+        return lastRowIndex - 1;
+      }
     }
 
     if (isAccident) {
@@ -576,6 +599,43 @@ export default class Table extends RowSplitter {
       isBestWindow,
       splitStartRowIndexes,
     });
+  }
+
+  _reduceLastRowHereForTfoot({ lastRow, lastRowIndex, rowTop, rowBottom, tfootSpan, extraCapacity, roomWithTfoot }) {
+    // * Step 2, when the row would be reduced in the new part anyway: the row
+    // * and the TFOOT do not fit together even there (step 4). Then the row
+    // * keeps its size in neither place, and the question is only where it
+    // * loses less. When the room here is close to the room there (see
+    // * _lastRowWithTfootReduceHereMinRoomShare), the row is reduced here:
+    // * the table does not leave this page almost empty for a row that is
+    // * only a little larger on the next one.
+    // * Returns true when the row is reduced.
+    // * The room in the new part is counted as in step 4: the room of a part
+    // * that starts a page, less the TFOOT, with the room of the bottom
+    // * signpost given back. Row 0 starts the part of the table that moves
+    // * whole (see _getRoomOfPartThatMovesWhole). 1px is kept in reserve, as
+    // * for roomWithTfoot.
+    const newPartRowRoom = Math.floor(
+      (lastRowIndex === 0 ? this._getRoomOfPartThatMovesWhole() : this._currentPageFullPartHeight)
+      + extraCapacity - tfootSpan,
+    ) - 1;
+    const rowHeight = rowBottom - rowTop;
+    const isReducedThereToo = rowHeight > newPartRowRoom;
+    const isRoomHereCloseEnough = roomWithTfoot >= newPartRowRoom * this._lastRowWithTfootReduceHereMinRoomShare;
+    if (!isReducedThereToo || !isRoomHereCloseEnough || !(roomWithTfoot > 0)) {
+      return false;
+    }
+    this._debug._ && console.log('🦶 TFOOT does not fit: the last row would be reduced in the new part too, reduce it here', { roomWithTfoot, newPartRowRoom });
+    const scaled = this._scaleProblematicCellsToHeight(lastRow, roomWithTfoot, this._getRowShellHeights(lastRow));
+    if (!scaled) {
+      return false;
+    }
+    this._record(DECISION.lastRowReducedInPlaceForTfoot, {
+      row: lastRow,
+      reason: REASON.rowIsReducedInNewPartToo,
+      values: { roomWithTfoot, newPartRowRoom, rowHeight },
+    });
+    return true;
   }
 
   _moveLastRowForTfoot({
@@ -799,6 +859,8 @@ export default class Table extends RowSplitter {
       debug: this._debug,
     });
 
+    this._recordBlockReductions(row, cut.reductions);
+
     const newRows = this._assembleTableRowPieces({ row, rowIndex, cells, cellPieces: cut.cellPieces });
 
     // ********************
@@ -844,7 +906,8 @@ export default class Table extends RowSplitter {
     // 🤖 Route an overflowing row through ROWSPAN fallback, fresh slicing, or already-sliced recovery while keeping paginator state in sync.
     // Row exceeds the current window: decide between conservative fallback, slicing, or scaling.
     const { row, rowIndex, tailWindowHeight } = evaluation;
-    const fullPageHeight = this._currentFullPartHeight;
+    // * The most room the row can get (see _getFullRoomForRow).
+    const fullPageHeight = this._getFullRoomForRow(rowIndex);
 
     // * A row of a ROWSPAN group is not cut either: its parts would not
     // * match the cell that spans it.
@@ -916,6 +979,15 @@ export default class Table extends RowSplitter {
       'full part height': fullPageHeight,
     });
 
+    // * A known limit, not fixed yet: the next pieces of the row, and a block
+    // * that cannot be cut in them, are planned for fullPageHeight, the room
+    // * of a part with both signposts. When the row is the last one of the
+    // * table, its last piece goes to the last part, which has no bottom
+    // * signpost, so a block there may be reduced by up to the height of one
+    // * signpost more than it needs. The part then ends a little higher on
+    // * its page. This changes nothing for the content after the table.
+    // * Planning with the extra room for the last row only was tried: it also
+    // * changes the plan of the first piece, and the row is then reduced twice.
     const splitResult = this._cutCurrentTableRow({
       row,
       rowIndex,
@@ -930,7 +1002,6 @@ export default class Table extends RowSplitter {
       evaluation,
       splitResult,
       insufficientRemainingWindow: budget.insufficientRemainingWindow,
-      fullPageHeight,
       splitStartRowIndexes,
       extraCapacity,
       reasonTail: 'Split failed — move row to next page',
@@ -1080,13 +1151,18 @@ export default class Table extends RowSplitter {
   _collectCurrentTableMetrics() {
     // * Calculate table wrapper (empty table element) height
     // * to estimate the available space for table content.
+    // * In the separate border model, the empty table has a vertical
+    // * border-spacing above its row and one below it. The spacing above the
+    // * first row is already in the offset of the first row (tableTheadHeight
+    // * below, and the top of the rows in the window), so the wrapper keeps
+    // * only the spacing below the last row.
     const tableWrapperHeight = this._node.getEmptyNodeHeightByProbe(
       this._currentElement,
       // * We need content for the outer table tag to be rendered, but we reset
       // * the TD/TR styles because they are later considered individually for each cell.
       '<tr style="padding:0;border:0;"><td style="padding:0;border:0;"></td></tr>',
       false // * margins on the chunks are cleared
-    );
+    ) - this._getTableVerticalBorderSpacing();
 
     // TODO: Top margin is excluded since it's reset on new pages now!
     const tableTop = this._node.getTopForPageStartCandidate(this._currentElement, this._currentRoot);
@@ -1130,6 +1206,15 @@ export default class Table extends RowSplitter {
       + 2 * this._signpostHeight;
     this._currentPageFullPartHeight = this._currentFullPageHeight - partShell;
     this._currentFirstFullPartHeight = (this._currentFirstFullPageHeight ?? this._currentFullPageHeight) - partShell;
+  }
+
+  _getTableVerticalBorderSpacing() {
+    // * The vertical border-spacing of the table, or 0 when the borders are
+    // * collapsed (then the spacing is not drawn). The computed value is one
+    // * length for both directions, or two: horizontal, then vertical.
+    const style = this._DOM.getComputedStyle(this._currentElement);
+    if (style.borderCollapse !== 'separate') return 0;
+    return parseFloat(String(style.borderSpacing).split(' ').at(-1)) || 0;
   }
 
   _getDistributedRows(entries) {
@@ -1191,24 +1276,22 @@ export default class Table extends RowSplitter {
 
   // ===== Split Geometry =====
 
-  _setCurrentTableFirstSplitBottom() {
-    // * Start with a short first part or immediately from the full height of the page.
-    if (this._node.getTop(this._currentRows[0], this._currentElement) > this._currentSplitBottom) {
-      // * SPECIAL CASE: SHORT FIRST PART:
-      // * If the beginning of the first line is immediately on the second page
-      // * then even the header doesn't fit.
-      // * Go immediately to the second page, update the split bottom.
-      this._updateSplitBottom(
-        this._currentFullPartHeight,
-        "SPECIAL CASE: start immediately from the full height of the page"
-      );
-      this._currentMovedWhole = true;
+  _setCurrentTableFirstSplitBottom(splitStartRowIndexes) {
+    // * Start with a short first part on the current page, or move the
+    // * table to the next page whole.
+    // * SPECIAL CASE: SHORT FIRST PART:
+    // * If the beginning of the first row is already below the window of the
+    // * first part, then even the caption and the THEAD do not fit on the
+    // * current page. The table moves to the next page whole at once, the
+    // * same way as when its first row does not fit (see
+    // * _registerPageStartAt), without trying to cut the first row for
+    // * a window it does not reach.
+    const firstPartBottom = this._currentTableFirstPartContentBottom;
+    if (this._node.getTop(this._currentRows[0], this._currentElement) > firstPartBottom) {
       this._debug._ && console.log(`The Row 0 goes to the 2nd page`);
+      this._registerPageStartAt(0, splitStartRowIndexes, 'SPECIAL CASE: even the header does not fit on the current page');
     } else {
-      this._updateSplitBottom(
-        this._currentTableFirstPartContentBottom,
-        'start with a short first part'
-      );
+      this._updateSplitBottom(firstPartBottom, 'start with a short first part');
     }
   }
 
@@ -1266,6 +1349,16 @@ export default class Table extends RowSplitter {
       reason = `${reason} (from the first row of its ROWSPAN group)`;
     }
     super._registerPageStartAt(index, splitStartRowIndexes, reason);
+  }
+
+  _getExtraRoomOfPartThatMovesWhole() {
+    // * The table moves to the next page whole: its first part starts that
+    // * page and has no signpost above it. The room of a part that starts
+    // * a page (_currentFullPartHeight) keeps room for two signposts, because
+    // * before the table has a part it is also the size the rows are cut and
+    // * reduced for, and it must fit the parts after the first one. Only the
+    // * window of the first part gets back the room of the top signpost.
+    return this._signpostHeight;
   }
 
   _getRowTop(row, table) {

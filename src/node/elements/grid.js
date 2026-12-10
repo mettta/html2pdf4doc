@@ -377,11 +377,14 @@ export default class Grid extends RowSplitter {
     if (!this._isGridRowSlice(evaluation.row)) {
       return this._resolveGridSplittableRow({ evaluation, splitStartRowIndexes });
     }
-    // * The piece is moved or scaled with no room given for it: it is always
-    // * reduced to the room of a full page (see decideRowOverflow).
+    // * A piece of a cut row is sized for a full page: when it does not fit
+    // * in the rest of the window, it moves to the next page, and it is
+    // * reduced only when it does not fit in a full page either
+    // * (see decideRowOverflow).
     return this._forwardOverflowFallback({
       rowIndex: evaluation.rowIndex,
       row: evaluation.row,
+      availableRowHeight: evaluation.tailWindowHeight,
       splitStartRowIndexes,
       reasonTail: 'Grid slice overflow — move row to next page',
       reasonFull: 'Grid slice overflow — scaled cells to full page',
@@ -411,7 +414,6 @@ export default class Grid extends RowSplitter {
         row: evaluation.row,
         splitStartRowIndexes,
         availableRowHeight: evaluation.tailWindowHeight,
-        fullPageHeight: this._currentFullPartHeight,
         branch: 'metricsMissing',
         reasonTail: 'Grid row metrics missing — move row to next page',
         reasonFull: 'Grid row metrics missing — scaled cells to full page',
@@ -449,7 +451,6 @@ export default class Grid extends RowSplitter {
       evaluation,
       splitResult,
       insufficientRemainingWindow: budget.insufficientRemainingWindow,
-      fullPageHeight: this._currentFullPartHeight,
       splitStartRowIndexes,
       reasonTail: 'Grid split failed — move row to next page',
       reasonFull: 'Grid split failed — scaled cells to full page',
@@ -606,6 +607,7 @@ export default class Grid extends RowSplitter {
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
     if (startsInWindow) {
       this._node.applyCellReductions(reductions);
+      this._recordBlockReductions(row, reductions);
     }
     const fitsWhole = Boolean(isFirstPartReduced) && Boolean(this._buildGridRowEvaluation({
       rows: this._currentRows,
@@ -691,6 +693,8 @@ export default class Grid extends RowSplitter {
       fullPageHeight: this._currentFullPartHeight,
       debug: this._debug,
     });
+
+    this._recordBlockReductions(row, cut.reductions);
 
     const newRows = this._assembleGridRowPieces({ row, cells, cellPieces: cut.cellPieces });
 

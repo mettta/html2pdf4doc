@@ -40,12 +40,17 @@ class Test(BaseCase):
 
     def test_02(self):
         # * A table after a title.
+        # * The table moves to page 2 whole, with the title. Its first part
+        # * starts the page and has no signpost above it, so it gets the room
+        # * of that signpost: row 17 fits there.
         self.helper.open_case(path_to_this_test_file_folder, '02')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(3)
         self.helper.assert_printed_pages(3)
         self.helper.assert_element_on_the_page(tid('title'), 2)
         self.helper.assert_element_on_the_page(tid('row-1'), 2)
+        self.helper.assert_element_on_the_page(tid('row-17'), 2)
+        self.helper.assert_element_on_the_page(tid('row-18'), 3)
         self.helper.assert_element_on_the_page(tid('row-20'), 3)
 
     def test_03(self):
@@ -58,3 +63,33 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('row-10'), 2)
         self.helper.assert_element_on_the_page(tid('row-28'), 3)
         self.helper.assert_element_on_the_page(tid('row-46'), 4)
+
+    def test_04(self):
+        # * Row 0 with ROWSPAN of a table that moved with its title is
+        # * reduced to the room under the title.
+        self.helper.open_case(path_to_this_test_file_folder, '04')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('title'), 2)
+        self.helper.assert_element_on_the_page(tid('row-1'), 2)
+        self.assert_row_0_reduced_to_its_part()
+
+    def test_05(self):
+        # * Row 0 with an image that must keep its size, in a table that
+        # * moved with its title, is reduced to the room under the title.
+        self.helper.open_case(path_to_this_test_file_folder, '05')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('title'), 2)
+        self.helper.assert_element_on_the_page(tid('image'), 2)
+        self.assert_row_0_reduced_to_its_part()
+
+    def assert_row_0_reduced_to_its_part(self):
+        # * The journal of decisions tells the window of the part that moves
+        # * whole (the first record of it) and the height row 0 is reduced to.
+        # * Row 0 is the top of the window, so the row must not be reduced to
+        # * more than the window.
+        records = self.execute_script('return HTML2PDF4DOC.getJournal()')['records']
+        moved = next(r for r in records if r['decision'] == 'elementMovesWhole')
+        reduced = [r for r in records if r['decision'] == 'rowReduced' and r['target'] == 'row-1']
+        assert reduced, records
+        for record in reduced:
+            assert record['values']['targetHeight'] <= moved['values']['splitBottom'], (record, moved)

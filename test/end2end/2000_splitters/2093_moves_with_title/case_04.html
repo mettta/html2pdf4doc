@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table with a ROWSPAN row 0 that moves with its title</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.title .label'
+    data-no-scale-selectors='.noscale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .title {
+    margin: 0;
+    padding: 8px 0;
+    font: bold 20px/24px sans-serif;
+  }
+
+  /* * A node of a document, as StrictDoc makes it: a grid of field
+   * labels and fields. */
+  .fields {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .fields ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .fields li {
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 2px 8px;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    A title and a table whose first row has a cell with rowspan=2 and is
+    taller than the room under the title. The table moves to page 2 with
+    the title. A row with ROWSPAN is not cut: it is reduced to the room of
+    the part it starts. It already starts the page it moved to, so moving
+    it again gives it no more room: its room is the room under the title,
+    not a whole page.
+    Expected: the title and the table on page 2; the row is reduced to no
+    more than the window of the part; nothing past the bottom of a page.
+  -->
+  <div data-testid="pusher" filler style="height: 456px"></div>
+  <div class="title" data-testid="title">A table under a title</div>
+  <table class="table" data-testid="table"><tr><td rowspan="2" data-testid="row-1">Span</td><td>Line 1<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>Line 6<br>Line 7<br>Line 8<br>Line 9<br>Line 10<br>Line 11<br>Line 12<br>Line 13<br>Line 14<br>Line 15<br>Line 16<br>Line 17<br>Line 18<br>Line 19<br>Line 20<br>Line 21<br>Line 22<br>Line 23<br>Line 24<br>Line 25<br>Line 26<br>Line 27<br>Line 28<br>Line 29<br>Line 30</td></tr><tr><td>Line 1<br>Line 2<br>Line 3</td></tr><tr><td data-testid="row-3">Row 3</td><td>The text of row 3.</td></tr></table>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>
