@@ -32,6 +32,15 @@ export default class Progress {
    */
   constructor({ document, pauseInterval = 250, consoleInterval = 1000 }) {
     this._document = document;
+    // * A pause costs a few milliseconds: in it the browser does its own
+    // * work on the large document, such as styles and drawing. So the cost
+    // * of the progress depends on how often the layout pauses, not on the
+    // * async code it needs. Measured on documents of 500 to 800 pages
+    // * (see docs/developer/PROGRESS.md), the layout takes longer by:
+    // * - pauses every 50 ms: 6 to 30%;
+    // * - every 250 ms: 0 to 7%, and a progress bar moves 4 times a second;
+    // * - every 1000 ms: no cost seen, but a progress bar moves in jumps.
+    // * 250 ms is the default: a smooth bar for a small cost.
     this._pauseInterval = pauseInterval;
     this._consoleInterval = consoleInterval;
     this._lastStep = null;
