@@ -256,6 +256,15 @@ ${SELECTOR.tocPageNumber} {
   align-items: baseline;
 }
 
+/* The page numbers of a TOC are set after the layout of the pages. An empty
+   box would be lower than the box with its number, and the content after it
+   would move down once the numbers are set, past the pages already laid out.
+   An invisible character of zero width gives the empty box the height of
+   a line from the start. */
+${SELECTOR.tocPageNumber}::before {
+  content: '\\200B';
+}
+
 ${withLegacySelector(SELECTOR.pageNumberRoot)} {
   display: flex;
   column-gap: 2px;
