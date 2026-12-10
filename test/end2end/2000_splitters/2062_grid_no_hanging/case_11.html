@@ -76,8 +76,10 @@
     The grid starts at the top of page 1.
     A tall no-hanging title is followed by an image that does not fit under it,
     even reduced by 20%. There is nothing to break above the title.
-    Expected: the image is reduced beyond the usual limit and stays
-    under the title on page 1, and a warning is written to the console.
+    More than half of the page is left under the title, so the image is
+    reduced into it by the usual rule (see docs/MEDIA_POLICY.md).
+    Case 15 has less than half of the page under the title.
+    Expected: the image is reduced and stays under the title on page 1.
   -->
   <div class="grid" data-testid="grid-under-test">
     <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 150px">Requirement title</div>
