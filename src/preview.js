@@ -53,11 +53,11 @@ export default class Preview {
 
   }
 
-  create() {
+  async create() {
     // Apply deferred DOM mutations registered during pagination calculations.
     this._mutationQueue?.flush();
     this._processFrontPage();
-    this._processPages();
+    await this._processPages();
     (this._config.mask === true || this._config.mask === 'true') && this._addMask();
     this._makeRootVisible();
     return this._accumulatedAssertions;
@@ -170,7 +170,11 @@ export default class Preview {
     }
   }
 
-  _processPages() {
+  // * Async only to pause for the progress of the preview (see progress.js):
+  // * after each page, its number is recorded, and a pause comes when it is
+  // * due.
+  async _processPages() {
+    const progress = this._node._context?.progress;
     for (let index = 0; index < this._pages.length; index++) {
 
       // insert paper and get separator for balancing
@@ -182,6 +186,10 @@ export default class Preview {
       // ADD FOOTER and HEADER spacers into Content Flow (as page break)
       // and balance footer
       this._insertIntoContentFlow(index, pageSeparator, paperSeparator);
+
+      progress?.pageBuilt({ page: index + 1, pageCount: this._pages.length });
+      const pause = progress?.pauseIfDue();
+      pause && await pause;
     }
   }
 

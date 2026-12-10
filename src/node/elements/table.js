@@ -31,7 +31,8 @@ export default class Table extends RowSplitter {
    *   the next page if it moves there whole, under the elements that move with
    *   it (see _currentFullPartHeight in rowSplitter.js). A whole page by default.
    */
-  split(_table, _pageBottom, _fullPageHeight, _root, computedStyle, { firstFullPageHeight } = {}) {
+  // * Called through split or splitWithPauses (see rowSplitter.js).
+  *_splitSteps(_table, _pageBottom, _fullPageHeight, _root, computedStyle, { firstFullPageHeight } = {}) {
     // * Paginate a <table> into print-sized parts.
     // * - Clones caption/thead/colgroup into each non-final part; keeps tfoot only in the final part.
     // * - Adds continuation signposts above/below parts per configuration.
@@ -41,7 +42,7 @@ export default class Table extends RowSplitter {
     this._currentFirstFullPageHeight = Number.isFinite(firstFullPageHeight)
       ? Math.min(_fullPageHeight, firstFullPageHeight)
       : _fullPageHeight;
-    const splits = this._splitCurrentTable();
+    const splits = yield* this._splitCurrentTable();
     this._resetCurrent();
     return splits;
   }
@@ -212,7 +213,7 @@ export default class Table extends RowSplitter {
    * Resulting structure for each slice:
    *   [ ?forcedPageBreak, ?topSignPost, tableSlice, ?bottomSignPost ].
    */
-  _splitCurrentTable() {
+  *_splitCurrentTable() {
     // TODO test more complex tables
 
     this._prepareCurrentTableForSplitting();
@@ -231,7 +232,7 @@ export default class Table extends RowSplitter {
       },
     );
 
-    const splitStartRowIndexes = this._resolveCurrentTableDistributedRowsInPlace();
+    const splitStartRowIndexes = yield* this._resolveCurrentTableDistributedRowsInPlace();
     this._debug._ && console.log('📊 updated table rows',
       {
         rows_new: [...this._currentRows],
@@ -299,7 +300,7 @@ export default class Table extends RowSplitter {
     return parts;
   }
 
-  _resolveCurrentTableDistributedRowsInPlace() { // ** this._currentRows may be mutated.
+  *_resolveCurrentTableDistributedRowsInPlace() { // ** this._currentRows may be mutated.
     // * Collect row indexes where new table parts should start after splitting.
     let splitStartRowIndexes = [];
     this._currentSplitStarts = splitStartRowIndexes;
@@ -315,6 +316,8 @@ export default class Table extends RowSplitter {
     for (let index = 0; index < this._currentRows.length; index++) {
       // * _evaluateAndResolveRow() may roll back index to re-check newly inserted rows after splitting.
       index = this._evaluateAndResolveRow(index, splitStartRowIndexes);
+      // * A pause may come here (see splitWithPauses in rowSplitter.js).
+      yield;
     };
 
     this.strictAssert(

@@ -85,6 +85,12 @@ class Helper:
             info_logs = []
             error_logs = []
             for log_ in logs:
+                # The library writes its progress to the console about
+                # once a second, so a slow machine gets progress lines even
+                # on a short document, and a fast one gets none. They are
+                # not counted.
+                if "[HTML2PDF4DOC] Progress:" in log_["message"]:
+                    continue
                 if log_["level"] in ("INFO", "DEBUG"):
                     info_logs.append(log_)
                 elif log_["level"] != "WARNING":

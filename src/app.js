@@ -194,7 +194,7 @@ export default class App {
     this.debugMode && console.group('%c Pages ', CONSOLE_CSS_LABEL); // Collapsed
     // Defer selected DOM writes from pagination and apply them in Preview stage.
     const mutationQueue = createMutationQueue();
-    const pages = new Pages({
+    const pages = await new Pages({
       config: this.config,
       DOM: DOM,
       selector: this.selector,
@@ -212,7 +212,7 @@ export default class App {
 
     this.debugMode && console.time("⏱️ Preview time");
     this.debugMode && console.groupCollapsed('%c Preview ', CONSOLE_CSS_LABEL);
-    const previewValidations = new Preview({
+    const previewValidations = await new Preview({
       config: this.config,
       DOM: DOM,
       selector: this.selector,
