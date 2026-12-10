@@ -84,6 +84,47 @@ or changes the printable DOM.
 </script>
 ```
 
+### Status panel
+
+While HTML2PDF4DOC works, a small panel at the bottom right of the window
+shows its progress. When the work is done, the panel shows the number of
+pages and the time, and the issues if there were any (see
+[Reporting issues](#reporting-issues)). The panel can be closed, and it is
+never printed.
+
+The `data-status-panel` option sets where the panel is shown:
+
+- `popup` (the default): at the bottom right of the window;
+- a CSS selector: inside that element, for example a toolbar of the page.
+  The element must be outside the content that HTML2PDF4DOC lays out;
+- `none`: no panel.
+
+```html
+<script data-status-panel="#toolbar" src="html2pdf4doc.min.js"></script>
+```
+
+### Progress
+
+On a long document the layout takes time. HTML2PDF4DOC reports its progress
+with the `html2pdf4doc:progress` event on `document`. The `detail` of the
+event has:
+
+- `stage`: `"layout"` while the pages are found, `"preview"` while they are
+  built;
+- `percent`: in the layout, the approximate share of the document laid out;
+- `page`: the number of the last page found or built;
+- `pageCount`: in the preview, the number of pages.
+
+Not more often than once a second, the progress is also written to the
+console, for example `[HTML2PDF4DOC] Progress: layout 45% (page 120)`. A tool
+that prints through a browser, such as a Python script with Selenium, can
+read these lines from the console of the browser while the layout runs.
+
+To report its progress, the layout pauses for a moment from time to time, at
+least 250 ms apart. On long documents this makes the layout up to 7% longer;
+the details are in
+[docs/developer/PROGRESS.md](docs/developer/PROGRESS.md).
+
 ### Reporting issues
 
 HTML2PDF4DOC sends events on `document` when it cannot produce the result it

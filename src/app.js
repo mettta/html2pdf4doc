@@ -8,6 +8,7 @@ import Paper from './paper.js';
 import Preview from './preview.js';
 import Toc from './toc.js';
 import Validator from './validator.js';
+import StatusPanel from './statusPanel.js';
 import Preloader from './preloader.js';
 import Preprocess from './preprocess/index.js';
 import isTruthy from './utils/isTruthy.js';
@@ -41,7 +42,19 @@ export default class App {
   }
 
   async render() {
+    // * The status panel (see statusPanel.js) shows a failure too: an error
+    // * in the work is shown there, and then thrown on as before.
+    try {
+      return await this._render();
+    } catch (error) {
+      this.statusPanel?.showFailure(`The layout failed: ${error?.message || error}`);
+      throw error;
+    }
+  }
+
+  async _render() {
     console.time("[HTML2PDF4DOC] Total time");
+    const startTime = performance.now();
 
     forceLayoutParticipation();
 
@@ -83,6 +96,10 @@ export default class App {
     this.debugMode && console.groupEnd();
     this.debugMode && console.info('⚙️ Current config with debugConfig:', this.config);
     this.debugMode && console.timeEnd("⏱️ Config time");
+
+    this.statusPanel = new StatusPanel({ config: this.config, document });
+    this.statusPanel.create();
+    this.statusPanel.showStage('Waiting for the page to load');
 
     // * `this.config.debugConfig.testSignals.forcedModeLog` is FALSE by default,
     // * and enables by forced debug mode.
@@ -157,6 +174,7 @@ export default class App {
     this.debugMode && console.timeEnd("⏱️ Layout time");
     if (!layout.success) {
       this.debugMode && console.error('Failed to create layout.\n\nWe have to interrupt the process of creating PDF preview.');
+      this.statusPanel.showFailure('The layout could not start: its elements could not be added to the page. See the console for details.');
       return
     } else {
       // this.debugMode && console.log('🚩 layout.success:', layout.success);
@@ -165,7 +183,8 @@ export default class App {
     // * ensure fonts and external resources are ready for stable layout
     this.debugMode && console.time("⏱️ Preprocess time");
     this.debugMode && console.groupCollapsed('%c Preprocess ', CONSOLE_CSS_LABEL);
-    await new Preprocess(this.config, DOM).run();
+    this.statusPanel.showStage('Loading the resources of the page');
+    const resourceIssues = await new Preprocess(this.config, DOM).run();
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Preprocess time");
 
@@ -183,6 +202,7 @@ export default class App {
     this.context.paper = paper;
     if (!paper || !paper.bodyHeight || !paper.bodyWidth) {
       this.debugMode && console.error('Failed to create paper calculations.\n\nWe have to interrupt the process of creating PDF preview.');
+      this.statusPanel.showFailure('The layout could not start: the size of the paper could not be measured.');
       return
     } else {
       // this.debugMode && console.log('🚩 paper.bodyHeight:', paper.bodyHeight);
@@ -278,6 +298,13 @@ export default class App {
     // ! preloader.remove();
 
     preloader.remove();
+
+    this.statusPanel.showResult({
+      pageCount: pages.length,
+      seconds: (performance.now() - startTime) / 1000,
+      layoutIssues: this.context.layoutIssues.list(),
+      resourceIssues,
+    });
 
     console.info(`[HTML2PDF4DOC] Page count:`, pages.length);
     console.timeEnd("[HTML2PDF4DOC] Total time");
