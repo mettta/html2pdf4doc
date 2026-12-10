@@ -21,6 +21,11 @@ const debugConfig = {
   toc: {
     _: false,
   },
+  // * Print each record of the journal of decisions to the console
+  // * (see journal/decisionJournal.js).
+  journal: {
+    _: false,
+  },
   // * `Node` group
   node: {
     _: false,

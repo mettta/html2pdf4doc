@@ -1,6 +1,7 @@
 import * as Logging from '../../utils/logging.js';
 import * as Paginator from './structuredElementPaginator.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
+import { DECISION } from '../../journal/decisions.js';
 import { createLoopGuard } from '../../utils/loopGuard.js';
 
 const CONSOLE_CSS_END_LABEL = `background:#999;color:#FFF;padding: 0 4px;`;
@@ -212,7 +213,16 @@ export default class Grid {
     this._currentGridSplitLog = [];
     this._currentGridEntries = PartsRecorder.createEntries({ owner: gridNode, currentRows });
     this._currentGridRecordedParts = this._currentGridEntries;
+    // FIXME: the journal of decisions (see journal/decisionJournal.js) is to
+    // replace this property; it is kept until the telemetry is done, as
+    // external code may read it.
     this._currentGridNode.__html2pdf4docRecordedParts = this._currentGridRecordedParts; // Expose for DevTools and external diagnostics
+    // * The labels of the rows in the journal of decisions: "row-N" for the
+    // * N-th row of the grid, "row-N/K" for the K-th piece of a cut row.
+    // * A row is an array of cells, and the same array stays in the list of
+    // * rows until the row is cut, so the label is kept for the array.
+    this._currentGridRowLabels = new WeakMap();
+    currentRows.forEach((row, index) => this._currentGridRowLabels.set(row, `row-${index + 1}`));
     this._currentGridShellCache = new WeakMap();
 
     // ** If there are enough rows for the split to be readable,
@@ -222,6 +232,7 @@ export default class Grid {
       currentRows.length < this._minBreakableGridRows
       && this._DOM.getElementOffsetHeight(gridNode) < fullPageHeight
     ) {
+      this._record(DECISION.elementLaidOut, { detail: 'too few rows to split, and it fits in a page', values: { parts: 1 } });
       this._node.setInitStyle(false, gridNode, nodeComputedStyle);
       this._resetCurrent();
       this.logGroupEnd(`%c END [grid.split]: DON'T SPLIT, it isn't breakable and fits in the page`);
@@ -272,6 +283,10 @@ export default class Grid {
       }
 
       if (evaluation.rowBottom <= this._currentGridSplitBottom) {
+        this._record(DECISION.rowFits, {
+          row: evaluation.row,
+          values: { rowBottom: evaluation.rowBottom, splitBottom: this._currentGridSplitBottom },
+        });
         this.log('grid.split', 'Row fits current window', { rowIndex, splitBottom: this._currentGridSplitBottom });
         continue;
       }
@@ -300,6 +315,9 @@ export default class Grid {
     ];
 
     this._disableGridPartsScrolling(splits, nodeComputedStyle);
+    this._record(DECISION.elementLaidOut, {
+      values: { parts: splits.length, movedWhole: Boolean(this._currentGridMovedWhole) },
+    });
 
     this.log('grid.split', {
       splitStartRowIndexes,
@@ -858,6 +876,12 @@ export default class Grid {
         getCurrentRows: () => this._currentGridRows || [],
         replaceRow: ({ rowIndex, rowSlices }) => {
           if (!Array.isArray(this._currentGridRows)) return;
+          const row = this._currentGridRows[rowIndex];
+          const label = this._rowLabel(row);
+          rowSlices.forEach((piece, index) => {
+            label && this._currentGridRowLabels.set(piece, `${label}/${index + 1}`);
+          });
+          this._record(DECISION.rowCut, { row, values: { pieces: rowSlices.length } });
           this._node.replaceCurrentRowsAfterRowSplit({
             currentRows: this._currentGridRows,
             index: rowIndex,
@@ -890,11 +914,48 @@ export default class Grid {
   }
 
   _registerPageStartAt(index, splitStartRowIndexes, reason = 'register page start') {
+    const partCount = splitStartRowIndexes.length;
     Paginator.registerPageStartAt(this._getPaginatorAdapter(), index, splitStartRowIndexes, reason);
+    // * The paginator may move the start to the next row, or ignore it
+    // * (see registerPageStartAt): the journal gets the start that is taken.
+    if (splitStartRowIndexes.length > partCount) {
+      this._record(DECISION.partStartsAtRow, {
+        row: this._currentGridRows?.[splitStartRowIndexes.at(-1)],
+        detail: reason,
+        values: { splitBottom: this._currentGridSplitBottom },
+      });
+    }
     // * Row 0 starts the next page: the grid moves there whole.
     if (index === 0) {
+      this._record(DECISION.elementMovesWhole, {
+        row: this._currentGridRows?.[0],
+        detail: reason,
+        values: { splitBottom: this._currentGridSplitBottom },
+      });
       this._currentGridMovedWhole = true;
     }
+  }
+
+  // ===== Journal of decisions =====
+
+  _rowLabel(row) {
+    return (row && this._currentGridRowLabels?.get(row)) ?? null;
+  }
+
+  _record(decision, { row = null, reason = null, detail = null, level = 'decision', values = {} } = {}) {
+    // * Adds a record about the current grid to the journal of decisions.
+    const journal = this._node._context?.journal;
+    if (!journal || !this._currentGridNode) return;
+    journal.record({
+      owner: this._currentGridNode,
+      ownerKind: 'grid',
+      target: row ? this._rowLabel(row) : null,
+      decision,
+      reason,
+      detail,
+      level,
+      values,
+    });
   }
 
   /**
@@ -924,6 +985,7 @@ export default class Grid {
     // geometry changed; otherwise silent overflow is hard to diagnose.
     const beforeHeights = this._debug._ ? cells.map(cell => this._DOM.getElementOffsetHeight(cell)) : null;
     const scaled = this._node.paginationScaleCellsToHeight({ cells, targetHeight, shells });
+    scaled && this._record(DECISION.rowReduced, { row: cells, values: { targetHeight } });
     if (this._debug._) {
       const afterHeights = cells.map(cell => this._DOM.getElementOffsetHeight(cell));
       console.log('[grid.scaleCells] target:', targetHeight, 'shells:', shells, 'before:', beforeHeights, 'after:', afterHeights, 'scaled:', scaled);

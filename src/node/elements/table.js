@@ -1,6 +1,7 @@
 import * as Logging from '../../utils/logging.js';
 import * as Paginator from './structuredElementPaginator.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
+import { DECISION, REASON } from '../../journal/decisions.js';
 
 // TODO(table): Unsupported features planned later
 // - colSpan/rowSpan splitting across pages (complex layout heuristics)
@@ -108,6 +109,10 @@ export default class Table {
     this._currentTableBlockParts = undefined;
     // * The top of the table on its first page, for the room of the first part.
     this._currentTableTopOnFirstPage = undefined;
+    // * The labels of the rows in the journal of decisions: "row-N" for the
+    // * N-th row of the TBODY, "row-N/K" for the K-th piece of a cut row,
+    // * "tfoot" for the TFOOT (see _labelCurrentTableRows).
+    this._currentTableRowLabels = undefined;
     // * Rows that are joined by a cell with ROWSPAN, mapped to the first row
     // * of their group (see _collectCurrentTableSpanGroups).
     this._currentTableSpanGroupStarts = undefined;
@@ -148,10 +153,14 @@ export default class Table {
     this._lockCurrentTableWidths();
     this._collectCurrentTableEntries();
     this._updateCurrentTableDistributedRows();
+    this._labelCurrentTableRows();
     this._currentTableRecordedParts = PartsRecorder.createEntries({ owner: this._currentTable, currentRows: this._currentTableDistributedRows });
     if (this._currentTableEntries) {
       this._currentTableEntries.recordedParts = this._currentTableRecordedParts;
     }
+    // FIXME: the journal of decisions (see journal/decisionJournal.js) is to
+    // replace this property; it is kept until the telemetry is done, as
+    // external code may read it.
     this._currentTable.__html2pdf4docRecordedParts = this._currentTableRecordedParts; // Expose for DevTools and external diagnostics
     // Run structural guards (non-fatal): detect spans/inconsistencies and log.
     // TODO(table): consider early fallback (no split + scaling) on irregular tables.
@@ -163,6 +172,47 @@ export default class Table {
   _lockCurrentTableWidths() {
     // * Keep table widths stable before measuring/splitting
     this._node.lockTableWidths(this._currentTable);
+  }
+
+  // ===== Journal of decisions =====
+
+  _labelCurrentTableRows() {
+    // * Rows get labels from the source table, before anything is cut, so
+    // * that the journals of two builds name the same rows the same way,
+    // * whatever their index in the list of rows is at the moment.
+    this._currentTableRowLabels = new WeakMap();
+    this._currentTableEntries.rows.forEach((row, index) => {
+      this._currentTableRowLabels.set(row, `row-${index + 1}`);
+    });
+    if (this._currentTableEntries.tfoot) {
+      this._currentTableRowLabels.set(this._currentTableEntries.tfoot, 'tfoot');
+    }
+  }
+
+  _recordTableLaidOut(splitStartRowIndexes) {
+    this._record(DECISION.elementLaidOut, {
+      values: { parts: splitStartRowIndexes.length + 1, movedWhole: Boolean(this._currentTableMovedWhole) },
+    });
+  }
+
+  _rowLabel(row) {
+    return this._currentTableRowLabels?.get(row) ?? null;
+  }
+
+  _record(decision, { row = null, reason = null, detail = null, level = 'decision', values = {} } = {}) {
+    // * Adds a record about the current table to the journal of decisions.
+    const journal = this._node._context?.journal;
+    if (!journal) return;
+    journal.record({
+      owner: this._currentTable,
+      ownerKind: 'table',
+      target: row ? this._rowLabel(row) : null,
+      decision,
+      reason,
+      detail,
+      level,
+      values,
+    });
   }
 
   // ===== Split Flow =====
@@ -238,13 +288,16 @@ export default class Table {
       if (this._currentTableBlockParts.size) {
         // * The whole table is one part, reduced as one block.
         this.logGroupEnd(`[_splitCurrentTable]: there are no splits, the table is reduced as one block`);
-        return this._fitBlockParts({
+        const parts = this._fitBlockParts({
           parts: [this._currentTable],
           partTables: [this._currentTable],
           splitStartRowIndexes,
         });
+        this._recordTableLaidOut(splitStartRowIndexes);
+        return parts;
       }
       this.logGroupEnd(`[_splitCurrentTable]: there are no splits (!splitStartRowIndexes.length)`);
+      this._recordTableLaidOut(splitStartRowIndexes);
       return []
     }
 
@@ -273,14 +326,15 @@ export default class Table {
 
     this.logGroupEnd(`[_splitCurrentTable]`);
 
-    if (this._currentTableBlockParts.size) {
-      return this._fitBlockParts({
+    const parts = this._currentTableBlockParts.size
+      ? this._fitBlockParts({
         parts: [this._currentTable, ...tableSlices],
         partTables,
         splitStartRowIndexes,
-      });
-    }
-    return [this._currentTable, ...tableSlices]
+      })
+      : [this._currentTable, ...tableSlices];
+    this._recordTableLaidOut(splitStartRowIndexes);
+    return parts;
   }
 
   _resolveCurrentTableDistributedRowsInPlace() { // ** this._current-TableDistributedRows may be mutated.
@@ -364,6 +418,10 @@ export default class Table {
 
     // Stage 2 — if the row fits entirely inside the present window, no pagination action is needed.
     if (evaluation.fitsCurrentWindow) {
+      this._record(DECISION.rowFits, {
+        row: evaluation.row,
+        values: { nextRowTop: evaluation.nextMarker, splitBottom: this._currentTableSplitBottom },
+      });
       this._debug._ && console.log(`%c ✓ Row # ${rowIndex}: PASS`, 'color:green');
       this.logGroupEnd(`Row # ${origRowIndex} (from ${origRowCount}) is checked`);
       return rowIndex;
@@ -393,6 +451,10 @@ export default class Table {
       // skip creating the last slice row entirely.
       // FIXME: rowBottom is already measured in the evaluation helper; reuse stored geometry instead of recalculating.
       // Treat as fitting the final window: do not split and do not register a new chunk.
+      this._record(DECISION.lastRowFitsWithoutBottomSignpost, {
+        row: evaluation.row,
+        values: { rowBottom: evaluation.rowBottom, splitBottom: this._currentTableSplitBottom, extraCapacity },
+      });
       this._debug._ && console.log('🫟 last-row-fits-without-bottom-signpost: skip split');
       this.logGroupEnd(`Row # ${origRowIndex} (from ${origRowCount}) is checked`);
       return rowIndex;
@@ -497,6 +559,14 @@ export default class Table {
     );
 
     const isAccident = this._isTfootAccident({ lastRow, tfootSpan, newPartRoom });
+    if (isAccident) {
+      this._record(DECISION.tfootAccident, {
+        row: lastRow,
+        reason: REASON.tfootTallerThanPart,
+        level: 'warning',
+        values: { tfootSpan, newPartRoom },
+      });
+    }
 
     // * 1 and 2: the row is not moved, so they are tried first.
     // * In an accident, a cut helps when the row has other rows above it on
@@ -519,6 +589,11 @@ export default class Table {
         return cutIndex;
       }
       if (!isAccident && this._reduceLastRowForTfoot({ lastRow, rowTop, roomWithTfoot })) {
+        this._record(DECISION.lastRowReducedInPlaceForTfoot, {
+          row: lastRow,
+          reason: REASON.tfootDoesNotFitUnderLastRow,
+          values: { roomWithTfoot },
+        });
         // * Measure the reduced row and the TFOOT again.
         return lastRowIndex - 1;
       }
@@ -566,6 +641,7 @@ export default class Table {
     // * The TFOOT is measured next, under the row.
     // * Returns the index to continue from.
     if (!isBestWindow) {
+      this._record(DECISION.lastRowMovesWithTfoot, { row: lastRow, reason: REASON.tfootDoesNotFitUnderLastRow });
       this._debug._ && console.log('🦶 TFOOT does not fit: the last row moves to the next part with it');
       this._registerPageStartAt(lastRowIndex, splitStartRowIndexes, 'TFOOT moves to the next part with the last row');
     }
@@ -583,9 +659,20 @@ export default class Table {
     if (this._currentTableTfootScaledRows.has(lastRow)) {
       // * The row is reduced, and the TFOOT still does not fit under it:
       // * its content could not be reduced enough. This is an accident too.
+      this._record(DECISION.tfootAccident, {
+        row: lastRow,
+        reason: REASON.rowCannotBeReducedEnough,
+        level: 'warning',
+        values: { room },
+      });
       return this._startTfootAccident({ lastRowIndex, isBestWindow: true, splitStartRowIndexes });
     }
     this._currentTableTfootScaledRows.add(lastRow);
+    this._record(DECISION.lastRowReducedForTfoot, {
+      row: lastRow,
+      reason: REASON.rowAndTfootDoNotFitInNewPart,
+      values: { room, rowHeight: rowBottom - rowTop },
+    });
     this._debug._ && console.log('🦶 TFOOT does not fit: reduce the last row to the room the TFOOT leaves', { room });
     this._scaleProblematicCellsToHeight(lastRow, room, this._getRowShellHeights(lastRow));
     return lastRowIndex;
@@ -623,6 +710,11 @@ export default class Table {
     if (plan.isFirstPartEmptyInAnyCell || plan.isFirstPartReduced || !hasCut) {
       return null;
     }
+    this._record(DECISION.lastRowCutForTfoot, {
+      row: lastRow,
+      reason: REASON.tfootDoesNotFitUnderLastRow,
+      values: { cutHeight },
+    });
     this._debug._ && console.log('🦶 TFOOT does not fit: cut the last row, its last piece goes with the TFOOT');
     const cutEvaluation = this._node.paginationBuildRowEvaluationContext({
       rows,
@@ -711,6 +803,10 @@ export default class Table {
       // * taller than it is measured.
       const scaler = this._node.fitElementWithinHeight(table, Math.floor(room) - 1);
       if (!scaler) return;
+      this._record(DECISION.partReducedAsBlock, {
+        row: this._currentTableDistributedRows[startRowIndex],
+        values: { room },
+      });
       // * The reduced part is one block and must not be split again: inside it
       // * is the same table, and splitting it would make the same decision and
       // * wrap it again, without end. A table that is not split may not fit in
@@ -991,6 +1087,11 @@ export default class Table {
     const blockStart = Math.max(partStart, 0);
     if (this._currentTableBlockParts.has(blockStart)) return;
     this._currentTableBlockParts.add(blockStart);
+    this._record(DECISION.spanGroupReducedAsBlock, {
+      row: rows[blockStart],
+      reason: REASON.spanGroupTallerThanPart,
+      level: 'warning',
+    });
     this._warnSpanGroupBlock();
     const next = groupEnd + 1;
     const isTableEnd = next >= rows.length
@@ -1227,14 +1328,33 @@ export default class Table {
         this._startSpanGroupBlock({ index, partStart, splitStartRowIndexes });
         return;
       }
+      this._record(DECISION.partStartMovedToSpanGroup, {
+        row: this._currentTableDistributedRows[index],
+        detail: `the part starts at ${this._rowLabel(this._currentTableDistributedRows[groupStart])}`,
+      });
       this._debug._ && console.log(`🔗 Row # ${index} is in a ROWSPAN group: the part starts at its first row # ${groupStart}`);
       index = groupStart;
       reason = `${reason} (from the first row of its ROWSPAN group)`;
     }
     // Delegate to element-level paginator helper (no behavior change)
+    const partCount = splitStartRowIndexes.length;
     Paginator.registerPageStartAt(this._getPaginatorAdapter(), index, splitStartRowIndexes, reason);
+    // * The paginator may move the start to the next row, or ignore it
+    // * (see registerPageStartAt): the journal gets the start that is taken.
+    if (splitStartRowIndexes.length > partCount) {
+      this._record(DECISION.partStartsAtRow, {
+        row: this._currentTableDistributedRows[splitStartRowIndexes.at(-1)],
+        detail: reason,
+        values: { splitBottom: this._currentTableSplitBottom },
+      });
+    }
     // * Row 0 starts the next page: the table moves there whole.
     if (index === 0) {
+      this._record(DECISION.elementMovesWhole, {
+        row: this._currentTableDistributedRows[0],
+        detail: reason,
+        values: { splitBottom: this._currentTableSplitBottom },
+      });
       this._currentTableMovedWhole = true;
     }
   }
@@ -1277,15 +1397,19 @@ export default class Table {
       ownerLabel: 'table',
       registerPageStartCallback,
       debugLogger,
-      scaleProblematicCellsCallback: (row, targetHeight, cachedShells) => this._node.scaleRowCellsToHeight({
-        ownerLabel: 'table',
-        DOM: this._DOM,
-        row,
-        targetHeight,
-        cachedShells,
-        getRowShellHeightsCallback,
-        scaleCellsToHeightCallback,
-      }),
+      scaleProblematicCellsCallback: (row, targetHeight, cachedShells) => {
+        const scaled = this._node.scaleRowCellsToHeight({
+          ownerLabel: 'table',
+          DOM: this._DOM,
+          row,
+          targetHeight,
+          cachedShells,
+          getRowShellHeightsCallback,
+          scaleCellsToHeightCallback,
+        });
+        scaled && this._record(DECISION.rowReduced, { row, values: { targetHeight } });
+        return scaled;
+      },
     };
 
     this._currentOverflowHelpers = helpers;
@@ -1451,6 +1575,11 @@ export default class Table {
 
   _replaceRowInDOM(row, newRows) {
     // 🤖 Swap the original TR with generated slices, tagging the source row for debug visibility.
+    const label = this._rowLabel(row);
+    newRows.forEach((piece, index) => {
+      label && this._currentTableRowLabels.set(piece, `${label}/${index + 1}`);
+    });
+    this._record(DECISION.rowCut, { row, values: { pieces: newRows.length } });
     this._debug._ && this._DOM.setAttribute(row, '.🚫_must_be_removed');
     this._DOM.insertInsteadOf(row, ...newRows);
   }
