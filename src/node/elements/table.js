@@ -919,6 +919,15 @@ export default class Table extends RowSplitter {
       'full part height': fullPageHeight,
     });
 
+    // * A known limit, not fixed yet: the next pieces of the row, and a block
+    // * that cannot be cut in them, are planned for fullPageHeight, the room
+    // * of a part with both signposts. When the row is the last one of the
+    // * table, its last piece goes to the last part, which has no bottom
+    // * signpost, so a block there may be reduced by up to the height of one
+    // * signpost more than it needs. The part then ends a little higher on
+    // * its page. This changes nothing for the content after the table.
+    // * Planning with the extra room for the last row only was tried: it also
+    // * changes the plan of the first piece, and the row is then reduced twice.
     const splitResult = this._cutCurrentTableRow({
       row,
       rowIndex,
