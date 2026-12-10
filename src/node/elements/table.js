@@ -65,6 +65,18 @@ export default class Table extends RowSplitter {
     // TODO(table): consider moving `_minPartLines` to paragraph/general splitting policy
     this._minPartLines = 2; // Minimum lines required for a row part
 
+    // * The last row and the TFOOT may not fit together even in a new part:
+    // * then the row is reduced anyway, there or here (see
+    // * _keepTfootWithLastRow). It is reduced here, on the current page, when
+    // * the room here is at least this share of the room it would get in the
+    // * new part: the row is a little smaller, and the table does not leave
+    // * this page almost empty and take a new one.
+    // * This is not the share of its own height that a block keeps when it
+    // * is reduced in the main flow (see docs/MEDIA_POLICY.md): this one
+    // * compares the rooms of two places for a row that is reduced in both.
+    // * The two are set apart, so each can be changed by itself.
+    this._lastRowWithTfootReduceHereMinRoomShare = 0.75;
+
   }
 
   _resetCurrent() {
@@ -502,11 +514,10 @@ export default class Table extends RowSplitter {
     const roomWithTfoot = Math.floor(this._currentSplitBottom + extraCapacity - tfootSpan - rowTop) - 1;
     // * The row has its best window when it starts a part on a new page:
     // * moving it gives it no more room.
-    // * TODO: when the table moves to a new page whole, the room of its first
-    // * part is counted with two signposts, as for a part after another part,
-    // * though it has only the one below it. The row is then reduced a little
-    // * more than needed (step 4). To be fixed together with the window of the
-    // * first part of a table.
+    // * When the table moves to a new page whole, the window of its first part
+    // * has no room for a signpost above it (see
+    // * _getExtraRoomOfPartThatMovesWhole), and the room of step 4 is measured
+    // * in that window, after the move.
     // * If the row is in a ROWSPAN group, the whole group moves with it
     // * (see _registerPageStartAt), and the best window is the one where the
     // * group starts a part.
@@ -558,6 +569,18 @@ export default class Table extends RowSplitter {
         // * Measure the reduced row and the TFOOT again.
         return lastRowIndex - 1;
       }
+      if (!isAccident && !isBestWindow && this._reduceLastRowHereForTfoot({
+        lastRow,
+        lastRowIndex,
+        rowTop,
+        rowBottom,
+        tfootSpan,
+        extraCapacity,
+        roomWithTfoot,
+      })) {
+        // * Measure the reduced row and the TFOOT again.
+        return lastRowIndex - 1;
+      }
     }
 
     if (isAccident) {
@@ -576,6 +599,43 @@ export default class Table extends RowSplitter {
       isBestWindow,
       splitStartRowIndexes,
     });
+  }
+
+  _reduceLastRowHereForTfoot({ lastRow, lastRowIndex, rowTop, rowBottom, tfootSpan, extraCapacity, roomWithTfoot }) {
+    // * Step 2, when the row would be reduced in the new part anyway: the row
+    // * and the TFOOT do not fit together even there (step 4). Then the row
+    // * keeps its size in neither place, and the question is only where it
+    // * loses less. When the room here is close to the room there (see
+    // * _lastRowWithTfootReduceHereMinRoomShare), the row is reduced here:
+    // * the table does not leave this page almost empty for a row that is
+    // * only a little larger on the next one.
+    // * Returns true when the row is reduced.
+    // * The room in the new part is counted as in step 4: the room of a part
+    // * that starts a page, less the TFOOT, with the room of the bottom
+    // * signpost given back. Row 0 starts the part of the table that moves
+    // * whole (see _getRoomOfPartThatMovesWhole). 1px is kept in reserve, as
+    // * for roomWithTfoot.
+    const newPartRowRoom = Math.floor(
+      (lastRowIndex === 0 ? this._getRoomOfPartThatMovesWhole() : this._currentPageFullPartHeight)
+      + extraCapacity - tfootSpan,
+    ) - 1;
+    const rowHeight = rowBottom - rowTop;
+    const isReducedThereToo = rowHeight > newPartRowRoom;
+    const isRoomHereCloseEnough = roomWithTfoot >= newPartRowRoom * this._lastRowWithTfootReduceHereMinRoomShare;
+    if (!isReducedThereToo || !isRoomHereCloseEnough || !(roomWithTfoot > 0)) {
+      return false;
+    }
+    this._debug._ && console.log('🦶 TFOOT does not fit: the last row would be reduced in the new part too, reduce it here', { roomWithTfoot, newPartRowRoom });
+    const scaled = this._scaleProblematicCellsToHeight(lastRow, roomWithTfoot, this._getRowShellHeights(lastRow));
+    if (!scaled) {
+      return false;
+    }
+    this._record(DECISION.lastRowReducedInPlaceForTfoot, {
+      row: lastRow,
+      reason: REASON.rowIsReducedInNewPartToo,
+      values: { roomWithTfoot, newPartRowRoom, rowHeight },
+    });
+    return true;
   }
 
   _moveLastRowForTfoot({

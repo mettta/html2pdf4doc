@@ -34,13 +34,12 @@ class Test(BaseCase):
         ]
         # * The slicer first reduces the image to the room of a part that
         # * starts a page, while it plans the cut of the row; the row is not
-        # * cut, and later it is reduced again to the room the TFOOT leaves.
+        # * cut. The row and the TFOOT would not fit together on a new page
+        # * either, so the row is reduced here, to the room the TFOOT leaves.
         assert story == [
             ('table-1', 'row-2', 'blockReducedInRow'),
-            ('table-1', 'row-2', 'lastRowMovesWithTfoot'),
-            ('table-1', 'row-2', 'partStartsAtRow'),
-            ('table-1', 'row-2', 'lastRowReducedForTfoot'),
             ('table-1', 'row-2', 'rowReduced'),
+            ('table-1', 'row-2', 'lastRowReducedInPlaceForTfoot'),
             ('table-1', 'tfoot', 'lastRowFitsWithoutBottomSignpost'),
             ('table-1', None, 'elementLaidOut'),
         ], story

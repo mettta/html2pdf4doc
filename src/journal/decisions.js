@@ -70,6 +70,10 @@ export const REASON = Object.freeze({
   tfootTallerThanPart: 'tfootTallerThanPart',
   // * The content of the row cannot be reduced enough.
   rowCannotBeReducedEnough: 'rowCannotBeReducedEnough',
+  // * The row and the TFOOT do not fit together in a new part either, so the
+  // * row is reduced in any case, and the room here is close to the room
+  // * there.
+  rowIsReducedInNewPartToo: 'rowIsReducedInNewPartToo',
   // * The ROWSPAN group already starts its part and does not fit in it.
   spanGroupTallerThanPart: 'spanGroupTallerThanPart',
 });
