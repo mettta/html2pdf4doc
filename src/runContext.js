@@ -1,4 +1,5 @@
 import DecisionJournal from './journal/decisionJournal.js';
+import LayoutIssues from './journal/layoutIssues.js';
 
 // The context of one run of the library: one object that holds what the
 // parts of the layout share, so that a class gets it once, in its
@@ -12,7 +13,9 @@ import DecisionJournal from './journal/decisionJournal.js';
 // - markers: the marks the layout keeps for elements, outside the DOM
 //   (created by Node, see docs/MARKERS.md);
 // - journal: the decisions, warnings and errors of the layout
-//   (see journal/decisionJournal.js).
+//   (see journal/decisionJournal.js);
+// - layoutIssues: the cases where the layout is worse than planned, sent to
+//   the user as events (see journal/layoutIssues.js).
 //
 // TODO: the classes still get the stages through their own parameters too;
 // they move to the context one by one. A cache of measurements (styles,
@@ -33,5 +36,6 @@ export default class RunContext {
     this.journal = new DecisionJournal({
       printToConsole: Boolean(config.debugMode && config.debugConfig?.journal?._),
     });
+    this.layoutIssues = new LayoutIssues({ document: DOM.document });
   }
 }

@@ -1,6 +1,7 @@
 import RowSplitter from './rowSplitter.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION } from '../../journal/decisions.js';
+import { LAYOUT_ISSUE } from '../../journal/layoutIssues.js';
 import { createLoopGuard } from '../../utils/loopGuard.js';
 
 const CONSOLE_CSS_END_LABEL = `background:#999;color:#FFF;padding: 0 4px;`;
@@ -573,10 +574,12 @@ export default class Grid extends RowSplitter {
       : null;
     if (reducedRowStart?.startsInWindow) {
       this._record(DECISION.rowReducedBeyondLimitAfterNoHanging, { row, level: 'warning' });
-      console.warn(
-        '[grid.split] A row after a no-hanging row was reduced beyond the usual limit, so that the no-hanging row does not stay alone on a page.',
-        { row },
-      );
+      // * The layout issue writes the warning to the console too.
+      this._node._context?.layoutIssues.report({
+        kind: LAYOUT_ISSUE.rowReducedBeyondLimitAfterNoHanging,
+        message: 'A grid row after a no-hanging row was reduced beyond the usual limit, so that the no-hanging row does not stay alone on a page.',
+        element: row[0],
+      });
       // * The loop measures the row again when it fits whole now;
       // * otherwise its first piece fits, and the row is sliced as usual.
       return reducedRowStart.fitsWhole ? rowIndex - 1 : null;
@@ -585,10 +588,11 @@ export default class Grid extends RowSplitter {
     // * page: under them there is no room even for the start of the row
     // * after them. Then nothing better can be done here.
     this._record(DECISION.noHangingRowMayStayAlone, { row: rows[rowIndex - 1], level: 'warning' });
-    console.warn(
-      '[grid.split] A no-hanging row may stay alone on a page: the row after it does not fit under it even reduced.',
-      { row },
-    );
+    this._node._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.noHangingRowMayStayAlone,
+      message: 'A no-hanging grid row may stay alone on a page: the grid row after it does not fit under it even reduced.',
+      element: rows[rowIndex - 1][0],
+    });
     return null;
   }
 

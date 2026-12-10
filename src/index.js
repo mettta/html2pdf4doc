@@ -24,6 +24,20 @@ export function getJournal() {
 // * in DevTools (see getJournal).
 export let journal = null;
 
+/**
+ * The layout issues of the current run: the cases where the layout is worse
+ * than planned, such as content that goes past the bottom of a page (see
+ * journal/layoutIssues.js). Each issue is also sent as the
+ * html2pdf4doc:layout-issue event on the document when the layout is
+ * finished. Returns null before a run has started.
+ *
+ * @returns {Object[]|null} the issues: { kind, message, page, element, tag,
+ *   elementId, elementTestId, difference, scale }
+ */
+export function getLayoutIssues() {
+  return runContext ? runContext.layoutIssues.list() : null;
+}
+
 const onRunContext = (context) => {
   runContext = context;
   journal = context.journal;

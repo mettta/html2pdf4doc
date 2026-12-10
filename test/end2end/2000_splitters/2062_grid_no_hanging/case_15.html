@@ -80,7 +80,8 @@
     the title, and moving both would leave the same situation on page 2.
     The image is one piece, so it is reduced beyond the usual limit and
     stays under the title, with a warning in the console and in the
-    journal of decisions.
+    journal of decisions, and a layout issue: the script below collects
+    the html2pdf4doc:layout-issue events.
     Case 11 has more than half of the page under the title.
     Expected: the title and the image on page 1, the image reduced.
   -->
@@ -91,6 +92,12 @@
     </div>
   </div>
   <div data-testid="closer">Closer</div>
+  <script>
+    window.layoutIssueEvents = [];
+    document.addEventListener('html2pdf4doc:layout-issue', (event) => {
+      window.layoutIssueEvents.push(event.detail);
+    });
+  </script>
 
 </body>
 

@@ -1,5 +1,6 @@
 import arrayFromString from './arrayFromString.js';
 import * as Logging from '../utils/logging.js';
+import { LAYOUT_ISSUE } from '../journal/layoutIssues.js';
 import { createHideIgnorableSpacerParagraphMutation } from '../mutations/commands.js';
 
 const CONSOLE_CSS_COLOR_PAGES = '#66CC00';
@@ -214,6 +215,12 @@ export default class Pages {
     }
     const scale = this._node.scaleElementDownInPlace(tablePart, overflow);
     if (scale === 1) {
+      this._node._context?.layoutIssues.report({
+        kind: LAYOUT_ISSUE.bottomSignpostDoesNotFit,
+        message: 'A table bottom signpost does not fit on the page, and the table part above it could not be reduced.',
+        element: tablePart,
+        difference: overflow,
+      });
       this.strictAssert(false, '[pages] A table bottom signpost does not fit on the page, and the table part above it could not be reduced.', { signpost, tablePart, overflow });
       return false;
     }
@@ -222,6 +229,15 @@ export default class Pages {
     // * The bottom margin of the part is not used for this: the preview resets
     // * the bottom margins of the last elements on a page.
     this._DOM.setStyles(signpost, { 'margin-top': [`${-overflow}px`, 'important'] });
+    if (overflow > this._baseFontSize) {
+      this._node._context?.layoutIssues.report({
+        kind: LAYOUT_ISSUE.tablePartReducedForSignpost,
+        message: 'A table part with its bottom signpost was taller than planned by more than the base font size, and was reduced to fit the page.',
+        element: tablePart,
+        difference: overflow,
+        scale,
+      });
+    }
     this.strictAssert(
       overflow <= this._baseFontSize,
       '[pages] A table part with its bottom signpost was taller than planned by more than the base font size, and was reduced to fit the page.',

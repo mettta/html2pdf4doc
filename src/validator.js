@@ -1,4 +1,5 @@
 import * as Logging from './utils/logging.js';
+import { LAYOUT_ISSUE } from './journal/layoutIssues.js';
 
 export default class Validator {
   constructor({
@@ -39,7 +40,31 @@ export default class Validator {
       };
     }
 
+    this._reportPageOverflows();
+
     this.strictAssert(Object.keys(this._accumulatedAssertions).length === 0, 'Page overflow detected:', this._accumulatedAssertions);
+  }
+
+  // * Each page with an overflow is a layout issue. Its difference is the
+  // * largest of the differences found for the page: the balancer of the
+  // * preview below zero (see preview.js), the gaps between the pages that
+  // * do not line up, the end of the page below its body.
+  _reportPageOverflows() {
+    const layoutIssues = this._node._context?.layoutIssues;
+    if (!layoutIssues) return;
+    for (const data of Object.values(this._accumulatedAssertions)) {
+      const differences = [
+        data.balancer < 0 ? -data.balancer : null,
+        data.gapDifference,
+        data.pageEndDifference,
+      ].filter(Number.isFinite);
+      layoutIssues.report({
+        kind: LAYOUT_ISSUE.pageOverflow,
+        message: `The content goes past the bottom of page ${data.pageNumber}.`,
+        page: data.pageNumber,
+        difference: differences.length ? Math.max(...differences) : null,
+      });
+    }
   }
 
   _collectPageOverflowAssertions() {
@@ -74,6 +99,7 @@ export default class Validator {
         (pagesWithOverflow[problemPageNumber] ??= {}).pageNumber = problemPageNumber;
         (pagesWithOverflow[problemPageNumber] ??= {}).paperGap = paperGapElements[index];
         (pagesWithOverflow[problemPageNumber] ??= {}).pageGap = pageGapElements[index];
+        (pagesWithOverflow[problemPageNumber] ??= {}).gapDifference = Math.abs(pageGapTop - paperGapTop);
       }
     }
 
@@ -107,6 +133,7 @@ export default class Validator {
         (pagesWithOverflow[problemPageNumber] ??= {}).pageNumber = problemPageNumber;
         (pagesWithOverflow[problemPageNumber] ??= {}).overflowingPageEnd = _pageEndByPage[index];
         (pagesWithOverflow[problemPageNumber] ??= {}).overflowingPage = _bodySpacersByPageNum[index];
+        (pagesWithOverflow[problemPageNumber] ??= {}).pageEndDifference = pageEndBottom - bodyBottom;
       }
     }
 

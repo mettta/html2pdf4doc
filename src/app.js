@@ -263,6 +263,11 @@ export default class App {
     }).init();
     this.debugMode && console.timeEnd("⏱️ Validator time");
 
+    // * Send the layout issues (see journal/layoutIssues.js) now that the
+    // * pages are known, before the root gets the success attribute: a user
+    // * who waits for it has all the issues by then.
+    this.context.layoutIssues.send(createPageFinder(node, layout.root));
+
     this.context.journal.complete();
 
     // * set the attribute that means that rendering is completed successfully
@@ -277,4 +282,24 @@ export default class App {
     console.info(`[HTML2PDF4DOC] Page count:`, pages.length);
     console.timeEnd("[HTML2PDF4DOC] Total time");
   }
+}
+
+// * Returns a function that finds the number of the page an element is on,
+// * after the preview: the number of the last page whose divider is not
+// * below the top of the element, as for the numbers of the TOC (see toc.js).
+// * Returns null for an element that is no longer in the document.
+function createPageFinder(node, root) {
+  const pageTops = [...node.getRegisteredPageDividers().entries()]
+    .map(([page, divider]) => ({ page, top: node.getTop(divider, root) }))
+    .sort((a, b) => a.top - b.top);
+  return (element) => {
+    if (!element.isConnected) return null;
+    const elementTop = node.getTop(element, root);
+    let page = null;
+    for (const pageTop of pageTops) {
+      if (pageTop.top > elementTop) break;
+      page = pageTop.page;
+    }
+    return page;
+  };
 }

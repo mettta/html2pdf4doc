@@ -84,6 +84,78 @@ or changes the printable DOM.
 </script>
 ```
 
+### Reporting issues
+
+HTML2PDF4DOC sends events on `document` when it cannot produce the result it
+planned. Listen to them to log, count or send the details. Each issue is also
+written to the console with `console.warn`.
+
+#### Resource issues
+
+Before the layout, HTML2PDF4DOC waits for images and other resources. When a
+resource fails to load or does not load in time, it sends the
+`html2pdf4doc:resource-issue` event. The `detail` of the event has:
+
+- `status`: `"error"` or `"timeout"`;
+- `element`: the element of the resource, such as an `IMG`;
+- `tag`: the tag name of the element.
+
+#### Layout issues
+
+When the layout gives a result worse than planned, HTML2PDF4DOC sends the
+`html2pdf4doc:layout-issue` event. The events are sent when the layout is
+finished, before the `html2pdf4doc-root` element gets the `success`
+attribute. The `detail` of the event has:
+
+- `kind`: what happened, one of:
+  - `pageOverflow`: the content goes past the bottom of a page;
+  - `tablePartReducedForSignpost`: a table part with its bottom signpost was
+    taller than planned, and the part was reduced to keep the signpost on its
+    page;
+  - `bottomSignpostDoesNotFit`: the same, but the part could not be reduced;
+  - `rowReducedBeyondLimitAfterNoHanging`: in a grid, the row after a
+    no-hanging row was reduced more than usual, so that the no-hanging row
+    does not stay alone at the bottom of a page;
+  - `noHangingRowMayStayAlone`: in a grid, a no-hanging row may stay alone at
+    the bottom of a page, because the row after it does not fit under it even
+    reduced;
+- `message`: a short text for people;
+- `page`: the number of the page;
+- `element`: the element the issue is about, or `null` for a whole page;
+- `tag`: the tag name of the element;
+- `elementId`, `elementTestId`: the `id` and the `data-testid` of the
+  element, or `null`. They tell which element it is outside the page, for
+  example in a Python script that reads the issues through Selenium;
+- `difference`: by how many pixels the result differs from the plan, if known;
+- `scale`: the scale applied to the element, if any.
+
+The same issues are returned by `HTML2PDF4DOC.getLayoutIssues()` after the
+layout. For example, with Selenium in Python, wait for the `success`
+attribute and read the list; leave out `element`, which is not plain data
+outside the page:
+
+```python
+WebDriverWait(driver, 60).until(lambda d: d.execute_script(
+    "return document.querySelector('html2pdf4doc-root')?.hasAttribute('success')"
+))
+issues = driver.execute_script(
+    "return HTML2PDF4DOC.getLayoutIssues().map(({ element, ...issue }) => issue)"
+)
+```
+
+```html
+<script>
+  document.addEventListener('html2pdf4doc:layout-issue', (event) => {
+    const issue = event.detail;
+    console.log(issue.kind, 'on page', issue.page, issue.element);
+  });
+</script>
+<script src="html2pdf4doc.min.js"></script>
+```
+
+Add the listener before the layout is finished, for example in a script
+placed before the script of HTML2PDF4DOC.
+
 ## How it works
 
 Here is a general overview of what HTML2PDF4DOC does:

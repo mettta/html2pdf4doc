@@ -6,6 +6,11 @@ from test.end2end.helpers.helper import Helper
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
+# * A JavaScript function that keeps the fields of a layout issue that a test
+# * compares: all but the element itself, which is not plain data outside
+# * the page, and the message, which is text for people.
+SUMMARIZE_ISSUE = '({ element, message, ...issue }) => issue'
+
 
 class Test(BaseCase):
     def __init__(self, *args, **kwargs):
@@ -291,7 +296,9 @@ class Test(BaseCase):
         # * A very tall no-hanging title leaves less than half of the page for
         # * the image after it. There is nothing to break above the title, so
         # * the image is reduced beyond the usual limit and stays under it.
-        # * The journal records this as a warning.
+        # * The journal records this as a warning, and the user gets it as
+        # * a layout issue: in the html2pdf4doc:layout-issue event and in the
+        # * list of HTML2PDF4DOC.getLayoutIssues().
         self.helper.open_case(path_to_this_test_file_folder, '15')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
@@ -299,3 +306,18 @@ class Test(BaseCase):
         records = self.execute_script('return HTML2PDF4DOC.getJournal()')['records']
         warned = [r for r in records if r['decision'] == 'rowReducedBeyondLimitAfterNoHanging']
         assert [r['level'] for r in warned] == ['warning'], records
+        # * The element of the issue is the first cell of the grid row the
+        # * issue is about: the field with the image.
+        expected = [{
+            'kind': 'rowReducedBeyondLimitAfterNoHanging',
+            'page': 1,
+            'tag': 'DIV',
+            'elementId': None,
+            'elementTestId': 'field-image',
+            'difference': None,
+            'scale': None,
+        }]
+        events = self.execute_script(f'return window.layoutIssueEvents.map({SUMMARIZE_ISSUE})')
+        assert events == expected, events
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert issues == expected, issues
