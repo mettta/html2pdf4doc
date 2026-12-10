@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>TOC page numbers</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-page-break-before-selectors='.new-page'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .shifted {
+    margin-top: 10.5px;
+  }
+</style>
+
+<body>
+  <!--
+    A table of contents with a page number for each target.
+    - "first" is on page 1. The page 1 marker used to come after the
+      targets when they were walked, and this target got 0.
+    - "first-again" points to the same target as "first": two targets at
+      the same position used to share one entry, and one box got nothing.
+    - "second" starts page 2 (a forced page break).
+    - "third" is lower on page 2, at a position with a fraction of a pixel.
+    Expected: 1, 1, 2, 2.
+  -->
+  <div html2pdf4doc>
+    <ul>
+      <li>First <html2pdf4doc-toc-page-number data-testid="toc-first" data-id="first"></html2pdf4doc-toc-page-number></li>
+      <li>First again <html2pdf4doc-toc-page-number data-testid="toc-first-again" data-id="first"></html2pdf4doc-toc-page-number></li>
+      <li>Second <html2pdf4doc-toc-page-number data-testid="toc-second" data-id="second"></html2pdf4doc-toc-page-number></li>
+      <li>Third <html2pdf4doc-toc-page-number data-testid="toc-third" data-id="third"></html2pdf4doc-toc-page-number></li>
+    </ul>
+    <h2 id="first">First (page 1)</h2>
+    <p>Text.</p>
+    <h2 id="second" class="new-page">Second (page 2)</h2>
+    <p>Text.</p>
+    <h2 id="third" class="shifted">Third (page 2)</h2>
+    <p>Text.</p>
+  </div>
+</body>
+
+</html>

@@ -41,11 +41,15 @@ tocPageNumberSelector:
       return
     }
 
-    // 1) collect a dictionary of 'Page markers'
-    //    to which their 'pageTop' positions are mapped as keys
-    // 2) collect a dictionary of 'Boxes for numbers',
-    //    which have their 'targetTop' positions as keys
-    // 3) merge the dictionaries.
+    // 1) collect the 'Page markers' with their 'pageTop' positions
+    // 2) collect the 'Boxes for numbers' with the 'targetTop' positions
+    //    of their targets
+    // 3) walk both in the order of their positions: each target gets the
+    //    number of the last page that starts above it.
+    // * The positions are sorted as numbers, in one array. A plain object
+    // * keyed by the positions would list its integer keys first and the
+    // * others, such as "-1" or "120.5", after them in the order they were
+    // * added, and two targets at the same position would share one key.
 
     // Use registry as the source of truth; DOM [page] is for visibility/tests only.
     const pageDividerRegistry = this._node.getRegisteredPageDividers?.();
@@ -53,62 +57,46 @@ tocPageNumberSelector:
       ? [...pageDividerRegistry.entries()]
       : this._DOM.getAll(this._pageDividerSelector, this._contentFlow).map((marker, index) => ([index + 1, marker]));
 
-    const dataFromPagesMarkers = pageDividerEntries
-    .reduce((acc, [pageNum, marker]) => {
-      // * The conditions for the following code snippet are as follows:
-      // - It should be executed after the preview is rendered.
-      // - The presence of a Table of Contents (TOC) on the first pages ensures
-      //   that no target element with targetTop=0 is considered.
-      // * Consequently, we can:
-      // - Decrease all 'pageTop' values for Page markers by a few pixels.
-      //   This avoids an exact match with the 'targetTop' of targets when merging
-      //   two dictionaries with keys => 'pageTop|targetTop'.
-      //   *** By pushing the beginning of the page upwards, we ensure that
-      //   *** this marker will not match any content element of the pages.
-      // - Ignore the first value where pageTop==0 since we don't expect
-      //   to see target elements with such a top (due to the presence of a TOC).
-
-      // * That's how we get the {-1 : 1} object,
-      // * which means page 1 has a negative top.
-      // * We ignore it, as described above.
-      const pageTop = this._node.getTop(marker, this._root) - 1;
-
-      const pageNumStr = String(pageNum);
-      acc[pageTop] = pageNumStr;
-      return acc;
-    }, {});
+    // * The conditions for the following code snippet are as follows:
+    // - It should be executed after the preview is rendered.
+    // * A target at the very top of a page belongs to that page: when a page
+    // * marker and a target have the same position, the marker comes first.
+    const dataFromPagesMarkers = pageDividerEntries.map(([pageNum, marker]) => ({
+      top: this._node.getTop(marker, this._root),
+      page: String(pageNum),
+    }));
     this._debug._ && console.log('📑 dataFromPagesMarkers', dataFromPagesMarkers);
 
     const dataFromTOC = tocPageNumberBoxes.reduce((acc, box) => {
       const id = this._DOM.getDataId(box);
       const target = this._DOM.getElementById(id);
-      const targetTop = this._node.getTop(target, this._root);
-      acc[targetTop] = {
+      if (!target) {
+        this._debug._ && console.warn('📑 no target for the TOC entry', id, box);
+        return acc;
+      }
+      acc.push({
         box: box,
         id: id,
-        targetTop: targetTop,
-      };
+        top: this._node.getTop(target, this._root),
+      });
       return acc;
-    }, {});
+    }, []);
     this._debug._ && console.log('📑 dataFromTOC', dataFromTOC);
 
-    const tocObject = {
-      ...dataFromPagesMarkers,
-      ...dataFromTOC
-    };
+    const tocObject = [...dataFromPagesMarkers, ...dataFromTOC]
+      .sort((a, b) => (a.top - b.top) || ((a.page ? 0 : 1) - (b.page ? 0 : 1)));
 
     let pageAcc = 0;
 
     this._debug._ && console.groupCollapsed('Processing obj');
-    for (const key in tocObject) {
-      const value = tocObject[key];
-      this._debug._ && console.log(`Processing ${key}: ${value}`);
+    for (const entry of tocObject) {
+      this._debug._ && console.log(`Processing ${entry.top}:`, entry);
 
-      if (typeof value === 'string') {
-        pageAcc = value;
+      if (entry.page) {
+        pageAcc = entry.page;
       } else {
-        value.page = pageAcc;
-        this._DOM.setInnerHTML(value.box, pageAcc)
+        entry.page = pageAcc;
+        this._DOM.setInnerHTML(entry.box, pageAcc)
       }
     }
     this._debug._ && console.groupEnd('Processing obj');
