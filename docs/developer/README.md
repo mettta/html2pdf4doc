@@ -3,6 +3,9 @@
 Short notes for working on html2pdf4doc. The user-facing overview is in the
 root [README.md](../../README.md).
 
+How the layout works, from the code: [LAYOUT.md](LAYOUT.md). It also lists
+the other notes in `docs/` and which of them are outdated.
+
 ## Setup
 
 ```sh
