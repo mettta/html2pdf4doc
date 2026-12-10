@@ -1275,8 +1275,16 @@ export function isFirstSliceEmpty(points) {
  * @this {Node}
  *
  * Clone the root node and keep only the range between startElement and endElement.
- * Removes all elements outside this range (before start, after end, including end).
+ * Removes all nodes outside this range (before start, after end, including end).
  * Used for DOM slicing (e.g., splitting pages).
+ *
+ * Text nodes are removed too, not only elements. The text of the content is
+ * wrapped in elements before the split, so the text nodes left are mostly
+ * white space, such as the line break and the indent before a closing tag.
+ * Usually they draw nothing, but in a block with preserved white space,
+ * such as PRE, the white space after the last line is one more line: kept
+ * in a piece that ends before it, it made the piece one line taller than
+ * the slicer planned, and the piece was reduced to fit its page.
  *
  * @param {Node} root - Node to clone and trim.
  * @param {Element|null} startElement - First element of the range.
@@ -1292,19 +1300,19 @@ export function cloneAndCleanOutsideRange(root, startElement, endElement) {
   if (startElement) {
     // * remove siblings to left
     let startEl = clone.querySelector(`[split="start"]`);
-    let prev = startEl.previousElementSibling;
+    let prev = startEl.previousSibling;
     while (prev) {
       let toRemove = prev;
-      prev = prev.previousElementSibling;
+      prev = prev.previousSibling;
       toRemove.remove();
     }
     // * remove ancestors outside range
     let ancestor = startEl.parentElement;
     while (ancestor && ancestor !== root) {
-      let sibling = ancestor.previousElementSibling;
+      let sibling = ancestor.previousSibling;
       while (sibling) {
         let toRemove = sibling;
-        sibling = sibling.previousElementSibling;
+        sibling = sibling.previousSibling;
         toRemove.remove();
       }
       ancestor = ancestor.parentElement;
@@ -1316,19 +1324,19 @@ export function cloneAndCleanOutsideRange(root, startElement, endElement) {
   if (endElement) {
     // * remove siblings to right and element
     let endEl = clone.querySelector(`[split="end"]`);
-    let next = endEl.nextElementSibling;
+    let next = endEl.nextSibling;
     while (next) {
       let toRemove = next;
-      next = next.nextElementSibling;
+      next = next.nextSibling;
       toRemove.remove();
     }
     // * remove ancestors outside range
     let ancestor = endEl.parentElement;
     while (ancestor && ancestor !== root) {
-      let sibling = ancestor.nextElementSibling;
+      let sibling = ancestor.nextSibling;
       while (sibling) {
         let toRemove = sibling;
-        sibling = sibling.nextElementSibling;
+        sibling = sibling.nextSibling;
         toRemove.remove();
       }
       ancestor = ancestor.parentElement;

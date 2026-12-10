@@ -223,13 +223,17 @@ export function decideRowSlicesPlacement({
     epsilon: 0,
   });
 
-  // TODO: "Scale only the first slice..."
-  // ? Find out why we have a reduction in the first piece and in which case was this required?
-  // ? All our tests are performed without height fitting (with commented helpers earlier).
-  //    ? Commit:
-  //    ? node/Table: Ensure the first slice fits the current page window (before registration)
-  //    ? Maryna Balioura on 9/7/2025, 5:23:42 PM
-
+  // * When the first piece stays on the current page, the element reduces it
+  // * to the room left if it is taller (see _placeRowPieces in
+  // * rowSplitter.js; added in "node/Table: Ensure the first slice fits the
+  // * current page window (before registration)", 2025-09-07).
+  // * The slicer plans the first piece to fit that room, so this is a safety
+  // * net for a piece that comes out taller than planned. It was seen in the
+  // * StrictDoc documents: a piece of a block of code (PRE) kept the white
+  // * space from after the end of the code, one more line in a PRE (see
+  // * cloneAndCleanOutsideRange). With that fixed, it does not happen in the
+  // * tests or in the StrictDoc documents. When it does, the journal shows
+  // * it: a rowReduced record for the first piece of a row ("row-N/1").
   // TODO: CASE IN /table.html in the 1st slice (empty space vs ???)
   return {
     placeOnCurrentPage: placement.placeOnCurrentPage,
