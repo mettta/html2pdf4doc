@@ -1,0 +1,304 @@
+import { PROGRESS_EVENT } from './progress.js';
+
+// The status panel: a small panel on the screen that shows what the library
+// is doing and how it ended.
+// - While the library works, it shows the stage and the progress of the
+//   layout and of the preview (see progress.js).
+// - At the end, it shows the number of pages and the time, and the issues,
+//   if there were any: the layout issues (see journal/layoutIssues.js) and
+//   the resources that did not load (see preprocess.js).
+// - If the work fails, it shows why.
+// The panel can be closed, and it is never printed.
+//
+// Where it is shown is set with the statusPanel option:
+// - 'popup' (the default): a panel at the bottom right of the window;
+// - a CSS selector: inside that element, for a page that has a place for
+//   it, such as a toolbar. The element must be outside the content that is
+//   laid out, or the panel would be laid out with the content;
+// - 'none' or false: no panel.
+//
+// The popup is added to the <html> element, after <body>: the layout moves
+// the content of <body> into its own flow, and the panel must stay out of
+// it. The root of the layout is not a place for it either: the root has
+// z-index 1, so anything of the page outside it with a higher z-index, such
+// as a toolbar or the preloader, would cover the panel; and the root is
+// hidden until the preview. An element after <body> is allowed in the DOM
+// and shown by the browsers, though the HTML parser never makes one.
+//
+// The look of the panel is kept in a shadow root, so that the styles of the
+// document and of the panel do not affect each other. The styles of the
+// document still reach the panel element itself, for example a rule for
+// `*` or `html > *`, and through it the text inside, which inherits font,
+// color and direction. A guard for chosen properties is not enough: any
+// property left out, such as contain or zoom, gets through. So the style
+// attribute of the panel element first resets all properties with
+// `all: initial !important`, and then sets the few it needs, also with
+// !important. An !important declaration in a style attribute is stronger
+// than any rule of a style sheet, including the :host rules of the shadow
+// root; so the look of the text is set on the elements inside, not on
+// :host.
+//
+// A page saved from the browser keeps the panel element, without its
+// shadow root, and the HTML parser moves it into <body> when the copy is
+// opened. So old panels are removed first, even when no new panel is
+// added.
+
+const PANEL_TAG = 'html2pdf4doc-status-panel';
+
+export default class StatusPanel {
+  /**
+   * @param {Object} params
+   * @param {Object} params.config
+   * @param {Document} params.document
+   */
+  constructor({ config, document }) {
+    this._document = document;
+    this._placement = config.statusPanel;
+    this._host = null;
+  }
+
+  /**
+   * Adds the panel to the page. Does nothing when the panel is turned off,
+   * or when the element for it is not found.
+   */
+  create() {
+    this._document.querySelectorAll(PANEL_TAG).forEach(oldPanel => oldPanel.remove());
+    if (!this._placement || this._placement === 'none') return;
+    const isPopup = this._placement === 'popup';
+    const zone = isPopup ? this._document.documentElement : this._document.querySelector(this._placement);
+    if (!zone) {
+      console.warn(`[HTML2PDF4DOC] The element for the status panel is not found: ${this._placement}`);
+      return;
+    }
+
+    this._host = this._document.createElement(PANEL_TAG);
+    this._host.setAttribute('placement', isPopup ? 'popup' : 'zone');
+    this._host.setAttribute('style', hostStyle(isPopup));
+    const shadow = this._host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = `<style>${css()}</style>
+      <div class="panel">
+        <div class="header">
+          <span class="title">html2pdf4doc</span>
+          <button class="close" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="text"></div>
+        <div class="bar"><div class="fill"></div></div>
+        <ul class="issues"></ul>
+      </div>`;
+    this._text = shadow.querySelector('.text');
+    this._bar = shadow.querySelector('.bar');
+    this._fill = shadow.querySelector('.fill');
+    this._issues = shadow.querySelector('.issues');
+    shadow.querySelector('.close').addEventListener('click', () => this.close());
+    zone.append(this._host);
+
+    this._onProgress = (event) => this._showProgress(event.detail);
+    this._document.addEventListener(PROGRESS_EVENT, this._onProgress);
+  }
+
+  close() {
+    this._document.removeEventListener(PROGRESS_EVENT, this._onProgress);
+    this._host?.remove();
+    this._host = null;
+  }
+
+  /**
+   * Shows a stage whose progress is not known, such as the wait for the
+   * resources of the page.
+   *
+   * @param {string} text
+   */
+  showStage(text) {
+    if (!this._host) return;
+    this._text.textContent = text;
+    this._setProgress(null);
+  }
+
+  /**
+   * Shows how the work ended: the number of pages, the time and the issues.
+   *
+   * @param {Object} params
+   * @param {number} params.pageCount
+   * @param {number} params.seconds
+   * @param {Object[]} [params.layoutIssues] - see journal/layoutIssues.js
+   * @param {Object[]} [params.resourceIssues] - see preprocess.js
+   */
+  showResult({ pageCount, seconds, layoutIssues = [], resourceIssues = [] }) {
+    if (!this._host) return;
+    this._document.removeEventListener(PROGRESS_EVENT, this._onProgress);
+    const issueCount = layoutIssues.length + resourceIssues.length;
+    this._text.textContent = `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}, ${describeTime(seconds)}`
+      + (issueCount ? `, ${issueCount} ${issueCount === 1 ? 'issue' : 'issues'}:` : '');
+    this._bar.hidden = true;
+    this._issues.replaceChildren(
+      ...resourceIssues.map(issue => this._issueItem(describeResourceIssue(issue))),
+      ...layoutIssues.map(issue => this._issueItem(issue.page ? `Page ${issue.page}: ${issue.message}` : issue.message)),
+    );
+    this._host.setAttribute('result', issueCount ? 'issues' : 'success');
+  }
+
+  /**
+   * Shows that the page was laid out before, for example a copy saved after
+   * the layout, and is shown as it is.
+   *
+   * @param {number|null} pageCount
+   */
+  showAlreadyLaidOut(pageCount) {
+    if (!this._host) return;
+    this._document.removeEventListener(PROGRESS_EVENT, this._onProgress);
+    const pages = pageCount ? `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}, ` : '';
+    this._text.textContent = `${pages}laid out before this copy was saved. It is shown as it is.`;
+    this._bar.hidden = true;
+    this._host.setAttribute('result', 'success');
+  }
+
+  /**
+   * Shows that the work failed.
+   *
+   * @param {string} text
+   */
+  showFailure(text) {
+    if (!this._host) return;
+    this._document.removeEventListener(PROGRESS_EVENT, this._onProgress);
+    this._text.textContent = text;
+    this._bar.hidden = true;
+    this._host.setAttribute('result', 'failure');
+  }
+
+  _showProgress({ stage, percent, page, pageCount }) {
+    if (!this._host) return;
+    if (stage === 'preview') {
+      this._text.textContent = `Building the preview: page ${page} of ${pageCount}`;
+      this._setProgress(100 * page / pageCount);
+    } else {
+      this._text.textContent = `Laying out the pages: ${Math.round(percent)}%, page ${page}`;
+      this._setProgress(percent);
+    }
+  }
+
+  // * percent: null for a stage whose progress is not known; the bar then
+  // * moves without showing a value.
+  _setProgress(percent) {
+    this._bar.hidden = false;
+    this._bar.classList.toggle('unknown', percent == null);
+    this._fill.style.width = percent == null ? '' : `${Math.min(100, Math.max(0, percent))}%`;
+  }
+
+  _issueItem(text) {
+    const item = this._document.createElement('li');
+    item.textContent = text;
+    return item;
+  }
+}
+
+// * The style attribute of the panel element: all properties reset, then
+// * the ones that place and show it, all with !important (see the notes at
+// * the top of the file). `all` does not reset direction, so it is set here.
+function hostStyle(isPopup) {
+  const properties = {
+    all: 'initial',
+    direction: 'ltr',
+    display: 'block',
+    ...(isPopup
+      ? {
+        position: 'fixed',
+        right: '16px',
+        bottom: '16px',
+        'z-index': '2147483647',
+        width: 'min(360px, calc(100vw - 32px))',
+      }
+      : {}),
+  };
+  return Object.entries(properties).map(([name, value]) => `${name}: ${value} !important;`).join(' ');
+}
+
+function describeTime(seconds) {
+  return seconds < 1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`;
+}
+
+function describeResourceIssue({ status, tag, element }) {
+  const source = element?.currentSrc || element?.getAttribute?.('src')
+    || element?.getAttribute?.('href') || element?.getAttribute?.('data') || '';
+  const what = status === 'timeout' ? 'did not load in time' : 'could not be loaded';
+  return `${tag || 'A resource'} ${what}${source ? `: ${source}` : ''}`;
+}
+
+// * The class names are short and plain, such as .panel or .text: they are
+// * safe, because they live in the shadow root of the panel. The style sheets
+// * of the document do not match the elements in it, and the rules here do
+// * not match anything outside it.
+// *
+// * The panel is never printed. The rule that hides it is inside the shadow
+// * root, where the styles of the document do not reach. A rule for the
+// * panel element itself would not work: its style attribute sets
+// * display: block !important, which is stronger than any style sheet. With
+// * its content hidden, the element has no height and prints nothing.
+function css() {
+  return `
+    @media print {
+      .panel {
+        display: none;
+      }
+    }
+    .panel {
+      font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #1f2328;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      padding: 10px 12px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .title {
+      font-weight: 600;
+      color: #57606a;
+    }
+    .close {
+      border: none;
+      background: none;
+      font-size: 18px;
+      line-height: 1;
+      color: #57606a;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+    .bar {
+      height: 4px;
+      margin-top: 8px;
+      background: #eaeef2;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .bar[hidden] { display: none; }
+    .fill {
+      height: 100%;
+      width: 0;
+      background: #0969da;
+      transition: width 0.2s;
+    }
+    .bar.unknown .fill {
+      width: 30%;
+      animation: html2pdf4doc-move 1.2s linear infinite;
+    }
+    @keyframes html2pdf4doc-move {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(340%); }
+    }
+    .issues {
+      margin: 6px 0 0;
+      padding: 0 0 0 18px;
+      max-height: 240px;
+      overflow: auto;
+    }
+    .issues:empty { display: none; }
+    .issues li { margin: 2px 0; color: #9a6700; }
+    :host([result="failure"]) .text { color: #cf222e; }
+  `;
+}

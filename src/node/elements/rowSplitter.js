@@ -3,6 +3,7 @@ import * as Paginator from './structuredElementPaginator.js';
 import { DECISION } from '../../journal/decisions.js';
 import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
 import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
+import { runSteps, runStepsWithPauses } from '../../utils/steps.js';
 
 /**
  * The steps that Table and Grid take in the same way when they split an
@@ -28,6 +29,8 @@ import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
  *   structure. Returns true when something is reduced;
  * - _replaceRowWithPieces({ evaluation, newRows, extraCapacity }): put the
  *   pieces of a cut row in its place, in the element and in the list of rows.
+ * - *_splitSteps(...): the split itself, as a generator that yields after
+ *   each row (see split and splitWithPauses below).
  * A subclass may define:
  * - _getExtraRoomOfPartThatMovesWhole(): the room the first part gets on top
  *   of _currentFullPartHeight when the element moves to the next page whole
@@ -54,6 +57,28 @@ export default class RowSplitter {
     this._selector = selector;
     this._node = node;
     this._elementKind = elementKind;
+  }
+
+  /**
+   * Splits the element into parts at once (see _splitSteps of the subclass
+   * for the parameters). For a caller that cannot wait, such as the slicer
+   * that cuts a table inside a table cell.
+   *
+   * @returns {Element[]} the parts, or [] when the element is not split
+   */
+  split(...params) {
+    return runSteps(this._splitSteps(...params));
+  }
+
+  /**
+   * The same as split, with pauses between the rows when they are due, so
+   * that the progress of the layout is seen while a long element is split
+   * (see progress.js). The parts are the same.
+   *
+   * @returns {Promise<Element[]>}
+   */
+  splitWithPauses(...params) {
+    return runStepsWithPauses(this._splitSteps(...params), this._node._context?.progress);
   }
 
   _resetSplitState() {
@@ -210,6 +235,8 @@ export default class RowSplitter {
     // * (see _currentFullPartHeight).
     if (start > 0) {
       splitStartRowIndexes.push(start);
+      // * Each part counts as a page in the progress of the layout.
+      this._node._context?.progress.partStarted();
     }
     if (start === 0 && !splitStartRowIndexes.length) {
       // * Row 0 starts the next page: the element moves there whole, and its

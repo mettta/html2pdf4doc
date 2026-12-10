@@ -39,6 +39,12 @@ The bundle runs in a browser only. Load it with a classic `<script>` tag, not
   `test/unit/examples/test.html`.
 - `invoke --list` shows all tasks.
 
+## Performance
+
+- [PROGRESS.md](PROGRESS.md): how the layout reports its progress, what the
+  pauses for it cost, and how to measure the time of the layout on long
+  documents (`test/performance/`).
+
 ## Release a new version
 
 1. Create a branch from an up-to-date `main`, for example `version_0.4.0`.

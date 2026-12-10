@@ -39,7 +39,8 @@ export default class Grid extends RowSplitter {
    *   move with it, such as the title of the block it is in (see
    *   _currentFullPartHeight in rowSplitter.js). A whole page by default.
    */
-  split(gridNode, pageBottom, fullPageHeight, root, computedStyle, { firstFullPageHeight } = {}) {
+  // * Called through split or splitWithPauses (see rowSplitter.js).
+  *_splitSteps(gridNode, pageBottom, fullPageHeight, root, computedStyle, { firstFullPageHeight } = {}) {
     this._resetCurrent();
 
     // Flow outline (the same as for simple tables):
@@ -258,6 +259,9 @@ export default class Grid extends RowSplitter {
 
     for (let rowIndex = 0; rowIndex < currentRows.length; rowIndex += 1) {
       tickLoopGuard();
+      // * A pause may come here, before the row (see splitWithPauses in
+      // * rowSplitter.js).
+      yield;
 
       // 🤖 Measure the row against the window; includes cached cell styles for reuse in split helpers.
 

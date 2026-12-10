@@ -1,5 +1,5 @@
 
-import SELECTOR from './selector.js';
+import SELECTOR, { withLegacySelector } from './selector.js';
 import DocumentObjectModel from './DOM.js';
 import Layout from './layout.js';
 import Node from './node/index.js';
@@ -8,6 +8,7 @@ import Paper from './paper.js';
 import Preview from './preview.js';
 import Toc from './toc.js';
 import Validator from './validator.js';
+import StatusPanel from './statusPanel.js';
 import Preloader from './preloader.js';
 import Preprocess from './preprocess/index.js';
 import isTruthy from './utils/isTruthy.js';
@@ -41,7 +42,19 @@ export default class App {
   }
 
   async render() {
+    // * The status panel (see statusPanel.js) shows a failure too: an error
+    // * in the work is shown there, and then thrown on as before.
+    try {
+      return await this._render();
+    } catch (error) {
+      this.statusPanel?.showFailure(`The layout failed: ${error?.message || error}`);
+      throw error;
+    }
+  }
+
+  async _render() {
     console.time("[HTML2PDF4DOC] Total time");
+    const startTime = performance.now();
 
     forceLayoutParticipation();
 
@@ -83,6 +96,30 @@ export default class App {
     this.debugMode && console.groupEnd();
     this.debugMode && console.info('⚙️ Current config with debugConfig:', this.config);
     this.debugMode && console.timeEnd("⏱️ Config time");
+
+    this.statusPanel = new StatusPanel({ config: this.config, document });
+    this.statusPanel.create();
+
+    // * A page that is laid out already: the browser saved it after the
+    // * layout ("Save page as", the whole page or MHTML). Such a copy holds
+    // * the result of the layout, its styles, and the script of the library
+    // * too. Laid out again, the result is broken: the layout takes its own
+    // * pages as the content. So the copy is shown as it is, and it can be
+    // * printed as it is. The root of an older version has the legacy name.
+    // * The console gets the page count and the total time as after a
+    // * layout, because tools such as html2pdf4doc_python wait for them.
+    const laidOutRoot = document.querySelector(withLegacySelector(`${this.selector.root}[success]`));
+    if (laidOutRoot) {
+      const pageCount = Number(laidOutRoot.getAttribute('pages')) || null;
+      this.statusPanel.showAlreadyLaidOut(pageCount);
+      preloader.remove();
+      console.info('[HTML2PDF4DOC] The page is laid out already, for example a copy saved after the layout. It is shown as it is.');
+      console.info(`[HTML2PDF4DOC] Page count:`, pageCount);
+      console.timeEnd("[HTML2PDF4DOC] Total time");
+      return;
+    }
+
+    this.statusPanel.showStage('Waiting for the page to load');
 
     // * `this.config.debugConfig.testSignals.forcedModeLog` is FALSE by default,
     // * and enables by forced debug mode.
@@ -157,6 +194,7 @@ export default class App {
     this.debugMode && console.timeEnd("⏱️ Layout time");
     if (!layout.success) {
       this.debugMode && console.error('Failed to create layout.\n\nWe have to interrupt the process of creating PDF preview.');
+      this.statusPanel.showFailure('The layout could not start: its elements could not be added to the page. See the console for details.');
       return
     } else {
       // this.debugMode && console.log('🚩 layout.success:', layout.success);
@@ -165,7 +203,8 @@ export default class App {
     // * ensure fonts and external resources are ready for stable layout
     this.debugMode && console.time("⏱️ Preprocess time");
     this.debugMode && console.groupCollapsed('%c Preprocess ', CONSOLE_CSS_LABEL);
-    await new Preprocess(this.config, DOM).run();
+    this.statusPanel.showStage('Loading the resources of the page');
+    const resourceIssues = await new Preprocess(this.config, DOM).run();
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Preprocess time");
 
@@ -183,6 +222,7 @@ export default class App {
     this.context.paper = paper;
     if (!paper || !paper.bodyHeight || !paper.bodyWidth) {
       this.debugMode && console.error('Failed to create paper calculations.\n\nWe have to interrupt the process of creating PDF preview.');
+      this.statusPanel.showFailure('The layout could not start: the size of the paper could not be measured.');
       return
     } else {
       // this.debugMode && console.log('🚩 paper.bodyHeight:', paper.bodyHeight);
@@ -194,7 +234,7 @@ export default class App {
     this.debugMode && console.group('%c Pages ', CONSOLE_CSS_LABEL); // Collapsed
     // Defer selected DOM writes from pagination and apply them in Preview stage.
     const mutationQueue = createMutationQueue();
-    const pages = new Pages({
+    const pages = await new Pages({
       config: this.config,
       DOM: DOM,
       selector: this.selector,
@@ -212,7 +252,7 @@ export default class App {
 
     this.debugMode && console.time("⏱️ Preview time");
     this.debugMode && console.groupCollapsed('%c Preview ', CONSOLE_CSS_LABEL);
-    const previewValidations = new Preview({
+    const previewValidations = await new Preview({
       config: this.config,
       DOM: DOM,
       selector: this.selector,
@@ -278,6 +318,13 @@ export default class App {
     // ! preloader.remove();
 
     preloader.remove();
+
+    this.statusPanel.showResult({
+      pageCount: pages.length,
+      seconds: (performance.now() - startTime) / 1000,
+      layoutIssues: this.context.layoutIssues.list(),
+      resourceIssues,
+    });
 
     console.info(`[HTML2PDF4DOC] Page count:`, pages.length);
     console.timeEnd("[HTML2PDF4DOC] Total time");

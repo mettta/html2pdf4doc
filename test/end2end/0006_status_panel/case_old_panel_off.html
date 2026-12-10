@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Status panel: an old panel is removed when the panel is off</title>
+  <script
+    defer
+    data-console-assert="true"
+    data-status-panel="none"
+    src="../../../dist/bundle.js"></script>
+</head>
+
+<body>
+<!--
+    A page saved from the browser keeps the panel element without its
+    shadow root, and the HTML parser moves it into <body>, as here.
+-->
+  <p>Hello world!</p>
+  <html2pdf4doc-status-panel style="display: block; height: 40px; background: red;">old panel</html2pdf4doc-status-panel>
+</body>
+
+</html>

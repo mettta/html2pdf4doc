@@ -94,7 +94,7 @@ export default class Pages {
     this.pages = [];
   }
 
-  calculate() {
+  async calculate() {
     this._removeGarbageElements();
     this._node.wrapStandaloneSvgs(this._contentFlow);
     this._node.wrapBlockMathFormulas(this._contentFlow);
@@ -102,7 +102,7 @@ export default class Pages {
     this._node.releaseTallCells(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();
-    this._calculatePageStarts();
+    await this._calculatePageStarts();
     this._fitWideAtomicElements();
     this._resolvePageEnds();
 
@@ -416,7 +416,7 @@ export default class Pages {
     );
   }
 
-  _calculatePageStarts() {
+  async _calculatePageStarts() {
 
     // ✳️ register a FIRST page
     this._registerFirstPage();
@@ -441,7 +441,15 @@ export default class Pages {
     this._debug._ && console.log(content);
     this._debug._ && console.groupEnd('%c🚸 children(contentFlow)', CONSOLE_CSS_LABEL_PAGES);
 
-    this._parseNodes({
+    // * The progress of the layout is measured by the height of the content
+    // * flow before the layout (see progress.js). The layout changes it a
+    // * little, by cutting and reducing elements: the progress is approximate.
+    this._node._context?.progress.startLayout({
+      contentHeight: this._DOM.getElementOffsetHeight(this._contentFlow),
+      pageHeight: this._referenceHeight,
+    });
+
+    await this._parseNodes({
       array: content
     });
   }
@@ -824,6 +832,7 @@ export default class Pages {
       prevPageEnd: prevPageEnd,
     });
     this._node.markPageStart(pageStart, this.pages.length);
+    this._node._context?.progress.pageRegistered({ page: this.pages.length, pageBottom });
     this._debug._registerPageStart && console.log(
       `%c📍register page ${this.pages.length}`, "background:yellow;font-weight:bold",
       '\n  improved result:', improveResult,
@@ -834,7 +843,12 @@ export default class Pages {
     );
   }
 
-  _parseNodes({
+  // * _parseNodes and _parseNode are async only to pause for the progress
+  // * of the layout (see progress.js): the pause comes after an element,
+  // * when a new page was registered while it was parsed. The pause lets
+  // * the browser redraw the page and send out the progress. The decisions
+  // * of the layout do not depend on it.
+  async _parseNodes({
     previous,
     next,
     array,
@@ -853,7 +867,7 @@ export default class Pages {
       const _topParent = isFirstChild ? arrayTopParent : undefined;
       const _bottomParent = (isLastChild && arrayBottomParent) ? arrayBottomParent : undefined;
 
-      this._parseNode({
+      await this._parseNode({
         previousElement: array[i - 1] || previous,
         currentElement,
         nextElement: array[i + 1] || next,
@@ -862,11 +876,14 @@ export default class Pages {
         arrayTopParent: _topParent, // provided only for boundary children where the wrapper matters
         arrayBottomParent: _bottomParent, // provided only for boundary children where the wrapper matters
       });
+
+      const pause = this._node._context?.progress.pauseIfDue();
+      pause && await pause;
     }
   }
 
   // 📍
-  _parseNode({
+  async _parseNode({
     isFirstChild,
     isLastChild,
     previousElement,
@@ -1525,12 +1542,12 @@ export default class Pages {
       const nextPageStart = this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
       const roomUnderElementsBefore = this._referenceHeight
         - (currentElementTop - this._node.getTop(nextPageStart, this._root));
-      const children = this._node.getSplitChildren(
+      const children = await this._node.getSplitChildren(
         currentElement,
         this.pages.at(-1).pageBottom,
         this._referenceHeight,
         this._root,
-        { firstFullPageHeight: roomUnderElementsBefore },
+        { firstFullPageHeight: roomUnderElementsBefore, withPauses: true },
       );
       this._debug._parseNode && console.log(
         'try to break it and loop the children:', children
@@ -1556,7 +1573,7 @@ export default class Pages {
         const isSlicedParent = this._node.isSliced(currentElement) || this._node.isSlough(currentElement);
 
         this._debug._parseNode && console.log({isSlicedParent, arrayTopParent,})
-        this._parseNodes({
+        await this._parseNodes({
           array: children,
           previous: previousElement,
           next: nextElement,
@@ -1577,7 +1594,7 @@ export default class Pages {
         if (this._node.getBottom(currentElement, this._root) < currentElementBottom) {
           this._debug._parseNode && console.log('%c END _parseNode (shorter after splitting, parse again)', CONSOLE_CSS_END_LABEL);
           this._debug._parseNode && console.groupEnd();
-          this._parseNode({
+          await this._parseNode({
             isFirstChild,
             isLastChild,
             previousElement,

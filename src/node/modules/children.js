@@ -194,6 +194,11 @@ export function getFlowLastChild(element) {
  *        A table and a grid also take firstFullPageHeight: the room they get on
  *        the next page if they move there whole, under the elements that move
  *        with them (see _currentFullPartHeight in rowSplitter.js).
+ *        With withPauses, a table and a grid are split with pauses between
+ *        their rows, for the progress of the layout (see splitWithPauses in
+ *        rowSplitter.js), and their children come as a promise: the caller
+ *        waits for the result. The pages use it; the slicers, which cannot
+ *        wait, do not.
  *        Fallback to getPreparedChildren for generic cases.
  *
  * EXPECTED_RESULTS: An array of elements or fragments suitable for page layout.
@@ -202,7 +207,7 @@ export function getFlowLastChild(element) {
 /**
  * @this {Node}
  */
-export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { firstFullPageHeight } = {}) {
+export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { firstFullPageHeight, withPauses = false } = {}) {
 
   let children = [];
 
@@ -241,14 +246,10 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { 
   // FIXME the order of checks
   if (this.isTableNode(node, nodeComputedStyle)) {
     _isDebug(this) && console.info('💚 TABLE', node);
-    children = this._table.split(
-      node,
-      firstPageBottom,
-      fullPageHeight,
-      root,
-      nodeComputedStyle,
-      { firstFullPageHeight },
-    ) || [];
+    const params = [node, firstPageBottom, fullPageHeight, root, nodeComputedStyle, { firstFullPageHeight }];
+    children = withPauses
+      ? this._table.splitWithPauses(...params).then(parts => parts || [])
+      : this._table.split(...params) || [];
 
   } else if (this.isTableLikeNode(node, nodeComputedStyle)) {
     _isDebug(this) && console.info('💚 TABLE like', node);
@@ -284,14 +285,10 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { 
     // ***** it is expected that the current element is either block or actually
     // ***** behaves as a block element in the flow thanks to its content.
     _isDebug(this) && console.info('💜 GRID');
-    children = this._grid.split(
-      node,
-      firstPageBottom,
-      fullPageHeight,
-      root,
-      undefined,
-      { firstFullPageHeight },
-    ) || [];
+    const params = [node, firstPageBottom, fullPageHeight, root, undefined, { firstFullPageHeight }];
+    children = withPauses
+      ? this._grid.splitWithPauses(...params).then(parts => parts || [])
+      : this._grid.split(...params) || [];
 
 
     // TODO LI: если в LI есть UL, маркер может оставаться на прежней странице - см. скрин в телеге.

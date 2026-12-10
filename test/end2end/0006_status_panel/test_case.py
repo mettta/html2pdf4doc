@@ -1,0 +1,63 @@
+import os
+
+from seleniumbase import BaseCase
+
+from test.end2end.helpers import pdf
+from test.end2end.helpers.helper import Helper
+
+path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
+
+PANEL = "document.querySelector('html2pdf4doc-status-panel')"
+
+
+class Test(BaseCase):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = Helper(self)
+
+        #   The purpose of this group of tests is to check that the styles of
+        #   the document do not break the status panel (see statusPanel.js),
+        #   and that the panel is never printed.
+
+    def probe_panel(self):
+        return self.execute_script(f"""
+            const host = {PANEL};
+            const text = host.shadowRoot.querySelector('.text');
+            const style = getComputedStyle(text);
+            const rect = host.getBoundingClientRect();
+            const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            return {{
+                height: rect.height,
+                clickable: hit === host,
+                fontSize: style.fontSize,
+                fontStyle: style.fontStyle,
+                direction: style.direction,
+                textTransform: style.textTransform,
+            }};
+        """)
+
+    def test_hostile(self):
+        # * On screen, the panel looks and works as usual.
+        self.helper.open_case(path_to_this_test_file_folder, 'hostile')
+        self.helper.assert_html2pdf4doc_success()
+        panel = self.probe_panel()
+        assert panel['height'] > 0, panel
+        assert panel['clickable'], panel
+        assert panel['fontSize'] == '13px', panel
+        assert panel['fontStyle'] == 'normal', panel
+        assert panel['direction'] == 'ltr', panel
+        assert panel['textTransform'] == 'none', panel
+
+        # * In print, the panel has no height, and its text is not in the PDF.
+        self.execute_cdp_cmd('Emulation.setEmulatedMedia', {'media': 'print'})
+        assert self.probe_panel()['height'] == 0
+        self.execute_cdp_cmd('Emulation.setEmulatedMedia', {'media': ''})
+        text = ' '.join(page.extract_text() for page in pdf.print_to_pdf(self.driver).pages)
+        assert 'html2pdf4doc' not in text.lower(), text
+
+    def test_old_panel_off(self):
+        # * With the panel turned off, an old panel of a saved copy is still
+        # * removed.
+        self.helper.open_case(path_to_this_test_file_folder, 'old_panel_off')
+        self.helper.assert_html2pdf4doc_success()
+        assert self.execute_script("return document.querySelectorAll('html2pdf4doc-status-panel').length") == 0

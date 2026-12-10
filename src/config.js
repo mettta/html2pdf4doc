@@ -62,6 +62,12 @@ export default function createConfig(params) {
     preloaderTarget: '',
     preloaderBackground: '',
 
+    // * The status panel: the progress while the library works, then the
+    // * number of pages and the issues (see statusPanel.js).
+    // * 'popup' shows it at the bottom right of the window; a CSS selector
+    // * shows it inside that element; 'none' turns it off.
+    statusPanel: 'popup',
+
     mask: true,
 
     // * The initialRoot can be overridden in the configuration settings.
