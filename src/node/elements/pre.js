@@ -25,7 +25,6 @@ export default class Pre {
     this._minPreLastBlockLines = 3;
     this._minPreBreakableLines = this._minPreFirstBlockLines + this._minPreLastBlockLines;
 
-    this._imageReductionRatio = 0.8;
 
     // TODO make function
     // * From config:
