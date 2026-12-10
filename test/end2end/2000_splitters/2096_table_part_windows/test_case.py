@@ -272,6 +272,27 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('image'), 2)
         self.helper.assert_element_on_the_page(tid('foot'), 2)
 
+    def test_22(self):
+        # * The image row does not fit on page 2 and would be reduced on
+        # * page 3 anyway: with enough room on page 2, it is reduced there.
+        self.helper.open_case(path_to_this_test_file_folder, '22')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_printed_pages(2)
+        self.helper.assert_element_on_the_page(tid('row-26'), 2)
+        self.helper.assert_element_on_the_page(tid('image'), 2)
+        self.helper.assert_element_on_the_page(tid('foot'), 2)
+
+    def test_23(self):
+        # * Case 22 with little room on page 2: the row moves with the TFOOT.
+        self.helper.open_case(path_to_this_test_file_folder, '23')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        self.helper.assert_printed_pages(3)
+        self.helper.assert_element_on_the_page(tid('row-32'), 2)
+        self.helper.assert_element_on_the_page(tid('image'), 3)
+        self.helper.assert_element_on_the_page(tid('foot'), 3)
+
     def open_case_with_logs(self, n):
         # * The usual way to open a case reads the console logs to check
         # * for errors, and reading them clears them. This one leaves them

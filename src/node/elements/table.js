@@ -102,6 +102,9 @@ export default class Table extends RowSplitter {
     this._currentTableTfootCheckedRows = undefined;
     // * Rows reduced to the room the TFOOT leaves (step 4 of _keepTfootWithLastRow).
     this._currentTableTfootScaledRows = undefined;
+    // * Rows before the TFOOT that do not fit and cannot be cut, already
+    // * tried to be reduced on their page (see _reduceRowBeforeTfootHere).
+    this._currentTableTfootReduceHereTriedRows = undefined;
     // * The TFOOT leaves no useful room for a row: the last part of the table
     // * is reduced as a whole after the split (see _startTfootAccident).
     this._currentTableTfootAccident = undefined;
@@ -315,6 +318,7 @@ export default class Table extends RowSplitter {
     this._currentMovedWhole = false;
     this._currentTableTfootCheckedRows = new Set();
     this._currentTableTfootScaledRows = new Set();
+    this._currentTableTfootReduceHereTriedRows = new Set();
     this._currentTableTfootAccident = false;
     this._currentTableBlockParts = new Set();
     this._setCurrentTableFirstSplitBottom(splitStartRowIndexes);
@@ -1367,6 +1371,60 @@ export default class Table extends RowSplitter {
 
   _getRowBounds(row, table) {
     return this._node.resolveRowBoundsGeneric(row, table);
+  }
+
+  _forwardOverflowFallback(params) {
+    // * The last row before the TFOOT that does not fit and cannot be cut
+    // * would move to a new part. If it would be reduced there anyway, it may
+    // * be reduced here instead (see _reduceRowBeforeTfootHere).
+    if (params.branch === 'splitFailure' && this._reduceRowBeforeTfootHere(params)) {
+      // * Measure the reduced row again.
+      return params.rowIndex - 1;
+    }
+    return super._forwardOverflowFallback(params);
+  }
+
+  _reduceRowBeforeTfootHere({ rowIndex, row, splitStartRowIndexes }) {
+    // * The last row before the TFOOT does not fit in the rest of the page
+    // * and cannot be cut, for example a row with an image that must keep
+    // * its size. Usually it moves to a new part. But the TFOOT must go with
+    // * it (see _keepTfootWithLastRow), and if the row and the TFOOT do not
+    // * fit together in the new part either, the row is reduced there anyway.
+    // * Then the same choice is made as for a row that fits but leaves no
+    // * room for the TFOOT: the row is reduced here, when the room here is
+    // * close to the room there (see _reduceLastRowHereForTfoot).
+    // * Returns true when the row is reduced. Each row is tried once.
+    const rows = this._currentRows;
+    const tfoot = rows[rowIndex + 1];
+    const isLastRowBeforeTfoot = rowIndex + 1 === rows.length - 1
+      && this._DOM.getElementTagName(tfoot) === 'TFOOT';
+    if (!isLastRowBeforeTfoot || this._currentTableTfootReduceHereTriedRows.has(row)) {
+      return false;
+    }
+    this._currentTableTfootReduceHereTriedRows.add(row);
+    // * Rows with ROWSPAN are not reduced here, as in the rest of the split.
+    // * A row that already starts its part has no better place to go.
+    const partStart = splitStartRowIndexes.at(-1) ?? (this._currentMovedWhole ? 0 : -1);
+    if (this._rowHasSpan(row) || this._isRowInSpanGroup(row) || rowIndex === partStart) {
+      return false;
+    }
+    const table = this._currentElement;
+    const rowTop = this._node.getTop(row, table);
+    const rowBottom = this._node.getBottom(row, table);
+    const tfootSpan = this._node.getBottom(tfoot, table) - rowBottom;
+    // * The last part has no bottom signpost (see _evaluateAndResolveRow).
+    const extraCapacity = this._node.calculateFinalPartReclaimedHeight({ signpostHeight: this._signpostHeight });
+    // * 1px is kept in reserve, as in _keepTfootWithLastRow.
+    const roomWithTfoot = Math.floor(this._currentSplitBottom + extraCapacity - tfootSpan - rowTop) - 1;
+    return this._reduceLastRowHereForTfoot({
+      lastRow: row,
+      lastRowIndex: rowIndex,
+      rowTop,
+      rowBottom,
+      tfootSpan,
+      extraCapacity,
+      roomWithTfoot,
+    });
   }
 
   // ===== Overflow / Scaling =====
