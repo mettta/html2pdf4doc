@@ -54,8 +54,8 @@ export default class Grid extends RowSplitter {
     //    same rules as in the main flow (see canReduceBlockIntoSpace).
     // 4. Build the parts by cloning the grid wrapper and moving the grid
     //    rows into them.
-    // 5. The original grid stays as the last part. Grid parts have no
-    //    signposts.
+    // 5. The original grid stays as the first part, as for a table. Grid
+    //    parts have no signposts.
 
     this._debug._ && console.group('%c split Grid Node', 'background:#00FFFF', gridNode);
 
@@ -288,21 +288,33 @@ export default class Grid extends RowSplitter {
       }
     }
 
-    const finalStartId = splitStartRowIndexes.length ? splitStartRowIndexes.at(-1) : 0;
-    // For telemetry: finalStartId mirrors table slices even though final build does not need it
-    const sliceResults = splitStartRowIndexes
-      .map((value, index, array) => this._buildGridSplit({
-        startId: array[index - 1] || 0,
-        endId: value,
+    // * The original grid stays as the first part, with the rows before the
+    // * first split. The other parts are new copies of the grid wrapper,
+    // * each with the rows from its split up to the next one. The pages may
+    // * already refer to the original grid, for example as the element that
+    // * starts a page, and that reference must stay on the start of the grid.
+    // * The table and PRE keep their original as the first part too.
+    const firstPart = this._keepGridOriginalAsFirstPart({
+      node: gridNode,
+      entries,
+      endId: splitStartRowIndexes[0],
+    });
+    const nextParts = splitStartRowIndexes
+      .map((startId, index, array) => this._buildGridSplit({
+        startId,
+        endId: array[index + 1],
         node: gridNode,
         entries,
       }))
-      .filter(Boolean);
+      .filter(Boolean)
+      .map(result => result.part);
+    this._DOM.insertAfter(gridNode, ...nextParts);
 
-    const splits = [
-      ...sliceResults.map(result => result.part),
-      this._createAndInsertGridFinalSlice({ node: gridNode, entries, startId: finalStartId }),
-    ];
+    const splits = [firstPart, ...nextParts];
+    // * normalize top and bottom cuts for grid slices
+    // ? may affect the table design
+    // todo: include in user config
+    this._node.markSliceCuts(splits);
 
     this._disableGridPartsScrolling(splits, nodeComputedStyle);
     this._record(DECISION.elementLaidOut, {
@@ -820,6 +832,7 @@ export default class Grid extends RowSplitter {
     return scaled;
   }
 
+  // * endId is undefined for the last part: its rows go up to the end of the grid.
   _buildGridSplit({ startId, endId, node, entries }) {
     const currentRows = entries?.currentRows || this._currentRows || [];
     if (startId === endId) {
@@ -832,35 +845,26 @@ export default class Grid extends RowSplitter {
       const rowsPreview = currentRows.slice(startId, endId);
       console.log(`=> [grid.split] _buildGridSplit: slice rows [${startId}, ${endId})`, rowsPreview);
     }
-    const part = this._createAndInsertGridSlice({ startId, endId, node, entries });
+    const part = this._createGridSlice({ startId, endId, node, entries });
     const telemetryRows = this._collectGridTelemetryRows(currentRows, startId, endId);
     this._recordGridPart(part, {
       startId,
-      endId,
+      endId: endId ?? currentRows.length,
       type: 'slice',
       rows: telemetryRows,
     });
     return { part, telemetryRows };
   }
 
-  _createAndInsertGridSlice({ startId, endId, node, entries }) {
+  // * Creates a part that is not the first one: a copy of the grid wrapper
+  // * with the grid rows [startId, endId) moved into it.
+  // * The caller inserts it after the original grid.
+  _createGridSlice({ startId, endId, node, entries }) {
     // We do not wrap with createWithFlagNoBreak to avoid CSS breakage; clone wrapper instead.
-    const part = this._DOM.cloneNodeWrapper(node);
+    // * createSliceWrapper also clears a possible page start mark on the copy:
+    // * the mark stays on the original grid, the first part.
+    const part = this._node.createSliceWrapper(node);
     this._node.copyNodeWidth(part, node);
-    this._node.markNoBreak(part);
-    this._node.markCutPiece(part);
-
-    if (startId) {
-      // * normalize top cut for table slices
-      // ? may affect the table design
-      // todo: include in user config
-      this._node.markTopCut(part);
-    }
-    // * normalize bottom cut for table slices
-    this._node.markBottomCut(part);
-
-
-    node.before(part);
 
     const currentRows = entries?.currentRows || this._currentRows || [];
     // currentRows arrive via the shared entries container; fallback keeps older callers working.
@@ -902,26 +906,23 @@ export default class Grid extends RowSplitter {
     return part;
   }
 
-  _createAndInsertGridFinalSlice({ node, entries, startId }) {
-    const finalPart = node;
-
-    // * Final slice is the original node (flagged no-break) left in place.
-    // * normalize top cut for table slices
-    // ? may affect the table design
-    // todo: include in user config
-    this._node.markTopCut(finalPart);
-    this._node.markNoBreak(finalPart);
-    this._node.markCutPiece(finalPart);
+  // * The first part is the original grid node, left in place (flagged no-break),
+  // * with the grid rows before endId. The rows after it move to the other parts.
+  // * endId is undefined when the grid has one part.
+  _keepGridOriginalAsFirstPart({ node, entries, endId }) {
+    const firstPart = node;
+    this._node.markNoBreak(firstPart);
+    this._node.markCutPiece(firstPart);
 
     const currentRows = entries?.currentRows || this._currentRows || [];
-    const telemetryRows = this._collectGridTelemetryRows(currentRows, startId);
-    this._recordGridPart(finalPart, {
-      startId,
-      endId: currentRows.length,
-      type: 'final',
+    const telemetryRows = this._collectGridTelemetryRows(currentRows, 0, endId);
+    this._recordGridPart(firstPart, {
+      startId: 0,
+      endId: endId ?? currentRows.length,
+      type: 'first',
       rows: telemetryRows,
     });
-    return finalPart;
+    return firstPart;
   }
 
   // * Each grid part keeps the `overflow` value of the original grid.
