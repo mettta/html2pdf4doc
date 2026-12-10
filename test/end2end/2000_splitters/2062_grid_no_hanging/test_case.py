@@ -7,15 +7,9 @@ from test.end2end.helpers.helper import Helper
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 # * A JavaScript function that keeps the fields of a layout issue that a test
-# * compares: its element is replaced with its data-testid.
-SUMMARIZE_ISSUE = '''
-    issue => ({
-      kind: issue.kind,
-      page: issue.page,
-      tag: issue.tag,
-      testid: issue.element && issue.element.dataset.testid,
-    })
-'''
+# * compares: all but the element itself, which is not plain data outside
+# * the page, and the message, which is text for people.
+SUMMARIZE_ISSUE = '({ element, message, ...issue }) => issue'
 
 
 class Test(BaseCase):
@@ -318,7 +312,10 @@ class Test(BaseCase):
             'kind': 'rowReducedBeyondLimitAfterNoHanging',
             'page': 1,
             'tag': 'DIV',
-            'testid': 'field-image',
+            'elementId': None,
+            'elementTestId': 'field-image',
+            'difference': None,
+            'scale': None,
         }]
         events = self.execute_script(f'return window.layoutIssueEvents.map({SUMMARIZE_ISSUE})')
         assert events == expected, events

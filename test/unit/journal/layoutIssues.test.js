@@ -15,7 +15,7 @@ function withSilentConsole(run) {
 }
 
 function setup() {
-  const { window } = new JSDOM('<div id="table"></div>');
+  const { window } = new JSDOM('<div id="table" data-testid="table-under-test"></div>');
   // * LayoutIssues creates CustomEvent of the page; jsdom has its own.
   global.CustomEvent = window.CustomEvent;
   const document = window.document;
@@ -49,6 +49,19 @@ describe('LayoutIssues', () => {
       { kind: LAYOUT_ISSUE.pageOverflow, page: 5, tag: null, difference: null, scale: null },
     ]);
     expect(layoutIssues.list().map(issue => issue.page)).to.deep.equal([3, 5]);
+  });
+
+  it('tells the element by its id and data-testid as plain text', () => {
+    const { document, layoutIssues } = setup();
+    const table = document.getElementById('table');
+    withSilentConsole(() => {
+      layoutIssues.report({ kind: LAYOUT_ISSUE.bottomSignpostDoesNotFit, message: 'm', element: table });
+      layoutIssues.report({ kind: LAYOUT_ISSUE.pageOverflow, message: 'm', page: 1 });
+    });
+    expect(layoutIssues.list().map(({ elementId, elementTestId }) => ({ elementId, elementTestId }))).to.deep.equal([
+      { elementId: 'table', elementTestId: 'table-under-test' },
+      { elementId: null, elementTestId: null },
+    ]);
   });
 
   it('gives copies, so a listener cannot change the list', () => {

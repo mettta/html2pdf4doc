@@ -123,11 +123,25 @@ attribute. The `detail` of the event has:
 - `page`: the number of the page;
 - `element`: the element the issue is about, or `null` for a whole page;
 - `tag`: the tag name of the element;
+- `elementId`, `elementTestId`: the `id` and the `data-testid` of the
+  element, or `null`. They tell which element it is outside the page, for
+  example in a Python script that reads the issues through Selenium;
 - `difference`: by how many pixels the result differs from the plan, if known;
 - `scale`: the scale applied to the element, if any.
 
 The same issues are returned by `HTML2PDF4DOC.getLayoutIssues()` after the
-layout.
+layout. For example, with Selenium in Python, wait for the `success`
+attribute and read the list; leave out `element`, which is not plain data
+outside the page:
+
+```python
+WebDriverWait(driver, 60).until(lambda d: d.execute_script(
+    "return document.querySelector('html2pdf4doc-root')?.hasAttribute('success')"
+))
+issues = driver.execute_script(
+    "return HTML2PDF4DOC.getLayoutIssues().map(({ element, ...issue }) => issue)"
+)
+```
 
 ```html
 <script>

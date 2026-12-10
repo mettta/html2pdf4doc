@@ -32,7 +32,7 @@ export let journal = null;
  * finished. Returns null before a run has started.
  *
  * @returns {Object[]|null} the issues: { kind, message, page, element, tag,
- *   difference, scale }
+ *   elementId, elementTestId, difference, scale }
  */
 export function getLayoutIssues() {
   return runContext ? runContext.layoutIssues.list() : null;

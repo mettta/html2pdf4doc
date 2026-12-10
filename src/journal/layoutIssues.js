@@ -70,6 +70,11 @@ export default class LayoutIssues {
       page,
       element,
       tag: element ? element.tagName : null,
+      // * The element as plain text, for readers outside the page, such as
+      // * a Python script that reads the issues through Selenium: there the
+      // * element itself is not plain data.
+      elementId: element?.id || null,
+      elementTestId: element?.getAttribute('data-testid') || null,
       difference,
       scale,
     };
