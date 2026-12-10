@@ -35,26 +35,17 @@ export function paginationShouldScaleFullPage({ needsScalingInFullPage, cells })
 }
 
 /**
- * 🤖 Apply full-page scaling when slicers request it, using caller-provided scaling callback.
- * Run full-page scaling fallback requested by slicers.
- * Accepts a custom scale callback so table/grid can reuse shared decision logic.
+ * 🤖 Report full-page scaling requested by slicers: warn in debug mode when it changed nothing.
+ * The element scales the first piece of a row in a full-page window when the
+ * slicer asks for it (needsScalingInFullPage), and reports the result here.
  *
+ * @this {Node}
  * @param {Object} params
- * @param {boolean} params.needsScalingInFullPage
- * @param {Function} params.scaleCallback - invoked with provided payload when scaling is required.
- * @param {Object} [params.payload]
- * @returns {boolean}
+ * @param {boolean} params.scaled - whether the scaling changed the row
+ * @param {Object} [params.payload] - the row and the target height, for the log
  */
-export function paginationApplyFullPageScaling({ needsScalingInFullPage, scaleCallback, payload }) {
-  if (!needsScalingInFullPage) {
-    return false;
-  }
-  if (typeof scaleCallback !== 'function') {
-    return false;
-  }
-  const result = scaleCallback(payload || {});
-  if (!result && this && this._debug && this._debug._) {
+export function paginationReportFullPageScaling({ scaled, payload }) {
+  if (!scaled && this && this._debug && this._debug._) {
     _isDebug(this) && console.warn('[pagination.scaling] requested full-page scaling but callback reported no change', payload);
   }
-  return Boolean(result);
 }

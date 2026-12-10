@@ -1,151 +1,102 @@
 // Element-level pagination helpers reused by Table and Grid splitters.
-
-// 🤖 Read debug configuration from adapter; prefer accessor when available for lazy evaluation.
-function resolveDebug(adapter) {
-  if (!adapter) return undefined;
-  if (typeof adapter.getDebug === 'function') return adapter.getDebug();
-  return adapter.debug;
-}
-
-// 🤖 Determine whether paginator should assert while registering page starts.
-function resolveAssert(adapter) {
-  if (!adapter) return false;
-  if (typeof adapter.shouldAssert === 'function') return adapter.shouldAssert();
-  return Boolean(adapter.assert);
-}
-
-// 🤖 Fetch current row collection so split markers can be validated.
-function resolveRows(adapter) {
-  if (!adapter) return [];
-  if (typeof adapter.getRows === 'function') return adapter.getRows() || [];
-  return adapter.rows || [];
-}
-
-// 🤖 Obtain split-bottom log array for telemetry if adapter exposes it.
-function resolveLog(adapter) {
-  if (!adapter) return null;
-  if (typeof adapter.getSplitBottomLog === 'function') return adapter.getSplitBottomLog();
-  return adapter.splitBottomLog || null;
-}
-
-// 🤖 Friendly label used in debug output (table/grid/etc.).
-function resolveLabel(adapter) {
-  return adapter?.label || '👤 [paginator.label] element';
-}
+//
+// The element (a table, a grid) keeps its own state: the bottom of the window
+// of the current part (splitBottom) and the indexes of the rows where new
+// parts start. These functions take that state as data and return a decision;
+// the element changes its state itself.
 
 /**
- * 🤖 Update split-bottom geometry via adapter accessor
- * (numeric absolute bottom or element marker).
+ * 🤖 Log a change of the split bottom (the bottom of the window of the current
+ * part, in the coordinates of the element) with the reason for it.
  *
- * Update the current split bottom coordinate.
- * Accepts either a numeric value (absolute bottom) or a row
- * from which bottom is computed by the adapter.
- * A row is an element (a table row) or an array of cells (a grid row):
- * the cells of a grid row may start at different heights, so the adapter
- * measures the row as a whole.
- *
- * @param {object} adapter - paginator adapter implementing accessors
- * @param {number|HTMLElement|HTMLElement[]} elementOrValue
- * @param {string} [message]
+ * @param {Object} params
+ * @param {string} params.label - the element, for the log ('table', 'grid')
+ * @param {number} [params.previous] - the split bottom before the change
+ * @param {number} params.next - the new split bottom
+ * @param {number|HTMLElement|HTMLElement[]} params.source - what the new
+ *   bottom is computed from: a number, a table row, or a grid row
+ *   (an array of cells)
+ * @param {string} [params.message] - the reason for the change
+ * @param {number[]} [params.splitBottomLog] - the log of all split bottoms of
+ *   the element, for the debug output
+ * @param {Object} [params.debug] - the debug flags of the element
  */
-export function updateSplitBottom(adapter, elementOrValue, message = 'unknown case') {
-  if (!adapter || typeof adapter.getSplitBottom !== 'function' || typeof adapter.setSplitBottom !== 'function') {
-    throw new Error('updateSplitBottom: adapter must expose getSplitBottom() and setSplitBottom().');
-  }
-
-  const prev = adapter.getSplitBottom();
-  let next;
-
-  if (typeof elementOrValue === 'number') {
-    next = elementOrValue;
-  } else if (elementOrValue instanceof HTMLElement || Array.isArray(elementOrValue)) {
-    if (typeof adapter.computeSplitBottomForElement !== 'function') {
-      throw new Error('updateSplitBottom: adapter must implement computeSplitBottomForElement(element).');
-    }
-    next = adapter.computeSplitBottomForElement(elementOrValue);
-  } else {
-    throw new Error(`updateSplitBottom: unexpected value type: ${typeof elementOrValue}`);
-  }
-
-  adapter.setSplitBottom(next);
-
-  const log = resolveLog(adapter);
-  Array.isArray(log) && log.push(next);
-
-  const debug = resolveDebug(adapter);
+export function logSplitBottomUpdate({
+  label,
+  previous,
+  next,
+  source,
+  message = 'unknown case',
+  splitBottomLog = null,
+  debug,
+}) {
   if (debug && debug._) {
     console.log(
-      `%c♻️ [${resolveLabel(adapter)}] update splitBottom (with ${elementOrValue}) \n • ${message}`,
+      `%c♻️ [${label || '👤 [paginator.label] element'}] update splitBottom (with ${source}) \n • ${message}`,
       'color: green; font-weight: bold',
-      '\n', (prev ? prev : '•••'), '->', next,
-      log ? `\n log: ${log}` : ''
+      '\n', (previous ? previous : '•••'), '->', next,
+      splitBottomLog ? `\n log: ${splitBottomLog}` : ''
     );
   }
 }
 
 /**
- * 🤖 Register a new page start and advance splitBottom while keeping split markers monotonic.
+ * 🤖 Decide where a new part starts when the split asks for a part to start
+ * at a row, keeping the starts of the parts strictly increasing.
  *
- * Register the start of a new page at a given row index and
- * immediately advance the split bottom to the next page window.
- * Keeps splitStartRowIndexes strictly increasing; ignores invalid/duplicate indices.
+ * Returns:
+ * - 0 when the row is the first one: nothing of the element stays on the
+ *   current page, and the element moves to the next page whole. This start
+ *   is not added to the list of starts (the element still has one part);
+ * - the index of the row where the next part starts, when the part is added;
+ * - null when the request is ignored (an invalid index, no rows, or a start
+ *   past the last row).
  *
- * @param {object} adapter - paginator adapter implementing accessors
- * @param {number} index - row index to start next page
- * @param {number[]} splitStartRowIndexes - accumulator of split starts
- * @param {string} [reason]
+ * The index is kept between 1 and the last row, and above the start of the
+ * previous part.
+ *
+ * @param {Object} params
+ * @param {number} params.index - the row the split asks to start a part at
+ * @param {number} params.rowCount - the number of rows
+ * @param {number} [params.lastStart] - the start of the previous part
+ * @param {boolean} [params.assert] - whether to assert the input
+ * @param {Object} [params.debug] - the debug flags of the element
+ * @returns {number|null}
  */
-export function registerPageStartAt(adapter, index, splitStartRowIndexes, reason = 'register page start') {
-  const rows = resolveRows(adapter);
-  const rowsLen = rows.length;
-  const shouldAssert = resolveAssert(adapter);
-  const debug = resolveDebug(adapter);
-
+export function resolvePageStartIndex({ index, rowCount, lastStart, assert = false, debug }) {
   const isInt = Number.isInteger(index);
-  shouldAssert && console.assert(isInt, `registerPageStartAt: index must be an integer, got: ${index}`);
-  if (!isInt) return;
+  assert && console.assert(isInt, `registerPageStartAt: index must be an integer, got: ${index}`);
+  if (!isInt) return null;
 
-  shouldAssert && console.assert(rowsLen > 0, `registerPageStartAt: no rows to register`);
-  if (rowsLen === 0) return;
+  assert && console.assert(rowCount > 0, `registerPageStartAt: no rows to register`);
+  if (rowCount === 0) return null;
 
   if (index === 0) {
     debug && debug._ && console.log(`%c 📍 Row #0 forced to next page (no short first fragment)`, 'color:green; font-weight:bold');
-    if (isRowMarker(rows[0])) {
-      updateSplitBottom(adapter, rows[0], `${reason} (index=0)`);
-    }
-    return;
+    return 0;
   }
 
-  let idx = Math.max(1, Math.min(index, rowsLen - 1));
-  const last = splitStartRowIndexes.at(-1);
-  if (last != null && idx <= last) {
-    idx = last + 1;
+  let idx = Math.max(1, Math.min(index, rowCount - 1));
+  if (lastStart != null && idx <= lastStart) {
+    idx = lastStart + 1;
   }
 
-  if (idx >= rowsLen) {
-    // * Stage 5 always replays the same row after it tweaks the window:
-    // * the handler returns rowIndex - 1, the surrounding for immediately does index++,
-    // * and that lands the row back on the next iteration with the updated splitBottom.
-    // * Until the tail has truly moved to the next part, the different Stage 5 branches
+  if (idx >= rowCount) {
+    // * The handling of a row that does not fit always replays the same row
+    // * after it changes the window: it returns rowIndex - 1, the split loop
+    // * immediately does index++, and that lands the row back on the next
+    // * iteration with the updated splitBottom.
+    // * Until the tail has truly moved to the next part, the different branches
     // * keep issuing the very same targetIndex, so the final call sometimes tries
     // * to “advance” past the end of rows. The guard (and early return) doesn’t signal a bug -
     // * it just cancels that redundant request so the source table never ends up empty
     // * and we never reuse a split marker beyond rows.length.
-    debug && debug._ && console.warn(`registerPageStartAt return: computed index (${idx}) >= rowsLen (${rowsLen})`,
+    debug && debug._ && console.warn(`registerPageStartAt return: computed index (${idx}) >= rowsLen (${rowCount})`,
       'Last split index should not equal rows.length, or the original table will be empty.'
     );
-    return;
+    return null;
   }
 
-  splitStartRowIndexes.push(idx);
   debug && debug._ && console.log(`%c 📍 Row # ${idx} registered as page start`, 'color:green; font-weight:bold');
-  const rowMarker = rows[idx];
-  if (isRowMarker(rowMarker)) {
-    updateSplitBottom(adapter, rowMarker, reason);
-  }
-}
-
-// * A value updateSplitBottom accepts: a number, a table row, or a grid row (an array of cells).
-function isRowMarker(value) {
-  return typeof value === 'number' || value instanceof HTMLElement || Array.isArray(value);
+  return idx;
 }
