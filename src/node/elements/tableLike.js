@@ -31,7 +31,6 @@ export default class TableLike {
     // Grid:
     this._minBreakableGridRows = 4;
 
-    this._imageReductionRatio = 0.8;
 
     // TODO make function
     // * From config:

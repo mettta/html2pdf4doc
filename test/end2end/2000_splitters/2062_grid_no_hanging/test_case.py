@@ -219,10 +219,9 @@ class Test(BaseCase):
     def test_11(self):
         # * The grid starts at the top of page 1.
         # * A tall no-hanging title is followed by an image that does not fit
-        # * under it, even reduced by 20%. There is nothing to break above
-        # * the title, and moving it would leave the same situation on page 2.
-        # * The image is one piece, so it is reduced beyond the usual limit
-        # * and stays under the title on page 1, with a warning in the console.
+        # * under it, even reduced by 20%. More than half of the page is left
+        # * under the title, so the image is reduced into it by the usual rule
+        # * and stays under the title on page 1.
         self.helper.open_case(path_to_this_test_file_folder, '11')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
@@ -287,3 +286,16 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="label-12"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
         self.helper.assert_element_height_between('//*[@data-testid="like_image"]', 29, 31)
+
+    def test_15(self):
+        # * A very tall no-hanging title leaves less than half of the page for
+        # * the image after it. There is nothing to break above the title, so
+        # * the image is reduced beyond the usual limit and stays under it.
+        # * The journal records this as a warning.
+        self.helper.open_case(path_to_this_test_file_folder, '15')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
+        records = self.execute_script('return HTML2PDF4DOC.getJournal()')['records']
+        warned = [r for r in records if r['decision'] == 'rowReducedBeyondLimitAfterNoHanging']
+        assert [r['level'] for r in warned] == ['warning'], records

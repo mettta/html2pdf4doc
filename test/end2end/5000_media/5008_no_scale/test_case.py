@@ -110,3 +110,12 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="heading"]', 2)
         self.helper.assert_element_on_the_page(IMAGE, 2)
         self.helper.assert_element_height_between(IMAGE, 400, 470)
+
+    def test_11(self):
+        # * An image taller than a page is reduced on any page. It still gets
+        # * the largest size it can have: it moves on, though most of page 1
+        # * is left, and is reduced to fit page 2.
+        self.helper.open_case(path_to_this_test_file_folder, '11')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(IMAGE, 2)
+        self.helper.assert_element_height_between(IMAGE, 470, 500)

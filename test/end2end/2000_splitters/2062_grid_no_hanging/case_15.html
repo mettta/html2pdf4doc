@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A very tall no-hanging title before an image</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Mirrors the StrictDoc "simple" requirement view:
+   * a one-column grid where labels and fields are separate rows.
+   * Labels are no-hanging: they must not end a page.
+   */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 8px 16px;
+  }
+
+  .title {
+    font-weight: bold;
+  }
+
+  .label {
+    padding-top: 14px;
+    padding-bottom: 0;
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  .field p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The grid starts at the top of page 1.
+    A very tall no-hanging title (300px) is followed by an image that does
+    not fit under it, and less than half of the page is left under it, so
+    the usual rule would move the image on. There is nothing to break above
+    the title, and moving both would leave the same situation on page 2.
+    The image is one piece, so it is reduced beyond the usual limit and
+    stays under the title, with a warning in the console and in the
+    journal of decisions.
+    Case 11 has more than half of the page under the title.
+    Expected: the title and the image on page 1, the image reduced.
+  -->
+  <div class="grid" data-testid="grid-under-test">
+    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 300px">Requirement title</div>
+    <div class="field" data-testid="field-image">
+      <div data-testid="like_image" filler="blue" style="width: 300px; height: 450px"></div>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

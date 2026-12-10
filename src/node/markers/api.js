@@ -202,3 +202,40 @@ export function _getMarkAttributeConfig(key) {
 export function _isStyleMark(key) {
   return MARK_DEFS[key]?.kind === 'style';
 }
+
+/**
+ * Clones an element with the marks that tell what it is (followsClones in
+ * MARK_DEFS), on the element and, for a deep clone, on each element inside
+ * it. The marks are kept outside the DOM (see MarkStore), so a plain clone
+ * loses them: a piece of a cut row would not know that an image in it must
+ * keep its size, or that a heading in it must not end a page.
+ * A fresh clone has the same structure as the element, so the two trees
+ * are walked side by side.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {Object} [options]
+ * @param {boolean} [options.deep=true]
+ * @returns {Element}
+ */
+export function cloneWithMarks(element, { deep = true } = {}) {
+  const clone = element.cloneNode(deep);
+  const keys = MARK_KEYS_THAT_FOLLOW_CLONES;
+  const copyMarks = (from, to) => {
+    keys.forEach(key => {
+      if (this.hasMark(from, key)) this.setMark(to, key, this.getMark(from, key));
+    });
+  };
+  copyMarks(element, clone);
+  if (deep && element.nodeType === 1) {
+    const sources = element.querySelectorAll('*');
+    const copies = clone.querySelectorAll('*');
+    for (let index = 0; index < sources.length; index += 1) {
+      copyMarks(sources[index], copies[index]);
+    }
+  }
+  return clone;
+}
+
+const MARK_KEYS_THAT_FOLLOW_CLONES = Object.keys(MARK_DEFS).filter(key => MARK_DEFS[key].followsClones);
+

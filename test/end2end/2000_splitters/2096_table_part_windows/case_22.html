@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>TFOOT under an image that does not fit on page 2</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.noscale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 0;
+    line-height: 18px;
+  }
+
+  tfoot td {
+    height: 100px;
+    background: #def;
+  }
+</style>
+
+<body>
+<!--
+    26 rows, then a row with an image of 440px that must keep its size, and
+    the TFOOT. Page 2 starts with two rows, and the image row does not fit
+    under them, so it cannot stay there as it is. It would move to page 3,
+    but there it would be reduced anyway: the row and the TFOOT do not fit
+    together on a new page. The room on page 2 is at least 3/4 of the room
+    on page 3, so the image is reduced on page 2, and page 2 is not left
+    almost empty. See case 23 for less room.
+    Expected: 2 pages; row 26, the image and the TFOOT on page 2.
+-->
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td data-testid="row-1">Row 1</td><td>Value 1</td></tr>
+      <tr><td data-testid="row-2">Row 2</td><td>Value 2</td></tr>
+      <tr><td data-testid="row-3">Row 3</td><td>Value 3</td></tr>
+      <tr><td data-testid="row-4">Row 4</td><td>Value 4</td></tr>
+      <tr><td data-testid="row-5">Row 5</td><td>Value 5</td></tr>
+      <tr><td data-testid="row-6">Row 6</td><td>Value 6</td></tr>
+      <tr><td data-testid="row-7">Row 7</td><td>Value 7</td></tr>
+      <tr><td data-testid="row-8">Row 8</td><td>Value 8</td></tr>
+      <tr><td data-testid="row-9">Row 9</td><td>Value 9</td></tr>
+      <tr><td data-testid="row-10">Row 10</td><td>Value 10</td></tr>
+      <tr><td data-testid="row-11">Row 11</td><td>Value 11</td></tr>
+      <tr><td data-testid="row-12">Row 12</td><td>Value 12</td></tr>
+      <tr><td data-testid="row-13">Row 13</td><td>Value 13</td></tr>
+      <tr><td data-testid="row-14">Row 14</td><td>Value 14</td></tr>
+      <tr><td data-testid="row-15">Row 15</td><td>Value 15</td></tr>
+      <tr><td data-testid="row-16">Row 16</td><td>Value 16</td></tr>
+      <tr><td data-testid="row-17">Row 17</td><td>Value 17</td></tr>
+      <tr><td data-testid="row-18">Row 18</td><td>Value 18</td></tr>
+      <tr><td data-testid="row-19">Row 19</td><td>Value 19</td></tr>
+      <tr><td data-testid="row-20">Row 20</td><td>Value 20</td></tr>
+      <tr><td data-testid="row-21">Row 21</td><td>Value 21</td></tr>
+      <tr><td data-testid="row-22">Row 22</td><td>Value 22</td></tr>
+      <tr><td data-testid="row-23">Row 23</td><td>Value 23</td></tr>
+      <tr><td data-testid="row-24">Row 24</td><td>Value 24</td></tr>
+      <tr><td data-testid="row-25">Row 25</td><td>Value 25</td></tr>
+      <tr><td data-testid="row-26">Row 26</td><td>Value 26</td></tr>
+      <tr><td>Image</td><td data-testid="image"><svg class="noscale" width="200" height="440" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="440" fill="#9bd"/></svg></td></tr>
+    </tbody>
+    <tfoot><tr><td data-testid="foot">Footer</td><td>Total</td></tr></tfoot>
+  </table>
+</body>
+
+</html>

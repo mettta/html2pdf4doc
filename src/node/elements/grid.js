@@ -560,6 +560,7 @@ export default class Grid extends RowSplitter {
       ? this._fitGridRowStart(evaluation, tailWindowHeight, { minReductionRatio: 0, isBestWindow: true })
       : null;
     if (reducedRowStart?.startsInWindow) {
+      this._record(DECISION.rowReducedBeyondLimitAfterNoHanging, { row, level: 'warning' });
       console.warn(
         '[grid.split] A row after a no-hanging row was reduced beyond the usual limit, so that the no-hanging row does not stay alone on a page.',
         { row },
@@ -568,6 +569,10 @@ export default class Grid extends RowSplitter {
       // * otherwise its first piece fits, and the row is sliced as usual.
       return reducedRowStart.fitsWhole ? rowIndex - 1 : null;
     }
+    // * This happens only when the no-hanging rows take almost the whole
+    // * page: under them there is no room even for the start of the row
+    // * after them. Then nothing better can be done here.
+    this._record(DECISION.noHangingRowMayStayAlone, { row: rows[rowIndex - 1], level: 'warning' });
     console.warn(
       '[grid.split] A no-hanging row may stay alone on a page: the row after it does not fit under it even reduced.',
       { row },
