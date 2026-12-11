@@ -58,6 +58,8 @@ export function createTextNodeWrapper() {
   return this.create(this._selector.textNode)
 }
 
+// LEGACY(paragraph-lines): called only by the methods of Paragraph with the
+// same mark, which are not called (see Paragraph.split).
 /**
  * @this {Node}
  */
@@ -112,6 +114,8 @@ export function createTestNodeFrom(node) {
   return testNode;
 }
 
+// LEGACY(paragraph-lines): called only by the methods of Paragraph with the
+// same mark, which are not called (see Paragraph.split).
 /**
  * @this {Node}
  */

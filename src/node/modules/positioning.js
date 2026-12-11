@@ -75,6 +75,8 @@ export function isLastChildOfLastChild(element, rootElement) {
   return currentElement === rootElement;
 }
 
+// LEGACY(paragraph-lines): called only by the methods of Paragraph with the
+// same mark, which are not called (see Paragraph.split).
 /**
  * @this {Node}
  */

@@ -1,5 +1,13 @@
 import * as Logging from '../../utils/logging.js';
 
+// * A word is the text up to and with the space or the hyphen after it:
+// * a line can end only there.
+const WORD_END = /(?<=\s|-)/;
+
+// * A rounding margin for the positions of the pieces (in px).
+const EPSILON = 0.5;
+
+// LEGACY(paragraph-lines): used only by the methods with the same mark.
 // SEE splitTextByWordsGreedyWithSpacesFilter(node) in DOM
 const WORD_JOINER = '';
 
@@ -31,14 +39,235 @@ export default class Paragraph {
     Object.assign(this, Logging);
   }
 
+  // * A paragraph is cut between two of its lines. The browser gives the
+  // * positions of elements, not of lines of text, so the lines are made
+  // * into elements: each group of lines becomes a textGroup, a block that
+  // * can start a page. Its top is then the top of the new page, and the
+  // * preview puts the page break before it.
+  // *
+  // * The work is done in two steps, so that the browser lays out the
+  // * document once and not after every change:
+  // * 1. Read. The paragraph is not changed. Its content is taken apart
+  // *    into pieces: words of the text, BR, and inline elements that are
+  // *    not divided (an image, an inline-block). The position of each
+  // *    piece tells where a new line starts.
+  // * 2. Write. The groups of lines are cut out of the paragraph, from the
+  // *    last one to the first, and put back as textGroups. An inline
+  // *    element that a cut goes through, such as a long link, is divided:
+  // *    the browser makes a copy of it for the part after the cut.
+  // *
+  // * The first and the last lines are kept together (see
+  // * _minParagraphLeftLines and _minParagraphDanglingLines), so that a
+  // * break never leaves one line of a paragraph alone on a page. A
+  // * paragraph with fewer lines than both of them together is not cut.
   split(node) {
-    return this._splitComplexTextBlockIntoLines(node)
+    this._debug._ && console.group('Paragraph.split', [node]);
+
+    if (this._node.hasMark(node, 'split')) {
+      // * This node has already been divided into groups of lines,
+      // * so we just return them:
+      this.logGroupEnd('already split');
+      return this._DOM.getChildren(node);
+    }
+
+    const pieces = this._collectPieces(node);
+    const lineStarts = this._findLineStarts(pieces);
+    this._debug._ && console.log('pieces', pieces, '\nlineStarts', lineStarts);
+
+    if (lineStarts.length < this._minParagraphBreakableLines) {
+      this.logGroupEnd(`few lines (${lineStarts.length}) - not to break it up`);
+      return [];
+    }
+
+    // * A group starts at the first line, then at each line between the
+    // * lines that are kept together at the start and at the end.
+    const groupStarts = [
+      lineStarts[0],
+      ...lineStarts.slice(
+        this._minParagraphLeftLines,
+        lineStarts.length - this._minParagraphDanglingLines + 1
+      ),
+    ];
+
+    const groups = this._cutIntoGroups(node, pieces, groupStarts);
+    groups.forEach((group, index) => { group.dataset.child = index });
+
+    this._node.setMark(node, 'split');
+    this.logGroupEnd(`split into ${groups.length} groups of ${lineStarts.length} lines`);
+    return groups;
   }
 
+  // * Takes the content of the node apart into pieces, in the order of the
+  // * text: { node, start, end } for a word of a text node, and { element }
+  // * for a BR or for an inline element that is not divided. Only reads.
+  _collectPieces(node) {
+    const pieces = [];
+
+    const visit = (parent) => {
+      for (const child of this._DOM.getChildNodes(parent)) {
+
+        if (this._DOM.isTextNode(child)) {
+          let start = 0;
+          for (const word of this._DOM.getNodeValue(child).split(WORD_END)) {
+            // * A space alone has no place of its own: it may be collapsed,
+            // * or stay at the end of a line.
+            word.trim() && pieces.push({ node: child, start, end: start + word.length });
+            start += word.length;
+          }
+          continue;
+        }
+
+        if (!this._DOM.isElementNode(child)) {
+          continue;
+        }
+
+        if (this._DOM.getElementTagName(child) === 'BR') {
+          pieces.push({ element: child });
+          continue;
+        }
+
+        const style = this._DOM.getComputedStyle(child);
+        if (style.display === 'none') {
+          continue;
+        }
+
+        // * Only the text of a plain inline element runs on over lines:
+        // * an inline-block, an image or an element marked not to be
+        // * divided keeps its content on one line.
+        const isDivisible = (style.display === 'inline' || style.display === 'contents')
+          && !this._node.isNotBreakable(child, style);
+        if (isDivisible) {
+          visit(child);
+        } else {
+          pieces.push({ element: child });
+        }
+      }
+    };
+
+    visit(node);
+    return pieces;
+  }
+
+  // * Returns the indexes of the pieces that start a line. Only reads.
+  // * A piece starts a new line when it is below the previous piece, or
+  // * when it is lower and to the left of it: with a small line height the
+  // * boxes of the text on two lines can overlap, while a piece on the
+  // * same line is always to the right of the one before it.
+  // * The positions are taken from DOMRect: offsetTop does not give the
+  // * lines of an inline element, and in Firefox it is unreliable for them.
+  _findLineStarts(pieces) {
+    const range = document.createRange();
+    const starts = [];
+    let previous = null;
+
+    pieces.forEach((piece, index) => {
+      const rects = this._getPieceRects(piece, range);
+      if (!rects.length) {
+        return;
+      }
+      const current = rects[0];
+      const isNewLine = !previous
+        || current.top >= previous.bottom - EPSILON
+        || (current.left < previous.right - EPSILON && current.top > previous.top + EPSILON);
+      isNewLine && starts.push(index);
+      // * A word that runs on over two lines ends on the second one.
+      previous = rects[rects.length - 1];
+    });
+
+    return starts;
+  }
+
+  _getPieceRects(piece, range) {
+    if (piece.element) {
+      return piece.element.getClientRects();
+    }
+    // * The space after a word is left out: at the end of a line it may
+    // * be drawn on that line or not at all.
+    const text = this._DOM.getNodeValue(piece.node).slice(piece.start, piece.end);
+    range.setStart(piece.node, piece.start);
+    range.setEnd(piece.node, piece.start + text.trimEnd().length);
+    return range.getClientRects();
+  }
+
+  // * Cuts the content of the node into groups of lines, from the last group
+  // * to the first, so that the places of the pieces before a cut stay valid.
+  // * Everything before the first group start goes into the first group.
+  _cutIntoGroups(node, pieces, groupStarts) {
+    const range = document.createRange();
+    const groups = [];
+
+    for (let i = groupStarts.length - 1; i >= 0; i--) {
+      range.setEnd(node, this._DOM.getChildNodes(node).length);
+      if (i === 0) {
+        range.setStart(node, 0);
+      } else {
+        this._setRangeStartBefore(range, pieces[groupStarts[i]], node);
+      }
+
+      // * The inline elements that the cut goes through stay with the part
+      // * before the cut, and the browser makes copies of them for the part
+      // * after it. The copies are the first element of each level of the
+      // * cut content, from the outside in.
+      const cutAncestors = [];
+      for (let el = range.startContainer; el !== node; el = el.parentNode) {
+        this._DOM.isElementNode(el) && cutAncestors.unshift(el);
+      }
+
+      const content = range.extractContents();
+
+      let copy = content.firstChild;
+      for (const original of cutAncestors) {
+        this._node.copyMarksToClone(original, copy);
+        copy = copy.firstChild;
+      }
+
+      const group = this._node.createTextGroup();
+      this._DOM.insertAtEnd(group, content);
+      groups.unshift(group);
+    }
+
+    this._DOM.insertAtEnd(node, ...groups);
+    return groups;
+  }
+
+  // * Sets the start of the range just before the piece. When the piece is
+  // * the first thing in an inline element, the start is moved out of that
+  // * element, so that the cut does not leave an empty copy of it at the end
+  // * of the line before.
+  _setRangeStartBefore(range, piece, node) {
+    let container;
+    let offset;
+    if (piece.element) {
+      container = piece.element.parentNode;
+      offset = [...this._DOM.getChildNodes(container)].indexOf(piece.element);
+    } else {
+      container = piece.node;
+      offset = piece.start;
+    }
+
+    while (container !== node && offset === 0) {
+      const parent = container.parentNode;
+      offset = [...this._DOM.getChildNodes(parent)].indexOf(container);
+      container = parent;
+    }
+
+    range.setStart(container, offset);
+  }
+
+  // LEGACY(paragraph-lines): not called. split() finds the lines by reading
+  // the positions of the words through Range, without changing the DOM.
+  // This method belongs to the other way, kept for reference: it wraps each
+  // word in a tag and measures the tags, which makes the browser lay out
+  // the document again after each change.
   _estimateLineCount(element) {
     return Math.ceil(this._DOM.getElementOffsetHeight(element) / this._node.getLineHeight(element))
   }
 
+  // LEGACY(paragraph-lines): not called. split() finds the lines by reading
+  // the positions of the words through Range, without changing the DOM.
+  // This method belongs to the other way, kept for reference: it wraps each
+  // word in a tag and measures the tags, which makes the browser lay out
+  // the document again after each change.
   _splitComplexTextBlockIntoLines(node) {
 
     // TODO "complexTextBlock"
@@ -232,6 +461,11 @@ export default class Paragraph {
     return linedChildren
   }
 
+  // LEGACY(paragraph-lines): not called. split() finds the lines by reading
+  // the positions of the words through Range, without changing the DOM.
+  // This method belongs to the other way, kept for reference: it wraps each
+  // word in a tag and measures the tags, which makes the browser lay out
+  // the document again after each change.
   _breakItIntoLines(splittedItem) {
     // return splittedItem
     // *** item.lines > 1 && !this._node.isNoBreak
@@ -255,6 +489,11 @@ export default class Paragraph {
     return this._processNestedInlineElements(splittedItem);
   }
 
+  // LEGACY(paragraph-lines): not called. split() finds the lines by reading
+  // the positions of the words through Range, without changing the DOM.
+  // This method belongs to the other way, kept for reference: it wraps each
+  // word in a tag and measures the tags, which makes the browser lay out
+  // the document again after each change.
   _processNestedInlineElements(node) {
     this._debug._ && console.group('_processNestedInlineElements', [node]);
     const preparedChildren = this._getNestedInlineChildren(node);
@@ -274,6 +513,11 @@ export default class Paragraph {
     return parts;
   }
 
+  // LEGACY(paragraph-lines): not called. split() finds the lines by reading
+  // the positions of the words through Range, without changing the DOM.
+  // This method belongs to the other way, kept for reference: it wraps each
+  // word in a tag and measures the tags, which makes the browser lay out
+  // the document again after each change.
   _getNestedInlineChildren(element) {
     let nestedInlineChildren = [...this._DOM.getChildNodes(element)]
     .reduce(
@@ -308,6 +552,11 @@ export default class Paragraph {
   return nestedInlineChildren;
   }
 
+  // LEGACY(paragraph-lines): not called. split() finds the lines by reading
+  // the positions of the words through Range, without changing the DOM.
+  // This method belongs to the other way, kept for reference: it wraps each
+  // word in a tag and measures the tags, which makes the browser lay out
+  // the document again after each change.
   _makeWordsFromTextNode(splittingTextNode) {
     // Split the splittingTextNode into <html2pdf4doc-word>.
 
@@ -326,6 +575,11 @@ export default class Paragraph {
 
   // _splitTextNodeIntoWords
 
+  // LEGACY(paragraph-lines): not called. split() finds the lines by reading
+  // the positions of the words through Range, without changing the DOM.
+  // This method belongs to the other way, kept for reference: it wraps each
+  // word in a tag and measures the tags, which makes the browser lay out
+  // the document again after each change.
   _breakWrappedTextNodeIntoLines(splittedItem) {
     splittedItem.classList.add('🔠_breakItIntoLines');
     splittedItem.classList.add('🚫_must_be_removed');
@@ -372,6 +626,11 @@ export default class Paragraph {
     return newLines;
   }
 
+  // LEGACY(paragraph-lines): not called. split() finds the lines by reading
+  // the positions of the words through Range, without changing the DOM.
+  // This method belongs to the other way, kept for reference: it wraps each
+  // word in a tag and measures the tags, which makes the browser lay out
+  // the document again after each change.
   _findNewLineStarts(wrappedWordsArray, wrapper) {
     // * The heuristics _findNewLineStarts stop working if the line height is small
     // * and the lines overlap each other. Therefore, we set a temporary protective line height,

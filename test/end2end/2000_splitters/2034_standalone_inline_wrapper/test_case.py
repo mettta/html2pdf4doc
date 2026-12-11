@@ -22,13 +22,15 @@ lines_10_11 = '//html2pdf4doc-text-group[@data-child="8"]'
 # Therefore, here we only check the case with a standalone inline wrapper `<tt>`.
 # We are checking the structure here when `inline_parent`(wrapped in group_wrapper),
 # is included in `complex-text-block`,
-# and in turn contains text in service wrappers `text-node` and `text-line`.
+# and in turn contains text in the service wrapper `text-node`.
+# Each group holds a part of `<tt>` with the lines of the group,
+# and the text of these lines stays in a part of the `text-node` wrapper.
 parent = '/div[@data-testid="test-block"]'
 ctb = '/html2pdf4doc-complex-text-block'
 # and each line is wrapped into a group
 group_wrapper = '/html2pdf4doc-text-group[@data-child]'
 inline_parent_part = '/tt'
-inner_service_blocks = '/html2pdf4doc-text-node/html2pdf4doc-text-line'
+inner_service_blocks = '/html2pdf4doc-text-node'
 tester = parent + ctb + group_wrapper + inline_parent_part + inner_service_blocks
 
 class Test(BaseCase):
