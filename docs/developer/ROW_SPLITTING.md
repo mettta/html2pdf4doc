@@ -22,12 +22,13 @@ progress.
 Done:
 
 - Rows are cut once: the slicer only returns cut points, and
-  `paginationBuildBalancedRowSlices` cuts the row after that.
+  `paginationCutRowCells` (`src/node/modules/pagination/resolution.js`)
+  cuts the cells of the row after that.
 - The slicer plans reductions and does not apply them
   (`getSplitPointsPerCells` returns `reductions`). It finds the split
   points as if the blocks were already reduced, by measuring the cell with
   a first window larger by the planned reduction. The caller applies the
-  reductions when it decides to cut the row (`paginationSplitRow`), or
+  reductions when it decides to cut the row (`paginationCutRowCells`), or
   when the grid decides that a row starts on this page (`_fitGridRowStart`).
   Before, a grid row that was only asked where it could start had its block
   reduced for a full page, and then reduced again where it ended up.

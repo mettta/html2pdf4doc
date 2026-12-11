@@ -14,8 +14,9 @@ from them later. They are of two kinds:
   yet.
 - **How the code works and how to change it.** Design of the algorithm,
   principles for writing code and solving problems in it.
-  These notes are in [developer/](developer/).
-  Example: [developer/ROW_SPLITTING.md](developer/ROW_SPLITTING.md).
+  These notes are in [developer/](developer/). Start with
+  [developer/LAYOUT.md](developer/LAYOUT.md), an overview of the layout
+  from the code, which also says which older notes are outdated.
 
 A product note may refer to a code note for the details of how a rule is
 implemented, and the other way round.

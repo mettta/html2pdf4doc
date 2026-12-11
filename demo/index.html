@@ -5,6 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Case catalog</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🖼️</text></svg>">
   <link rel="stylesheet" href="css/demo.css">
 </head>
 
@@ -138,6 +139,63 @@
       <li><a href="tables/nested_table.html">Table inside a table cell</a>
         <span class="demo-essence">A short table and a long table, each inside a cell of another table.</span>
         <span class="demo-short">Expected: The short one is kept whole; the long one is replaced with a note.</span></li>
+      <li><a href="tables/block_at_the_start_of_a_row.html">Image at the start of a table row</a>
+        <span class="demo-essence">A table row starts with an image of 265px, followed by paragraphs; the image is a little taller than the space left.</span>
+        <span class="demo-short">Expected: The image is reduced a little and stays on page 1; the paragraphs go to page 2.</span></li>
+      <li><a href="tables/no_scale_in_a_row_reduced_here.html">Image that must keep its size, in a row, reduced here</a>
+        <span class="demo-essence">A table row starts with an image of 700px that must keep its size; it is taller than a page, and page 1 has most of a page left.</span>
+        <span class="demo-short">Expected: The image is reduced on page 1; the text after it goes to page 2.</span></li>
+      <li><a href="tables/no_scale_in_a_row_moves.html">Image that must keep its size, in a row, moves</a>
+        <span class="demo-essence">The same row, lower on page 1: the room left is less than 3/4 of the room on a new page.</span>
+        <span class="demo-short">Expected: The image moves to page 2 with its row and is reduced there.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Parts of tables</h2>
+    <p class="demo-intro">A table taller than the space left is cut between its rows into parts, one part per page. Each part repeats the THEAD, and short notes (signposts) say that the table goes on. A row taller than the space left is cut too, between the lines of its cells. Some rows belong together: the last row and the TFOOT that sums it up, the rows of a ROWSPAN group, a table and its heading.</p>
+    <ol>
+      <li><a href="parts/last_lines_go_with_the_footer.html">Last lines of a row go with the TFOOT</a>
+        <span class="demo-essence">The last row of a table has 10 lines of text; it fits on page 1, but the TFOOT of 100px does not fit under it.</span>
+        <span class="demo-short">Expected: The row is cut: its last lines go to page 2 with the TFOOT.</span></li>
+      <li><a href="parts/last_row_goes_with_the_footer.html">Last row goes with the TFOOT</a>
+        <span class="demo-essence">The rows of a table end low on page 1; the TFOOT of 100px does not fit under them, and the last row has one line.</span>
+        <span class="demo-short">Expected: The last row moves to page 2 with the TFOOT.</span></li>
+      <li><a href="parts/image_reduced_for_the_footer.html">Image reduced to keep the TFOOT on the page</a>
+        <span class="demo-essence">The last row of a table holds an image of 380px; the row fits on page 1, but the TFOOT does not fit under it.</span>
+        <span class="demo-short">Expected: The image is reduced a little, and the TFOOT stays under it on page 1.</span></li>
+      <li><a href="parts/rowspan_group_stays_together.html">Rows of a ROWSPAN group stay together</a>
+        <span class="demo-essence">A table of rows of 3 lines; a cell of row 8 spans rows 8 and 9, and page 1 has room up to row 8.</span>
+        <span class="demo-short">Expected: Rows 8 and 9 go to page 2 together.</span></li>
+      <li><a href="parts/table_moves_with_its_heading.html">Table moves with its heading</a>
+        <span class="demo-essence">A heading and a long table start at the bottom of page 1, with room for the heading only.</span>
+        <span class="demo-short">Expected: The heading moves to page 2 with the table; the part on page 2 fits under the heading.</span></li>
+      <li><a href="parts/row_taller_than_a_page.html">Row of text taller than a page</a>
+        <span class="demo-essence">A table row holds paragraphs of text taller than a page.</span>
+        <span class="demo-short">Expected: The row is cut between lines of text into parts, one part per page.</span></li>
+      <li><a href="parts/grid_cells_aligned_to_the_bottom.html">Grid with labels aligned to the bottom</a>
+        <span class="demo-essence">A grid of short labels and texts of 8 lines; each label is at the bottom of its text (align-items: end).</span>
+        <span class="demo-short">Expected: The grid is cut into parts, rows are cut between lines; no part goes past the bottom of a page.</span></li>
+      <li><a href="parts/no_signposts.html">Table without signposts</a>
+        <span class="demo-essence">A long table, with the signposts turned off: data-split-label-height=&quot;0&quot;.</span>
+        <span class="demo-short">Expected: The table is cut into parts with no &quot;continued&quot; notes; each part has more rows.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Reports</h2>
+    <p class="demo-intro">While the library works, a panel at the bottom right of the window shows its progress; at the end it shows the number of pages and the time, and the issues, if there were any. An issue is a result worse than planned. It is also sent as the html2pdf4doc:layout-issue event and written to the browser console. The panel is never printed. See "Status panel" and "Reporting issues" in the README.</p>
+    <ol>
+      <li><a href="reports/issue_in_the_panel.html">Issue shown in the status panel</a>
+        <span class="demo-essence">A grid of a requirement: a title 300px tall that must not end a page, then an image that does not fit under it.</span>
+        <span class="demo-short">Expected: The image is reduced beyond the usual limit; the panel shows 1 issue.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Progress</h2>
+    <p class="demo-intro">On a long document the layout takes time. While it works, the panel at the bottom right of the window shows the stage and a progress bar: first the share of the document laid out and the last page found, then the page of the preview that is built out of all pages. The same steps are sent as the html2pdf4doc:progress event, and written to the browser console about once a second. See "Progress" in the README and docs/developer/PROGRESS.md.</p>
+    <ol>
+      <li><a href="progress/long_document.html">Long document</a>
+        <span class="demo-essence">A document of text with 960 chapters of 8 paragraphs each, about 1400 pages.</span>
+        <span class="demo-short">Expected: The panel shows the progress of the layout and of the preview, then the number of pages.</span></li>
     </ol>
   </section>
 </body>
