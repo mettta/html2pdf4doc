@@ -76,16 +76,22 @@ after that, the row needs to be reduced to fit a full page
 A paragraph is cut between two of its lines. The task is to find this
 place exactly, and its position measured from the root of the content
 flow. The browser gives the positions of elements, not of lines of text,
-so `src/node/elements/paragraph.js` turns the lines into elements: it
-wraps text nodes in tags, puts each word in a tag of its own, finds the
-words that start a new line, and builds one element for each line. An
-inline element that goes on over several lines, such as a long link, is
-copied once for each line, with only that line inside
-(`cloneAndCleanOutsideRange`). A line element can then start a page: its
-top is the top of the new page, and the preview later inserts the page
-break before it. The page break is a block that makes the gap between
-pages in the preview and holds the element that tells the printer to
-start a new page.
+so `src/node/elements/paragraph.js` turns the lines into elements, in two
+steps. First it only reads: the content is taken apart into pieces (words,
+BR, inline elements that are not divided), and the box of each piece,
+taken through a Range, tells where a new line starts. Then it writes once:
+the groups of lines are cut out of the paragraph and become blocks
+(`html2pdf4doc-text-group`). An inline element that a cut goes through,
+such as a long link, is divided, and its copy keeps the marks of the
+original (`copyMarksToClone`). A group can then start a page: its top is
+the top of the new page, and the preview later inserts the page break
+before it. The page break is a block that makes the gap between pages in
+the preview and holds the element that tells the printer to start a new
+page.
+
+The older way, which wrapped every word in a tag and measured the tags
+one change after another, is kept in the code for reference and marked
+`LEGACY(paragraph-lines)`. It is not called.
 
 `src/node/elements/paragraph.js` keeps the first two and the last two lines
 of a paragraph together, so a break never leaves one line alone. A
