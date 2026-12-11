@@ -76,26 +76,114 @@ after that, the row needs to be reduced to fit a full page
 A paragraph is cut between two of its lines. The task is to find this
 place exactly, and its position measured from the root of the content
 flow. The browser gives the positions of elements, not of lines of text,
-so `src/node/elements/paragraph.js` turns the lines into elements, in two
-steps. First it only reads: the content is taken apart into pieces (words,
-BR, inline elements that are not divided), and the box of each piece,
-taken through a Range, tells where a new line starts. Then it writes once:
-the groups of lines are cut out of the paragraph and become blocks
-(`html2pdf4doc-text-group`). An inline element that a cut goes through,
-such as a long link, is divided, and its copy keeps the marks of the
-original (`copyMarksToClone`). A group can then start a page: its top is
-the top of the new page, and the preview later inserts the page break
-before it. The page break is a block that makes the gap between pages in
-the preview and holds the element that tells the printer to start a new
-page.
+so `src/node/elements/paragraph.js` turns the lines into elements: the
+groups of lines become blocks (`html2pdf4doc-text-group`). A group can
+then start a page: its top is the top of the new page, and the preview
+later inserts the page break before it. The page break is a block that
+makes the gap between pages in the preview and holds the element that
+tells the printer to start a new page.
 
-The older way, which wrapped every word in a tag and measured the tags
-one change after another, is kept in the code for reference and marked
-`LEGACY(paragraph-lines)`. It is not called.
+The first two and the last two lines of a paragraph make one group each,
+so a break never leaves one line alone. Every other line is a group of
+its own. A paragraph of three lines or less is not divided.
 
-`src/node/elements/paragraph.js` keeps the first two and the last two lines
-of a paragraph together, so a break never leaves one line alone. A
-paragraph of three lines or less is not divided.
+### Which blocks are divided this way
+
+`getSplitChildren` (`src/node/modules/children.js`) sends a block to
+`Paragraph.split` when its content is only text and inline elements
+(`_isTextBlock`): an ordinary paragraph, a list item or a table cell
+with text. The block itself must not be inline, its children must be
+inline-level by their computed display (an SVG or a formula counts, an
+image too), a plain inline element inside it must hold only inline
+content as well (an unknown tag, such as a custom element, is inline by
+default and may hold blocks), and there must be some text. A block with
+only media on its lines is left to the rules for media.
+
+Inline content that stands between blocks has no element of its own, so
+`getPreparedChildren` wraps it in a `html2pdf4doc-complex-text-block`,
+and that block is divided in the same way. So is a standalone inline
+element, such as a long `<tt>` among blocks, which is wrapped whole.
+
+### Two steps: read, then write
+
+The division is done in two steps, so that the browser lays out the
+document once and not after every change (see Measuring).
+
+1. Read. The paragraph is not changed. Its content is taken apart into
+   pieces, in the order of the text: the words of its text nodes (a word
+   ends after a space or a hyphen), BR, and inline elements that are
+   whole pieces of a line (an image, an SVG, an inline-block, an element
+   marked not to be divided; see `isPlainInline`). The box of each piece
+   is read through a `Range` (`getClientRects`), which needs no change of
+   the DOM. Then the cuts are planned, still by reading.
+2. Write. The groups of lines are cut out of the paragraph with
+   `Range.extractContents`, from the last one to the first, so that the
+   places of the earlier cuts stay valid. Where a cut goes through an
+   inline element, such as a long link, the browser makes a copy of it
+   for the part after the cut, and the copy is given the marks of the
+   original (`copyMarksToClone`).
+
+### How a new line is found
+
+A piece starts a new line when it is below the previous piece, or when it
+is lower and back at the start side of it (the left side, or the right
+side in right-to-left text). The second rule is needed when the line
+height is small: the boxes of the text on two lines overlap, and a piece
+of the next line is not wholly below the previous one. Lower alone is not
+enough, because a subscript is lower on the same line. The positions are
+taken from DOMRect: `offsetTop` does not give the lines of an inline
+element.
+
+A word longer than a line runs on over two or more lines. Its letters
+are then measured one by one, and the word becomes a piece for each of
+its lines, so that it can be cut there too.
+
+### Where exactly a cut goes, and what it must keep
+
+The aim is that the groups look exactly as the paragraph looked before:
+no letter moves. Several things are needed for that.
+
+- The cut goes just after the last piece of a line, not before the first
+  piece of the next one. The space between them goes to the next group,
+  where it stands at the start of a block and is not drawn. Left at the
+  end of the line before, it could stand in front of the right edge of an
+  inline element and make the line too long.
+- When nothing but spaces is left after the cut inside an inline element,
+  the cut moves out of the element, so that no empty copy of it is made:
+  an empty copy would still show its border or background.
+- An inline element that the cut goes through keeps the edges that its
+  fragments had at that place. With `box-decoration-break: slice` (the
+  default) a fragment has no padding, border or margin at a line break,
+  so the part before the cut loses them at its end and the copy at its
+  start. With `clone` each fragment has them, but the browser does not
+  count those at the end of a line, so the part before the cut keeps them
+  drawn and takes no room for them (a negative margin).
+- Each group is a block, so it would take the indent of the first line
+  (`text-indent`) for its own first line. Only the first group keeps it
+  (`src/style.js`).
+- The last line of a block is aligned by `text-align-last`, and in
+  justified text it is not stretched. The only line of a group in the
+  middle of a paragraph is given the alignment of a line in the middle,
+  unless it ends with a BR.
+
+Chains of first or last children (used for the margins at the edges of
+a page) stop at a group of lines: the inline elements inside a line take
+no part in them.
+
+The test `test/end2end/2000_splitters/2035_paragraph_lines` checks these
+cases: small line heights, inline elements with their own line height,
+font size or vertical-align, inline-blocks and SVG in the lines, cut
+elements with borders and margins, alignment, indent, right-to-left text,
+BR and long words. A script in the case writes down the place of each
+letter before the library runs, and the test checks that no letter moved
+and that every line became a group.
+
+### The older way
+
+The older way wrapped every word in a tag, changed the line height,
+inserted test elements and measured them one change after another. It is
+kept in the code for reference and marked `LEGACY(paragraph-lines)`. It
+is not called.
 
 ## The edges of a cut
 
