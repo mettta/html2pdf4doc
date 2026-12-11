@@ -413,6 +413,13 @@ export function getFirstChildrenChain(node, stopFn = null, { skipFloat = false }
 
   // 🤖 Track the leading edge of the layout tree by following the foremost child at each depth.
   while (current) {
+    // * A group of lines holds the content of its lines, with the inline
+    // * elements of the page in it. Nothing inside a line takes part in the
+    // * edges of the flow, so the chain does not go into it.
+    if (this.isWrappedTextGroup(current)) {
+      break
+    }
+
     let child = this._DOM.getFirstElementChild(current)
 
     while (child) {
@@ -465,6 +472,13 @@ export function getLastChildrenChain(node, stopFn = null, { skipFloat = false } 
 
   // 🤖 Trace the trailing edge of the layout tree by diving into rearmost children.
   while (current) {
+    // * A group of lines holds the content of its lines, with the inline
+    // * elements of the page in it. Nothing inside a line takes part in the
+    // * edges of the flow, so the chain does not go into it.
+    if (this.isWrappedTextGroup(current)) {
+      break
+    }
+
     let child = this._DOM.getLastElementChild(current)
 
     while (child) {

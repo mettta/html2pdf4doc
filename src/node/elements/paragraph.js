@@ -70,8 +70,7 @@ export default class Paragraph {
       return this._DOM.getChildren(node);
     }
 
-    const pieces = this._collectPieces(node);
-    const lineStarts = this._findLineStarts(pieces);
+    const { pieces, starts: lineStarts } = this._findLineStarts(node, this._collectPieces(node));
     this._debug._ && console.log('pieces', pieces, '\nlineStarts', lineStarts);
 
     if (lineStarts.length < this._minParagraphBreakableLines) {
@@ -89,8 +88,16 @@ export default class Paragraph {
       ),
     ];
 
-    const groups = this._cutIntoGroups(node, pieces, groupStarts);
-    groups.forEach((group, index) => { group.dataset.child = index });
+    // * The cuts are planned while the paragraph is still as it was:
+    // * only reads, before any change.
+    const cuts = groupStarts.slice(1).map(start => this._planCut(node, pieces[start - 1]));
+    const alignLast = this._planAlignLast(node, pieces, groupStarts);
+
+    const groups = this._cutIntoGroups(node, cuts);
+    groups.forEach((group, index) => {
+      group.dataset.child = index;
+      alignLast[index] && (group.style.textAlignLast = alignLast[index]);
+    });
 
     this._node.setMark(node, 'split');
     this.logGroupEnd(`split into ${groups.length} groups of ${lineStarts.length} lines`);
@@ -132,9 +139,9 @@ export default class Paragraph {
         }
 
         // * Only the text of a plain inline element runs on over lines:
-        // * an inline-block, an image or an element marked not to be
-        // * divided keeps its content on one line.
-        const isDivisible = (style.display === 'inline' || style.display === 'contents')
+        // * an inline-block, an image, an SVG or an element marked not to be
+        // * divided keeps its content on one line (see isPlainInline).
+        const isDivisible = this._node.isPlainInline(child, style)
           && !this._node.isNotBreakable(child, style);
         if (isDivisible) {
           visit(child);
@@ -150,31 +157,80 @@ export default class Paragraph {
 
   // * Returns the indexes of the pieces that start a line. Only reads.
   // * A piece starts a new line when it is below the previous piece, or
-  // * when it is lower and to the left of it: with a small line height the
-  // * boxes of the text on two lines can overlap, while a piece on the
-  // * same line is always to the right of the one before it.
+  // * when it is lower and back at the start side of it: with a small line
+  // * height the boxes of the text on two lines can overlap, while a piece
+  // * on the same line goes on in the direction of the text. Lower alone is
+  // * not enough: a subscript is lower on the same line. The start side is
+  // * the left one, or the right one in right-to-left text.
   // * The positions are taken from DOMRect: offsetTop does not give the
   // * lines of an inline element, and in Firefox it is unreliable for them.
-  _findLineStarts(pieces) {
+  // * A word longer than a line runs on over two or more lines: its letters
+  // * are measured one by one to find where each of its lines starts, and
+  // * the word becomes a piece for each line, so that it can be cut there
+  // * too. Returns the pieces, with such words divided, and the indexes of
+  // * the pieces that start a line.
+  _findLineStarts(node, pieces) {
     const range = document.createRange();
+    const isRTL = this._DOM.getComputedStyle(node).direction === 'rtl';
+    const isBack = isRTL
+      ? (current, previous) => current.right > previous.left + EPSILON
+      : (current, previous) => current.left < previous.right - EPSILON;
+    const isNewLine = (current, previous) => current.top >= previous.bottom - EPSILON
+      || (isBack(current, previous) && current.top > previous.top + EPSILON);
+
+    const result = [];
     const starts = [];
     let previous = null;
+    const add = ({ piece, first, last }) => {
+      (!previous || isNewLine(first, previous)) && starts.push(result.length);
+      result.push(piece);
+      previous = last;
+    };
 
-    pieces.forEach((piece, index) => {
+    for (const piece of pieces) {
       const rects = this._getPieceRects(piece, range);
       if (!rects.length) {
-        return;
+        result.push(piece);
+        continue;
       }
-      const current = rects[0];
-      const isNewLine = !previous
-        || current.top >= previous.bottom - EPSILON
-        || (current.left < previous.right - EPSILON && current.top > previous.top + EPSILON);
-      isNewLine && starts.push(index);
-      // * A word that runs on over two lines ends on the second one.
-      previous = rects[rects.length - 1];
-    });
+      if (piece.node && rects.length > 1) {
+        this._divideByLines(piece, range, isNewLine).forEach(add);
+        continue;
+      }
+      // * A piece of several boxes that is not text, such as an element that
+      // * must not be divided, ends on the line of its last box.
+      add({ piece, first: rects[0], last: rects[rects.length - 1] });
+    }
 
-    return starts;
+    return { pieces: result, starts };
+  }
+
+  // * Divides a word of a text node into a piece for each of its lines,
+  // * by the boxes of its letters. Only reads.
+  _divideByLines(piece, range, isNewLine) {
+    const text = this._DOM.getNodeValue(piece.node).slice(piece.start, piece.end).trimEnd();
+    const parts = [];
+    let partStart = piece.start;
+    let first = null;
+    let last = null;
+
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(piece.node, piece.start + i);
+      range.setEnd(piece.node, piece.start + i + 1);
+      const rect = range.getClientRects()[0];
+      if (!rect) {
+        continue;
+      }
+      if (last && isNewLine(rect, last)) {
+        parts.push({ piece: { node: piece.node, start: partStart, end: piece.start + i }, first, last });
+        partStart = piece.start + i;
+        first = null;
+      }
+      first = first || rect;
+      last = rect;
+    }
+    parts.push({ piece: { node: piece.node, start: partStart, end: piece.end }, first, last });
+    return parts;
   }
 
   _getPieceRects(piece, range) {
@@ -189,36 +245,124 @@ export default class Paragraph {
     return range.getClientRects();
   }
 
-  // * Cuts the content of the node into groups of lines, from the last group
-  // * to the first, so that the places of the pieces before a cut stay valid.
-  // * Everything before the first group start goes into the first group.
-  _cutIntoGroups(node, pieces, groupStarts) {
+  // * Plans a cut just after the last piece of a line, and not before the
+  // * first piece of the next line. The space between them then goes to
+  // * the next group, where it is at the start of a block and is not drawn.
+  // * Left at the end of the line before, it could stand in front of the
+  // * right edge of an inline element, such as its border, and make the line
+  // * too long, so that it would break anew.
+  // * When nothing but spaces is left after the cut in an inline element,
+  // * the cut is moved out of that element, so that it does not make an
+  // * empty copy of it, which would still show its border or background at
+  // * the start of the next line.
+  // * Returns the place of the cut and the edges to fix on each inline
+  // * element that the cut goes through (see _planEdges).
+  _planCut(node, piece) {
+    let container;
+    let offset;
+    if (piece.element) {
+      container = piece.element.parentNode;
+      offset = [...this._DOM.getChildNodes(container)].indexOf(piece.element) + 1;
+    } else {
+      const text = this._DOM.getNodeValue(piece.node).slice(piece.start, piece.end);
+      container = piece.node;
+      offset = piece.start + text.trimEnd().length;
+    }
+
+    while (container !== node && this._isBlankAfter(container, offset)) {
+      const parent = container.parentNode;
+      offset = [...this._DOM.getChildNodes(parent)].indexOf(container) + 1;
+      container = parent;
+    }
+
+    // * The inline elements that the cut goes through, from the outside in.
+    const cutElements = [];
+    for (let el = container; el !== node; el = el.parentNode) {
+      this._DOM.isElementNode(el) && cutElements.unshift(el);
+    }
+
+    return { container, offset, edges: cutElements.map(el => this._planEdges(el)) };
+  }
+
+  // * Where a line breaks inside an inline element, the browser draws the
+  // * element in two fragments, and the cut makes two elements of them. The
+  // * edges at the cut must stay as the fragments had them, or the line
+  // * changes its length and breaks anew:
+  // * - with box-decoration-break: slice (the default), a fragment has no
+  // *   padding, border or margin at the break, so the part before the cut
+  // *   loses them at its end, and the copy after the cut at its start;
+  // * - with box-decoration-break: clone, each fragment has them all, but
+  // *   the browser does not count those at the end of the line, so the
+  // *   part before the cut keeps them drawn and takes no room for them.
+  _planEdges(element) {
+    const style = this._DOM.getComputedStyle(element);
+    const decoration = style.boxDecorationBreak || style.webkitBoxDecorationBreak;
+    const end = ['paddingInlineEnd', 'borderInlineEndWidth', 'marginInlineEnd'].map(key => parseFloat(style[key]) || 0);
+    const start = ['paddingInlineStart', 'borderInlineStartWidth', 'marginInlineStart'].map(key => parseFloat(style[key]) || 0);
+
+    if (decoration === 'clone') {
+      const room = end[0] + end[1];
+      return {
+        element,
+        before: room ? { marginInlineEnd: `${-room}px` } : null,
+        after: null,
+      };
+    }
+    return {
+      element,
+      before: end.some(Boolean) ? { paddingInlineEnd: '0', borderInlineEndWidth: '0', marginInlineEnd: '0' } : null,
+      after: start.some(Boolean) ? { paddingInlineStart: '0', borderInlineStartWidth: '0', marginInlineStart: '0' } : null,
+    };
+  }
+
+  // * A line is aligned by text-align, and the last line of a block, or a
+  // * line that ends with a BR, by text-align-last. Each group is a block,
+  // * so its last line would take text-align-last, and in justified text it
+  // * would not be stretched any more. So a group that does not end the
+  // * paragraph or a BR is given the alignment of a line in the middle.
+  // * Returns the text-align-last of each group, or nothing to leave it as
+  // * it is.
+  _planAlignLast(node, pieces, groupStarts) {
+    const style = this._DOM.getComputedStyle(node);
+    if (style.textAlign !== 'justify' && style.textAlignLast === 'auto') {
+      return [];
+    }
+    const middle = style.textAlign === 'justify' ? 'justify' : 'auto';
+    return groupStarts.map((start, index) => {
+      const next = groupStarts[index + 1];
+      if (next === undefined) return null;
+      const last = pieces[next - 1];
+      const endsWithBR = last.element && this._DOM.getElementTagName(last.element) === 'BR';
+      return endsWithBR ? null : middle;
+    });
+  }
+
+  // * Cuts the content of the node into groups of lines, from the last cut
+  // * to the first, so that the places of the cuts before it stay valid.
+  // * Everything before the first cut goes into the first group.
+  _cutIntoGroups(node, cuts) {
     const range = document.createRange();
     const groups = [];
 
-    for (let i = groupStarts.length - 1; i >= 0; i--) {
+    for (let i = cuts.length; i >= 0; i--) {
       range.setEnd(node, this._DOM.getChildNodes(node).length);
-      if (i === 0) {
-        range.setStart(node, 0);
-      } else {
-        this._setRangeStartBefore(range, pieces[groupStarts[i]], node);
-      }
+      const cut = cuts[i - 1];
+      cut ? range.setStart(cut.container, cut.offset) : range.setStart(node, 0);
+
+      const content = range.extractContents();
 
       // * The inline elements that the cut goes through stay with the part
       // * before the cut, and the browser makes copies of them for the part
       // * after it. The copies are the first element of each level of the
       // * cut content, from the outside in.
-      const cutAncestors = [];
-      for (let el = range.startContainer; el !== node; el = el.parentNode) {
-        this._DOM.isElementNode(el) && cutAncestors.unshift(el);
-      }
-
-      const content = range.extractContents();
-
-      let copy = content.firstChild;
-      for (const original of cutAncestors) {
-        this._node.copyMarksToClone(original, copy);
-        copy = copy.firstChild;
+      if (cut) {
+        let copy = content.firstChild;
+        for (const { element, before, after } of cut.edges) {
+          this._node.copyMarksToClone(element, copy);
+          before && Object.assign(element.style, before);
+          after && Object.assign(copy.style, after);
+          copy = copy.firstChild;
+        }
       }
 
       const group = this._node.createTextGroup();
@@ -230,28 +374,13 @@ export default class Paragraph {
     return groups;
   }
 
-  // * Sets the start of the range just before the piece. When the piece is
-  // * the first thing in an inline element, the start is moved out of that
-  // * element, so that the cut does not leave an empty copy of it at the end
-  // * of the line before.
-  _setRangeStartBefore(range, piece, node) {
-    let container;
-    let offset;
-    if (piece.element) {
-      container = piece.element.parentNode;
-      offset = [...this._DOM.getChildNodes(container)].indexOf(piece.element);
-    } else {
-      container = piece.node;
-      offset = piece.start;
+  _isBlankAfter(container, offset) {
+    if (this._DOM.isTextNode(container)) {
+      return !this._DOM.getNodeValue(container).slice(offset).trim();
     }
-
-    while (container !== node && offset === 0) {
-      const parent = container.parentNode;
-      offset = [...this._DOM.getChildNodes(parent)].indexOf(container);
-      container = parent;
-    }
-
-    range.setStart(container, offset);
+    return [...this._DOM.getChildNodes(container)].slice(offset).every(
+      child => this._DOM.isTextNode(child) ? !this._DOM.getNodeValue(child).trim() : !this._DOM.isElementNode(child)
+    );
   }
 
   // LEGACY(paragraph-lines): not called. split() finds the lines by reading

@@ -345,6 +345,15 @@ ${SELECTOR.textGroup} {
   display: block;
 }
 
+/* A group of lines is a block, so it would take the indent of the first
+   line of its paragraph for its own first line. Only the first group
+   starts the paragraph: the other groups go on from a line in the middle
+   of it, and an indent there would move the words and break the lines
+   anew. */
+${SELECTOR.textGroup} ~ ${SELECTOR.textGroup} {
+  text-indent: 0;
+}
+
 ${SELECTOR.complexTextBlock} {
   display: block;
 }
