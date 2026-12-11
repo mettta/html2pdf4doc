@@ -45,6 +45,14 @@ import { PROGRESS_EVENT } from './progress.js';
 
 const PANEL_TAG = 'html2pdf4doc-status-panel';
 
+// * One bar shows both stages of the work, so that it only moves forward:
+// * the layout fills the first part of the bar, and the preview the rest.
+// * This is the share of the layout. The real share depends on the
+// * document: on a long text the layout takes about a quarter of the time
+// * and the preview the rest; on a long table the layout takes almost all
+// * of it. The value is taken from documents of text, the most common case.
+const LAYOUT_SHARE_OF_BAR = 0.3;
+
 export default class StatusPanel {
   /**
    * @param {Object} params
@@ -104,14 +112,18 @@ export default class StatusPanel {
 
   /**
    * Shows a stage whose progress is not known, such as the wait for the
-   * resources of the page.
+   * resources of the page. The bar is empty, and a soft gray shade flows
+   * across it, to show that the work has started; nothing on it looks like
+   * a share done. The blue fill grows from the first step of the layout.
    *
    * @param {string} text
    */
   showStage(text) {
     if (!this._host) return;
     this._text.textContent = text;
-    this._setProgress(null);
+    this._bar.hidden = false;
+    this._bar.classList.add('waiting');
+    this._fill.style.width = '0';
   }
 
   /**
@@ -169,19 +181,17 @@ export default class StatusPanel {
     if (!this._host) return;
     if (stage === 'preview') {
       this._text.textContent = `Building the preview: page ${page} of ${pageCount}`;
-      this._setProgress(100 * page / pageCount);
+      this._setProgress(100 * (LAYOUT_SHARE_OF_BAR + (1 - LAYOUT_SHARE_OF_BAR) * page / pageCount));
     } else {
       this._text.textContent = `Laying out the pages: ${Math.round(percent)}%, page ${page}`;
-      this._setProgress(percent);
+      this._setProgress(LAYOUT_SHARE_OF_BAR * percent);
     }
   }
 
-  // * percent: null for a stage whose progress is not known; the bar then
-  // * moves without showing a value.
   _setProgress(percent) {
     this._bar.hidden = false;
-    this._bar.classList.toggle('unknown', percent == null);
-    this._fill.style.width = percent == null ? '' : `${Math.min(100, Math.max(0, percent))}%`;
+    this._bar.classList.remove('waiting');
+    this._fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
   }
 
   _issueItem(text) {
@@ -283,13 +293,14 @@ function css() {
       background: #0969da;
       transition: width 0.2s;
     }
-    .bar.unknown .fill {
-      width: 30%;
-      animation: html2pdf4doc-move 1.2s linear infinite;
+    .bar.waiting {
+      background: linear-gradient(90deg, #eaeef2 0%, #c8cfd6 50%, #eaeef2 100%);
+      background-size: 200% 100%;
+      animation: html2pdf4doc-waiting 1.6s ease-in-out infinite;
     }
-    @keyframes html2pdf4doc-move {
-      from { transform: translateX(-100%); }
-      to { transform: translateX(340%); }
+    @keyframes html2pdf4doc-waiting {
+      from { background-position: 100% 0; }
+      to { background-position: -100% 0; }
     }
     .issues {
       margin: 6px 0 0;
