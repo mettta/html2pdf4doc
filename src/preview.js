@@ -170,27 +170,46 @@ export default class Preview {
     }
   }
 
+  // * The pages are built in steps that either only read the page or only
+  // * change it. Reading a position after a change makes the browser lay out
+  // * the whole document again, and on a long document each such layout takes
+  // * many milliseconds. Grouped this way, the browser lays out the document
+  // * a few times for all pages together.
+  // * 1. The sheets of paper and the frames of all pages are added to their
+  // *    layers. They do not depend on the content.
+  // * 2. For every page, the elements whose margins must be reset at its
+  // *    edges are found (see _getCollapseChains). This only reads.
+  // * 3. The margins are reset, and the page breaks are put into the content
+  // *    flow. This only writes.
+  // * 4. The page breaks are balanced (see _balanceFooters): one read of all
+  // *    positions, then one write of all balancers.
+  // *
   // * Async only to pause for the progress of the preview (see progress.js):
   // * after each page, its number is recorded, and a pause comes when it is
   // * due.
   async _processPages() {
     const progress = this._node._context?.progress;
-    for (let index = 0; index < this._pages.length; index++) {
+    const pageCount = this._pages.length;
 
-      // insert paper and get separator for balancing
-      const paperSeparator = this._insertIntoPaperFlow(index);
+    // insert paper and page, and get separators for balancing
+    const paperSeparators = this._pages.map((_, index) => this._insertIntoPaperFlow(index));
+    const pageSeparators = this._pages.map((_, index) => this._insertIntoOverlayFlow(index));
 
-      // insert page and get separator for balancing
-      const pageSeparator = this._insertIntoOverlayFlow(index);
+    const collapseChains = this._pages.map((_, index) => this._getCollapseChains(index));
 
+    const footers = [];
+    for (let index = 0; index < pageCount; index++) {
       // ADD FOOTER and HEADER spacers into Content Flow (as page break)
-      // and balance footer
-      this._insertIntoContentFlow(index, pageSeparator, paperSeparator);
+      const footer = this._insertIntoContentFlow(index, pageSeparators[index], paperSeparators[index], collapseChains[index]);
+      footer && footers.push(footer);
 
-      progress?.pageBuilt({ page: index + 1, pageCount: this._pages.length });
+      progress?.pageBuilt({ page: index + 1, pageCount });
       const pause = progress?.pauseIfDue();
       pause && await pause;
     }
+
+    // and balance footers
+    this._balanceFooters(footers);
   }
 
   _insertIntoPaperFlow(index) {
@@ -224,33 +243,54 @@ export default class Preview {
     return pageSeparator
   }
 
-  _insertIntoContentFlow(pageIndex, pageSeparator, paperSeparator) {
+  // * Returns the elements of the footer spacer to balance (see
+  // * _balanceFooters), or undefined for the first page, which has none.
+  _insertIntoContentFlow(pageIndex, pageSeparator, paperSeparator, collapseChains) {
     const element = this._pages[pageIndex].pageStart;
     // ADD FOOTER and HEADER into Content Flow (as page break),
     // ADD ONLY HEADER into Content Flow before the first page.
 
-    this._preventPageOverflow(pageIndex);
+    this._preventPageOverflow(pageIndex, collapseChains);
 
     const isSeparator = (paperSeparator && pageSeparator) ? true : false;
     const pageDivider = this._createPageBreaker(pageIndex, isSeparator);
-    // This wrapper pageDivider must be inserted into the DOM immediately,
-    // because in the process of creating and inserting the footer into the DOM,
-    // balancing is going on, and the parent of the spacer
-    // must already be in the DOM.
+    // This wrapper pageDivider is inserted into the DOM first,
+    // and the footer and header spacers are put inside it.
+    // The footer is balanced later, when all page breaks are in place
+    // (see _balanceFooters).
     this._DOM.insertBefore(element, pageDivider);
 
-    isSeparator && this._insertFooterSpacer({
+    const footer = isSeparator ? this._insertFooterSpacer({
       target: pageDivider,
       footerHeight: this._paper.footerHeight,
       pageSeparator,
       paperSeparator,
       pageIndex,
-    });
+    }) : undefined;
     this._insertHeaderSpacer(pageDivider, this._paper.headerHeight);
     this._updatePageNumberElementAttrValue(pageIndex);
+    return footer;
   }
 
-  _preventPageOverflow(pageIndex) {
+  // * The elements at the edges of a page whose margins collapse with the
+  // * first or the last element of the page (see normalizer.js). They are
+  // * found by comparing positions, before any margin is reset: resetting the
+  // * margins of one page moves the content after it, but does not change how
+  // * the elements of a later page are placed one inside another.
+  _getCollapseChains(pageIndex) {
+    const currentPageFirstElement = this._pages[pageIndex].pageStart;
+    const previousPageLastElement = this._pages[pageIndex].toResetBottom || this._pages[pageIndex].pageEnd;
+    return {
+      topChain: currentPageFirstElement
+        ? this._node.getTopCollapseChain(currentPageFirstElement, this._root)
+        : [],
+      bottomChain: previousPageLastElement
+        ? this._node.getBottomCollapseChain(previousPageLastElement, this._root)
+        : [],
+    };
+  }
+
+  _preventPageOverflow(pageIndex, { topChain, bottomChain }) {
     // * Reset margins on both sides of the page break to prevent overflow.
     // * This styles should not be applied before the preview is generated.
     const currentPageFirstElement = this._pages[pageIndex].pageStart;
@@ -262,7 +302,6 @@ export default class Preview {
 
     if (currentPageFirstElement) {
       this._DOM.setStyles(currentPageFirstElement, {'margin-top': ['0', 'important']});
-      const topChain = this._node.getTopCollapseChain(currentPageFirstElement, this._root);
       topChain.forEach((element) => {
         this._DOM.setStyles(element, {'margin-top': ['0', 'important']});
       });
@@ -273,7 +312,6 @@ export default class Preview {
     if (previousPageLastElement) {
       // this._node.markPageEnd(previousPageLastElement, pageIndex + 'test');
       this._DOM.setStyles(previousPageLastElement, {'margin-bottom': ['0', 'important']});
-      const bottomChain = this._node.getBottomCollapseChain(previousPageLastElement, this._root);
       bottomChain.forEach((element) => {
         this._DOM.setStyles(element, {'margin-bottom': ['0', 'important']});
       });
@@ -418,21 +456,83 @@ export default class Preview {
     // Put into DOM inside the target, in its upper part
     this._DOM.insertAtStart(target, footerSpacer);
 
-    this._balanceFooter({ balancingFooter, contentSeparator, pageSeparator, paperSeparator, pageIndex });
+    return { balancingFooter, contentSeparator, pageSeparator, paperSeparator, pageIndex };
   }
 
-  _balanceFooter({
-    balancingFooter,
-    contentSeparator,
-    pageSeparator,
-    paperSeparator,
-    pageIndex,
-  }) {
-    // * Must be run after all members have been added to the DOM.
-    // Determine what inaccuracy there is visually in the break simulation position,
-    // focusing on the difference between the position of the paired elements
-    // in Paper Flow and Content Flow, and compensate for it.
+  // * Must be run after all members have been added to the DOM.
+  // Determine what inaccuracy there is visually in the break simulation position,
+  // focusing on the difference between the position of the paired elements
+  // in Paper Flow and Content Flow, and compensate for it.
+  // *
+  // * The content and the sheets of paper are separate layers. The content
+  // * of a page usually ends above the bottom of its sheet, because pages
+  // * break between elements. The balancer of a page is a margin after its
+  // * content that takes the rest of the page, so that the content of the
+  // * next page starts at the top of its sheet. A balancer below zero means
+  // * that the content of the page is taller than its sheet: the page
+  // * overflows (see _setBalancer and validator.js).
+  // *
+  // * All page breaks are balanced with one read of the positions. A balancer
+  // * moves its page break, and all the content after it, by its own size.
+  // * So the positions of all page breaks are read before any balancer is
+  // * set, and the balancer of each page is the distance its page break still
+  // * lacks after the balancers of the pages before it (shift). Reading the
+  // * position again after each balancer would make the browser lay out the
+  // * whole document once per page.
+  // *
+  // * The positions and the balancers are exact, in fractions of a pixel.
+  // * Whole pixels are not exact enough to put a page break on its paper:
+  // * - offsetTop is rounded for each positioned parent of the element, so a
+  // *   page break inside a few positioned parents may be read 1px away from
+  // *   where it is;
+  // * - far down a long document the browser keeps positions in steps of up
+  // *   to 1/16px, so a page break that lies near half a pixel may be read
+  // *   1px higher or lower once the content above it has moved.
+  // * The validator checks the page breaks in the same exact positions, so
+  // * that the preview and its check measure in the same way.
+  _balanceFooters(footers) {
+    const positions = footers.map(footer => this._readSeparatorTops(footer));
+    let shift = 0;
+    footers.forEach((footer, i) => {
+      const { pageSeparatorTop, paperSeparatorTop, contentSeparatorTop, exactPageSeparatorTop, exactContentSeparatorTop } = positions[i];
+      const balancer = exactPageSeparatorTop - (exactContentSeparatorTop + shift);
+      // * The tops are read before any balancer is set: shift is how far the
+      // * balancers of the pages before this one move it.
+      this._debug._ && console.log({
+        balancingFooter: footer.balancingFooter,
+        contentSeparatorTop, paperSeparatorTop, pageSeparatorTop,
+        exactContentSeparatorTop, exactPageSeparatorTop, shift, balancer,
+      });
+      shift += balancer;
+      this._setBalancer(footer, balancer);
+    });
 
+    this._debug._ && this._logPageBreaksOffPaper(footers);
+  }
+
+  // * Debug only: reads the page breaks once more, right after the balancers
+  // * are set, and logs each one that is off its paper by half a pixel or
+  // * more, the same limit as Check 1 of the validator (see validator.js).
+  // * The validator checks this later, after the table of contents and the
+  // * deferred rendering of the page, so it cannot tell what moved a page
+  // * break. This read can: a page break off its paper here was put there by
+  // * the balancers themselves; one that is off only in the validator was
+  // * moved by something that changed after the preview.
+  // * A page break that is off moves all the page breaks after it, so they
+  // * are logged too: the problem starts at the first page logged.
+  // * It makes the browser lay out the document once more, so it does not
+  // * run outside the debug mode.
+  _logPageBreaksOffPaper(footers) {
+    footers.forEach(({ contentSeparator, pageSeparator, pageIndex }) => {
+      const difference = this._getExactTop(contentSeparator) - this._getExactTop(pageSeparator);
+      Math.abs(difference) >= 0.5 && console.warn(
+        `[preview] [pages: ${pageIndex}-${pageIndex + 1}] right after balancing, the page break is ${difference}px off its paper.`,
+        contentSeparator,
+      );
+    });
+  }
+
+  _readSeparatorTops({ pageSeparator, paperSeparator, contentSeparator, balancingFooter, pageIndex }) {
     const pageSeparatorTop = this._node.getTop(pageSeparator, this._root);
     const paperSeparatorTop = this._node.getTop(paperSeparator, this._root);
     const contentSeparatorTop = this._node.getTop(contentSeparator, this._root);
@@ -442,9 +542,22 @@ export default class Preview {
       paperSeparatorTop, pageSeparatorTop,
     });
 
-    const balancer = pageSeparatorTop - contentSeparatorTop;
-    this._debug._ && console.log({balancingFooter, contentSeparatorTop, paperSeparatorTop, pageSeparatorTop});
+    return {
+      pageSeparatorTop,
+      paperSeparatorTop,
+      contentSeparatorTop,
+      exactPageSeparatorTop: this._getExactTop(pageSeparator),
+      exactContentSeparatorTop: this._getExactTop(contentSeparator),
+    };
+  }
 
+  // * The position of the element from the top of the root, in fractions of
+  // * a pixel.
+  _getExactTop(element) {
+    return element.getBoundingClientRect().top - this._root.getBoundingClientRect().top;
+  }
+
+  _setBalancer({ balancingFooter, contentSeparator, pageIndex }, balancer) {
     this._DOM.setStyles(balancingFooter, { 'margin-bottom': balancer + 'px' });
 
     // * Compensate accumulated rounding errors caused by integer DOM offsets

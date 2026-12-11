@@ -65,7 +65,13 @@ Each pause costs a few milliseconds: in it the browser does its own work on
 the large document. The async code that the pauses need costs nothing that
 can be measured. So the cost depends on how often the layout pauses.
 
-The layout time, median of 3 runs on a free computer:
+The layout time, median of 3 runs on a free computer. These numbers were
+measured before the preview was made faster (see `_processPages` in
+`src/preview.js`): the total time then included a preview that took
+seconds, and now takes tens of milliseconds. So the times and the shares
+below are not the current ones. They are to be measured again after the
+work on the speed of the layout of the pages, which changes these times
+too.
 
 | Document | Without pauses | Async, no pauses | Every 50 ms | Every 250 ms | Every 1000 ms |
 |---|---|---|---|---|---|

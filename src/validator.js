@@ -30,6 +30,15 @@ export default class Validator {
     this._validateLayout();
   }
 
+  // * Checks that the preview is computed correctly: the content of every
+  // * page lies on its sheet of paper and fits on it. A page that does not
+  // * fit overflows in print: its end lies on the bottom margin of the sheet,
+  // * and a larger overflow adds an extra, mostly empty page. Every problem
+  // * found is a layout issue, and with consoleAssert it fails the assertion
+  // * below, so that a test catches it and the bug in the layout that caused
+  // * it can be fixed.
+  // * It runs after the preview and after the deferred rendering of the page
+  // * (see app.js), so that it sees the final sizes of the content.
   _validateLayout() {
     const pagesWithOverflow = this._collectPageOverflowAssertions();
 
@@ -77,6 +86,27 @@ export default class Validator {
 
     const pagesWithOverflow = {};
 
+    // * Check 1: every page of the content starts on its own sheet of paper.
+    // *
+    // * The preview puts each page break of the content on its sheet with
+    // * the balancer of the page (see _balanceFooters in preview.js). If a
+    // * page break is lower than its sheet, the content above it has grown
+    // * taller than the page it was computed for, for example because an
+    // * element changed its size after the preview was built: that page
+    // * overflows by the difference. If a page break is higher than its
+    // * sheet, the pages are not where they were computed either. Both are
+    // * reported.
+    // *
+    // * The positions are compared exactly, in fractions of a pixel, the same
+    // * way the preview measured them when it set the balancers. In whole
+    // * pixels a page break that lies on its sheet could still be read 1px
+    // * away, because offsetTop is rounded separately for each positioned
+    // * parent of the element.
+    // *
+    // * A difference smaller than half a pixel is not reported. The browser
+    // * does not keep positions more exactly than that: far down a long
+    // * document it keeps them in steps of up to 1/16px.
+
     // * Separators/balancers.
     const paperGapElements = [...this._DOM.getAllElements(paperGapSelector)];
     const pageGapElements = [...this._DOM.getAllElements(pageGapSelector)];
@@ -87,12 +117,14 @@ export default class Validator {
         pageGapElements,
       }
     );
-    const paperGapTops = paperGapElements.map(paperGap => this._node.getTop(paperGap, this._root));
-    const pageGapTops = pageGapElements.map(pageGap => this._node.getTop(pageGap, this._root));
+    const exactTop = element => element.getBoundingClientRect().top - this._root.getBoundingClientRect().top;
+    const gapTolerancePx = 0.5;
+    const paperGapTops = paperGapElements.map(exactTop);
+    const pageGapTops = pageGapElements.map(exactTop);
     for (let index = 0; index < paperGapTops.length; index += 1) {
       const paperGapTop = paperGapTops[index];
       const pageGapTop = pageGapTops[index];
-      if (paperGapTop !== pageGapTop) {
+      if (Math.abs(paperGapTop - pageGapTop) >= gapTolerancePx) {
         // * Here is an array of elements collected in sequence, with indices from zero without skips.
         // * Therefore, the page number is the 'index + 1'.
         const problemPageNumber = index + 1;
@@ -102,6 +134,14 @@ export default class Validator {
         (pagesWithOverflow[problemPageNumber] ??= {}).gapDifference = Math.abs(pageGapTop - paperGapTop);
       }
     }
+
+    // * Check 2: the content of every page ends within the body of its page.
+    // *
+    // * The body of a page is the part of its sheet between the header and
+    // * the footer. The last element of each page, which the layout registers
+    // * as the end of the page, must end above the bottom of the body. If it
+    // * ends below, the content of the page does not fit on its sheet: the
+    // * page overflows by the difference.
 
     // * Page ends and page bodies/
     // * - there can be different numbers for bodySpacerElements / pageEndElements,
