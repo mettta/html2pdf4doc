@@ -73,6 +73,20 @@ after that, the row needs to be reduced to fit a full page
 
 ## Paragraphs
 
+A paragraph is cut between two of its lines. The task is to find this
+place exactly, and its position measured from the root of the content
+flow. The browser gives the positions of elements, not of lines of text,
+so `src/node/elements/paragraph.js` turns the lines into elements: it
+wraps text nodes in tags, puts each word in a tag of its own, finds the
+words that start a new line, and builds one element for each line. An
+inline element that goes on over several lines, such as a long link, is
+copied once for each line, with only that line inside
+(`cloneAndCleanOutsideRange`). A line element can then start a page: its
+top is the top of the new page, and the preview later inserts the page
+break before it. The page break is a block that makes the gap between
+pages in the preview and holds the element that tells the printer to
+start a new page.
+
 `src/node/elements/paragraph.js` keeps the first two and the last two lines
 of a paragraph together, so a break never leaves one line alone. A
 paragraph of three lines or less is not divided.
@@ -210,6 +224,26 @@ The full rules, with the reasons, are in
 
 - Measuring the page is expensive for the browser. Good code reuses
   measurements it already has and does not add passes over the document.
+- What costs time is reading a position or a size after the DOM has
+  changed. The browser then lays out the document again before it
+  answers. Reads with no change between them are cheap. In Chrome such a
+  layout goes over all the children of the element in which the change
+  was made, even when only one of them changed. In a long document whose
+  elements are all children of one element, each layout costs more the
+  longer the document is. A few such layouts on every page make the time
+  of the layout grow with the square of the number of pages.
+- So the order matters: first read everything that is needed, then
+  write. A PRE is divided this way, and its time grows in step with its
+  length. A probe works the other way: it inserts a temporary element,
+  reads its position or size, and removes it, so every probe costs a new
+  layout. Probes are used in `getLineHeight`, `getBottomWithMargin`,
+  `getEmptyNodeHeightByProbe`, `getTableRowHeight` and
+  `getTableRowShellHeightByTD` (`src/node/modules/getters.js`), and the
+  division of a paragraph into lines works in the same way.
+- The library turns off `contain` and `content-visibility` for all
+  elements of the content flow (`src/utils/forceLayoutParticipation.js`),
+  so that the document cannot make the browser skip the layout of parts
+  of it.
 - Values from `offsetTop` and `offsetHeight` are whole pixels, while a
   collapsed border can add half a pixel. Some windows keep 1px in reserve
   for this.
