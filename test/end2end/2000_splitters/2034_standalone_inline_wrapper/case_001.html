@@ -44,9 +44,9 @@
   <div filler style="height:80px"></div>
   <div data-testid="test-block">
     <!--
-      It is expected that although the analyzer will enter <tt>
-      and detect a set of inline elements, it will include the parent (<tt>)
-      in complexTextBlock, thereby preventing styles from breaking.
+      The block holds only <tt> with text and inline elements in it, so it is
+      divided as a paragraph. It is expected that each group of lines gets
+      its own part of <tt>, so that the styles of <tt> are not broken.
     -->
     <tt>
       Culpa aliquip cupidatat fugiat sit consequat voluptate aliquip pariatur labore eiusmod sunt.

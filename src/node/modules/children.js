@@ -311,12 +311,92 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { 
     //       return acc
     //     }, []);
 
+  } else if (_isTextBlock.call(this, node, nodeComputedStyle)) {
+    // * A block with only text and inline elements in it is a paragraph:
+    // * it is divided into lines as it is. Preparing its children first
+    // * would wrap its text in tags, and each such change makes the browser
+    // * lay out the document again before the lines are measured.
+    _isDebug(this) && console.info('💚 text block', node);
+    children = this._paragraph.split(node) || [];
+
   } else {
     _isDebug(this) && console.info(`💚 found some node - use main this.getPreparedChildren() for:`, node);
     children = this.getPreparedChildren(node);
   }
 
   return children
+}
+
+/**
+ * Tells whether the node is a block whose content is only text and inline
+ * elements, such as a paragraph. Only reads.
+ * There must be some text in it. A block with only images or other media
+ * on its lines is left to the rules for media, which can reduce an image
+ * to fit (see getAtomicType and MEDIA_POLICY.md).
+ * An inline element is not taken as a text block even with such content:
+ * its lines are made blocks when it is divided, and inside an inline
+ * element they would break its look, such as its background
+ * (see the inline wrapper in getPreparedChildren).
+ *
+ * @this {Node}
+ */
+function _isTextBlock(node, nodeComputedStyle) {
+  if (this.isInline(node, nodeComputedStyle) || nodeComputedStyle.display === 'contents') {
+    return false;
+  }
+
+  let hasText = false;
+  const hasOnlyInlineContent = (element) => {
+    for (const child of this._DOM.getChildNodes(element)) {
+      if (this.isSignificantTextNode(child)) {
+        hasText = true;
+        continue;
+      }
+      if (!this._DOM.isElementNode(child)) {
+        continue;
+      }
+      if (this.isSTYLE(child) || this.shouldSkipFlowElement(child, { context: 'isTextBlock' })) {
+        continue;
+      }
+      const style = this._DOM.getComputedStyle(child);
+      if (style.display === 'none') {
+        continue;
+      }
+      // * The display is read from the style and not taken from isInline,
+      // * because an SVG or a formula is not an HTML element, and it can
+      // * stand inside a line too.
+      if (!_isInlineLevel(style.display) && style.display !== 'contents') {
+        return false;
+      }
+      // * A plain inline element may hold blocks: an unknown tag, such as
+      // * a custom element, is inline by default, and the page may put
+      // * paragraphs inside it. An inline-block, an image or an SVG keeps
+      // * its content inside itself, as one piece of a line.
+      if (this.isPlainInline(child, style) && !hasOnlyInlineContent(child)) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  return hasOnlyInlineContent(node) && hasText;
+}
+
+function _isInlineLevel(display) {
+  return display.startsWith('inline') || display === 'math' || display === 'ruby';
+}
+
+/**
+ * An inline element whose content runs on in the lines of its parent, as
+ * the text of a link does. An image, an SVG, a formula or an inline-block
+ * is a whole piece of a line, and its content is not part of the lines.
+ *
+ * @this {Node}
+ */
+export function isPlainInline(element, style) {
+  return (style.display === 'inline' || style.display === 'contents')
+    && element.namespaceURI === 'http://www.w3.org/1999/xhtml'
+    && !this.isReplacedElement(element);
 }
 
 /**

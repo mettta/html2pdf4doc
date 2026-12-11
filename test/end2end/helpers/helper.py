@@ -308,9 +308,10 @@ class Helper:
         )
 
     def assert_element_contains(self, element_xpath, text: str) -> None:
+        # The text may be right in the element or in an element inside it.
         self.test_case.assert_element(
             f"{element_xpath}"
-            f"//*[contains(., '{text}')]",
+            f"/descendant-or-self::*[contains(., '{text}')]",
             by=By.XPATH,
         )
 
