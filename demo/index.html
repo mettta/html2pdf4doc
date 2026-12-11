@@ -138,6 +138,15 @@
       <li><a href="tables/nested_table.html">Table inside a table cell</a>
         <span class="demo-essence">A short table and a long table, each inside a cell of another table.</span>
         <span class="demo-short">Expected: The short one is kept whole; the long one is replaced with a note.</span></li>
+      <li><a href="tables/block_at_the_start_of_a_row.html">Image at the start of a table row</a>
+        <span class="demo-essence">A table row starts with an image of 265px, followed by paragraphs; the image is a little taller than the space left.</span>
+        <span class="demo-short">Expected: The image is reduced a little and stays on page 1; the paragraphs go to page 2.</span></li>
+      <li><a href="tables/no_scale_in_a_row_reduced_here.html">Image that must keep its size, in a row, reduced here</a>
+        <span class="demo-essence">A table row starts with an image of 700px that must keep its size; it is taller than a page, and page 1 has most of a page left.</span>
+        <span class="demo-short">Expected: The image is reduced on page 1; the text after it goes to page 2.</span></li>
+      <li><a href="tables/no_scale_in_a_row_moves.html">Image that must keep its size, in a row, moves</a>
+        <span class="demo-essence">The same row, lower on page 1: the room left is less than 3/4 of the room on a new page.</span>
+        <span class="demo-short">Expected: The image moves to page 2 with its row and is reduced there.</span></li>
     </ol>
   </section>
   <section>
@@ -162,6 +171,12 @@
       <li><a href="parts/row_taller_than_a_page.html">Row of text taller than a page</a>
         <span class="demo-essence">A table row holds paragraphs of text taller than a page.</span>
         <span class="demo-short">Expected: The row is cut between lines of text into parts, one part per page.</span></li>
+      <li><a href="parts/grid_cells_aligned_to_the_bottom.html">Grid with labels aligned to the bottom</a>
+        <span class="demo-essence">A grid of short labels and texts of 8 lines; each label is at the bottom of its text (align-items: end).</span>
+        <span class="demo-short">Expected: The grid is cut into parts, rows are cut between lines; no part goes past the bottom of a page.</span></li>
+      <li><a href="parts/no_signposts.html">Table without signposts</a>
+        <span class="demo-essence">A long table, with the signposts turned off: data-split-label-height=&quot;0&quot;.</span>
+        <span class="demo-short">Expected: The table is cut into parts with no &quot;continued&quot; notes; each part has more rows.</span></li>
     </ol>
   </section>
   <section>
@@ -171,6 +186,15 @@
       <li><a href="reports/issue_in_the_panel.html">Issue shown in the status panel</a>
         <span class="demo-essence">A grid of a requirement: a title 300px tall that must not end a page, then an image that does not fit under it.</span>
         <span class="demo-short">Expected: The image is reduced beyond the usual limit; the panel shows 1 issue.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Progress</h2>
+    <p class="demo-intro">On a long document the layout takes time. While it works, the panel at the bottom right of the window shows the stage and a progress bar: first the share of the document laid out and the last page found, then the page of the preview that is built out of all pages. The same steps are sent as the html2pdf4doc:progress event, and written to the browser console about once a second. See "Progress" in the README and docs/developer/PROGRESS.md.</p>
+    <ol>
+      <li><a href="progress/long_document.html">Long document</a>
+        <span class="demo-essence">A document of text with 960 chapters of 8 paragraphs each, about 1400 pages.</span>
+        <span class="demo-short">Expected: The panel shows the progress of the layout and of the preview, then the number of pages.</span></li>
     </ol>
   </section>
 </body>

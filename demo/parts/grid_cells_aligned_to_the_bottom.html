@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Grid with labels aligned to the bottom</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-labels {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 0 8px;
+      align-items: end;
+    }
+
+    .demo-labels .label {
+      background: var(--demo-protected);
+      line-height: 18px;
+    }
+
+    .demo-labels .text {
+      background: var(--demo-box);
+      line-height: 18px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Parts of tables</p>
+    <h1>Grid with labels aligned to the bottom</h1>
+    <p class="demo-essence">A grid of short labels and texts of 8 lines; each label is at the bottom of its text (align-items: end).</p>
+    <h2>Expected</h2>
+    <p>A row that does not fit is cut between the lines of its text, and its label stays at the bottom of each piece. A part of the grid starts at the top of its first row, which is the top of the text, not of the label. The room of a part is counted from there, so each part fits on its page.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2094_grid_row_window</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-labels">
+      <div class="label">Label 1</div><div class="text">Text 1, line 1<br>Text 1, line 2<br>Text 1, line 3<br>Text 1, line 4<br>Text 1, line 5<br>Text 1, line 6<br>Text 1, line 7<br>Text 1, line 8</div>
+      <div class="label">Label 2</div><div class="text">Text 2, line 1<br>Text 2, line 2<br>Text 2, line 3<br>Text 2, line 4<br>Text 2, line 5<br>Text 2, line 6<br>Text 2, line 7<br>Text 2, line 8</div>
+      <div class="label">Label 3</div><div class="text">Text 3, line 1<br>Text 3, line 2<br>Text 3, line 3<br>Text 3, line 4<br>Text 3, line 5<br>Text 3, line 6<br>Text 3, line 7<br>Text 3, line 8</div>
+      <div class="label">Label 4</div><div class="text">Text 4, line 1<br>Text 4, line 2<br>Text 4, line 3<br>Text 4, line 4<br>Text 4, line 5<br>Text 4, line 6<br>Text 4, line 7<br>Text 4, line 8</div>
+      <div class="label">Label 5</div><div class="text">Text 5, line 1<br>Text 5, line 2<br>Text 5, line 3<br>Text 5, line 4<br>Text 5, line 5<br>Text 5, line 6<br>Text 5, line 7<br>Text 5, line 8</div>
+      <div class="label">Label 6</div><div class="text">Text 6, line 1<br>Text 6, line 2<br>Text 6, line 3<br>Text 6, line 4<br>Text 6, line 5<br>Text 6, line 6<br>Text 6, line 7<br>Text 6, line 8</div>
+      <div class="label">Label 7</div><div class="text">Text 7, line 1<br>Text 7, line 2<br>Text 7, line 3<br>Text 7, line 4<br>Text 7, line 5<br>Text 7, line 6<br>Text 7, line 7<br>Text 7, line 8</div>
+      <div class="label">Label 8</div><div class="text">Text 8, line 1<br>Text 8, line 2<br>Text 8, line 3<br>Text 8, line 4<br>Text 8, line 5<br>Text 8, line 6<br>Text 8, line 7<br>Text 8, line 8</div>
+      <div class="label">Label 9</div><div class="text">Text 9, line 1<br>Text 9, line 2<br>Text 9, line 3<br>Text 9, line 4<br>Text 9, line 5<br>Text 9, line 6<br>Text 9, line 7<br>Text 9, line 8</div>
+      <div class="label">Label 10</div><div class="text">Text 10, line 1<br>Text 10, line 2<br>Text 10, line 3<br>Text 10, line 4<br>Text 10, line 5<br>Text 10, line 6<br>Text 10, line 7<br>Text 10, line 8</div>
+      <div class="label">Label 11</div><div class="text">Text 11, line 1<br>Text 11, line 2<br>Text 11, line 3<br>Text 11, line 4<br>Text 11, line 5<br>Text 11, line 6<br>Text 11, line 7<br>Text 11, line 8</div>
+      <div class="label">Label 12</div><div class="text">Text 12, line 1<br>Text 12, line 2<br>Text 12, line 3<br>Text 12, line 4<br>Text 12, line 5<br>Text 12, line 6<br>Text 12, line 7<br>Text 12, line 8</div>
+    </div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-labels">
+      <div class="label">Label 1</div><div class="text">Text 1, line 1<br>Text 1, line 2<br>Text 1, line 3<br>Text 1, line 4<br>Text 1, line 5<br>Text 1, line 6<br>Text 1, line 7<br>Text 1, line 8</div>
+      <div class="label">Label 2</div><div class="text">Text 2, line 1<br>Text 2, line 2<br>Text 2, line 3<br>Text 2, line 4<br>Text 2, line 5<br>Text 2, line 6<br>Text 2, line 7<br>Text 2, line 8</div>
+      <div class="label">Label 3</div><div class="text">Text 3, line 1<br>Text 3, line 2<br>Text 3, line 3<br>Text 3, line 4<br>Text 3, line 5<br>Text 3, line 6<br>Text 3, line 7<br>Text 3, line 8</div>
+      <div class="label">Label 4</div><div class="text">Text 4, line 1<br>Text 4, line 2<br>Text 4, line 3<br>Text 4, line 4<br>Text 4, line 5<br>Text 4, line 6<br>Text 4, line 7<br>Text 4, line 8</div>
+      <div class="label">Label 5</div><div class="text">Text 5, line 1<br>Text 5, line 2<br>Text 5, line 3<br>Text 5, line 4<br>Text 5, line 5<br>Text 5, line 6<br>Text 5, line 7<br>Text 5, line 8</div>
+      <div class="label">Label 6</div><div class="text">Text 6, line 1<br>Text 6, line 2<br>Text 6, line 3<br>Text 6, line 4<br>Text 6, line 5<br>Text 6, line 6<br>Text 6, line 7<br>Text 6, line 8</div>
+      <div class="label">Label 7</div><div class="text">Text 7, line 1<br>Text 7, line 2<br>Text 7, line 3<br>Text 7, line 4<br>Text 7, line 5<br>Text 7, line 6<br>Text 7, line 7<br>Text 7, line 8</div>
+      <div class="label">Label 8</div><div class="text">Text 8, line 1<br>Text 8, line 2<br>Text 8, line 3<br>Text 8, line 4<br>Text 8, line 5<br>Text 8, line 6<br>Text 8, line 7<br>Text 8, line 8</div>
+      <div class="label">Label 9</div><div class="text">Text 9, line 1<br>Text 9, line 2<br>Text 9, line 3<br>Text 9, line 4<br>Text 9, line 5<br>Text 9, line 6<br>Text 9, line 7<br>Text 9, line 8</div>
+      <div class="label">Label 10</div><div class="text">Text 10, line 1<br>Text 10, line 2<br>Text 10, line 3<br>Text 10, line 4<br>Text 10, line 5<br>Text 10, line 6<br>Text 10, line 7<br>Text 10, line 8</div>
+      <div class="label">Label 11</div><div class="text">Text 11, line 1<br>Text 11, line 2<br>Text 11, line 3<br>Text 11, line 4<br>Text 11, line 5<br>Text 11, line 6<br>Text 11, line 7<br>Text 11, line 8</div>
+      <div class="label">Label 12</div><div class="text">Text 12, line 1<br>Text 12, line 2<br>Text 12, line 3<br>Text 12, line 4<br>Text 12, line 5<br>Text 12, line 6<br>Text 12, line 7<br>Text 12, line 8</div>
+    </div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

@@ -45,17 +45,9 @@ PAGE = '''<!doctype html>
     <h2>Expected</h2>
 {expected}
 {tests}  </div>
-
-  <input type="checkbox" class="demo-original-switch" id="show-original">
-  <label class="demo-original-label" for="show-original"></label>
-
+{original_switch}
   <div class="demo-stage">
-    <div class="demo-original">
-      <div class="demo-original-content">
-{body}
-      </div>
-    </div>
-
+{original}
     <div html2pdf4doc>
 {body}
     </div>
@@ -165,10 +157,25 @@ def section(folder, title, intro):
     SECTIONS.append(dict(folder=folder, title=title, intro=intro, cases=[]))
 
 
-def case(slug, title, essence, short, expected, body, style='', config='', tests=()):
+# * original: show the switch to the source HTML of the case. A long
+# * document leaves it out, so that its content is not in the page twice.
+def case(slug, title, essence, short, expected, body, style='', config='', tests=(), original=True):
     SECTIONS[-1]['cases'].append(dict(
         slug=slug, title=title, essence=essence, short=short, expected=expected,
-        body=body, style=style, config=config, tests=tests))
+        body=body, style=style, config=config, tests=tests, original=original))
+
+
+ORIGINAL_SWITCH = '''
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+'''
+
+ORIGINAL = '''    <div class="demo-original">
+      <div class="demo-original-content">
+{body}
+      </div>
+    </div>
+'''
 
 
 # * ------------------------------------------------------------------
@@ -637,6 +644,46 @@ case('nested_table', 'Table inside a table cell',
      tests=['test/end2end/2000_splitters/2085_table_nested'])
 
 
+case('block_at_the_start_of_a_row', 'Image at the start of a table row',
+     'A table row starts with an image of 265px, followed by paragraphs; the image is a little taller than the space left.',
+     'The image is reduced a little and stays on page 1; the paragraphs go to page 2.',
+     ['The row is cut after the image. The image keeps more than 80% of its '
+      'height in the space left, so it is reduced and starts the row on '
+      'page 1, as it would in the main flow. The paragraphs after it are not '
+      'reduced: they go on in the next part of the row, on page 2.'],
+     pusher(200)
+     + f'    <table><tr><td>Row 1</td></tr><tr><td>{img(265, 265)}{text(3)}</td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     tests=['test/end2end/2000_splitters/2083_row_first_block'])
+
+case('no_scale_in_a_row_reduced_here', 'Image that must keep its size, in a row, reduced here',
+     'A table row starts with an image of 700px that must keep its size; it is taller than a page, and page 1 has most of a page left.',
+     'The image is reduced on page 1; the text after it goes to page 2.',
+     ['The image is taller than the room a row gets on any page, so it is '
+      'reduced in any case. The room left on page 1 is at least 3/4 of the '
+      'room on a new page, so moving the image would keep almost nothing of '
+      'its size and would leave page 1 empty. It is reduced on page 1.'],
+     pusher(40)
+     + f'    <table><tr><td>Row 1</td></tr><tr><td>{img(233, 700, " data-keep", src=STAR_TALL)}<p>Text after the image.</p></td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     config="\n    data-no-scale-selectors='[data-keep]'",
+     tests=['test/end2end/2000_splitters/2087_row_no_scale'])
+
+case('no_scale_in_a_row_moves', 'Image that must keep its size, in a row, moves',
+     'The same row, lower on page 1: the room left is less than 3/4 of the room on a new page.',
+     'The image moves to page 2 with its row and is reduced there.',
+     ['On page 2 the image keeps noticeably more of its size than on page 1, '
+      'so it moves there with its row, and is reduced to the room of a '
+      'part. Page 1 ends with row 1.'],
+     pusher(200)
+     + f'    <table><tr><td>Row 1</td></tr><tr><td>{img(233, 700, " data-keep", src=STAR_TALL)}<p>Text after the image.</p></td></tr></table>\n'
+     + after(),
+     style=TABLE_STYLE,
+     config="\n    data-no-scale-selectors='[data-keep]'",
+     tests=['test/end2end/2000_splitters/2087_row_no_scale'])
+
 # * ------------------------------------------------------------------
 section('parts', 'Parts of tables', """A table taller than the space left is
 cut between its rows into parts, one part per page. Each part repeats the
@@ -732,6 +779,36 @@ case('row_taller_than_a_page', 'Row of text taller than a page',
      style=PARTS_STYLE,
      tests=['test/end2end/2000_splitters/2084_row_parts_text'])
 
+case('grid_cells_aligned_to_the_bottom', 'Grid with labels aligned to the bottom',
+     'A grid of short labels and texts of 8 lines; each label is at the bottom of its text (align-items: end).',
+     'The grid is cut into parts, rows are cut between lines; no part goes past the bottom of a page.',
+     ['A row that does not fit is cut between the lines of its text, and its '
+      'label stays at the bottom of each piece. A part of the grid starts at '
+      'the top of its first row, which is the top of the text, not of the '
+      'label. The room of a part is counted from there, so each part fits on '
+      'its page.'],
+     '    <div class="demo-labels">\n'
+     + ''.join(f'      <div class="label">Label {i}</div><div class="text">{lines(8, f"Text {i}, line")}</div>\n'
+               for i in range(1, 13))
+     + '    </div>\n' + after(),
+     style='  <style>\n    .demo-labels {\n      display: grid;\n      grid-template-columns: 120px 1fr;\n'
+           '      gap: 0 8px;\n      align-items: end;\n    }\n\n'
+           '    .demo-labels .label {\n      background: var(--demo-protected);\n      line-height: 18px;\n    }\n\n'
+           '    .demo-labels .text {\n      background: var(--demo-box);\n      line-height: 18px;\n    }\n  </style>\n',
+     tests=['test/end2end/2000_splitters/2094_grid_row_window'])
+
+case('no_signposts', 'Table without signposts',
+     'A long table, with the signposts turned off: data-split-label-height="0".',
+     'The table is cut into parts with no "continued" notes; each part has more rows.',
+     ['Without the signposts, a part of the table takes the whole page, and '
+      'the room they would take goes to the rows. The THEAD is repeated in '
+      'each part as usual.'],
+     pusher(200) + table(rows(45)) + after(),
+     style=PARTS_STYLE,
+     config="\n    data-split-label-height='0'",
+     tests=['test/end2end/2000_splitters/2096_table_part_windows',
+            'test/end2end/2000_splitters/2098_split_label_height'])
+
 # * ------------------------------------------------------------------
 section('reports', 'Reports', """While the library works, a panel at the
 bottom right of the window shows its progress; at the end it shows the
@@ -760,6 +837,38 @@ case('issue_in_the_panel', 'Issue shown in the status panel',
      config="\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'",
      tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
 
+# * ------------------------------------------------------------------
+section('progress', 'Progress', """On a long document the layout takes
+time. While it works, the panel at the bottom right of the window shows the
+stage and a progress bar: first the share of the document laid out and the
+last page found, then the page of the preview that is built out of all
+pages. The same steps are sent as the html2pdf4doc:progress event, and
+written to the browser console about once a second. See "Progress" in the
+README and docs/developer/PROGRESS.md.""")
+
+
+def long_document(chapters):
+    parts = []
+    for i in range(1, chapters + 1):
+        parts.append(f'    <h2>Chapter {i}</h2>\n    {text(8, i)}\n')
+    return ''.join(parts)
+
+
+case('long_document', 'Long document',
+     'A document of text with 960 chapters of 8 paragraphs each, about 1400 pages.',
+     'The panel shows the progress of the layout and of the preview, then the number of pages.',
+     ['Reload the page and watch the panel. While the pages are found, it '
+      'shows "Laying out the pages" with the share of the document and the '
+      'number of the last page. Then it shows "Building the preview: page N '
+      'of M". At the end it shows the number of pages and the time.',
+      'The whole run takes several seconds even on a fast computer. The '
+      'source HTML is not shown here, so that the long text is not in the '
+      'page twice.'],
+     long_document(960),
+     tests=['test/performance'],
+     original=False)
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
@@ -787,6 +896,8 @@ def main():
                 expected=paragraphs(c['expected']),
                 tests=tests,
                 body=c['body'].rstrip('\n'),
+                original_switch=ORIGINAL_SWITCH if c['original'] else '',
+                original=ORIGINAL.format(body=c['body'].rstrip('\n')) if c['original'] else '',
                 style=c['style'],
                 config=c['config'],
             ))
