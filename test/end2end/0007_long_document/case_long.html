@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>A long document: page breaks far down the document</title>
+  <script
+    defer
+    data-console-assert="true"
+    data-status-panel="none"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .block {
+    height: 433.37px;
+    background: #eef;
+  }
+</style>
+
+<body>
+<!--
+    1000 blocks, one on each page. The last pages lie more than 600 000px
+    from the top of the document. That far down, the browser keeps
+    positions in steps of up to 1/16px, so a position read in whole pixels
+    may be 1px off once the content above it has moved. The height of the
+    blocks has a fraction of a pixel, so that the page breaks lie at many
+    different fractions, some of them near half a pixel, where this
+    happens. The preview must still put every page break on its sheet of
+    paper, and the validator must find no overflow.
+    Expected: 1000 pages, no layout issue.
+    The blocks are made by the script below before the library starts, so
+    that the file stays small. Text is not needed here and would make the
+    layout slow.
+-->
+  <div id="content"></div>
+  <script>
+    let html = '';
+    for (let i = 0; i < 1000; i++) {
+      html += '<div class="block"></div>';
+    }
+    document.getElementById('content').innerHTML = html;
+    document.currentScript.remove();
+  </script>
+</body>
+
+</html>
