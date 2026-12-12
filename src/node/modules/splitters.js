@@ -13,6 +13,9 @@ export function splitTextByLinesGreedy(string) {
   return arr
 }
 
+// LEGACY(paragraph-lines): called only by code that is not called: the
+// methods of Paragraph with the same mark (see Paragraph.split) and
+// prepareSplittedNode below.
 /**
 * @this {Node}
 */

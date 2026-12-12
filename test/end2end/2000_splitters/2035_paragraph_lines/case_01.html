@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    p { margin: 0 0 12px; width: 500px; }
+  </style>
+  <script
+    defer
+    data-console-assert="true"
+    data-print-height='400px'
+    data-print-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+<!--
+  Paragraphs whose lines are hard to tell apart by the boxes of their words:
+  a small line height, so that the boxes of two lines overlap; inline
+  elements with their own line height, font size or vertical-align, so that
+  the lines are of different heights; inline-blocks and SVG in the lines;
+  inline elements with padding, border and margin that are cut; text aligned
+  to the center, the right side, both sides; an indent of the first line;
+  right-to-left text; line breaks; a word longer than a line.
+
+  Each paragraph is longer than a page, so it is always divided into lines.
+  It is expected that the division does not move any letter: the groups of
+  lines must look exactly as the paragraph looked before it was divided.
+  And that each line is found: the first two and the last two lines make
+  one group each, every other line is a group of its own.
+
+  The paragraphs are made by the script below, and the script also writes
+  down where each letter is before the library runs (window.before).
+  The paragraphs are 500px wide, the width of the content of the page,
+  so that they are measured at the same width as in the layout.
+-->
+<script>
+  const T = 'Culpa aliquip cupidatat fugiat sit consequat voluptate aliquip pariatur labore eiusmod sunt. '
+    + 'Esse dolor tempor minim exercitation occaecat laboris aliqua mollit duis ea. '
+    + 'Proident do duis minim sit officia duis occaecat. ';
+  const HE = 'שלום עולם זהו טקסט לבדיקה של שורות בפסקה ארוכה מאוד. ';
+  const text = (n, t = T) => t.repeat(n).trim();
+  // * Every seventh word is put into the given inline element.
+  const mixed = (make, t = T) => text(12, t).split(' ')
+    .map((word, i) => i % 7 === 3 ? make(word, i) : word).join(' ');
+
+  // * [name, style of the paragraph, content, empty lines made by BR]
+  const CASES = [
+    ['line-height-1', 'line-height: 1', text(12)],
+    ['line-height-0.8', 'line-height: 0.8', text(12)],
+    ['line-height-0.5', 'line-height: 0.5', text(12)],
+    ['inline-line-height', 'line-height: 1.5', mixed(w => `<span style="line-height: 3">${w}</span>`)],
+    ['inline-line-height-small-parent', 'line-height: 0.5', mixed(w => `<span style="line-height: 3">${w}</span>`)],
+    ['inline-big-font', 'line-height: 1.2', mixed(w => `<span style="font-size: 2em">${w}</span>`)],
+    ['sup-sub', 'line-height: 1.2', mixed((w, i) => i % 2 ? `<sup>${w}</sup>` : `<sub>${w}</sub>`)],
+    ['sup-big-small-parent', 'line-height: 0.8', mixed(w => `<sup style="font-size: 1.5em">${w}</sup>`)],
+    ['vertical-align-top', 'line-height: 1.2', mixed(w => `<span style="vertical-align: top; font-size: 1.8em">${w}</span>`)],
+    ['vertical-align-bottom', 'line-height: 1.2', mixed(w => `<span style="vertical-align: bottom; font-size: 1.8em">${w}</span>`)],
+    ['vertical-align-middle', 'line-height: 1.2', mixed(w => `<span style="vertical-align: middle; font-size: 1.8em">${w}</span>`)],
+    ['vertical-align-px', 'line-height: 1.2', mixed((w, i) => `<span style="vertical-align: ${i % 2 ? 10 : -8}px">${w}</span>`)],
+    ['inline-block', 'line-height: 1.2', mixed(w => `<span style="display: inline-block; height: 40px; vertical-align: middle; background: #ddf">${w}</span>`)],
+    ['inline-svg', 'line-height: 1.2', mixed((w, i) => `<svg width="30" height="${12 + (i * 5) % 40}" style="background: #ddf"></svg>`)],
+    ['nowrap', 'line-height: 1.2', mixed(w => `<span style="white-space: nowrap">${w} and some more words</span>`)],
+    ['border-slice', 'line-height: 1.2', mixed(w => `<span style="padding: 6px 4px; border: 2px solid #999; background: #eef">${w} and more</span>`)],
+    ['border-clone', 'line-height: 1.2', mixed(w => `<span style="padding: 6px 4px; border: 2px solid #999; box-decoration-break: clone; -webkit-box-decoration-break: clone">${w} and more</span>`)],
+    ['margins', 'line-height: 1.2', mixed(w => `<span style="margin: 0 12px; padding: 0 3px; border-left: 3px solid #c00; border-right: 3px solid #00c">${w} and more</span>`)],
+    ['center', 'text-align: center', text(12)],
+    ['right', 'text-align: right', text(12)],
+    ['justify', 'text-align: justify', text(12)],
+    ['indent', 'text-indent: 3em', text(12)],
+    ['rtl', 'direction: rtl', text(40, HE)],
+    ['rtl-sub', 'direction: rtl; line-height: 1.2', mixed(w => `<sub>${w}</sub>`, HE.repeat(4))],
+    // * Two lines with only a BR: the first one, and one between two BR.
+    ['br', 'line-height: 1.2', `<br>${text(5)}<br><br>${text(5)}<br>${text(2)}<br>`, 2],
+    ['long-word', 'line-height: 1.2; overflow-wrap: anywhere', `${text(5)} ${'x'.repeat(400)} ${text(5)}`],
+  ];
+
+  for (const [name, style, html, emptyLines] of CASES) {
+    const p = document.createElement('p');
+    p.dataset.check = name;
+    p.dataset.emptyLines = emptyLines || 0;
+    p.setAttribute('style', style);
+    p.innerHTML = html;
+    document.body.appendChild(p);
+  }
+
+  // * The horizontal place of every letter of a paragraph, in the order of
+  // * the text, and the number of its lines: a letter that is back at the
+  // * start side of the one before it (to the left, or to the right in
+  // * right-to-left text) starts a new line. Empty lines are not seen.
+  window.letterPlaces = (p) => {
+    const isRTL = getComputedStyle(p).direction === 'rtl';
+    const left = p.getBoundingClientRect().left;
+    const places = [];
+    const range = document.createRange();
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      // * The page breaks that the library puts into the paragraph.
+      if (node.parentElement.closest('html2pdf4doc-page')) continue;
+      for (let i = 0; i < node.data.length; i++) {
+        if (!node.data[i].trim()) continue;
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const rect = range.getClientRects()[0];
+        rect && places.push(rect.left - left);
+      }
+    }
+    let lines = places.length ? 1 : 0;
+    for (let i = 1; i < places.length; i++) {
+      const isBack = isRTL ? places[i] > places[i - 1] + 0.5 : places[i] < places[i - 1] - 0.5;
+      isBack && lines++;
+    }
+    return { places, lines };
+  };
+
+  window.before = {};
+  for (const p of document.querySelectorAll('[data-check]')) {
+    window.before[p.dataset.check] = letterPlaces(p);
+  }
+</script>
+</body>
+
+</html>

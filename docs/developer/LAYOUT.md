@@ -73,9 +73,148 @@ after that, the row needs to be reduced to fit a full page
 
 ## Paragraphs
 
-`src/node/elements/paragraph.js` keeps the first two and the last two lines
-of a paragraph together, so a break never leaves one line alone. A
-paragraph of three lines or less is not divided.
+A paragraph is cut between two of its lines. The task is to find this
+place exactly, and its position measured from the root of the content
+flow. The browser gives the positions of elements, not of lines of text,
+so `src/node/elements/paragraph.js` turns the lines into elements: the
+groups of lines become blocks (`html2pdf4doc-text-group`). A group can
+then start a page: its top is the top of the new page, and the preview
+later inserts the page break before it. The page break is a block that
+makes the gap between pages in the preview and holds the element that
+tells the printer to start a new page.
+
+The first two and the last two lines of a paragraph make one group each,
+so a break never leaves one line alone. Every other line is a group of
+its own. A paragraph of three lines or less is not divided.
+
+### Which blocks are divided this way
+
+`getSplitChildren` (`src/node/modules/children.js`) sends a block to
+`Paragraph.split` when its content is only text and inline elements
+(`_isTextBlock`): an ordinary paragraph, a list item or a table cell
+with text. The block itself must not be inline, its children must be
+inline-level by their computed display (an SVG or a formula counts, an
+image too), a plain inline element inside it must hold only inline
+content as well (an unknown tag, such as a custom element, is inline by
+default and may hold blocks), and there must be some text. A block with
+only media on its lines is left to the rules for media.
+
+Inline content that stands between blocks has no element of its own, so
+`getPreparedChildren` wraps it in a `html2pdf4doc-complex-text-block`,
+and that block is divided in the same way. So is a standalone inline
+element, such as a long `<tt>` among blocks, which is wrapped whole.
+
+### Two steps: read, then write
+
+The division is done in two steps, so that the browser lays out the
+document once and not after every change (see Measuring).
+
+1. Read. The paragraph is not changed. Its content is taken apart into
+   pieces, in the order of the text: the words of its text nodes (a word
+   ends after a space or a hyphen), BR, and inline elements that are
+   whole pieces of a line (an image, an SVG, an inline-block, an element
+   marked not to be divided; see `isPlainInline`). The box of each piece
+   is read through a `Range` (`getClientRects`), which needs no change of
+   the DOM. Then the cuts are planned, still by reading.
+2. Write. The groups of lines are cut out of the paragraph with
+   `Range.extractContents`, from the last one to the first, so that the
+   places of the earlier cuts stay valid. Where a cut goes through an
+   inline element, such as a long link, the browser makes a copy of it
+   for the part after the cut, and the copy is given the marks of the
+   original (`copyMarksToClone`).
+
+### How a new line is found
+
+A piece starts a new line when it is below the previous piece, or when it
+is lower and back at the start side of it (the left side, or the right
+side in right-to-left text). The second rule is needed when the line
+height is small: the boxes of the text on two lines overlap, and a piece
+of the next line is not wholly below the previous one. Lower alone is not
+enough, because a subscript is lower on the same line. The positions are
+taken from DOMRect: `offsetTop` does not give the lines of an inline
+element.
+
+A word longer than a line runs on over two or more lines. Its letters
+are then measured one by one, and the word becomes a piece for each of
+its lines, so that it can be cut there too.
+
+### Where exactly a cut goes, and what it must keep
+
+The aim is that the groups look exactly as the paragraph looked before:
+no letter moves. Several things are needed for that.
+
+- The cut goes just after the last piece of a line, not before the first
+  piece of the next one. The space between them goes to the next group,
+  where it stands at the start of a block and is not drawn. Left at the
+  end of the line before, it could stand in front of the right edge of an
+  inline element and make the line too long.
+- When nothing but spaces is left after the cut inside an inline element,
+  the cut moves out of the element, so that no empty copy of it is made:
+  an empty copy would still show its border or background.
+- An inline element that the cut goes through keeps the edges that its
+  fragments had at that place. With `box-decoration-break: slice` (the
+  default) a fragment has no padding, border or margin at a line break,
+  so the part before the cut loses them at its end and the copy at its
+  start. With `clone` each fragment has them, but the browser does not
+  count those at the end of a line, so the part before the cut keeps them
+  drawn and takes no room for them (a negative margin).
+- Each group is a block, so it would take the indent of the first line
+  (`text-indent`) for its own first line. Only the first group keeps it
+  (`src/style.js`).
+- The last line of a block is aligned by `text-align-last`, and in
+  justified text it is not stretched. The only line of a group in the
+  middle of a paragraph is given the alignment of a line in the middle,
+  unless it ends with a BR.
+
+Chains of first or last children (used for the margins at the edges of
+a page) stop at a group of lines: the inline elements inside a line take
+no part in them.
+
+The test `test/end2end/2000_splitters/2035_paragraph_lines` checks these
+cases: small line heights, inline elements with their own line height,
+font size or vertical-align, inline-blocks and SVG in the lines, cut
+elements with borders and margins, alignment, indent, right-to-left text,
+BR and long words. A script in the case writes down the place of each
+letter before the library runs, and the test checks that no letter moved
+and that every line became a group.
+
+### Why every line becomes a group
+
+A paragraph needs only one cut on each page, so it may seem enough to cut
+it only there. This was weighed and not done, for these reasons.
+
+- Speed. Cutting all groups is one write, and it costs little: about 1 or
+  2 percent of the time of the layout of a document of long paragraphs.
+  What costs time is the read that follows the write: the browser lays out
+  the document again, once on each page, and in a long flat document this
+  layout costs more the longer the document is. One cut instead of many
+  is still a write on each page, so the time stays almost the same.
+- The cost of exact positions. The walk compares the bottom of each group
+  with the bottom of the page, by reading the group. Without the groups,
+  only the boxes of the words are known, and the bottom of a line box is
+  not among them. It can be taken as the middle between the words of one
+  line and the words of the next: this is exact for lines of one height,
+  and up to about 1.5px off for lines of different heights.
+- The way that would be faster is not to write at all during the walk:
+  to mark the places of the breaks inside the text, and to make all cuts
+  in one write before the preview. Then the layout of a long text would
+  stop growing faster than its length. But until the cuts are made, the
+  start of a page would be a place in the text and not an element, while
+  findBetterPageStart, getPageStartTopInfo, the marks of the pages, the
+  preview and the validator all work with elements. This is a large
+  change, left for later. The positions of the lines would then also be
+  estimates, as above.
+
+So every line of a divided paragraph becomes a group: the groups give
+exact positions to the walk, cost one write, and keep the start of a page
+an element.
+
+### The older way
+
+The older way wrapped every word in a tag, changed the line height,
+inserted test elements and measured them one change after another. It is
+kept in the code for reference and marked `LEGACY(paragraph-lines)`. It
+is not called.
 
 ## The edges of a cut
 
@@ -210,6 +349,26 @@ The full rules, with the reasons, are in
 
 - Measuring the page is expensive for the browser. Good code reuses
   measurements it already has and does not add passes over the document.
+- What costs time is reading a position or a size after the DOM has
+  changed. The browser then lays out the document again before it
+  answers. Reads with no change between them are cheap. In Chrome such a
+  layout goes over all the children of the element in which the change
+  was made, even when only one of them changed. In a long document whose
+  elements are all children of one element, each layout costs more the
+  longer the document is. A few such layouts on every page make the time
+  of the layout grow with the square of the number of pages.
+- So the order matters: first read everything that is needed, then
+  write. A PRE is divided this way, and its time grows in step with its
+  length. A probe works the other way: it inserts a temporary element,
+  reads its position or size, and removes it, so every probe costs a new
+  layout. Probes are used in `getLineHeight`, `getBottomWithMargin`,
+  `getEmptyNodeHeightByProbe`, `getTableRowHeight` and
+  `getTableRowShellHeightByTD` (`src/node/modules/getters.js`), and the
+  division of a paragraph into lines works in the same way.
+- The library turns off `contain` and `content-visibility` for all
+  elements of the content flow (`src/utils/forceLayoutParticipation.js`),
+  so that the document cannot make the browser skip the layout of parts
+  of it.
 - Values from `offsetTop` and `offsetHeight` are whole pixels, while a
   collapsed border can add half a pixel. Some windows keep 1px in reserve
   for this.

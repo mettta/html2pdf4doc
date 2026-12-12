@@ -220,21 +220,36 @@ export function _isStyleMark(key) {
  */
 export function cloneWithMarks(element, { deep = true } = {}) {
   const clone = element.cloneNode(deep);
-  const keys = MARK_KEYS_THAT_FOLLOW_CLONES;
-  const copyMarks = (from, to) => {
-    keys.forEach(key => {
-      if (this.hasMark(from, key)) this.setMark(to, key, this.getMark(from, key));
-    });
-  };
-  copyMarks(element, clone);
+  _copyMarks.call(this, element, clone);
   if (deep && element.nodeType === 1) {
     const sources = element.querySelectorAll('*');
     const copies = clone.querySelectorAll('*');
     for (let index = 0; index < sources.length; index += 1) {
-      copyMarks(sources[index], copies[index]);
+      _copyMarks.call(this, sources[index], copies[index]);
     }
   }
   return clone;
+}
+
+/**
+ * Gives a copy of an element the marks of the original that tell what it
+ * is (followsClones in MARK_DEFS). It is for copies made by the browser,
+ * which keep the attributes but not the marks: for example, the copies of
+ * the inline elements that Range.extractContents makes where a cut goes
+ * through them.
+ *
+ * @this {Node}
+ * @param {Element} original
+ * @param {Element} clone
+ */
+export function copyMarksToClone(original, clone) {
+  _copyMarks.call(this, original, clone);
+}
+
+function _copyMarks(original, clone) {
+  MARK_KEYS_THAT_FOLLOW_CLONES.forEach(key => {
+    if (this.hasMark(original, key)) this.setMark(clone, key, this.getMark(original, key));
+  });
 }
 
 const MARK_KEYS_THAT_FOLLOW_CLONES = Object.keys(MARK_DEFS).filter(key => MARK_DEFS[key].followsClones);
