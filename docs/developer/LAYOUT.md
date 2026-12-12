@@ -369,9 +369,21 @@ The full rules, with the reasons, are in
   elements of the content flow (`src/utils/forceLayoutParticipation.js`),
   so that the document cannot make the browser skip the layout of parts
   of it.
-- Values from `offsetTop` and `offsetHeight` are whole pixels, while a
-  collapsed border can add half a pixel. Some windows keep 1px in reserve
-  for this.
+- Positions are exact. `getTop` and `getBottom` take the boxes of the
+  element and of the root from `getBoundingClientRect`, in fractions of a
+  pixel. Rounded positions drift away from the drawn ones on a page of
+  lines whose height is a fraction of a pixel, such as 19.6px, and the
+  last line of a page could end about a pixel below it. Reading a box costs
+  about as much as reading `offsetTop`. The root is required.
+- Heights in the code of the rows of tables and grids still come from
+  `offsetHeight` and from probes, in whole pixels, and are compared there
+  with exact positions. In two grid cases this makes the first piece of a
+  row a fraction of a pixel too tall, and it is reduced once more, by less
+  than a pixel. Moving these heights to exact values must be done for the
+  whole code of the rows at once, with the journal of decisions checked
+  case by case: changing single reads made tables with a TFOOT go wrong.
+  A collapsed border can add half a pixel to a row, and some windows keep
+  1px in reserve for this.
 
 ## Other notes and their state
 
