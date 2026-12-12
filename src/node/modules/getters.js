@@ -101,6 +101,78 @@ export function getNormalizedBottomWithMargin(element, root, rootComputedStyle) 
 }
 
 /**
+ * Measures the distance from the top of `root` to the top of `element`,
+ * exactly, in fractions of a pixel.
+ *
+ * The layout compares these positions with the bottom of the page, and a
+ * page may hold a hundred lines whose height is a fraction of a pixel, such
+ * as 19.6px. Positions rounded to whole pixels drift away from the drawn
+ * ones by up to about a pixel and a half, and a line that seems to fit
+ * goes past the bottom of the page. So the position is taken from
+ * getBoundingClientRect of the element and of the root: both are counted
+ * from the same place on the screen, so the scrolling of the page does not
+ * matter. It costs about as much as adding up offsetTop along the chain of
+ * offset parents, which rounds each step (see getTopByOffsets).
+ * The box includes the CSS transforms: inside an element that is reduced
+ * with a transform, the position is the reduced one, as it is printed.
+ *
+ * - `element` must be contained in `root`.
+ * - An element that is not laid out in the flow (display: none, detached,
+ *   fixed-positioned) has no offsetParent, and the function returns
+ *   `undefined` for it. An SVG element has no offsetParent at all, so its
+ *   nearest HTML ancestor is asked instead; the SVG itself is measured.
+ * - `root` is required: a box on the screen without a root to count from
+ *   moves with the scrolling of the page and means nothing to the layout.
+ *   For the offset of an element from its offset parent, read offsetTop.
+ *
+ * @this {Node}
+ */
+export function getTop(element, root) {
+  if (!element) {
+    _isDebug(this) && console.warn(
+      '[getTop] element must be provided, but was received:', element,
+      '\nThe function returned:', undefined
+    );
+    return
+  }
+
+  if (!(root instanceof HTMLElement)) {
+    this.strictAssert(0, '[getTop] root must be HTMLElement, but was received:', root, '\nThe function returned:', undefined);
+    return;
+  }
+
+  if (!(element instanceof Element)) {
+    this.strictAssert(0, '[getTop] element must be an Element, but was received:', element, '\nThe function returned:', undefined);
+    return
+  }
+
+  if (!root.contains(element)) {
+    this.strictAssert(0, '[getTop] the provided root does not contain the element.',
+      { element, root },
+      '\nThe function returned:', undefined);
+    return;
+  }
+
+  let htmlBox = element;
+  while (htmlBox && !(htmlBox instanceof HTMLElement)) {
+    htmlBox = htmlBox.parentElement;
+  }
+  if (htmlBox !== root && !this._DOM.getElementOffsetParent(htmlBox)) {
+    _isDebug(this) && console.warn(
+      'Element has no offset parent: it is not laid out in the flow. \nThe function returned:', undefined,
+      { element, root }
+    );
+    return
+  }
+
+  return this._DOM.getElementBCR(element).top - this._DOM.getElementBCR(root).top;
+}
+
+// LEGACY(exact-positions): not called. getTop measures exactly with
+// getBoundingClientRect. This is the older way, kept for reference: it adds
+// up offsetTop along the chain of offset parents, and offsetTop is rounded
+// to a whole pixel at each step.
+/**
  * Measures `element`’s vertical offset relative to `root` by walking the native
  * `offsetParent` chain:
  * - `element` must be contained in `root`; otherwise the traversal aborts.
@@ -124,7 +196,7 @@ export function getNormalizedBottomWithMargin(element, root, rootComputedStyle) 
  *
  * @this {Node}
  */
-export function getTop(element, root = null, topAcc = 0, paramSnapshot = null, traversalStack = [], rootContext = null) {
+export function getTopByOffsets(element, root = null, topAcc = 0, paramSnapshot = null, traversalStack = [], rootContext = null) {
   if (!element) {
     _isDebug(this) && console.warn(
       '[getTop] element must be provided, but was received:', element,
@@ -206,9 +278,10 @@ export function getTop(element, root = null, topAcc = 0, paramSnapshot = null, t
     return (currTop + topAcc) - rootContext.rootOffsetFromSharedParent;
   }
 
-  return this.getTop(offsetParent, root, topAcc + currTop, paramSnapshot, nextTraversalStack, rootContext);
+  return this.getTopByOffsets(offsetParent, root, topAcc + currTop, paramSnapshot, nextTraversalStack, rootContext);
 }
 
+// LEGACY(exact-positions): used only by getTopByOffsets.
 function _initRootContext(root, paramSnapshot) {
   const sharedOffsetParent = this._DOM.getElementOffsetParent(root);
 
@@ -240,7 +313,7 @@ function _initRootContext(root, paramSnapshot) {
 /**
  * @this {Node}
  */
-export function getBottom(element, root = null) {
+export function getBottom(element, root) {
   if (!element) {
     _isDebug(this) && console.warn(
       '[getBottom] element must be provided, but was received:', element,
@@ -249,20 +322,10 @@ export function getBottom(element, root = null) {
     return
   }
 
-  // the offset case
-  if (root === null) {
-    return this._DOM.getElementOffsetBottom(element)
-  }
-
-  if (!root) {
-    _isDebug(this) && console.warn(
-      'root must be provided, but was received:', root,
-      '\nThe function returned:', undefined
-    );
-    return
-  }
-
-  return this.getTop(element, root) + this._DOM.getElementOffsetHeight(element);
+  // * The root is checked by getTop, which is required (see getTop).
+  // * The height is exact too, from the same box (see getTop).
+  const top = this.getTop(element, root);
+  return top === undefined ? undefined : top + this._DOM.getElementBCR(element).height;
 }
 
 /**

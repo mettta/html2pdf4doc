@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; font-size: 14px; line-height: 19.6px; }
+    p { margin: 0 0 14px; }
+  </style>
+  <script
+    defer
+    data-console-assert="true"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+<!--
+  Long paragraphs whose line height is a fraction of a pixel, 19.6px.
+  The pages end inside the paragraphs, between two of their lines, and a
+  page holds about fifty lines.
+
+  It is expected that the content of every page ends within the body of
+  its page. If the positions of the lines are rounded to whole pixels,
+  the rounding adds up over a page, and the last line of a page seems to
+  fit while it ends about a pixel below the page; the validator then
+  reports a page overflow, and with data-console-assert the test fails.
+
+  The paragraphs are made by the script below.
+-->
+<script>
+  // * Each line is short and ends with a BR, so that the lines are the same
+  // * whatever the font, and each line box is 19.6px high.
+  // * The numbers were found by trying: with positions rounded to whole
+  // * pixels, page 3 of these 4 pages ends 1.19px below its page.
+  const PARAGRAPHS = 5;
+  const LINES = 30;
+  for (let n = 0; n < PARAGRAPHS; n++) {
+    const lines = [];
+    for (let i = 0; i < LINES + (n * 7) % 11; i++) lines.push(`Paragraph ${n + 1}, line ${i + 1}.`);
+    const p = document.createElement('p');
+    p.innerHTML = lines.join('<br>');
+    document.body.appendChild(p);
+  }
+</script>
+</body>
+
+</html>
