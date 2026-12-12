@@ -92,6 +92,79 @@ export function fitElementWithinHeight(element, targetHeight) {
 }
 
 /**
+ * Reduces an element to the given height, as fitElementWithinHeight does,
+ * with the height of the element measured exactly.
+ *
+ * It replaces fitElementWithinHeight in the code that measures exactly
+ * (see getHeight). fitElementWithinHeight reads offsetHeight, which is
+ * rounded to a whole pixel: an element 300.4px high and a target of 300px
+ * look equal, and the element is left 0.4px too high; an element reduced
+ * into a window of 291.5px measures 292px afterwards and seems not to fit.
+ *
+ * The scale is counted from the height of the element without its own
+ * transform (see getUntransformedHeight). The new transform replaces the
+ * one the element has, so for an element that is already reduced, a scale
+ * counted from its reduced height would be wrong.
+ *
+ * An element that this function has already reduced is reduced again in
+ * its wrapper: the scale and the height of the wrapper change. A new
+ * wrapper would be put inside the old one, which keeps the old height in
+ * the layout, so the row or the page would not get any lower. This happens
+ * when a cell is planned again after a reduction, for example when an image
+ * reduced while the cut of a row is planned is reduced once more so that
+ * the TFOOT fits under the row.
+ *
+ * @this {Node}
+ */
+export function fitElementWithinHeightExactly(element, targetHeight) {
+  const actualHeight = this.getUntransformedHeight(element);
+
+  if (actualHeight <= targetHeight) return null;
+
+  const scale = targetHeight / actualHeight;
+
+  const place = reducedElementPlaces.get(element);
+  if (place && this._DOM.getParentNode(element) === place) {
+    if (this.getHeight(place) <= targetHeight) return null;
+    element.style.transform = `scale(${scale})`;
+    place.style.height = targetHeight + 'px';
+    this.replaceUnreducedElement({ element, place, height: targetHeight });
+    _isDebug(this) && console.warn(
+      `%c Scaled element again to fit target height: ${targetHeight}px`,
+      'color:orange; font-weight:bold;',
+      `scale: ${scale}`,
+      element
+    );
+    return place;
+  }
+
+  element.style.transformOrigin = `${this.getHorizontalAlignment(element) * 100}% 0`;
+  element.style.transform = `scale(${scale})`;
+
+  const scaler = this.createNeutral();
+  scaler.style.display = 'inline-block';
+  scaler.style.verticalAlign = 'top';
+  scaler.style.width = '100%';
+  scaler.style.height = targetHeight + 'px';
+
+  this._DOM.wrap(element, scaler);
+  reducedElementPlaces.set(element, scaler);
+  this.replaceUnreducedElement({ element, place: scaler, height: targetHeight });
+
+  _isDebug(this) && console.warn(
+    `%c Scaled element to fit target height: ${targetHeight}px`,
+    'color:orange; font-weight:bold;',
+    `scale: ${scale}`,
+    element
+  );
+  return scaler;
+}
+
+// * The wrapper that holds the place of an element in the layout, for each
+// * element reduced by fitElementWithinHeightExactly.
+const reducedElementPlaces = new WeakMap();
+
+/**
  * Tells where an element stands across the content box of its parent,
  * as a share of the free space: 0 at the left edge, 0.5 in the center,
  * 1 at the right edge.
@@ -166,10 +239,11 @@ export function scaleElementDownInPlace(element, reduceBy) {
  * where shellHeight is the structural contribution of the cell (padding,
  * borders, alignment), measured by the caller. If a cell’s content exceeds
  * its budget, the content is wrapped in a neutral block (if not already)
- * and visually scaled to fit using fitElementWithinHeight.
+ * and visually scaled to fit using fitElementWithinHeightExactly.
  *
  * Reuses a neutral wrapper (single neutral child) or wraps all children.
- * Measures via getContentHeightByProbe; scales with fitElementWithinHeight.
+ * Measures exactly (getHeight, or getContentHeightByProbe without shells);
+ * scales with fitElementWithinHeightExactly.
  * Returns true if any cell was scaled. Layout‑agnostic (table/grid).
  *
  * @this {Node}
@@ -200,12 +274,14 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
       if (contentWrapper.style.display === 'block') {
         contentWrapper.style.display = 'flow-root';
       }
-      contentH = this._DOM.getElementOffsetHeight(contentWrapper) || 0;
+      // * The heights are exact (see getHeight): the target comes from windows
+      // * measured exactly, and a rounded height would seem larger or smaller.
+      contentH = this.getHeight(contentWrapper) || 0;
     } else if (shellsOpt) {
       // When caller provides shell heights (grid path), infer content height from
       // the current box instead of probing cloned nodes: offsetHeight already
       // includes padding/borders and stays valid during pagination clones.
-      const cellOuterHeight = this._DOM.getElementOffsetHeight(cell) || 0;
+      const cellOuterHeight = this.getHeight(cell) || 0;
       contentH = Math.max(0, cellOuterHeight - shellH);
     } else {
       contentH = this.getContentHeightByProbe(cell);
@@ -229,9 +305,9 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
       if (contentWrapper.style.display === 'block') {
         contentWrapper.style.display = 'flow-root';
       }
-      contentH = this._DOM.getElementOffsetHeight(contentWrapper) || contentH;
+      contentH = this.getHeight(contentWrapper) || contentH;
       if (contentH > target) {
-        this.fitElementWithinHeight(contentWrapper, target);
+        this.fitElementWithinHeightExactly(contentWrapper, target);
         scaled = true;
         _isDebug(this) && console.warn('💢 scaleCellsToHeight: resized cell content', { cell, target });
       }

@@ -421,8 +421,12 @@ export default class RowSplitter {
     });
 
     if (placement.placeOnCurrentPage) {
-      // * Scale only the first slice to fit the remaining page space.
-      if (placement.remainingWindowSpace > 0) {
+      // * Scale only the first slice to fit the remaining page space, when it
+      // * goes past the bottom of the window. The decision is taken from the
+      // * exact bounds of the piece, as every row is checked against its
+      // * window (see paginationBuildRowEvaluationContext); the reduction of
+      // * the cells is asked only to reduce.
+      if (placement.exceedsWindow && placement.remainingWindowSpace > 0) {
         this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
         this._scaleProblematicCellsToHeight(firstSlice, placement.remainingWindowSpace);
       }

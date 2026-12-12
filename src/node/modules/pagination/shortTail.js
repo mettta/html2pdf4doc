@@ -54,7 +54,8 @@ export function absorbShortTrailingSliceIfFits({ slices, extraCapacity = 0, owne
     debug && debug._ && console.warn(`[${ownerLabel}.shortTail] Missing DOM facade on Node instance.`);
     return;
   }
-  const tailHeight = domFacade.getElementOffsetHeight(tailSlice) || 0;
+  // * Exact, as the reclaimed height it is compared with (see getHeight).
+  const tailHeight = this.getHeight(tailSlice) || 0;
   const reservedCapacity = Number.isFinite(extraCapacity) ? extraCapacity : 0;
   if (tailHeight <= reservedCapacity) {
     debug && debug._ && console.log('🫟 Short tail absorbed last slice', { ownerLabel, tailHeight, reservedCapacity });

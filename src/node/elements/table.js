@@ -56,12 +56,17 @@ export default class Table extends RowSplitter {
     // * From config:
     // - if null is set - the element is not created in createSignpost().
     this._signpostHeight = parseFloat(this._splitLabelHeightFromConfig) || 0;
-    // * Signposts are drawn a little lower than the height reserved for them
-    // * in the split budget (_signpostHeight). The difference absorbs small
-    // * layout differences between the split and the page layout, such as
-    // * rounding, so that a table part and its signposts still fit on the page.
-    // * Larger differences are handled in pages.js (_fitTablePartAboveBottomSignpost).
-    this._signpostDrawnHeight = this._signpostHeight - Math.min(4, this._signpostHeight / 4);
+    // * Signposts are drawn at the height reserved for them in the split
+    // * budget (_signpostHeight). The rows and the room of a part are
+    // * measured exactly, so a part and its signposts fit on the page without
+    // * extra room. A part that comes out taller in the page layout than in
+    // * the split, for example when its text wraps differently with other
+    // * fonts, is drawn smaller in pages.js, and its bottom signpost stays
+    // * under it (_fitTablePartAboveBottomSignpost).
+    // * The signposts were drawn up to 4px lower than reserved, to absorb such
+    // * differences, rounding among them, without that reduction. To bring this
+    // * back: _signpostHeight - Math.min(4, _signpostHeight / 4).
+    this._signpostDrawnHeight = this._signpostHeight;
 
     // TODO(table): consider moving `_minPartLines` to paragraph/general splitting policy
     this._minPartLines = 2; // Minimum lines required for a row part
@@ -503,10 +508,11 @@ export default class Table extends RowSplitter {
     // * page. The last part has no bottom signpost (extraCapacity).
     const newPartRoom = this._currentPageFullPartHeight + extraCapacity;
     // * The room the last row has on this page if the TFOOT stays under it.
-    // * Things are reduced to the very edge of the page, so 1px is kept in
-    // * reserve: rows are measured in whole pixels, and the table may be
-    // * a fraction of a pixel taller than its rows (half of a collapsed border).
-    const roomWithTfoot = Math.floor(this._currentSplitBottom + extraCapacity - tfootSpan - rowTop) - 1;
+    // * Things are reduced to the very edge of the page, so the room is not
+    // * rounded: the rows, the TFOOT and the window are measured exactly, with
+    // * the shares of collapsed borders (see getTableRowShellHeights and
+    // * _collectCurrentTableMetrics), and the row is reduced exactly to it.
+    const roomWithTfoot = this._currentSplitBottom + extraCapacity - tfootSpan - rowTop;
     // * The row has its best window when it starts a part on a new page:
     // * moving it gives it no more room.
     // * When the table moves to a new page whole, the window of its first part
@@ -608,12 +614,10 @@ export default class Table extends RowSplitter {
     // * The room in the new part is counted as in step 4: the room of a part
     // * that starts a page, less the TFOOT, with the room of the bottom
     // * signpost given back. Row 0 starts the part of the table that moves
-    // * whole (see _getRoomOfPartThatMovesWhole). 1px is kept in reserve, as
-    // * for roomWithTfoot.
-    const newPartRowRoom = Math.floor(
-      (lastRowIndex === 0 ? this._getRoomOfPartThatMovesWhole() : this._currentPageFullPartHeight)
-      + extraCapacity - tfootSpan,
-    ) - 1;
+    // * whole (see _getRoomOfPartThatMovesWhole). It is exact, as
+    // * roomWithTfoot is.
+    const newPartRowRoom = (lastRowIndex === 0 ? this._getRoomOfPartThatMovesWhole() : this._currentPageFullPartHeight)
+      + extraCapacity - tfootSpan;
     const rowHeight = rowBottom - rowTop;
     const isReducedThereToo = rowHeight > newPartRowRoom;
     const isRoomHereCloseEnough = roomWithTfoot >= newPartRowRoom * this._node._reduceAnywayHereMinRoomShare;
@@ -661,10 +665,10 @@ export default class Table extends RowSplitter {
       this._debug._ && console.log('🦶 TFOOT does not fit: the last row moves to the next part with it');
       this._registerPageStartAt(lastRowIndex, splitStartRowIndexes, 'TFOOT moves to the next part with the last row');
     }
-    // * 1px is kept in reserve, as for roomWithTfoot.
+    // * The room is exact, as roomWithTfoot is.
     const room = isBestWindow
       ? roomWithTfoot
-      : Math.floor(this._currentSplitBottom + extraCapacity - tfootSpan - rowTop) - 1;
+      : this._currentSplitBottom + extraCapacity - tfootSpan - rowTop;
     // * A row that has just moved may fit with the TFOOT as it is.
     // * A row that was already in its best window did not fit, as the TFOOT
     // * is here because it does not fit under it: it is reduced at once,
@@ -700,7 +704,7 @@ export default class Table extends RowSplitter {
     // * lines of a part (_minPartLines). A row reduced into less room would
     // * not be readable. This includes a TFOOT taller than the page.
     // * The threshold may be tuned later.
-    const minRowHeight = this._node.getTableRowHeight(lastRow, this._minPartLines);
+    const minRowHeight = this._getMinRowHeight(lastRow);
     return tfootSpan + minRowHeight > newPartRoom;
   }
 
@@ -716,7 +720,7 @@ export default class Table extends RowSplitter {
     const rows = this._currentRows;
     const table = this._currentElement;
     const cutHeight = rowBottom - rowTop - 1;
-    if (cutHeight < this._node.getTableRowHeight(lastRow, this._minPartLines)) {
+    if (cutHeight < this._getMinRowHeight(lastRow)) {
       return null;
     }
     const cells = [...this._DOM.getChildren(lastRow)];
@@ -815,9 +819,9 @@ export default class Table extends RowSplitter {
           ? this._currentFirstFullPageHeight
           : this._currentFirstPageBottom - this._currentTableTopOnFirstPage);
       const room = pageRoom - (partIndex < lastPartIndex ? this._signpostHeight : 0);
-      // * 1px is kept in reserve: the table may be a fraction of a pixel
-      // * taller than it is measured.
-      const scaler = this._node.fitElementWithinHeight(table, Math.floor(room) - 1);
+      // * The part is measured and reduced exactly (see
+      // * fitElementWithinHeightExactly), so the room is not rounded.
+      const scaler = this._node.fitElementWithinHeightExactly(table, room);
       if (!scaler) return;
       this._record(DECISION.partReducedAsBlock, {
         row: this._currentRows[startRowIndex],
@@ -842,7 +846,7 @@ export default class Table extends RowSplitter {
     if (!cells.length) {
       return { newRows: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
     }
-    const shells = this._node.getTableRowShellHeightByTD(row);
+    const shells = this._getRowShellHeights(row);
     this._node.markSlice(row);
 
     const cut = this._node.paginationCutRowCells({
@@ -957,7 +961,7 @@ export default class Table extends RowSplitter {
     );
 
     const fullPageHeight = this._currentFullPartHeight;
-    const minMeaningfulRowSpace = this._node.getTableRowHeight(row, this._minPartLines);
+    const minMeaningfulRowSpace = this._getMinRowHeight(row);
     const budget = this._node.paginationCalculateRowSplitBudget({
       tailWindowHeight: evaluation.tailWindowHeight,
       minMeaningfulRowSpace,
@@ -1144,44 +1148,46 @@ export default class Table extends RowSplitter {
   }
 
   _collectCurrentTableMetrics() {
-    // * Calculate table wrapper (empty table element) height
-    // * to estimate the available space for table content.
-    // * In the separate border model, the empty table has a vertical
-    // * border-spacing above its row and one below it. The spacing above the
-    // * first row is already in the offset of the first row (tableTheadHeight
-    // * below, and the top of the rows in the window), so the wrapper keeps
-    // * only the spacing below the last row.
-    const tableWrapperHeight = this._node.getEmptyNodeHeightByProbe(
-      this._currentElement,
-      // * We need content for the outer table tag to be rendered, but we reset
-      // * the TD/TR styles because they are later considered individually for each cell.
-      '<tr style="padding:0;border:0;"><td style="padding:0;border:0;"></td></tr>',
-      false // * margins on the chunks are cleared
-    ) - this._getTableVerticalBorderSpacing();
+    // * What a part of the table takes besides its rows, measured exactly
+    // * in the table itself:
+    // * - above the rows (rowsTop): the caption, the top border of the table
+    // *   (its share of a collapsed border), the THEAD and the border-spacing
+    // *   above the first row: all of it is above the first row;
+    // * - below the rows (rowsBottomShell): the border-spacing below the last
+    // *   row and the bottom border of the table (its share), from the bottom
+    // *   of the last row, or of the TFOOT, to the bottom of the table.
+    // * Every part has the same of both: the caption and the THEAD are
+    // * copied into each part. A caption at the bottom (caption-side) is
+    // * below the rows, and counted there.
+    // * This replaces the heights of the caption (offsetHeight), the THEAD
+    // * (offsetTop of the first row less the caption) and an empty copy of
+    // * the table inserted to measure its borders (getEmptyNodeHeightByProbe).
+    // * Each of them was rounded to a whole pixel, and with collapsed borders
+    // * the empty copy held both halves of the borders of the table, while
+    // * the inner halves belong to the cells of the first and the last row
+    // * (see getTableRowShellHeights). The window of the first part also took
+    // * the top border of the table, which is above the first row already.
+    const table = this._currentElement;
+    const rowsTop = this._node.getTop(this._currentRows[0], table) || 0;
+    const rowsBottomShell = Math.max(0,
+      (this._node.getBottom(table, table) - this._node.getBottom(this._currentRows.at(-1), table)) || 0);
 
     // TODO: Top margin is excluded since it's reset on new pages now!
-    const tableTop = this._node.getTopForPageStartCandidate(this._currentElement, this._currentRoot);
+    const tableTop = this._node.getTopForPageStartCandidate(table, this._currentRoot);
     this._currentTableTopOnFirstPage = tableTop;
-    // * getTopWithMargin vs getTop
-    // * The margin must be taken into account,
-    // * because it is included in the calculation of the tableWrapperHeight
-    // * and will be subtracted when calculating the first internal part of the table.
-    const tableTopWithTopMargin = this._node.getTopWithMargin(this._currentElement, this._currentRoot);
 
-    // const tableHeight = this._DOM.getElementOffsetHeight(this._currentElement);
-    const tableCaptionHeight = this._DOM.getElementOffsetHeight(this._currentTableEntries.caption) || 0;
-    // const tableTheadHeight = this._DOM.getElementOffsetHeight(this._currentTableEntries.thead) || 0;
-    const tableTheadHeight = this._DOM.getElementOffsetTop(this._currentRows[0], this._currentElement) - tableCaptionHeight || 0;
-    this._currentTableTfootHeight = this._DOM.getElementOffsetHeight(this._currentTableEntries.tfoot) || 0;
+    this._currentTableTfootHeight = this._node.getHeight(this._currentTableEntries.tfoot) || 0;
 
+    // * The rows of the first part stand in the table where they are, so
+    // * only what is below them is taken from the room on the first page.
     this._currentTableFirstPartContentBottom = this._currentFirstPageBottom
-      - tableTop // tableTopWithTopMargin
-      - tableWrapperHeight
+      - tableTop
+      - rowsBottomShell
       - this._signpostHeight;
 
     // * The room for rows in a part that starts a page is the page less what
     // * the part has besides the rows. Every part has the caption and THEAD
-    // * (copied into each part) and the table wrapper.
+    // * (copied into each part) and the borders of the table.
     // * The TFOOT is not reserved here: it is the last row of the list of rows
     // * (see _getDistributedRows) and takes its room as a row, in the last part only.
     // * A part after another part has a signpost above it ("table continued")
@@ -1195,15 +1201,17 @@ export default class Table extends RowSplitter {
     // * (a row is scaled to it, the slicer cuts all the next pieces of a row
     // * for it), and it must not be larger than the room of the parts after
     // * the first one.
-    const partShell = tableCaptionHeight
-      + tableTheadHeight
-      + tableWrapperHeight
+    const partShell = rowsTop
+      + rowsBottomShell
       + 2 * this._signpostHeight;
     this._currentPageFullPartHeight = this._currentFullPageHeight - partShell;
     this._currentFirstFullPartHeight = (this._currentFirstFullPageHeight ?? this._currentFullPageHeight) - partShell;
   }
 
   _getTableVerticalBorderSpacing() {
+    // LEGACY(row-geometry): not called. The spacing below the last row is
+    // measured with the rest of the bottom of the table (see
+    // _collectCurrentTableMetrics).
     // * The vertical border-spacing of the table, or 0 when the borders are
     // * collapsed (then the spacing is not drawn). The computed value is one
     // * length for both directions, or two: horizontal, then vertical.
@@ -1405,8 +1413,8 @@ export default class Table extends RowSplitter {
     const tfootSpan = this._node.getBottom(tfoot, table) - rowBottom;
     // * The last part has no bottom signpost (see _evaluateAndResolveRow).
     const extraCapacity = this._node.calculateFinalPartReclaimedHeight({ signpostHeight: this._signpostHeight });
-    // * 1px is kept in reserve, as in _keepTfootWithLastRow.
-    const roomWithTfoot = Math.floor(this._currentSplitBottom + extraCapacity - tfootSpan - rowTop) - 1;
+    // * The room is exact, as in _keepTfootWithLastRow.
+    const roomWithTfoot = this._currentSplitBottom + extraCapacity - tfootSpan - rowTop;
     return this._reduceLastRowHereForTfoot({
       lastRow: row,
       lastRowIndex: rowIndex,
@@ -1448,16 +1456,28 @@ export default class Table extends RowSplitter {
     // * Get per-TD shell heights for a TR with caching.
     // * Uses a WeakMap per split run to avoid recomputation and to ensure automatic cleanup
     // * after TR nodes are replaced by splitting.
+    // * The smallest height of the row (see _getMinRowHeight) is measured
+    // * with the shells, in the same layouts of the table.
+    const measure = () => this._node.getTableRowShellHeights(row, { minRowLines: this._minPartLines });
     if (!this._currentRowShellCache) {
       // Fallback: if cache is not initialized for some reason, compute directly.
-      return this._node.getTableRowShellHeightByTD(row);
+      return measure();
     }
     if (this._currentRowShellCache.has(row)) {
       return this._currentRowShellCache.get(row);
     }
-    const shells = this._node.getTableRowShellHeightByTD(row);
+    const shells = measure();
     this._currentRowShellCache.set(row, shells);
     return shells;
+  }
+
+  _getMinRowHeight(row) {
+    // * The height the row takes with the smallest number of lines a part
+    // * may have (_minPartLines) in each of its cells. It is measured with
+    // * the shells of the row (see getTableRowShellHeights): each measurement
+    // * of the row puts elements into the table and costs a layout of the
+    // * whole table, so the two share their layouts.
+    return this._getRowShellHeights(row).minRowHeight;
   }
 
   // ===== Builders =====

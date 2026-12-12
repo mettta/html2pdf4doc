@@ -575,6 +575,43 @@ export function getReducedPart(block, blockHeight = this._DOM.getElementOffsetHe
   return { target: box, height, fixed: blockHeight - height, isImage: true };
 }
 
+/**
+ * The part of an atomic block that is reduced when the block must get
+ * lower, as getReducedPart finds it, with the heights measured exactly
+ * (see getHeight).
+ *
+ * It replaces getReducedPart in the code that measures exactly: the
+ * reduction of a block is planned from its height and from how far it goes
+ * past the bottom of a part, and that distance is measured exactly. With
+ * a height rounded to a whole pixel, the planned height is up to half
+ * a pixel off, and the block may end below the part.
+ * The heights are those of the boxes as they are printed: a block that is
+ * already reduced gives its reduced height (see fitElementWithinHeightExactly
+ * for how it is reduced again).
+ *
+ * @this {Node}
+ * @param {Element} block - an atomic element (see getAtomicType)
+ * @param {number} [blockHeight] - the height of the block on the page, if
+ *   it is measured with the space after it
+ * @returns {{ target: Element, height: number, fixed: number, isImage: boolean }}
+ */
+export function getReducedPartExact(block, blockHeight = this.getHeight(block)) {
+  const whole = { target: block, height: blockHeight, fixed: 0, isImage: false };
+  if (this.getAtomicType(block) !== 'media') {
+    return whole;
+  }
+  const media = this.resolveReplacedElement(block, { prefer: 'first' }) || getCaptionedMedia.call(this, block);
+  const box = media && this.getMediaBox(media);
+  if (!box) {
+    return whole;
+  }
+  const height = this.getHeight(box);
+  if (!(height > 0) || height > blockHeight) {
+    return whole;
+  }
+  return { target: box, height, fixed: blockHeight - height, isImage: true };
+}
+
 // * Units of a height that do not describe the block in the document:
 // * percents and the units of the screen or of a container (vh, svh, cqh...).
 const LAYOUT_HEIGHT_UNIT = /%|\d(?:[sld]?v(?:h|w|i|b|min|max)|cq(?:h|w|i|b|min|max))\b/;

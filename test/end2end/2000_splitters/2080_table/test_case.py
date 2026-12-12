@@ -274,8 +274,10 @@ class Test(BaseCase):
         # 3 pages.
         self.helper.do_open(case14_html_file_url)
         self.helper.assert_document_has_pages(3)
+        # 2: the last line of the page.
+        self.helper.assert_element_on_the_page('//*[@data-testid="R26"]', 2)
         # 3
-        self.helper.assert_element_on_the_page('//*[@data-testid="R26"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="R27"]', 3)
         self.helper.assert_element_on_the_page('//*[@data-testid="R39"]', 3)
 
     def test_20(self):

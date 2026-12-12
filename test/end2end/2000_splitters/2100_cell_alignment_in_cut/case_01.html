@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; font-size: 14px; line-height: 20px; }
+    table { border-collapse: collapse; width: 500px; }
+    td { padding: 0; vertical-align: middle; }
+    p { margin: 0; }
+  </style>
+  <script
+    defer
+    data-console-assert="true"
+    data-print-height='400px'
+    data-print-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+<!--
+  One table row longer than several pages, with two cells aligned to the
+  middle (vertical-align: middle). The cell "a" is the taller one. The cell
+  "b" is shorter, so in the row it stands lower, in the middle; its content
+  starts with a block that holds lines too (a DIV), so the slicer goes into
+  that block while it cuts the cell.
+
+  It is expected that each piece of the row, except the last one, holds as
+  many lines of "b" as of "a": the slicer measures both cells aligned to the
+  top, for the whole cut. If the cell "b" were measured in the middle for
+  a part of the cut, its lines would be measured in another place than the
+  place the cut is planned from, and its pieces would end in a wrong place:
+  a piece of "b" with more lines than the piece of "a" goes past the bottom
+  of the page.
+
+  The lines are made by the script below.
+-->
+  <table>
+    <tr><td data-testid="a"></td><td data-testid="b"><div></div></td></tr>
+  </table>
+<script>
+  const lines = (n, label) => Array.from({ length: n }, (_, i) => `<p>${label} ${i + 1}</p>`).join('');
+  document.querySelector('[data-testid="a"]').innerHTML = lines(80, 'a');
+  const b = document.querySelector('[data-testid="b"]');
+  b.querySelector('div').innerHTML = lines(25, 'b in a block');
+  b.insertAdjacentHTML('beforeend', lines(35, 'b'));
+</script>
+</body>
+
+</html>

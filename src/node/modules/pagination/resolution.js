@@ -198,13 +198,14 @@ export function classifyRowSplitResult({ evaluation, splitResult }) {
  * The element measures the first piece of the cut row (its top and bottom)
  * and acts on the decision:
  * - placeOnCurrentPage: the first piece stays in the current window, and
- *   the next piece starts a new part. When remainingWindowSpace > 0, the
- *   first piece is scaled to fit the remaining page space.
+ *   the next piece starts a new part. When the piece goes past the bottom
+ *   of the window (exceedsWindow), it is scaled to fit the remaining page
+ *   space (remainingWindowSpace).
  * - otherwise: the whole row moves to a full-page window, and the first
  *   piece is scaled there if the slicer reported it (needsScalingInFullPage).
  *
  * @this {Node}
- * @returns {{ placeOnCurrentPage: boolean, remainingWindowSpace: number }}
+ * @returns {{ placeOnCurrentPage: boolean, remainingWindowSpace: number, exceedsWindow: boolean }}
  */
 export function decideRowSlicesPlacement({
   firstSliceTop,
@@ -224,9 +225,11 @@ export function decideRowSlicesPlacement({
   });
 
   // * When the first piece stays on the current page, the element reduces it
-  // * to the room left if it is taller (see _placeRowPieces in
-  // * rowSplitter.js; added in "node/Table: Ensure the first slice fits the
-  // * current page window (before registration)", 2025-09-07).
+  // * to the room left if it goes past the bottom of the window (see
+  // * _placeRowPieces in rowSplitter.js; added in "node/Table: Ensure the
+  // * first slice fits the current page window (before registration)",
+  // * 2025-09-07). The piece is measured exactly, as the window is: the
+  // * check is exceedsWindow, with no allowance (epsilon 0).
   // * The slicer plans the first piece to fit that room, so this is a safety
   // * net for a piece that comes out taller than planned. It was seen in the
   // * StrictDoc documents: a piece of a block of code (PRE) kept the white
@@ -238,5 +241,6 @@ export function decideRowSlicesPlacement({
   return {
     placeOnCurrentPage: placement.placeOnCurrentPage,
     remainingWindowSpace: placement.remainingWindowSpace,
+    exceedsWindow: placement.exceedsWindow,
   };
 }

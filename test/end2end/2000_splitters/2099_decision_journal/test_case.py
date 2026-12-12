@@ -1,3 +1,4 @@
+import math
 import os
 
 from seleniumbase import BaseCase
@@ -44,8 +45,10 @@ class Test(BaseCase):
         ], story
 
         # * Each record has the exact values and the rounded ones.
+        # * The journal rounds as Math.round does: a half goes up. Python's
+        # * round() takes a half to the even number, so it is not used here.
         reduced = next(r for r in journal['records'] if r['decision'] == 'blockReducedInRow')
-        assert reduced['rounded']['reducedHeight'] == round(reduced['values']['reducedHeight']), reduced
+        assert reduced['rounded']['reducedHeight'] == math.floor(reduced['values']['reducedHeight'] + 0.5), reduced
 
     def test_02(self):
         # * A block that the slicer reduces while it plans the cut of a row

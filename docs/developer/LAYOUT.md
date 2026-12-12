@@ -362,9 +362,16 @@ The full rules, with the reasons, are in
   length. A probe works the other way: it inserts a temporary element,
   reads its position or size, and removes it, so every probe costs a new
   layout. Probes are used in `getLineHeight`, `getBottomWithMargin`,
-  `getEmptyNodeHeightByProbe`, `getTableRowHeight` and
-  `getTableRowShellHeightByTD` (`src/node/modules/getters.js`), and the
+  `getEmptyNodeHeightByProbe`, `getContentTop` and
+  `getTableRowShellHeights` (`src/node/modules/getters.js`), and the
   division of a paragraph into lines works in the same way.
+  A table is laid out as a whole, so in a long table each layout is slow.
+  `getTableRowShellHeights` puts all its probes into a row at once, and
+  measures the shells of the cells, where their content starts and the
+  smallest height of the row in one layout; the table and the slicer take
+  all three from it. A row that is cut costs two layouts of the table:
+  this one, and the one after the cut is written, when the lines of the
+  next paragraph are read.
 - The library turns off `contain` and `content-visibility` for all
   elements of the content flow (`src/utils/forceLayoutParticipation.js`),
   so that the document cannot make the browser skip the layout of parts
@@ -375,15 +382,25 @@ The full rules, with the reasons, are in
   lines whose height is a fraction of a pixel, such as 19.6px, and the
   last line of a page could end about a pixel below it. Reading a box costs
   about as much as reading `offsetTop`. The root is required.
-- Heights in the code of the rows of tables and grids still come from
-  `offsetHeight` and from probes, in whole pixels, and are compared there
-  with exact positions. In two grid cases this makes the first piece of a
-  row a fraction of a pixel too tall, and it is reduced once more, by less
-  than a pixel. Moving these heights to exact values must be done for the
-  whole code of the rows at once, with the journal of decisions checked
-  case by case: changing single reads made tables with a TFOOT go wrong.
-  A collapsed border can add half a pixel to a row, and some windows keep
-  1px in reserve for this.
+- Heights in the code of the rows of tables and grids are exact too, so
+  that they can be added to and compared with the positions: `getHeight`
+  reads the same box as `getTop`. A block is reduced by its exact height,
+  counted without its own transform (`fitElementWithinHeightExactly`), and
+  a block that is already reduced is reduced again in its own wrapper.
+  The main flow of the pages still uses `offsetHeight` there
+  (`fitElementWithinHeight`, `getReducedPart`).
+- In a cell, positions are counted from the top of its content, and what
+  the cell takes besides its content (its shell) is measured, not read
+  from the styles (`getTableRowShellHeights`, `getContentTop`). With
+  collapsed borders a cell takes half of the border that wins on each of
+  its edges, which may be the border of a cell next to it, of the row or
+  of the table; the styles give only the border of the cell itself, and
+  `clientTop` rounds the share to a whole pixel. The shells of grid cells
+  are read from the styles: grid items do not share borders.
+- The room of a part of a table is measured in the table itself: from its
+  top to the top of the first row, and from the bottom of the last row to
+  its bottom. No window keeps a pixel in reserve, and the signposts are
+  drawn at the height reserved for them.
 
 ## Other notes and their state
 

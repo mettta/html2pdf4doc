@@ -19,6 +19,12 @@ const _isDebug = debugFor('slicers');
  *   because an element that cannot be split does not fit in it:
  *   `element` is that element, `overflow` is how far its bottom goes
  *   past the first part, in pixels.
+ * @param {boolean} [isNested] - The call is made by getSplitPoints itself, for
+ *   the children of an element of the same rootNode (see the styles of
+ *   rootNode below).
+ * @param {number} [rootContentTop] - Where the content of rootNode starts
+ *   (see the positions below): given by the first call to the nested ones,
+ *   and by a caller that has measured it (see getSplitPointsPerCells).
  * @param {Object[]} [reductions] - Collects the planned reductions of blocks
  *   that are treated like images and do not fit in the rest of a part
  *   (see planMiddleBlockReduction): `{ target, reducedHeight }`.
@@ -36,6 +42,8 @@ export function getSplitPoints({
   firstChild,
   firstPartBlocker,
   reductions,
+  isNested = false,
+  rootContentTop,
 
   points = [],
 }) {
@@ -98,11 +106,13 @@ export function getSplitPoints({
     }
     return bag;
   };
+  // * The positions are counted from the top of the content of rootNode
+  // * (contentTop, see the comment on normalization below).
   const getNormalizedTopCached = (element) => {
     if (!element) return NaN;
     const bag = getMetricsBag(element);
     if (!('top' in bag)) {
-      bag.top = this.getNormalizedTop(element, rootNode, _rootComputedStyle);
+      bag.top = this.getTop(element, rootNode) - contentTop;
     }
     return bag.top;
   };
@@ -110,17 +120,19 @@ export function getSplitPoints({
     if (!element) return NaN;
     const bag = getMetricsBag(element);
     if (!('bottomWithMargin' in bag)) {
-      bag.bottomWithMargin = this.getNormalizedBottomWithMargin(element, rootNode, _rootComputedStyle);
+      bag.bottomWithMargin = this.getBottomWithMargin(element, rootNode) - contentTop;
     }
     return bag.bottomWithMargin;
   };
-  const getOffsetHeightCached = (element) => {
+  // * The heights are exact, as the positions are (see getHeight): they are
+  // * added to the positions and compared with the bottom of the part.
+  const getHeightCached = (element) => {
     if (!element) return 0;
     const bag = getMetricsBag(element);
-    if (!('offsetHeight' in bag)) {
-      bag.offsetHeight = this._DOM.getElementOffsetHeight(element);
+    if (!('height' in bag)) {
+      bag.height = this.getHeight(element);
     }
-    return bag.offsetHeight;
+    return bag.height;
   };
 
   // * (1)
@@ -134,7 +146,21 @@ export function getSplitPoints({
   // * and then TD without positioning wouldn't work for it as a offset parent.
   // * (2)
   // * We need to take row tops from top to bottom, so we need a vertical alignment.
-  this.setInitStyle (true, rootNode, _rootComputedStyle);
+  // * (3)
+  // * The styles are set and taken back by the first call only, for the whole
+  // * scan of rootNode. A nested call (for the children of an element) finds
+  // * them set and leaves them, but on its way out it would take them back,
+  // * as the attributes of the original values are there, and the rest of the
+  // * scan would measure the cell with its own vertical alignment: in a cell
+  // * aligned to the middle, the content would stand lower than it is measured.
+  !isNested && this.setInitStyle (true, rootNode, _rootComputedStyle);
+  // * Measured once, with the alignment above, by the first call, unless the
+  // * caller has measured it already with the shells of the cells (see
+  // * getTableRowShellHeights): then it is given as rootContentTop, and the
+  // * probe and its layout are saved.
+  const contentTop = isNested || Number.isFinite(rootContentTop)
+    ? rootContentTop
+    : this.getContentTop(rootNode);
 
   // 🤖 Guarantee cleanup for temporary layout mutations even on early exits.
   let finalized = false;
@@ -145,12 +171,27 @@ export function getSplitPoints({
     finalized = true;
     _isDebug(this) && console.groupEnd(`walking through ${children.length} children`);
     // *** need to revert back to the original positioning & vertical align of the rootNode:
-    this.setInitStyle (false, rootNode, rootComputedStyle);
+    !isNested && this.setInitStyle (false, rootNode, rootComputedStyle);
     _isDebug(this) && console.groupEnd(`getSplitPoints`);
     return points;
   };
 
-  // ⚠️ Normalizing offsetTop relative to TD.
+  // ⚠️ Normalizing the positions relative to TD.
+  //
+  // The positions are counted from the top of the content of the cell:
+  // getTop counts from the top of the box of the cell, so the height above
+  // the content, its top padding and its top border (or its share of
+  // a collapsed border), is taken off (contentTop, see getContentTop).
+  // The available height for the content is the room of the row less all
+  // that the cell takes besides its content, above and below it (the
+  // shells, see getTableRowShellHeights). Counted from the box of the cell,
+  // the height above the content would be taken twice in the first part.
+  // contentTop is measured, not read from the styles: a cell takes half of
+  // a collapsed border, and the border that wins may be another one.
+  //
+  // The note below was written when the positions were sums of offsetTop,
+  // which count from inside the border of the cell, and only the padding
+  // was taken off:
   //
   // The available height (firstPartHeight / fullPageHeight) for TD content
   // is already calculated without TD's padding-top.
@@ -289,7 +330,7 @@ export function getSplitPoints({
       // * Its padding and border are counted: the element ends in this part,
       // * so they stay.
       // ⚠️ See comment above about normalization.
-      currentElementBottom = getNormalizedTopCached(currentElement) + getOffsetHeightCached(currentElement);
+      currentElementBottom = getNormalizedTopCached(currentElement) + getHeightCached(currentElement);
 
       if (currentElementBottom <= floater) {
         if (isNextElementTopFinite) {
@@ -410,6 +451,8 @@ export function getSplitPoints({
         firstChild,
         firstPartBlocker,
         reductions,
+        isNested: true,
+        rootContentTop: contentTop,
 
         points,
       });
@@ -434,7 +477,7 @@ export function getSplitPoints({
         //         row/table layer to maintain strict geometry; slicers only classify.
         const room = Math.max(firstPartHeight, fullPageHeight);
 
-        const currentElementHeight = getOffsetHeightCached(currentElement);
+        const currentElementHeight = getHeightCached(currentElement);
         const isUnbreakableOversized =
           currentElementHeight > room &&
           (
@@ -490,7 +533,7 @@ export function getSplitPoints({
       //     Tail vs full-page decisions are handled in a higher layer (row/table),
       //     which ensures consistent window geometry before any scaling occurs.
 
-      const currentElementHeight = getOffsetHeightCached(currentElement);
+      const currentElementHeight = getHeightCached(currentElement);
       const isUnbreakableOversized =
         currentElementHeight > capacity &&
         (
@@ -561,7 +604,7 @@ export function getSplitPoints({
             mustFit: startsItsPart,
             isBestWindow: noScaleStart?.isBestWindow,
             top: getNormalizedTopCached,
-            height: getOffsetHeightCached,
+            height: getHeightCached,
           });
           if (plan) {
             plan.forEach(reduction => reductions.push({ ...reduction, inFirstPart: !points.length }));
@@ -586,7 +629,7 @@ export function getSplitPoints({
             tailBottom,
             mustFit: true,
             top: getNormalizedTopCached,
-            height: getOffsetHeightCached,
+            height: getHeightCached,
           });
           if (roomPlan) {
             roomPlan.forEach(reduction => reductions.push({ ...reduction, inFirstPart: false }));
@@ -738,6 +781,9 @@ export function getSplitPointsPerCells(
       // * Find split points
       pts = this.getSplitPoints({
         rootNode: cell,
+        // * The shells of a table row hold the height above the content of
+        // * each cell, measured with the cell aligned to the top.
+        rootContentTop: shells.parts?.[ind]?.top,
         children: ch,
         firstPartHeight: firstH,
         fullPageHeight: fullH,
@@ -870,8 +916,10 @@ export function getSplitPointsPerCells(
  * @returns {Element[]}
  */
 export function applyCellReductions(reductions) {
+  // * The reductions are planned from exact heights (see getReducedPartExact),
+  // * so the block is reduced by its exact height too.
   return (reductions || [])
-    .map(({ target, reducedHeight }) => this.fitElementWithinHeight(target, reducedHeight))
+    .map(({ target, reducedHeight }) => this.fitElementWithinHeightExactly(target, reducedHeight))
     .filter(Boolean);
 }
 
@@ -1029,8 +1077,9 @@ function planMiddleBlockReduction({ element, rootNode, floater, partTop, fullPag
  * @this {Node}
  */
 function getReducedPartIn(element, outer, overflow) {
-  const outerHeight = this._DOM.getElementOffsetHeight(outer);
-  const part = this.getReducedPart(element, outerHeight);
+  // * Exact heights: the overflow is measured exactly (see getReducedPartExact).
+  const outerHeight = this.getHeight(outer);
+  const part = this.getReducedPartExact(element, outerHeight);
   if (!part.isImage || !(part.height - overflow > 0)) {
     return { target: outer, height: outerHeight, fixed: 0, isImage: false };
   }

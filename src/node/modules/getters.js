@@ -94,6 +94,8 @@ export function getNormalizedTop(element, root, rootComputedStyle) {
  *
  * @this {Node}
  */
+// LEGACY(row-geometry): not called. The slicer counts the positions from the
+// top of the content of the cell (see getContentTop), not from its padding.
 export function getNormalizedBottomWithMargin(element, root, rootComputedStyle) {
   const _rootComputedStyle = rootComputedStyle ? rootComputedStyle : this._DOM.getComputedStyle(root);
   const rootPaddingTop = parseFloat(_rootComputedStyle.paddingTop) || 0;
@@ -329,6 +331,57 @@ export function getBottom(element, root) {
 }
 
 /**
+ * Measures the height of an element exactly, in fractions of a pixel.
+ *
+ * It replaces offsetHeight where a height is compared with positions or
+ * windows that are measured exactly (see getTop). offsetHeight is rounded
+ * to the nearest whole pixel, so such a height may seem up to half a pixel
+ * larger or smaller than it is: a block reduced to fit a window exactly
+ * would seem not to fit, and a block a little too tall would seem to fit.
+ * The height is taken from the same box as getTop and getBottom, so the top
+ * and the height of an element add up to its bottom.
+ *
+ * The box includes the CSS transforms, as getTop does: the height of an
+ * element reduced with a transform, or inside one, is the reduced one, as
+ * it is printed. To reduce an element that already has a transform, its
+ * height without that transform is needed (see fitElementWithinHeightExactly).
+ *
+ * An element that is not laid out (display: none, detached) gives 0, as
+ * offsetHeight does. Without an element, the result is undefined, as for
+ * offsetHeight read through the DOM facade.
+ *
+ * @this {Node}
+ */
+export function getHeight(element) {
+  if (!element) return;
+  return this._DOM.getElementBCR(element).height;
+}
+
+/**
+ * Measures the height of an element exactly, as getHeight does, but
+ * without the transform of the element itself: the height it has in the
+ * layout, before it is reduced.
+ *
+ * An element is reduced with a transform (see fitElementWithinHeightExactly),
+ * and a new transform replaces the old one. So the scale for an element
+ * that is already reduced must be counted from this height, not from the
+ * reduced one. The height of the box is divided by the vertical scale of
+ * the transform. The transforms of the ancestors stay in it, as in getTop,
+ * so the height is in the same units as the positions and windows it is
+ * compared with.
+ *
+ * @this {Node}
+ */
+export function getUntransformedHeight(element) {
+  const height = this.getHeight(element);
+  if (!height) return height;
+  const transform = this._DOM.getComputedStyle(element).transform;
+  if (!transform || transform === 'none') return height;
+  const scaleY = new DOMMatrixReadOnly(transform).d;
+  return scaleY > 0 ? height / scaleY : height;
+}
+
+/**
  * @this {Node}
  */
 export function getBottomWithMargin(element, root) {
@@ -448,12 +501,44 @@ export function getLineHeight(node) {
 }
 
 /**
+ * Measures the height a table row takes with the given number of lines in
+ * each of its cells, as getTableRowHeight does, exactly.
+ *
+ * It replaces getTableRowHeight, which reads offsetTop: the height is then
+ * the difference of two whole numbers, up to a pixel off, and it is compared
+ * with windows that are measured exactly, such as the room left for a row
+ * on a page. A copy of the row with the lines is put before the row, and
+ * the row moves down by the height the copy takes, with the spacing between
+ * rows (see getTop).
+ *
+ * @this {Node}
+ * @param {HTMLElement} tr
+ * @param {number} [lines]
+ * @returns {number}
+ */
+// LEGACY(row-geometry): not called. The table measures this height with the
+// shells of the row, in the same layouts (see getTableRowShellHeights).
+export function getTableRowHeightExactly(tr, lines = 0) {
+  const table = tr.closest('table');
+  const initialTop = this.getTop(tr, table);
+  const clone = this._DOM.cloneNode(tr);
+  const text = '!<br />'.repeat(lines);
+  [...clone.children].forEach(td => this._DOM.setInnerHTML(td, text));
+  this._DOM.insertBefore(tr, clone);
+  const endTop = this.getTop(tr, table);
+  this._DOM.removeNode(clone);
+  return endTop - initialTop;
+}
+
+/**
  * @this {Node}
  *
  * Create an empty row by cloning the TR, insert it into the table,
  * add the specified number of lines to it (lines),
  * and detect its actual height through the delta
  * of the tops of the TR following it.
+ *
+ * LEGACY(row-geometry): not called. See getTableRowHeightExactly.
  */
 export function getTableRowHeight(tr, lines = 0) {
   const initialTop = this._DOM.getElementOffsetTop(tr);
@@ -498,6 +583,9 @@ export function getTableEmptyRowHeight(tr) {
  * Returns: number[] — an array of heights, where each value represents
  * the height of the <tr> when the corresponding TD is present
  * (in its original DOM position), and the others are minimized.
+ *
+ * LEGACY(row-geometry): not called. The shells are measured exactly by
+ * getTableRowShellHeights, from the cells of the row itself.
  */
 export function getTableRowShellHeightByTD(tr) {
   const initialTop = this._DOM.getElementOffsetTop(tr);
@@ -543,6 +631,145 @@ export function getTableRowShellHeightByTD(tr) {
 
   this._DOM.removeNode(trClone);
   return trByTdHeights;
+}
+
+/**
+ * Measures, for each cell of a table row, the height the cell takes above
+ * and below its content: its padding and its share of the borders.
+ * Returns the sum of the two for each cell, in the order of the cells, as
+ * getTableRowShellHeightByTD does, and the two parts in `parts`.
+ *
+ * It replaces getTableRowShellHeightByTD, which inserts a copy of the row
+ * with one empty cell at a time and reads offsetTop: the result is rounded
+ * to whole pixels, and it costs a layout of the table for each cell. Here
+ * the cells of the row itself are measured, in one layout for the whole
+ * row. A table is laid out as a whole, so in a long table each layout is
+ * slow, and this is done for every row that is cut.
+ *
+ * The share of a border cannot be read from the styles when the borders are
+ * collapsed (border-collapse: collapse): the cell takes half of the border
+ * that wins on each of its edges, and that may be the border of the cell
+ * next to it, of the row or of the table. getComputedStyle gives the border
+ * of the cell itself, and clientTop rounds the share to a whole pixel. So
+ * the padding box of each cell is measured: an empty block positioned
+ * absolutely with top and bottom 0 takes the padding box of the cell, which
+ * is made its containing block for the time of the measurement. The share
+ * of a border is the distance from the edge of the cell to the edge of the
+ * block. The padding is read from the styles: the layout keeps it in units
+ * of 1/64 px, so it may differ from the styles by less than that.
+ * The vertical alignment of the cells does not matter here.
+ *
+ * The cells keep their position afterwards: it is set back as it was in
+ * the style attribute.
+ *
+ * With minRowLines, the height the row takes with that number of lines in
+ * each of its cells is measured in the same layout, and returned in
+ * `minRowHeight`, as getTableRowHeightExactly gives it: the height of
+ * a copy of the row with the lines, with the vertical border-spacing of the
+ * table (in the separate border model). The copy keeps the styles of the
+ * row and its cells, such as a set height, under which the row does not
+ * get. It is not put into the table: with collapsed borders it would be
+ * a neighbor of the row and change the shares of its borders. It is put
+ * into an empty copy of the table, after the table, where it has the same
+ * styles and the widths of the cells, fixed before the split.
+ *
+ * @this {Node}
+ * @param {HTMLElement} tr
+ * @param {Object} [options]
+ * @param {number} [options.minRowLines]
+ * @returns {number[] & { parts: { top: number, bottom: number }[], minRowHeight?: number }}
+ */
+export function getTableRowShellHeights(tr, { minRowLines } = {}) {
+  const cells = [...this._DOM.getChildren(tr)];
+  // * All the styles are read before anything is written.
+  const styles = cells.map(cell => this._DOM.getComputedStyle(cell));
+  const paddings = styles.map(style => ({
+    top: parseFloat(style.paddingTop) || 0,
+    bottom: parseFloat(style.paddingBottom) || 0,
+  }));
+  const isStatic = styles.map(style => style.position === 'static');
+  const positions = cells.map(cell => cell.style.position);
+  cells.forEach((cell, i) => { isStatic[i] && (cell.style.position = 'relative'); });
+  const probes = cells.map(cell => {
+    const probe = this.createNeutral();
+    this._DOM.setStyles(probe, {
+      display: 'block',
+      position: 'absolute',
+      top: '0',
+      bottom: '0',
+      left: '0',
+      width: '0',
+      margin: '0',
+      padding: '0',
+      border: '0',
+    });
+    this._DOM.insertAtEnd(cell, probe);
+    return probe;
+  });
+  const table = tr.closest('table');
+  let copy = null;
+  let copyTable = null;
+  if (Number.isFinite(minRowLines) && table) {
+    copyTable = this._DOM.cloneNodeWrapper(table);
+    copy = this._DOM.cloneNode(tr);
+    const text = '!<br />'.repeat(minRowLines);
+    [...copy.children].forEach(td => this._DOM.setInnerHTML(td, text));
+    this._DOM.insertAtEnd(copyTable, copy);
+    this._DOM.insertAfter(table, copyTable);
+  }
+  // * One layout: everything is read here.
+  const parts = cells.map((cell, i) => {
+    const cellBox = this._DOM.getElementBCR(cell);
+    const paddingBox = this._DOM.getElementBCR(probes[i]);
+    return {
+      top: paddingBox.top - cellBox.top + paddings[i].top,
+      bottom: cellBox.bottom - paddingBox.bottom + paddings[i].bottom,
+    };
+  });
+  const minRowHeight = copy
+    ? this._DOM.getElementBCR(copy).height + getVerticalBorderSpacing.call(this, tr)
+    : undefined;
+  probes.forEach(probe => this._DOM.removeNode(probe));
+  copyTable && this._DOM.removeNode(copyTable);
+  cells.forEach((cell, i) => { isStatic[i] && (cell.style.position = positions[i]); });
+  const shells = parts.map(part => part.top + part.bottom);
+  shells.parts = parts;
+  if (minRowHeight !== undefined) shells.minRowHeight = minRowHeight;
+  return shells;
+}
+
+// * The vertical border-spacing of the table of a row, or 0 when the borders
+// * are collapsed (then the spacing is not drawn). The computed value is one
+// * length for both directions, or two: horizontal, then vertical.
+function getVerticalBorderSpacing(tr) {
+  const table = tr.closest('table');
+  if (!table) return 0;
+  const style = this._DOM.getComputedStyle(table);
+  if (style.borderCollapse !== 'separate') return 0;
+  return parseFloat(String(style.borderSpacing).split(' ').at(-1)) || 0;
+}
+
+/**
+ * Measures the distance from the top of the box of an element to the top of
+ * its content, exactly: its top border, or its share of a collapsed border
+ * in a table cell, and its top padding (see getTableRowShellHeights for why
+ * these are measured, not read from the styles).
+ *
+ * The content is measured by an empty block put in as the first child for
+ * the time of the measurement. The element must be a block container whose
+ * content starts at the top, such as a table cell aligned to the top (see
+ * setInitStyle) or a grid item.
+ *
+ * @this {Node}
+ * @param {HTMLElement} element
+ * @returns {number}
+ */
+export function getContentTop(element) {
+  const probe = this.createNeutralBlock();
+  this._DOM.insertAtStart(element, probe);
+  const top = this._DOM.getElementBCR(probe).top - this._DOM.getElementBCR(element).top;
+  this._DOM.removeNode(probe);
+  return top;
 }
 
 /**

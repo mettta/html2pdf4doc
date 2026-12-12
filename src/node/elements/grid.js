@@ -179,15 +179,30 @@ export default class Grid extends RowSplitter {
     this.log('grid.split', 'currentRows:', currentRows)
 
     // ** Prepare gridNode parameters for splitting
+    // * What a part of the grid takes besides its rows, measured exactly in
+    // * the grid itself, as for a table (see _collectCurrentTableMetrics in
+    // * table.js): above the rows, from the top of the grid to the top of its
+    // * first row (the top border and padding); below the rows, from the
+    // * bottom of its last row to the bottom of the grid (the bottom padding
+    // * and border). The bounds of a row include the margins of its cells
+    // * (see _getRowBounds).
+    // * This replaces an empty copy of the grid inserted to measure it
+    // * (getEmptyNodeHeightByProbe): its height was rounded to a whole pixel,
+    // * held the margins of the grid, which a part does not have at a cut,
+    // * and was taken from the first window too, where the rows already
+    // * stand below the top of the grid.
     const nodeTop = this._node.getTop(gridNode, root);
-    const nodeWrapperHeight = this._node.getEmptyNodeHeightByProbe(gridNode);
+    const rowsTop = this._getRowTop(currentRows[0], gridNode);
+    const rowsBottomShell = Math.max(0,
+      this._node.getBottom(gridNode, gridNode) - this._getRowBottom(currentRows.at(-1), gridNode));
+    const partShell = rowsTop + rowsBottomShell;
     const firstPartHeight = pageBottom
       - nodeTop
       // - this._signpostHeight
-      - nodeWrapperHeight;
+      - rowsBottomShell;
     const fullPagePartHeight = fullPageHeight
       // - 2 * this._signpostHeight
-      - nodeWrapperHeight;
+      - partShell;
 
     this.log('grid.split', {firstPartHeight, fullPagePartHeight});
 
@@ -199,7 +214,7 @@ export default class Grid extends RowSplitter {
     this._currentRows = currentRows;
     this._currentPageFullPartHeight = fullPagePartHeight;
     this._currentFirstFullPartHeight = Number.isFinite(firstFullPageHeight)
-      ? Math.min(fullPageHeight, firstFullPageHeight) - nodeWrapperHeight
+      ? Math.min(fullPageHeight, firstFullPageHeight) - partShell
       : fullPagePartHeight;
     this._currentMovedWhole = false;
     this._currentSplitBottomLog = [];
