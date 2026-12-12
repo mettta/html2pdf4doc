@@ -49,3 +49,17 @@ class Test(BaseCase):
         # * were measured too; the case guards rows where only some cells
         # * have margins.
         self._check('03')
+
+    def test_04(self):
+        # * A cell whose content is reduced as a whole (see scaleCellsToHeight),
+        # * with margins: the row is taller than a page by less than the
+        # * margins. The margins were not counted in the height of the
+        # * content, so it was not reduced, and the grid went past the bottom
+        # * of page 2.
+        self.helper.open_case(path_to_this_test_file_folder, '04')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        self.helper.assert_element_on_the_page(tid('label'), 2)
+        self.helper.assert_element_on_the_page(tid('after'), 3)
+        issues = self.execute_script('return HTML2PDF4DOC.getLayoutIssues()')
+        assert issues == [], issues

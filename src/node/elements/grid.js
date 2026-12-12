@@ -1129,7 +1129,18 @@ export default class Grid extends RowSplitter {
     if (!Array.isArray(cells) || !cells.length) {
       return [];
     }
-    return cells.map((cell, index) => {
+    // * The height above the content of each cell (its top border and
+    // * padding) is kept in `parts`, as getTableRowShellHeights keeps it for
+    // * a table row: the slicer counts the positions in a cell from the top
+    // * of its content (see rootContentTop in getSplitPoints), and takes it
+    // * from here instead of putting a probe into the cell. Grid items do not
+    // * share borders, so the styles give it; the layout keeps it in units of
+    // * 1/64 px, so it may differ from the styles by less than that.
+    // * The margins are kept there too: the cuts of a row take them away, and
+    // * the slicer counts them only where the row starts and ends (see
+    // * getSplitPointsPerCells).
+    const parts = [];
+    const shells = cells.map((cell, index) => {
       if (!cell) return 0;
       let style = null;
       if (styles) {
@@ -1151,6 +1162,7 @@ export default class Grid extends RowSplitter {
       const paddingBorder = paddingTop + paddingBottom + borderTop + borderBottom;
       // 🤖 margins treated as shell contribution so leftover height stays accurate
       const margin = Math.max(0, marginTop) + Math.max(0, marginBottom);
+      parts[index] = { top: borderTop + paddingTop, marginTop: Math.max(0, marginTop), marginBottom: Math.max(0, marginBottom) };
 
       // Avoid probe-based content measurements in grids: stretched rows make probes misleading.
       // Shell here is strictly padding+border, with margins added separately.
@@ -1158,6 +1170,8 @@ export default class Grid extends RowSplitter {
       // 🤖 Align with Table: ensure shell always covers padding/border + margin so slicing budgets remain conservative.
       return Math.max(0, shell + margin);
     });
+    shells.parts = parts;
+    return shells;
   }
 
   // * The bounds of a grid row are the bounds of the margin boxes of its cells.

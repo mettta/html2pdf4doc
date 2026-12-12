@@ -22,6 +22,11 @@ const _isDebug = debugFor('slicers');
  * @param {boolean} [isNested] - The call is made by getSplitPoints itself, for
  *   the children of an element of the same rootNode (see the styles of
  *   rootNode below).
+ * @param {number} [rootEndExtra] - The height below the content of rootNode
+ *   that only the part where the content ends has: the bottom margin of
+ *   a grid cell, which the cuts of the row take away (see markSliceCutsInRows).
+ *   The end of the content is checked with it, so the room of the other
+ *   parts does not keep it (see getSplitPointsPerCells).
  * @param {number} [rootContentTop] - Where the content of rootNode starts
  *   (see the positions below): given by the first call to the nested ones,
  *   and by a caller that has measured it (see getSplitPointsPerCells).
@@ -44,6 +49,7 @@ export function getSplitPoints({
   reductions,
   isNested = false,
   rootContentTop,
+  rootEndExtra = 0,
 
   points = [],
 }) {
@@ -393,9 +399,14 @@ export function getSplitPoints({
         }
       }
 
-      const containerBottom = containerElement === currentElement
+      // * When nothing in the root follows the container, the content of the
+      // * root ends here, and the part that holds it also holds what is below
+      // * the content only there (rootEndExtra).
+      const isEndOfContent = containerElement.parentElement === rootNode;
+      const containerBottom = (containerElement === currentElement
         ? currentElementBottom
-        : getNormalizedBottomWithMarginCached(containerElement); // ⚠️ See comment above about normalization.
+        : getNormalizedBottomWithMarginCached(containerElement)) // ⚠️ See comment above about normalization.
+        + (isEndOfContent ? rootEndExtra : 0);
       if (containerBottom <= floater) {
         _isDebug(this) && console.log('%c 🍕 [getSplitPoints] !nextElement branch fits with container shell', 'color:violet', {
           currentElementBottom,
@@ -453,6 +464,7 @@ export function getSplitPoints({
         reductions,
         isNested: true,
         rootContentTop: contentTop,
+        rootEndExtra,
 
         points,
       });
@@ -767,14 +779,21 @@ export function getSplitPointsPerCells(
     const cell = cells[ind];
     _isDebug(this) && console.group(`(${passLabel}) Split CELL.${ind} in:`, parentItem);
 
-    const firstH = partHeight - (shells[ind] || 0) + extra;
-    const fullH = rowFullPageHeight - (shells[ind] || 0);
+    // * A grid cell keeps its margins only where the row starts and ends:
+    // * the cuts of the row take them away (see markSliceCutsInRows). Its
+    // * shell holds both, so the room of the first part does not keep the
+    // * bottom margin, the room of the next parts keeps neither, and the
+    // * bottom margin is checked where the content of the cell ends
+    // * (rootEndExtra in getSplitPoints). A table cell has no margins.
+    const { marginTop = 0, marginBottom = 0 } = shells.parts?.[ind] || {};
+    const firstH = partHeight - (shells[ind] || 0) + marginBottom + extra;
+    const fullH = rowFullPageHeight - (shells[ind] || 0) + marginTop + marginBottom;
     const firstPartBlocker = {};
     const middleReductions = [];
     let pts = [];
 
     // * Prepare children splitting long nodes
-    const ch = this.getSplitChildren(cell, rowFirstPartHeight - (shells[ind] || 0), fullH, parentItem);
+    const ch = this.getSplitChildren(cell, rowFirstPartHeight - (shells[ind] || 0) + marginBottom, fullH, parentItem);
     if (ch.length) {
       const firstChild = ch[0];
       _isDebug(this) && console.log('firstChild', firstChild);
@@ -784,6 +803,7 @@ export function getSplitPointsPerCells(
         // * The shells of a table row hold the height above the content of
         // * each cell, measured with the cell aligned to the top.
         rootContentTop: shells.parts?.[ind]?.top,
+        rootEndExtra: marginBottom,
         children: ch,
         firstPartHeight: firstH,
         fullPageHeight: fullH,

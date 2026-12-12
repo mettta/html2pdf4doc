@@ -281,7 +281,15 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
       // When caller provides shell heights (grid path), infer content height from
       // the current box instead of probing cloned nodes: offsetHeight already
       // includes padding/borders and stays valid during pagination clones.
-      const cellOuterHeight = this.getHeight(cell) || 0;
+      // * The shell of a grid cell includes its margins (see
+      // * _computeGridCellShellHeights in grid.js), and the box of the cell
+      // * does not, so the margins are added to the box here. Without them,
+      // * the content would seem lower than it is by the margins, and a cell
+      // * whose content is too tall by less than its margins would not be
+      // * reduced: the part of the grid would go past the bottom of the page.
+      // * The margins of a table cell do not apply, though the styles give
+      // * them, and the shells of a table row hold none.
+      const cellOuterHeight = (this.getHeight(cell) || 0) + getCellMargins.call(this, cell);
       contentH = Math.max(0, cellOuterHeight - shellH);
     } else {
       contentH = this.getContentHeightByProbe(cell);
@@ -315,6 +323,15 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
   }
 
   return scaled;
+}
+
+// * The vertical margins of a cell that take room in its row: those of
+// * a grid item; a table cell has none (see scaleCellsToHeight). Only
+// * positive margins count, as in the shells of grid cells.
+function getCellMargins(cell) {
+  const style = this._DOM.getComputedStyle(cell);
+  if (style.display === 'table-cell') return 0;
+  return Math.max(0, parseFloat(style.marginTop) || 0) + Math.max(0, parseFloat(style.marginBottom) || 0);
 }
 
 /**
