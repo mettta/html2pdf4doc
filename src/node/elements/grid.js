@@ -58,6 +58,17 @@ export default class Grid extends RowSplitter {
     //    rows into them.
     // 5. The original grid stays as the first part, as for a table. Grid
     //    parts have no signposts.
+    // TODO(grid-signposts): a table part gets the signposts "(table
+    // continues on the next page)" and "(table continued)"; a grid part
+    // gets none. The height of a signpost is read from the config
+    // (_signpostHeight) but not used: the windows below do not keep room
+    // for it (see the lines left in comments there). A grid is often a
+    // table laid out by other means, and then it needs them as a table
+    // does; a grid may also lay out one record, such as a requirement with
+    // its fields, where a signpost may be out of place. To decide. If they
+    // are added, the windows keep room for two signposts, the last part
+    // gets back the room of the bottom one, as for a table (see
+    // calculateFinalPartReclaimedHeight).
 
     this._debug._ && console.group('%c split Grid Node', 'background:#00FFFF', gridNode);
 

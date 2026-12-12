@@ -604,6 +604,81 @@ case('tall_grid_item', 'Grid item set taller than a page',
            '    .demo-grid > .tall {\n      height: 700px;\n    }\n  </style>\n',
      tests=['test/end2end/5000_media/5013_sized'])
 
+GRID_CUT_STYLE = ('  <style>\n    .demo-grid {\n      display: grid;\n      grid-template-columns: 120px minmax(0, 1fr);\n'
+                  '      gap: 4px;\n      background: #dcecfa;\n    }\n\n    .demo-grid > * {\n'
+                  '      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n      background: #fff;\n    }\n\n'
+                  '    /* The edges of a cell where its row is cut across pages: the library\n'
+                  '       marks them with these classes, and this page styles them. */\n'
+                  '    .demo-grid > .html2pdf4doc-top-cut {\n      border-top-style: dashed;\n    }\n\n'
+                  '    .demo-grid > .html2pdf4doc-bottom-cut {\n      border-bottom-style: dashed;\n    }\n{extra}  </style>\n')
+
+
+# * A long cell of a grid row: numbered paragraphs of 6 to 8 lines, so that
+# * it is seen where the cell goes on after a page; the first one starts
+# * with bold words.
+def grid_long_cell(paragraphs=14):
+    return ''.join(
+        f'<p>{"<b>Start of the cell.</b> " if i == 0 else ""}{i + 1}. {TEXT[i % len(TEXT)]} '
+        f'{TEXT[(i + 3) % len(TEXT)].split(". ")[0]}.</p>'
+        for i in range(paragraphs))
+
+
+# * A grid of three short rows and a row with a long cell. A short row has
+# * one line of text and is not cut. The space above the grid (pusher) is
+# * chosen so that page 1 holds two short rows: the third moves to page 2
+# * whole, so page 1 ends between two rows; the long row starts on page 2
+# * and is cut, so the next pages end inside it.
+def grid_rows_with_long_cell():
+    short = lambda n: f'<div>Label {n}</div><div><p>A short row.</p></div>'
+    return ('    <div class="demo-grid">'
+            + ''.join(short(n) for n in (1, 2, 3))
+            + f'<div>Label 4</div><div>{grid_long_cell(7)}</div>'
+            + '</div>\n')
+
+
+case('grid_row_cut_without_cell_margins', 'Grid row cut across pages, cells without margins',
+     'A grid of three short rows and one long row; the cells have no margins.',
+     'Each part of the row fills its page; the paragraphs are cut between their lines.',
+     ['The short rows have one line of text and are not cut: row 3 does not '
+      'fit at the end of page 1 and moves to page 2 whole, so page 1 ends '
+      'between two rows. The long row (row 4) is cut '
+      'between the lines of its text, one part per page. A paragraph is cut '
+      'so that at least two of its lines stay on each page, so the space '
+      'under a part is less than two lines. The grid is light gray and its cells are '
+      'white. The paragraphs of the long cell are numbered, so it is seen '
+      'where the cell goes on; it starts with bold words. This case is for '
+      'comparison with the next one, where the cells have margins.',
+      'The dashed borders where the long row is cut are not drawn by the '
+      'library: they are the styles of this page. The library marks the cut '
+      'edges of the cells with the classes html2pdf4doc-top-cut and '
+      'html2pdf4doc-bottom-cut, and a document may style them as it wants.'],
+     pusher(420)
+     + grid_rows_with_long_cell()
+     + after(),
+     style=GRID_CUT_STYLE.replace('{extra}', ''),
+     tests=['test/end2end/2000_splitters/2095_grid_cell_margins'])
+
+case('grid_row_cut_with_cell_margins', 'Grid row cut across pages, cells with margins',
+     'The same grid; the cells have a margin of 20px above and below.',
+     'The parts fill their pages as without margins; the margins are only above the start of the row and below its end.',
+     ['The margins of grid items do not collapse, so they belong to the row: '
+      'they are the blue bands above and below the white cells. The short '
+      'rows are not cut and keep their margins, also where page 1 ends '
+      'between rows 2 and 3. Where the long row is cut, the cut edges of its '
+      'parts have no margins, so the margins take no room there: the long '
+      'row has its margin above its start (the bold words) and below its '
+      'end only. So the parts of the long row fill their pages as in the '
+      'case without margins.',
+      'The dashed borders where the long row is cut are not drawn by the '
+      'library: they are the styles of this page. The library marks the cut '
+      'edges of the cells with the classes html2pdf4doc-top-cut and '
+      'html2pdf4doc-bottom-cut, and a document may style them as it wants.'],
+     pusher(320)
+     + grid_rows_with_long_cell()
+     + after(),
+     style=GRID_CUT_STYLE.replace('{extra}', '\n    .demo-grid > * {\n      margin: 20px 0;\n    }\n'),
+     tests=['test/end2end/2000_splitters/2095_grid_cell_margins'])
+
 case('field_under_labels', 'Field under labels that must not end a page',
      'A grid of a requirement: a title and labels that must not end a page, then a field of one line.',
      'The last label moves to page 2 with its field.',
