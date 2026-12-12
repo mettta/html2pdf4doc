@@ -178,6 +178,37 @@ BR and long words. A script in the case writes down the place of each
 letter before the library runs, and the test checks that no letter moved
 and that every line became a group.
 
+### Why every line becomes a group
+
+A paragraph needs only one cut on each page, so it may seem enough to cut
+it only there. This was weighed and not done, for these reasons.
+
+- Speed. Cutting all groups is one write, and it costs little: about 1 or
+  2 percent of the time of the layout of a document of long paragraphs.
+  What costs time is the read that follows the write: the browser lays out
+  the document again, once on each page, and in a long flat document this
+  layout costs more the longer the document is. One cut instead of many
+  is still a write on each page, so the time stays almost the same.
+- The cost of exact positions. The walk compares the bottom of each group
+  with the bottom of the page, by reading the group. Without the groups,
+  only the boxes of the words are known, and the bottom of a line box is
+  not among them. It can be taken as the middle between the words of one
+  line and the words of the next: this is exact for lines of one height,
+  and up to about 1.5px off for lines of different heights.
+- The way that would be faster is not to write at all during the walk:
+  to mark the places of the breaks inside the text, and to make all cuts
+  in one write before the preview. Then the layout of a long text would
+  stop growing faster than its length. But until the cuts are made, the
+  start of a page would be a place in the text and not an element, while
+  findBetterPageStart, getPageStartTopInfo, the marks of the pages, the
+  preview and the validator all work with elements. This is a large
+  change, left for later. The positions of the lines would then also be
+  estimates, as above.
+
+So every line of a divided paragraph becomes a group: the groups give
+exact positions to the walk, cost one write, and keep the start of a page
+an element.
+
 ### The older way
 
 The older way wrapped every word in a tag, changed the line height,
