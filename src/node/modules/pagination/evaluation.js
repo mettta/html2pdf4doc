@@ -30,7 +30,12 @@ export function paginationBuildRowEvaluationContext({
   const nextMarker = nextRow
     ? this.getTop(nextRow, table)
     : rowBottom; // For the last row fall back to rowBottom.
-  const delta = nextMarker - splitBottom;
+  // * The row fits when its bottom is within the window. The border-spacing
+  // * below the row (the distance to the next TR) is already counted in the
+  // * shell of the table below its rows (see _collectCurrentTableMetrics),
+  // * so the window ends above it. Checked by the top of the next TR, the
+  // * row would need that spacing twice.
+  const delta = rowBottom - splitBottom;
   const tailWindowHeight = splitBottom - rowTop;
   const fitsCurrentWindow = delta <= 0;
 

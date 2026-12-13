@@ -211,6 +211,41 @@ export default class RowSplitter {
   }
 
   /**
+   * The start of the part that holds a row, or fallback when the row is in
+   * the first part (see getPartStartOfRow).
+   */
+  _getPartStartOfRow(rowIndex, splitStartRowIndexes, fallback) {
+    return Paginator.getPartStartOfRow({ rowIndex, starts: splitStartRowIndexes, fallback });
+  }
+
+  /**
+   * Each piece of a cut row starts a part of its own. The plan of the cut
+   * puts each piece in its own part, and it already knows which content
+   * fits together; in a table, also in the last part, which has more room
+   * (see dropLastCutIfRowEndFits). A piece is measured with the edges the
+   * cut gave it: without the padding, border and margins on the cut sides
+   * (see markSliceCutsInRows). Two pieces measured so are smaller together
+   * than the content they come from, so a check of a piece against the
+   * window of the piece before it could put them in one part where they do
+   * not fit uncut.
+   * Returns true when a part is started at the piece; the piece is then
+   * checked in the window of that part.
+   */
+  _startPartAtPieceOfCutRow(rowIndex, splitStartRowIndexes) {
+    const piece = this._currentRows?.[rowIndex];
+    const previous = this._currentRows?.[rowIndex - 1];
+    const source = piece && this._currentPieceSources?.get(piece);
+    if (!source || !previous || this._currentPieceSources.get(previous) !== source) {
+      return false;
+    }
+    if (this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0) === rowIndex) {
+      return false;
+    }
+    this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'A piece of a cut row starts a part of its own');
+    return true;
+  }
+
+  /**
    * Registers the start of a new part at a given row index and immediately
    * advances the split bottom to the window of that part.
    * Keeps splitStartRowIndexes strictly increasing; ignores invalid and
@@ -431,6 +466,9 @@ export default class RowSplitter {
         this._scaleProblematicCellsToHeight(firstSlice, placement.remainingWindowSpace);
       }
       this._registerPageStartAt(rowIndex + 1, splitStartRowIndexes, 'Row split — next slice starts new page');
+      // * The first piece is placed: it is not checked again. The split goes
+      // * on with the second piece, which starts the next part.
+      return rowIndex;
     } else {
       // * Escalate to full-page window and scale the first slice if slicer reported it.
       if (needsScalingInFullPage) {
@@ -442,7 +480,8 @@ export default class RowSplitter {
       this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Empty first part — move row to next page');
     }
 
-    // * Roll back index to re-check from the newly updated splitBottom context.
+    // * The first piece moves to the next part: it is checked again, in the
+    // * window of that part.
     return rowIndex - 1;
   }
 
@@ -471,6 +510,8 @@ export default class RowSplitter {
     if (outcome === ROW_SPLIT_OUTCOME.cut) {
       const { newRows } = splitResult;
       this._replaceRowWithPieces({ evaluation, newRows, extraCapacity });
+      this._currentPieceSources ||= new WeakMap();
+      newRows.forEach(piece => this._currentPieceSources.set(piece, row));
       return this._placeRowPieces({
         evaluation,
         newRows,

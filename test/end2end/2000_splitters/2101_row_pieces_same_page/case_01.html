@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>The last pieces of a cut row on one page</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-spacing: 4px;
+    border: 3px solid #006;
+    padding: 6px;
+  }
+
+  th,
+  td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    line-height: 18px;
+    vertical-align: top;
+  }
+
+  p {
+    margin: 0 0 8px;
+  }
+</style>
+
+<body>
+<!--
+    A table with one long row of eight paragraphs, cut across three pages.
+    The third piece of the row ends two lines early, so that the next piece
+    keeps at least two lines of the last paragraph. The last piece holds
+    these two lines. The last part of the table has no bottom signpost, so
+    the last piece fits on page 3 under the third piece.
+    Expected: the last piece is joined to the third piece: the last part of
+    the table has one row, closed at the bottom; 3 pages.
+-->
+  <div data-testid="pusher" filler style="height: 250px"></div>
+  <table data-testid="table">
+    <thead><tr><th>Name</th><th>Text</th></tr></thead>
+    <tbody>
+      <tr><td>Long</td><td data-testid="cell"><p data-testid="p1">1. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page.</p><p data-testid="p2">2. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page.</p><p data-testid="p3">3. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page.</p><p data-testid="p4">4. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page.</p><p data-testid="p5">5. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page.</p><p data-testid="p6">6. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page.</p><p data-testid="p7">7. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page.</p><p data-testid="p8">8. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page. A table is cut between its rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page.</p></td></tr>
+    </tbody>
+  </table>
+  <p data-testid="after">The paragraph after the table.</p>
+</body>
+
+</html>

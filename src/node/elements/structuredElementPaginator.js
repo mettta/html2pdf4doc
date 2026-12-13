@@ -100,3 +100,25 @@ export function resolvePageStartIndex({ index, rowCount, lastStart, assert = fal
   debug && debug._ && console.log(`%c 📍 Row # ${idx} registered as page start`, 'color:green; font-weight:bold');
   return idx;
 }
+
+/**
+ * The start of the part that holds a row: the last start at or above the
+ * row, or fallback when the row is in the first part.
+ *
+ * The last start in the list is not always this start. When a part is
+ * started, the row before the start is often checked again (the handling of
+ * a row returns rowIndex - 1): a cut row starts the next part at its second
+ * piece and checks its first piece again, and a start asked at a row that
+ * already starts a part moves to the next row (see resolvePageStartIndex).
+ * While that row is checked, the list already holds the start of the part
+ * after it.
+ *
+ * @param {Object} params
+ * @param {number} params.rowIndex - the row
+ * @param {number[]} params.starts - the starts of the parts, increasing
+ * @param {*} [params.fallback] - the result for a row in the first part
+ * @returns {number|*}
+ */
+export function getPartStartOfRow({ rowIndex, starts, fallback }) {
+  return starts.findLast(start => start <= rowIndex) ?? fallback;
+}

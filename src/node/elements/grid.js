@@ -287,6 +287,10 @@ export default class Grid extends RowSplitter {
       // * rowSplitter.js).
       yield;
 
+      // * A piece of a cut row starts a part of its own, and it is checked
+      // * in the window of that part.
+      this._startPartAtPieceOfCutRow(rowIndex, splitStartRowIndexes);
+
       // 🤖 Measure the row against the window; includes cached cell styles for reuse in split helpers.
 
       const evaluation = this._buildGridRowEvaluation({
@@ -399,7 +403,9 @@ export default class Grid extends RowSplitter {
     const { top: rowTop, bottom: rowBottom } = this._getRowBounds(row, gridNode);
     const nextRow = rows[rowIndex + 1];
     const nextMarker = nextRow ? this._getRowTop(nextRow, gridNode) : rowBottom;
-    const delta = nextMarker - splitBottom;
+    // * The row fits when its bottom is within the window, as in the split
+    // * loop: the row gap below it is not drawn at the end of a part.
+    const delta = rowBottom - splitBottom;
     const tailWindowHeight = splitBottom - rowTop;
     return {
       rowIndex,
@@ -569,7 +575,7 @@ export default class Grid extends RowSplitter {
   _placeRowAfterNoHangingRows({ evaluation, splitStartRowIndexes, budget }) {
     const { rowIndex, row, tailWindowHeight } = evaluation;
     const rows = this._currentRows;
-    const currentPartStart = splitStartRowIndexes.at(-1) ?? 0;
+    const currentPartStart = this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0);
     const previousRowIsOnThisPage = rowIndex - 1 >= currentPartStart;
     if (!previousRowIsOnThisPage || !this._isGridRowNoHanging(rows?.[rowIndex - 1])) {
       return null;

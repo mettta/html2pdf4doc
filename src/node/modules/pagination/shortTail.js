@@ -39,6 +39,9 @@ export function calculateFinalPartReclaimedHeight({ signpostHeight = 0, tfootHei
 
  * 🤖 Geometry: keeps the final chunk compact by moving TD content back and dropping the empty tail slice wrapper.
  */
+// LEGACY(row-pieces-plan): not called. The plan of the cut of the last row
+// decides what fits in the last part, before the row is cut
+// (see dropLastCutIfRowEndFits in slicers.js).
 export function absorbShortTrailingSliceIfFits({ slices, extraCapacity = 0, ownerLabel = 'table', debug }) {
   if (!Array.isArray(slices) || slices.length < 2) {
     debug && debug._ && console.warn(`[${ownerLabel}.shortTail] Expected at least two slices to evaluate tail absorption, got:`, slices?.length);

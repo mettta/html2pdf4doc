@@ -17,6 +17,9 @@ export const DECISION = Object.freeze({
   // * The row is cut into pieces; the pieces take its place in the list
   // * of rows (as "row-N/1", "row-N/2" and so on).
   rowCut: 'rowCut',
+  // * A piece of a cut row fits in the same part as the piece before it,
+  // * and is joined to it (see _joinPieceToPrevious in table.js).
+  rowPieceJoined: 'rowPieceJoined',
   // * The content of the row is reduced to a height.
   rowReduced: 'rowReduced',
   // * A block in the row that cannot be cut, such as an image, is reduced
