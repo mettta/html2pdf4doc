@@ -427,6 +427,48 @@ export function getBottomWithMargin(element, root) {
 }
 
 /**
+ * The bottom of an element with its bottom margin, in the coordinates of
+ * root: where the content after the element starts. It replaces
+ * getBottomWithMargin in the slicer, for block-level elements.
+ *
+ * The bottom margin of an element may collapse with the bottom margins of
+ * its last children, which then go out of it: the element takes the larger
+ * of them (and the smallest negative one). A last child goes out of its
+ * parent exactly when its bottom is the bottom of its parent, with no
+ * padding or border between them, so the chain is found by the geometry
+ * (see getBottomCollapseChain), and the margins are read from the styles.
+ *
+ * getBottomWithMargin puts a test element after the element and reads its
+ * position. That is a change of the document: the next measurement makes
+ * the browser lay out the document again, twice for each element, and in
+ * a long table each layout costs as much as the whole table. The test
+ * element may also change the element itself: a style such as
+ * ul:last-child { margin-bottom: 0 } stops matching when the element is no
+ * longer the last child, and the margin it had for the test is not the
+ * margin it has in the document.
+ *
+ * An inline-level element ends where its line ends, and an element with no
+ * box of its own (display: contents) has no bottom: for them the test
+ * element is still used (see getBottomWithMargin).
+ *
+ * @this {Node}
+ */
+export function getBottomWithCollapsedMargin(element, root) {
+  if (!element) {
+    return
+  }
+  const bottom = this.getBottom(element, root);
+  const display = this._DOM.getComputedStyle(element).display;
+  const isBlockLevel = !display.startsWith('inline') && display !== 'contents';
+  if (!isBlockLevel || !Number.isFinite(bottom)) {
+    return this.getBottomWithMargin(element, root);
+  }
+  const margins = [element, ...this.getBottomCollapseChain(element, root)]
+    .map(el => parseFloat(this._DOM.getComputedStyle(el).marginBottom) || 0);
+  return bottom + Math.max(0, ...margins) + Math.min(0, ...margins);
+}
+
+/**
  * @this {Node}
  */
 export function getHeightWithMargin(element) {

@@ -95,6 +95,44 @@ export function isVerticalDrop(first, second) {
 }
 
 /**
+ * Aligns the content of a cell to the top while the slicer measures it, and
+ * takes the alignment back after (on = false).
+ *
+ * The slicer counts the positions in a cell from the top of its content, and
+ * a cell aligned to the middle or the bottom would move its content down by
+ * the free space of the row. Only the alignment is set. The cell is not made
+ * positioned: the positions are differences of getBoundingClientRect, which
+ * do not depend on the offset parent, and a positioned cell would only move
+ * the absolutely positioned elements in it, which the slicer does not
+ * measure. This replaces setInitStyle in the slicer.
+ *
+ * @this {Node}
+ */
+export function setMeasurementAlignment(on, rootNode, rootComputedStyle) {
+  const INIT_ALI_SELECTOR = '[init-vertical-align]';
+  const UTILITY_ALI = 'top';
+  if (on) {
+    const style = rootComputedStyle || this._DOM.getComputedStyle(rootNode);
+    if (style.verticalAlign !== UTILITY_ALI) {
+      this._DOM.setAttribute(rootNode, INIT_ALI_SELECTOR, style.verticalAlign);
+      this._DOM.setStyles(rootNode, { 'vertical-align': UTILITY_ALI });
+    }
+    return;
+  }
+  // * The value is put back as it was read, not just removed: it may come
+  // * from an attribute of the tag or from the styles of the document.
+  const backVerticalAlign = this._DOM.getAttribute(rootNode, INIT_ALI_SELECTOR);
+  if (backVerticalAlign) {
+    this._DOM.setStyles(rootNode, { 'vertical-align': backVerticalAlign });
+    this._DOM.removeAttribute(rootNode, INIT_ALI_SELECTOR);
+  }
+}
+
+/**
+ * TODO(cell-position): the slicer uses setMeasurementAlignment, which does
+ * not make the cell positioned. The grid still uses this function for its
+ * container (see split in grid.js).
+ *
  * @this {Node}
  */
 export function setInitStyle(on, rootNode, rootComputedStyle) {

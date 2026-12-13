@@ -126,7 +126,7 @@ export function getSplitPoints({
     if (!element) return NaN;
     const bag = getMetricsBag(element);
     if (!('bottomWithMargin' in bag)) {
-      bag.bottomWithMargin = this.getBottomWithMargin(element, rootNode) - contentTop;
+      bag.bottomWithMargin = this.getBottomWithCollapsedMargin(element, rootNode) - contentTop;
     }
     return bag.bottomWithMargin;
   };
@@ -142,14 +142,10 @@ export function getSplitPoints({
   };
 
   // * (1)
-  // * Need to make the getTop work with root = rootNode.
-  // * A positioned ancestor is either:
-  // * - an element with a non-static position, or
-  // * - td, th, table in case the element itself is static positioned.
-  // * So we need to set non-static position for rootNode
-  // * for the calculation runtime.
-  // * Because anything in the content could be with a non-static position,
-  // * and then TD without positioning wouldn't work for it as a offset parent.
+  // * The cell is not made positioned: getTop measures the positions as
+  // * differences of getBoundingClientRect, which do not depend on the
+  // * offset parent (see setMeasurementAlignment). When the positions were
+  // * sums of offsetTop, the cell had to be the offset parent of its content.
   // * (2)
   // * We need to take row tops from top to bottom, so we need a vertical alignment.
   // * (3)
@@ -159,7 +155,7 @@ export function getSplitPoints({
   // * as the attributes of the original values are there, and the rest of the
   // * scan would measure the cell with its own vertical alignment: in a cell
   // * aligned to the middle, the content would stand lower than it is measured.
-  !isNested && this.setInitStyle (true, rootNode, _rootComputedStyle);
+  !isNested && this.setMeasurementAlignment(true, rootNode, _rootComputedStyle);
   // * Measured once, with the alignment above, by the first call, unless the
   // * caller has measured it already with the shells of the cells (see
   // * getTableRowShellHeights): then it is given as rootContentTop, and the
@@ -177,7 +173,7 @@ export function getSplitPoints({
     finalized = true;
     _isDebug(this) && console.groupEnd(`walking through ${children.length} children`);
     // *** need to revert back to the original positioning & vertical align of the rootNode:
-    !isNested && this.setInitStyle (false, rootNode, rootComputedStyle);
+    !isNested && this.setMeasurementAlignment(false, rootNode, rootComputedStyle);
     _isDebug(this) && console.groupEnd(`getSplitPoints`);
     return points;
   };
