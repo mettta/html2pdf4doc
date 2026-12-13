@@ -38,6 +38,18 @@ export function getLayoutIssues() {
   return runContext ? runContext.layoutIssues.list() : null;
 }
 
+/**
+ * The time of each stage of the current run, in milliseconds, in the order
+ * the stages started: { waitForDocument, waitForLoad, renderReady, layout,
+ * preprocess, paper, pages, preview, toc, validator }. A stage is there once
+ * it has ended. Returns null before a run has started.
+ * In debug mode, the same times are also printed to the console when the
+ * layout is finished ("[HTML2PDF4DOC] Stage times: ...").
+ */
+export function getStageTimes() {
+  return runContext ? runContext.stageTimes.toJSON() : null;
+}
+
 const onRunContext = (context) => {
   runContext = context;
   journal = context.journal;

@@ -197,6 +197,29 @@ issues = driver.execute_script(
 Add the listener before the layout is finished, for example in a script
 placed before the script of HTML2PDF4DOC.
 
+#### Stage times
+
+The time of each stage of the layout, in milliseconds, is returned by
+`HTML2PDF4DOC.getStageTimes()`, in the order the stages started. It tells
+which stage takes the time of a long document, without a profiler. The
+stages:
+
+- `waitForDocument`, `waitForLoad`: waiting for the page to be parsed and
+  loaded;
+- `renderReady`: waiting for the renderers of the page (see `renderReady`);
+- `layout`, `preprocess`, `paper`: preparing the layout, loading the fonts
+  and resources, measuring the paper;
+- `pages`: finding the pages, the main work;
+- `preview`, `toc`, `validator`: building the preview of the pages, setting
+  the page numbers of the table of contents, checking the result.
+
+In debug mode, the same times are also printed to the console in one line
+when the layout is finished:
+
+```
+[HTML2PDF4DOC] Stage times: waitForDocument 0 ms, waitForLoad 25 ms, renderReady 0 ms, layout 15 ms, preprocess 21 ms, paper 18 ms, pages 102 ms, preview 7 ms, toc 1 ms, validator 62 ms
+```
+
 ## How it works
 
 Here is a general overview of what HTML2PDF4DOC does:
