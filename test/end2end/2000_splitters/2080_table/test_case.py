@@ -86,49 +86,49 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="B5"]', 3)
 
     def test_2(self):
-        # 4 pages
+        # 3 pages: the cut edges of the cells have no border and no padding,
+        # so each part of a cut row holds one more line than with them.
         self.helper.do_open(case2_html_file_url)
-        self.helper.assert_document_has_pages(4)
+        self.helper.assert_document_has_pages(3)
         # 1
         self.helper.assert_element_on_the_page('//*[@data-testid="R0"]', 1)
-        self.helper.assert_element_on_the_page('//*[@data-testid="R2"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="R3"]', 1)
         # 2
-        self.helper.assert_element_on_the_page('//*[@data-testid="R3"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="R4"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="R11"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="G0"]', 2)
-        self.helper.assert_element_on_the_page('//*[@data-testid="G2"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="G3"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="G_0"]', 2)
-        self.helper.assert_element_on_the_page('//*[@data-testid="G_2"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="G_3"]', 2)
         # 3
-        self.helper.assert_element_on_the_page('//*[@data-testid="G3"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="G4"]', 3)
         self.helper.assert_element_on_the_page('//*[@data-testid="G11"]', 3)
-        self.helper.assert_element_on_the_page('//*[@data-testid="G_3"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="G_4"]', 3)
         self.helper.assert_element_on_the_page('//*[@data-testid="G_7"]', 3)
         self.helper.assert_element_on_the_page('//*[@data-testid="B0"]', 3)
-        self.helper.assert_element_on_the_page('//*[@data-testid="B2"]', 3)
-        # 4
-        self.helper.assert_element_on_the_page('//*[@data-testid="B_3"]', 4)
-        self.helper.assert_element_on_the_page('//*[@data-testid="B3"]', 4)
-        self.helper.assert_element_on_the_page('//*[@data-testid="B5"]', 4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="B5"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="B_0"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="B_3"]', 3)
 
     def test_3(self):
-        # 3 pages
+        # 3 pages; a part of a cut row holds one more line than with the
+        # border and padding of the cells at the cut (see test_2).
         self.helper.do_open(case3_html_file_url)
         self.helper.assert_document_has_pages(3)
         # 1
         self.helper.assert_element_on_the_page('//*[@data-testid="R0"]', 1)
-        self.helper.assert_element_on_the_page('//*[@data-testid="R7"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="R8"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="R_0"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="R_6"]', 1)
         # 2
-        self.helper.assert_element_on_the_page('//*[@data-testid="R8"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="R9"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="R11"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="G0"]', 2)
-        self.helper.assert_element_on_the_page('//*[@data-testid="G7"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="G8"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="G_0"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="G_7"]', 2)
         # 3
-        self.helper.assert_element_on_the_page('//*[@data-testid="G8"]', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="G9"]', 3)
         self.helper.assert_element_on_the_page('//*[@data-testid="G11"]', 3)
 
         self.helper.assert_element_on_the_page('//*[@data-testid="B_0"]', 3)

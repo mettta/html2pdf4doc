@@ -1155,9 +1155,10 @@ export default class Grid extends RowSplitter {
     // * from here instead of putting a probe into the cell. Grid items do not
     // * share borders, so the styles give it; the layout keeps it in units of
     // * 1/64 px, so it may differ from the styles by less than that.
-    // * The margins are kept there too: the cuts of a row take them away, and
-    // * the slicer counts them only where the row starts and ends (see
-    // * getSplitPointsPerCells).
+    // * The margins are kept there too. The cuts of a row take away the
+    // * margin, border and padding of a cell on the cut sides, and the
+    // * slicer counts them only where the row starts and where the content
+    // * of the cell ends (see getSplitPointsPerCells).
     const parts = [];
     const shells = cells.map((cell, index) => {
       if (!cell) return 0;

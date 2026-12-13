@@ -277,7 +277,14 @@ export default class Table extends RowSplitter {
     // * The tables of the parts, in order, before the signposts are added.
     const partTables = [this._currentElement, ...tableSlices];
 
-    this._node.markSliceCuts([this._currentElement, ...tableSlices]);
+    // * The table goes on across a cut, so the tables of the parts are open
+    // * there: no border and no padding on the cut side, as the rows and
+    // * cells that are cut (see markSliceCutsInRows). The window of a part is
+    // * measured on the original table with its borders (see
+    // * _collectCurrentTableMetrics), so a part may end a little higher on
+    // * its page than the window allows: by the border and padding of the
+    // * table at the cut, often 1px.
+    this._node.markSliceCuts([this._currentElement, ...tableSlices], { clean: true });
 
     if (this._signpostHeight) {
       tableSlices = this._extendTableSlices(tableSlices);

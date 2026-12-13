@@ -23,10 +23,10 @@ const _isDebug = debugFor('slicers');
  *   the children of an element of the same rootNode (see the styles of
  *   rootNode below).
  * @param {number} [rootEndExtra] - The height below the content of rootNode
- *   that only the part where the content ends has: the bottom margin of
- *   a grid cell, which the cuts of the row take away (see markSliceCutsInRows).
- *   The end of the content is checked with it, so the room of the other
- *   parts does not keep it (see getSplitPointsPerCells).
+ *   that only the part where the content ends has: the bottom padding,
+ *   border and margin of a cell, which the cuts of the row take away (see
+ *   markSliceCutsInRows). The end of the content is checked with it, so the
+ *   room of the other parts does not keep it (see getSplitPointsPerCells).
  * @param {number} [rootContentTop] - Where the content of rootNode starts
  *   (see the positions below): given by the first call to the nested ones,
  *   and by a caller that has measured it (see getSplitPointsPerCells).
@@ -783,21 +783,28 @@ export function getSplitPointsPerCells(
     const cell = cells[ind];
     _isDebug(this) && console.group(`(${passLabel}) Split CELL.${ind} in:`, parentItem);
 
-    // * A grid cell keeps its margins only where the row starts and ends:
-    // * the cuts of the row take them away (see markSliceCutsInRows). Its
-    // * shell holds both, so the room of the first part does not keep the
-    // * bottom margin, the room of the next parts keeps neither, and the
-    // * bottom margin is checked where the content of the cell ends
-    // * (rootEndExtra in getSplitPoints). A table cell has no margins.
-    const { marginTop = 0, marginBottom = 0 } = shells.parts?.[ind] || {};
-    const firstH = partHeight - (shells[ind] || 0) + marginBottom + extra;
-    const fullH = rowFullPageHeight - (shells[ind] || 0) + marginTop + marginBottom;
+    // * A cell of a cut row goes on across the cut, so it is open there: the
+    // * cuts of the row take away its margin, border and padding on the cut
+    // * sides (see markSliceCutsInRows). The cell keeps what is above its
+    // * content only where the row starts, and what is below its content
+    // * only where its content ends. So the room of the first part keeps
+    // * only the height above the content, the room of the next parts keeps
+    // * nothing, and the height below the content is checked where the
+    // * content of the cell ends (rootEndExtra in getSplitPoints).
+    // * The shell of a cell holds both heights, and `parts` holds the height
+    // * above the content (top, and the margin of a grid cell).
+    const shell = shells[ind] || 0;
+    const part = shells.parts?.[ind];
+    const aboveContent = part ? part.top + (part.marginTop || 0) : shell;
+    const belowContent = shell - aboveContent;
+    const firstH = partHeight - aboveContent + extra;
+    const fullH = rowFullPageHeight;
     const firstPartBlocker = {};
     const middleReductions = [];
     let pts = [];
 
     // * Prepare children splitting long nodes
-    const ch = this.getSplitChildren(cell, rowFirstPartHeight - (shells[ind] || 0) + marginBottom, fullH, parentItem);
+    const ch = this.getSplitChildren(cell, rowFirstPartHeight - aboveContent, fullH, parentItem);
     if (ch.length) {
       const firstChild = ch[0];
       _isDebug(this) && console.log('firstChild', firstChild);
@@ -807,7 +814,7 @@ export function getSplitPointsPerCells(
         // * The shells of a table row hold the height above the content of
         // * each cell, measured with the cell aligned to the top.
         rootContentTop: shells.parts?.[ind]?.top,
-        rootEndExtra: marginBottom,
+        rootEndExtra: belowContent,
         children: ch,
         firstPartHeight: firstH,
         fullPageHeight: fullH,

@@ -225,6 +225,18 @@ split point lose their padding and border on that side (`cleanTopCut`,
 `cleanBottomCut`). Other elements at the edge lose only their margin
 (`topCut`, `bottomCut`). The CSS for these marks is in `src/style.js`.
 
+The pieces of a cut table row or grid row follow the same rule: the TR and
+the cells go on across the cut, so their cut sides lose the margin, the
+padding and the border (`markSliceCutsInRows`). The slicer plans the parts
+of the row without them: a cell keeps the height above its content only
+where the row starts, and the height below its content only where its
+content ends (`getSplitPointsPerCells`). The tables of the parts of a
+cut table go on across a cut as well, and lose their padding and border
+there too. The window of a part is measured on the original table, so a
+part may end a little higher on its page, by the border of the table. The
+parts of a grid or of a PRE are drawn as closed boxes: they lose only their
+margin at a cut (`markSliceCuts`).
+
 The bottom margin of the last element of the document is always removed
 (`_findLastFlowElement` in pages.js): it separates the content from
 nothing, and it could push the end of the content past the bottom of the
