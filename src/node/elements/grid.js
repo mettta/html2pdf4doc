@@ -58,17 +58,15 @@ export default class Grid extends RowSplitter {
     //    rows into them.
     // 5. The original grid stays as the first part, as for a table. Grid
     //    parts have no signposts.
-    // TODO(grid-signposts): a table part gets the signposts "(table
-    // continues on the next page)" and "(table continued)"; a grid part
-    // gets none. The height of a signpost is read from the config
-    // (_signpostHeight) but not used: the windows below do not keep room
-    // for it (see the lines left in comments there). A grid is often a
-    // table laid out by other means, and then it needs them as a table
-    // does; a grid may also lay out one record, such as a requirement with
-    // its fields, where a signpost may be out of place. To decide. If they
-    // are added, the windows keep room for two signposts, the last part
-    // gets back the room of the bottom one, as for a table (see
-    // calculateFinalPartReclaimedHeight).
+    // * A table part gets the signposts "(table continues on the next page)"
+    // * and "(table continued)"; a grid part gets none, by decision. A table
+    // * part repeats the THEAD, so it looks like a table of its own, and the
+    // * signposts tell that it is not. A grid has no part that plays the role
+    // * of a header, and nothing is copied into its parts: a part shows that
+    // * the grid goes on by its open cut edges (clean cut classes, see
+    // * markSliceCuts below). The height of a signpost is read from the config
+    // * (_signpostHeight) but not used: the windows below keep no room for
+    // * it (see the lines left in comments there).
 
     this._debug._ && console.group('%c split Grid Node', 'background:#00FFFF', gridNode);
 
@@ -342,10 +340,15 @@ export default class Grid extends RowSplitter {
     this._DOM.insertAfter(gridNode, ...nextParts);
 
     const splits = [firstPart, ...nextParts];
-    // * normalize top and bottom cuts for grid slices
-    // ? may affect the table design
+    // * The grid goes on across a cut, so the grids of the parts are open
+    // * there: no border and no padding on the cut side, as the cells that
+    // * are cut (see markSliceCutsInRows) and as the tables of the parts of
+    // * a table. The window of a part is measured on the original grid with
+    // * its border and padding (see the window above), so a part may end
+    // * a little higher on its page than the window allows: by the border
+    // * and padding of the grid at the cut.
     // todo: include in user config
-    this._node.markSliceCuts(splits);
+    this._node.markSliceCuts(splits, { clean: true });
 
     this._disableGridPartsScrolling(splits, nodeComputedStyle);
     this._record(DECISION.elementLaidOut, {

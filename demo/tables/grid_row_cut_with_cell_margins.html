@@ -22,6 +22,8 @@
       display: grid;
       grid-template-columns: 120px minmax(0, 1fr);
       gap: 4px;
+      border: 3px solid var(--demo-line);
+      padding: 6px;
       background: #dcecfa;
     }
 
@@ -29,16 +31,6 @@
       border: 1px solid var(--demo-line);
       padding: 4px 8px;
       background: #fff;
-    }
-
-    /* The edges of a cell where its row is cut across pages: the library
-       marks them with these classes, and this page styles them. */
-    .demo-grid > .html2pdf4doc-top-cut {
-      border-top-style: dashed;
-    }
-
-    .demo-grid > .html2pdf4doc-bottom-cut {
-      border-bottom-style: dashed;
     }
 
     .demo-grid > * {
@@ -54,7 +46,7 @@
     <p class="demo-essence">The same grid; the cells have a margin of 20px above and below.</p>
     <h2>Expected</h2>
     <p>The margins of grid items do not collapse, so they belong to the row: they are the blue bands above and below the white cells. The short rows are not cut and keep their margins, also where page 1 ends between rows 2 and 3. Where the long row is cut, the cut edges of its parts have no margins, so the margins take no room there: the long row has its margin above its start (the bold words) and below its end only. So the parts of the long row fill their pages as in the case without margins.</p>
-    <p>The dashed borders where the long row is cut are not drawn by the library: they are the styles of this page. The library marks the cut edges of the cells with the classes html2pdf4doc-top-cut and html2pdf4doc-bottom-cut, and a document may style them as it wants.</p>
+    <p>Where the grid is cut, it goes on to the next page, so it is open there: the grid and the cells of the cut long row have no border and no padding on the cut side. Where a part ends between two rows (page 1), the rows above the cut are whole and keep their borders.</p>
     <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2095_grid_cell_margins</code></p>
   </div>
 

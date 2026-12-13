@@ -231,10 +231,11 @@ padding and the border (`markSliceCutsInRows`). The slicer plans the parts
 of the row without them: a cell keeps the height above its content only
 where the row starts, and the height below its content only where its
 content ends (`getSplitPointsPerCells`). The tables of the parts of a
-cut table go on across a cut as well, and lose their padding and border
-there too. The window of a part is measured on the original table, so a
-part may end a little higher on its page, by the border of the table. The
-parts of a grid or of a PRE are drawn as closed boxes: they lose only their
+cut table and the grids of the parts of a cut grid go on across a cut as
+well, and lose their padding and border there too (`markSliceCuts` with
+`clean`). The window of a part is measured on the original element, so a
+part may end a little higher on its page, by the border and padding of the
+element. The parts of a PRE are drawn as closed boxes: they lose only their
 margin at a cut (`markSliceCuts`).
 
 The bottom margin of the last element of the document is always removed

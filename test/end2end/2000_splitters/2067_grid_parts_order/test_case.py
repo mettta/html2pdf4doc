@@ -23,15 +23,16 @@ class Test(BaseCase):
     def get_grid_parts(self):
         # * For each part of the grid in the laid out document: whether it is
         # * the grid element from before the layout, whether it holds the
-        # * label of row 1, and its cut marks.
+        # * label of row 1, and its cut marks. A grid goes on across a cut,
+        # * so the grid of a part is open there (clean cut classes).
         return self.execute_script('''
             return [...document.querySelectorAll(
               'html2pdf4doc-content-flow [data-testid="grid-under-test"]'
             )].map(part => ({
               isOriginal: part === window.gridBeforeLayout,
               hasRow1: Boolean(part.querySelector('[data-testid="label-1"]')),
-              topCut: part.classList.contains('html2pdf4doc-top-cut'),
-              bottomCut: part.classList.contains('html2pdf4doc-bottom-cut'),
+              topCut: part.classList.contains('html2pdf4doc-clean-top-cut'),
+              bottomCut: part.classList.contains('html2pdf4doc-clean-bottom-cut'),
             }));
         ''')
 

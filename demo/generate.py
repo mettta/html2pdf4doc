@@ -605,12 +605,15 @@ case('tall_grid_item', 'Grid item set taller than a page',
      tests=['test/end2end/5000_media/5013_sized'])
 
 GRID_CUT_STYLE = ('  <style>\n    .demo-grid {\n      display: grid;\n      grid-template-columns: 120px minmax(0, 1fr);\n'
-                  '      gap: 4px;\n      background: #dcecfa;\n    }\n\n    .demo-grid > * {\n'
-                  '      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n      background: #fff;\n    }\n\n'
-                  '    /* The edges of a cell where its row is cut across pages: the library\n'
-                  '       marks them with these classes, and this page styles them. */\n'
-                  '    .demo-grid > .html2pdf4doc-top-cut {\n      border-top-style: dashed;\n    }\n\n'
-                  '    .demo-grid > .html2pdf4doc-bottom-cut {\n      border-bottom-style: dashed;\n    }\n{extra}  </style>\n')
+                  '      gap: 4px;\n      border: 3px solid var(--demo-line);\n      padding: 6px;\n'
+                  '      background: #dcecfa;\n    }\n\n    .demo-grid > * {\n'
+                  '      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n      background: #fff;\n    }\n{extra}  </style>\n')
+
+
+GRID_CUT_NOTE = ('Where the grid is cut, it goes on to the next page, so it is open '
+                 'there: the grid and the cells of the cut long row have no border '
+                 'and no padding on the cut side. Where a part ends between two rows '
+                 '(page 1), the rows above the cut are whole and keep their borders.')
 
 
 # * A long cell of a grid row: numbered paragraphs of 6 to 8 lines, so that
@@ -644,15 +647,12 @@ case('grid_row_cut_without_cell_margins', 'Grid row cut across pages, cells with
       'between two rows. The long row (row 4) is cut '
       'between the lines of its text, one part per page. A paragraph is cut '
       'so that at least two of its lines stay on each page, so the space '
-      'under a part is less than two lines. The grid is light gray and its cells are '
-      'white. The paragraphs of the long cell are numbered, so it is seen '
+      'under a part is less than two lines. The grid has a border of 3px and '
+      'a padding of 6px, it is light blue, and its cells are white. The paragraphs of the long cell are numbered, so it is seen '
       'where the cell goes on; it starts with bold words. This case is for '
       'comparison with the next one, where the cells have margins.',
-      'The dashed borders where the long row is cut are not drawn by the '
-      'library: they are the styles of this page. The library marks the cut '
-      'edges of the cells with the classes html2pdf4doc-top-cut and '
-      'html2pdf4doc-bottom-cut, and a document may style them as it wants.'],
-     pusher(420)
+      GRID_CUT_NOTE],
+     pusher(390)
      + grid_rows_with_long_cell()
      + after(),
      style=GRID_CUT_STYLE.replace('{extra}', ''),
@@ -669,15 +669,104 @@ case('grid_row_cut_with_cell_margins', 'Grid row cut across pages, cells with ma
       'row has its margin above its start (the bold words) and below its '
       'end only. So the parts of the long row fill their pages as in the '
       'case without margins.',
-      'The dashed borders where the long row is cut are not drawn by the '
-      'library: they are the styles of this page. The library marks the cut '
-      'edges of the cells with the classes html2pdf4doc-top-cut and '
-      'html2pdf4doc-bottom-cut, and a document may style them as it wants.'],
+      GRID_CUT_NOTE],
      pusher(320)
      + grid_rows_with_long_cell()
      + after(),
      style=GRID_CUT_STYLE.replace('{extra}', '\n    .demo-grid > * {\n      margin: 20px 0;\n    }\n'),
      tests=['test/end2end/2000_splitters/2095_grid_cell_margins'])
+
+TABLE_CUT_STYLE = ('  <style>\n    .demo-table {\n      width: 100%;\n      border-spacing: 4px;\n'
+                   '      background: #dcecfa;\n    }\n\n    .demo-table td {\n'
+                   '      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n      background: #fff;\n'
+                   '      vertical-align: top;\n    }\n\n    .demo-table td:first-child {\n      width: 120px;\n    }\n{extra}  </style>\n')
+
+
+# * The table of the same rows as grid_rows_with_long_cell.
+def table_rows_with_long_cell():
+    short = lambda n: f'<tr><td>Label {n}</td><td><p>A short row.</p></td></tr>'
+    return ('    <table class="demo-table"><tbody>'
+            + ''.join(short(n) for n in (1, 2, 3))
+            + f'<tr><td>Label 4</td><td>{grid_long_cell(7)}</td></tr>'
+            + '</tbody></table>\n')
+
+
+TABLE_CUT_NOTE = ('Where the long row is cut, its cells go on to the next page, so they '
+                  'are open there: they have no border and no padding on the cut side. '
+                  'The table of each part keeps its own borders.')
+
+case('table_row_cut_with_cell_margins', 'Table row cut across pages, cells with margins',
+     'The table of the grid cases; its cells have a margin of 20px above and below.',
+     'The margins have no effect: a table cell has no margins in CSS.',
+     ['CSS does not apply margins to table cells, so the margins of 20px '
+      'take no room, and the table looks as if the cells had no margins. '
+      'The space between the cells is the spacing of the table '
+      '(border-spacing), light blue here. Row 3 does not fit at the end of '
+      'page 1 and moves to page 2 whole. The long row (row 4) is cut '
+      'between the lines of its text, one part per page.',
+      TABLE_CUT_NOTE],
+     pusher(380)
+     + table_rows_with_long_cell()
+     + after(),
+     style=TABLE_CUT_STYLE.replace('{extra}', '\n    .demo-table td {\n      margin: 20px 0;\n    }\n'),
+     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+
+case('table_row_cut_with_cell_padding', 'Table row cut across pages, cells with padding',
+     'The same table; the cells have a padding of 20px above and below instead of margins.',
+     'The long row has the padding only above its start and below its end, not at the cuts.',
+     ['The padding of 20px is above the start of the long row (the bold '
+      'words) and below its end only. Where the row is cut, the cells have '
+      'no padding, so the parts in the middle give all their room to the '
+      'text, as in the case with margins.',
+      TABLE_CUT_NOTE],
+     pusher(320)
+     + table_rows_with_long_cell()
+     + after(),
+     style=TABLE_CUT_STYLE.replace('{extra}', '\n    .demo-table td {\n      padding-top: 20px;\n      padding-bottom: 20px;\n    }\n'),
+     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+
+# * The same table with a THEAD, and with borders on the table and on
+# * the cells.
+def table_rows_with_head():
+    return table_rows_with_long_cell().replace(
+        '<table class="demo-table"><tbody>',
+        '<table class="demo-table"><thead><tr><th>Label</th><th>Text</th></tr></thead><tbody>')
+
+
+ALL_BORDERS_STYLE = ('\n    .demo-table {\n      border: 3px solid var(--demo-line);\n      padding: 6px;\n    }\n\n'
+                     '    .demo-table th {\n      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n'
+                     '      background: #fff;\n      text-align: left;\n    }\n')
+
+case('table_row_cut_all_borders_separate', 'Table cut across pages, with all its borders',
+     'The table has a border of 3px and a padding of 6px; the cells have borders; the table has a THEAD.',
+     'Where the table is cut, the table and the cut cells are open: no border and no padding there.',
+     ['The borders are not collapsed (border-collapse: separate), so the '
+      'border and the padding of the table are seen apart from the cells. '
+      'Each part is a table of its own, with the THEAD. Where a part ends '
+      'or starts at a cut, the table has no border and no padding on that '
+      'side, and the cells of the cut long row are open there too. Where a '
+      'part ends between two rows (page 1), the rows above the cut are '
+      'whole and keep their borders.'],
+     pusher(320)
+     + table_rows_with_head()
+     + after(),
+     style=TABLE_CUT_STYLE.replace('{extra}', ALL_BORDERS_STYLE),
+     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+
+case('table_row_cut_all_borders_collapsed', 'Table cut across pages, with all its borders collapsed',
+     'The same table with collapsed borders (border-collapse: collapse).',
+     'Where the table is cut, only the borders of the whole rows are drawn.',
+     ['With collapsed borders, the border of the table and the borders of '
+      'the cells are drawn as one line, and the padding of the table is not '
+      'used. Where a part ends between two rows (page 1), the line under '
+      'the last row is the border of its cells. Where the long row is cut, '
+      'its cells and the table are open, and there is no line. Above the '
+      'continued long row, the line is the border of the cells of the THEAD.'],
+     pusher(320)
+     + table_rows_with_head()
+     + after(),
+     style=TABLE_CUT_STYLE.replace('{extra}', ALL_BORDERS_STYLE + '\n    .demo-table {\n      border-collapse: collapse;\n    }\n'),
+     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
 
 case('field_under_labels', 'Field under labels that must not end a page',
      'A grid of a requirement: a title and labels that must not end a page, then a field of one line.',
