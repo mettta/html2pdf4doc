@@ -402,10 +402,14 @@ export function getSplitPoints({
       // * When nothing in the root follows the container, the content of the
       // * root ends here, and the part that holds it also holds what is below
       // * the content only there (rootEndExtra).
+      // * A container with display: contents has no box, and its bottom is
+      // * not a number: then the bottom of the current element is the
+      // * lowest bottom known here.
       const isEndOfContent = containerElement.parentElement === rootNode;
-      const containerBottom = (containerElement === currentElement
+      const measuredContainerBottom = containerElement === currentElement
         ? currentElementBottom
-        : getNormalizedBottomWithMarginCached(containerElement)) // ⚠️ See comment above about normalization.
+        : getNormalizedBottomWithMarginCached(containerElement); // ⚠️ See comment above about normalization.
+      const containerBottom = (Number.isFinite(measuredContainerBottom) ? measuredContainerBottom : currentElementBottom)
         + (isEndOfContent ? rootEndExtra : 0);
       if (containerBottom <= floater) {
         _isDebug(this) && console.log('%c 🍕 [getSplitPoints] !nextElement branch fits with container shell', 'color:violet', {

@@ -847,7 +847,6 @@ export default class Table extends RowSplitter {
       return { newRows: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
     }
     const shells = this._getRowShellHeights(row);
-    this._node.markSlice(row);
 
     const cut = this._node.paginationCutRowCells({
       cells,
@@ -861,6 +860,15 @@ export default class Table extends RowSplitter {
     this._recordBlockReductions(row, cut.reductions);
 
     const newRows = this._assembleTableRowPieces({ row, rowIndex, cells, cellPieces: cut.cellPieces });
+
+    // * A row that is not cut but whose first block the slicer reduced is
+    // * measured again (see classifyRowSplitResult). It is marked as a slice,
+    // * so that when it still does not fit, it is moved or reduced as a whole
+    // * and not cut again: a new cut would plan the same reduction again.
+    // * A row that is not cut and not reduced keeps no mark: on the next page
+    // * it is a row like the others, and it may be cut there. A row that is
+    // * cut is replaced by its pieces, which are marked on their own.
+    !newRows.length && cut.isFirstPartReduced && this._node.markSlice(row);
 
     // ********************
     // * normalize cuts in the resulting cells in rows
