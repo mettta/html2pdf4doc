@@ -768,6 +768,192 @@ case('table_row_cut_all_borders_collapsed', 'Table cut across pages, with all it
      style=TABLE_CUT_STYLE.replace('{extra}', ALL_BORDERS_STYLE + '\n    .demo-table {\n      border-collapse: collapse;\n    }\n'),
      tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
 
+# * The styles cases: tables or grids of different styles one after another,
+# * to see how each style looks where it is cut. Each one has short rows of
+# * one line, which are never cut, and one long row, which is always cut:
+# * so a page ends between two short rows (a cut between rows) and inside
+# * the long row (a cut through a row). The next one starts on the page
+# * where the one before it ends. The number of short rows before the long
+# * row is chosen for each style, so that both kinds of cut happen.
+STYLES_TEXT = ('    <p class="demo-style-name">{n}. {name}</p>\n')
+
+
+def styled_table(n, name, cls, before, after_rows=4, head=False, foot=False, caption=''):
+    short = lambda i: f'<tr><td>Row {i}</td><td>A short row.</td></tr>'
+    head_html = '<thead><tr><th>Label</th><th>Text</th></tr></thead>' if head else ''
+    foot_html = '<tfoot><tr><td>Foot</td><td>The foot of the table.</td></tr></tfoot>' if foot else ''
+    caption_html = f'<caption>{caption}</caption>' if caption else ''
+    return (STYLES_TEXT.format(n=n, name=name)
+            + f'    <table class="{cls}">{caption_html}{head_html}<tbody>'
+            + ''.join(short(i) for i in range(1, before + 1))
+            + f'<tr><td>Row {before + 1}</td><td>{grid_long_cell(3)}</td></tr>'
+            + ''.join(short(i) for i in range(before + 2, before + 2 + after_rows))
+            + f'</tbody>{foot_html}</table>\n')
+
+
+def styled_grid(n, name, cls, before, after_rows=4, head=False):
+    short = lambda i: f'<div>Row {i}</div><div>A short row.</div>'
+    head_html = '<div class="head">Label</div><div class="head">Text</div>' if head else ''
+    return (STYLES_TEXT.format(n=n, name=name)
+            + f'    <div class="{cls}">{head_html}'
+            + ''.join(short(i) for i in range(1, before + 1))
+            + f'<div>Row {before + 1}</div><div>{grid_long_cell(3)}</div>'
+            + ''.join(short(i) for i in range(before + 2, before + 2 + after_rows))
+            + '</div>\n')
+
+
+# * (class, name, CSS, number of short rows before the long row, options)
+TABLE_STYLES = [
+    ('t-separate', 'Separate borders: border-spacing 4px, cells with a border of 1px, the table with a border of 3px and a padding of 6px',
+     '.t-separate { border-spacing: 4px; border: 3px solid var(--demo-line); padding: 6px; background: #dcecfa; }\n'
+     '.t-separate td, .t-separate th { border: 1px solid var(--demo-line); padding: 4px 8px; background: #fff; }',
+     5, dict(head=True)),
+    ('t-collapse', 'Collapsed borders of 1px, with a THEAD',
+     '.t-collapse { border-collapse: collapse; }\n'
+     '.t-collapse td, .t-collapse th { border: 1px solid var(--demo-line); padding: 4px 8px; }',
+     8, dict(head=True)),
+    ('t-thick', 'Collapsed borders of 4px, the top and bottom borders of the cells in other colors',
+     '.t-thick { border-collapse: collapse; }\n'
+     '.t-thick td { border: 4px solid #999; border-top-color: #c00; border-bottom-color: #00c; padding: 6px 8px; }',
+     9, dict()),
+    ('t-zebra', 'No borders, no spacing, rows in two colors (zebra)',
+     '.t-zebra { border-spacing: 0; }\n'
+     '.t-zebra td { padding: 6px 8px; }\n'
+     '.t-zebra tr:nth-child(odd) td { background: #eef3fb; }',
+     9, dict()),
+    ('t-wide-spacing', 'Separate borders: border-spacing 10px, a double border of 3px, a padding of 16px in the cells',
+     '.t-wide-spacing { border-spacing: 10px; background: #f3e8fb; }\n'
+     '.t-wide-spacing td { border: 3px double var(--demo-line); padding: 16px; background: #fff; }',
+     6, dict()),
+    ('t-head-foot', 'Collapsed dashed borders, with a THEAD and a TFOOT',
+     '.t-head-foot { border-collapse: collapse; }\n'
+     '.t-head-foot td, .t-head-foot th { border: 1px dashed var(--demo-line); padding: 4px 8px; }\n'
+     '.t-head-foot thead, .t-head-foot tfoot { background: #eee; }',
+     9, dict(head=True, foot=True)),
+    ('t-margins', 'No padding in the cells; the paragraphs in the cells have margins of 12px',
+     '.t-margins { border-collapse: collapse; }\n'
+     '.t-margins td { border: 1px solid var(--demo-line); padding: 0 8px; }\n'
+     '.t-margins td p { margin: 12px 0; }',
+     9, dict()),
+    ('t-lines', 'Only lines under the rows: a bottom border of 2px, a dotted border of 2px around the table, a caption',
+     '.t-lines { border-collapse: collapse; border: 2px dotted var(--demo-line); }\n'
+     '.t-lines td { border-bottom: 2px solid #999; padding: 6px 8px; }',
+     9, dict(caption='The caption of the table')),
+]
+
+TABLE_STYLES_CSS = ('  <style>\n    .demo-stage table {\n      width: 100%;\n      margin: 0;\n    }\n\n'
+                    '    .demo-stage td {\n      vertical-align: top;\n    }\n\n'
+                    '    .demo-stage td:first-child {\n      width: 90px;\n    }\n\n'
+                    '    .demo-style-name {\n      font-size: 13px;\n      color: var(--demo-muted);\n      margin: 12px 0 4px;\n    }\n\n'
+                    + ''.join(f'    {css}\n'.replace('\n', '\n    ').rstrip(' ') + '\n' for _, _, css, _, _ in TABLE_STYLES)
+                    + '  </style>\n')
+
+
+# * Without signposts the parts take more of a page, so the same tables are
+# * cut in other places: the numbers of short rows before the long row are
+# * chosen for that case apart.
+TABLE_STYLES_BEFORE_NO_SIGNPOSTS = [7, 10, 9, 15, 6, 9, 21, 6]
+
+
+def table_styles_body(befores=None):
+    return ''.join(styled_table(i + 1, name, cls, befores[i] if befores else before, **opts)
+                   for i, (cls, name, _, before, opts) in enumerate(TABLE_STYLES)) + after()
+
+
+TABLE_STYLES_EXPECTED = [
+    'Each table has short rows of one line and a long row of numbered '
+    'paragraphs. A page ends between two short rows (a cut between rows) '
+    'and inside the long row (a cut through a row). Each table starts on the '
+    'page where the one before it ends.',
+    'At a cut, the table goes on, so the table of each part is open there: '
+    'no border and no padding of the table on the cut side. At a cut between '
+    'rows, the cells of the rows are whole and keep their borders and '
+    'padding. At a cut through a row, the cells of the row are open: no '
+    'border and no padding on the cut side. The spacing of a table '
+    '(border-spacing) stays at both kinds of cut.',
+]
+
+case('table_styles_cut', 'Tables of different styles, cut',
+     'Eight tables of different borders, spacing, padding and margins, one after another; signposts on.',
+     'Each table is cut between rows and through a row; the cut sides are open.',
+     TABLE_STYLES_EXPECTED + [
+         'Each part that is not the last one ends with the signpost "(table '
+         'continues on the next page)", and each part that is not the first '
+         'one starts with the signpost "(table continued)". The THEAD is '
+         'repeated in each part.'],
+     table_styles_body(),
+     style=TABLE_STYLES_CSS)
+
+case('table_styles_cut_no_signposts', 'Tables of different styles, cut, without signposts',
+     'The same tables with the signposts turned off.',
+     'As with signposts; the parts have no signposts, so they take more of the page.',
+     TABLE_STYLES_EXPECTED + [
+         'The signposts are turned off (data-split-label-height is 0), so the '
+         'cut sides of the parts are seen without them.'],
+     table_styles_body(TABLE_STYLES_BEFORE_NO_SIGNPOSTS),
+     style=TABLE_STYLES_CSS,
+     config="\n    data-split-label-height='0'")
+
+GRID_STYLES = [
+    ('g-framed', 'Row gap 4px, a border of 3px and a padding of 6px around the grid, cells with a border of 1px',
+     '.g-framed { gap: 4px; border: 3px solid var(--demo-line); padding: 6px; background: #dcecfa; }\n'
+     '.g-framed > * { border: 1px solid var(--demo-line); padding: 4px 8px; background: #fff; }',
+     11, dict()),
+    ('g-no-gap', 'No gap, cells with a border of 1px (the borders of neighbors are drawn side by side)',
+     '.g-no-gap { gap: 0; }\n'
+     '.g-no-gap > * { border: 1px solid var(--demo-line); padding: 4px 8px; }',
+     17, dict()),
+    ('g-line-gap', 'Gap 1px on a dark background as the lines between the cells, no borders on the cells',
+     '.g-line-gap { gap: 1px; background: var(--demo-line); border: 1px solid var(--demo-line); }\n'
+     '.g-line-gap > * { padding: 4px 8px; background: #fff; }',
+     12, dict(head=True)),
+    ('g-wide-gap', 'Row gap 12px on a grey background, no borders on the cells',
+     '.g-wide-gap { gap: 12px; background: #e4e4e4; }\n'
+     '.g-wide-gap > * { padding: 6px 8px; background: #fff; }',
+     4, dict()),
+    ('g-margins', 'Row gap 10px and column gap 2px, a padding of 16px and a margin of 6px above and below the cells',
+     '.g-margins { row-gap: 10px; column-gap: 2px; background: #f3e8fb; }\n'
+     '.g-margins > * { padding: 16px; margin: 6px 0; background: #fff; border: 1px solid #999; }',
+     2, dict()),
+    ('g-lines', 'No gap, only a bottom border of 2px under the cells',
+     '.g-lines { gap: 0; }\n'
+     '.g-lines > * { border-bottom: 2px solid #999; padding: 6px 8px; }',
+     14, dict()),
+    ('g-dashed-head', 'Row gap 2px, a dashed border of 2px around the grid, a head row',
+     '.g-dashed-head { gap: 2px; border: 2px dashed var(--demo-line); background: #dcecfa; }\n'
+     '.g-dashed-head > * { padding: 4px 8px; background: #fff; }\n'
+     '.g-dashed-head > .head { font-weight: bold; background: #eee; }',
+     11, dict(head=True)),
+    ('g-em-gap', 'Row gap 0.75em (in em, not px), cells with a border of 1px',
+     '.g-em-gap { gap: 0.75em; background: #dcecfa; }\n'
+     '.g-em-gap > * { border: 1px solid var(--demo-line); padding: 4px 8px; background: #fff; }',
+     8, dict()),
+]
+
+GRID_STYLES_CSS = ('  <style>\n    .demo-stage [class^="g-"] {\n      display: grid;\n'
+                   '      grid-template-columns: 90px minmax(0, 1fr);\n    }\n\n'
+                   '    .demo-style-name {\n      font-size: 13px;\n      color: var(--demo-muted);\n      margin: 12px 0 4px;\n    }\n\n'
+                   + ''.join(f'    {css}\n'.replace('\n', '\n    ').rstrip(' ') + '\n' for _, _, css, _, _ in GRID_STYLES)
+                   + '  </style>\n')
+
+case('grid_styles_cut', 'Grids of different styles, cut',
+     'Eight grids of different gaps, borders, padding and margins, one after another.',
+     'Each grid is cut between rows and through a row; a cut between rows shows the row gap.',
+     ['Each grid has short rows of one line and a long row of numbered '
+      'paragraphs. A page ends between two short rows (a cut between rows) '
+      'and inside the long row (a cut through a row). Each grid starts on the '
+      'page where the one before it ends. Grid parts have no signposts.',
+      'At a cut, the grid goes on, so the grid of each part is open there: no '
+      'border and no padding of the grid on the cut side. A cut between rows '
+      'shows the row gap on both sides, so the background of the grid is seen '
+      'there as between the rows, and the cells keep their borders and '
+      'padding. A cut through a row shows no gap: the cells are open, with no '
+      'border and no padding on the cut side, and reach the edge of the part. '
+      'A grid with no gap adds nothing at a cut.'],
+     ''.join(styled_grid(i + 1, name, cls, before, **opts)
+             for i, (cls, name, _, before, opts) in enumerate(GRID_STYLES)) + after(),
+     style=GRID_STYLES_CSS)
+
 case('field_under_labels', 'Field under labels that must not end a page',
      'A grid of a requirement: a title and labels that must not end a page, then a field of one line.',
      'The last label moves to page 2 with its field.',
