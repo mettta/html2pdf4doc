@@ -35,6 +35,12 @@ import { runSteps, runStepsWithPauses } from '../../utils/steps.js';
  * - _getExtraRoomOfPartThatMovesWhole(): the room the first part gets on top
  *   of _currentFullPartHeight when the element moves to the next page whole
  *   (0 by default).
+ * - _getExtraTopRoomOfPartAt(rowIndex): the room a part that starts at the
+ *   row gets on top of _currentFullPartHeight, because its top edge takes
+ *   less than the edge the room was counted with (0 by default).
+ * - _getExtraBottomRoomOfRow(rowIndex): the same for the edge of the part
+ *   below the row, when the part ends at this row (0 by default). It may be
+ *   less than 0: then the edge below this row takes more.
  */
 export default class RowSplitter {
   /**
@@ -106,6 +112,8 @@ export default class RowSplitter {
     // * The labels of the rows in the journal of decisions: "row-N" for the
     // * N-th row, "row-N/K" for the K-th piece of a cut row.
     this._currentRowLabels = undefined;
+    // * The row each piece of a cut row comes from (see _applyRowSplitResult).
+    this._currentPieceSources = undefined;
   }
 
   // ===== Journal of decisions =====
@@ -232,10 +240,7 @@ export default class RowSplitter {
    * checked in the window of that part.
    */
   _startPartAtPieceOfCutRow(rowIndex, splitStartRowIndexes) {
-    const piece = this._currentRows?.[rowIndex];
-    const previous = this._currentRows?.[rowIndex - 1];
-    const source = piece && this._currentPieceSources?.get(piece);
-    if (!source || !previous || this._currentPieceSources.get(previous) !== source) {
+    if (!this._isRowContinuedFromAbove(rowIndex)) {
       return false;
     }
     if (this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0) === rowIndex) {
@@ -243,6 +248,17 @@ export default class RowSplitter {
     }
     this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'A piece of a cut row starts a part of its own');
     return true;
+  }
+
+  /**
+   * The row is a piece of a cut row, and the row before it is a piece of
+   * the same row: the content of the row goes on from that piece.
+   */
+  _isRowContinuedFromAbove(rowIndex) {
+    const piece = this._currentRows?.[rowIndex];
+    const previous = this._currentRows?.[rowIndex - 1];
+    const source = piece && this._currentPieceSources?.get(piece);
+    return Boolean(source && previous && this._currentPieceSources.get(previous) === source);
   }
 
   /**
@@ -283,7 +299,12 @@ export default class RowSplitter {
       );
       return start;
     }
-    this._updateSplitBottom(rows[start], start === 0 ? `${reason} (index=0)` : reason);
+    this._updateSplitBottom(
+      this._getRowTop(rows[start], this._currentElement)
+        + this._currentFullPartHeight
+        + this._getExtraTopRoomOfPartAt(start),
+      start === 0 ? `${reason} (index=0)` : reason,
+    );
     return start;
   }
 
@@ -320,6 +341,14 @@ export default class RowSplitter {
     return 0;
   }
 
+  _getExtraTopRoomOfPartAt(rowIndex) {
+    return 0;
+  }
+
+  _getExtraBottomRoomOfRow(rowIndex) {
+    return 0;
+  }
+
   /**
    * The room of the first part of the element when it moves to the next
    * page whole: the room under the elements that move with it, and the
@@ -339,12 +368,15 @@ export default class RowSplitter {
    * its room is the window of that part. Measured as a part after another
    * part, it would get the room of a whole page, which is more than there
    * is under the elements that moved with it.
+   * The edges of the part above and below the row may take less or more
+   * than the room was counted with (see _getExtraTopRoomOfPartAt and
+   * _getExtraBottomRoomOfRow).
    */
   _getFullRoomForRow(rowIndex) {
-    if (rowIndex === 0 && this._currentMovedWhole && !this._currentSplitStarts?.length) {
-      return this._getRoomOfPartThatMovesWhole();
-    }
-    return this._currentFullPartHeight;
+    const room = rowIndex === 0 && this._currentMovedWhole && !this._currentSplitStarts?.length
+      ? this._getRoomOfPartThatMovesWhole()
+      : this._currentFullPartHeight + this._getExtraTopRoomOfPartAt(rowIndex);
+    return room + this._getExtraBottomRoomOfRow(rowIndex);
   }
 
   // ===== Overflow / Scaling =====
@@ -452,7 +484,8 @@ export default class RowSplitter {
       firstSliceBottom,
       insufficientRemainingWindow,
       isFirstPartEmptyInAnyTD,
-      pageBottom: this._currentSplitBottom,
+      // * The part ends inside the row, below its first piece.
+      pageBottom: this._currentSplitBottom + this._getExtraBottomRoomOfRow(rowIndex),
     });
 
     if (placement.placeOnCurrentPage) {

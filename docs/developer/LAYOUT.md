@@ -233,10 +233,30 @@ where the row starts, and the height below its content only where its
 content ends (`getSplitPointsPerCells`). The tables of the parts of a
 cut table and the grids of the parts of a cut grid go on across a cut as
 well, and lose their padding and border there too (`markSliceCuts` with
-`clean`). The window of a part is measured on the original element, so a
-part may end a little higher on its page, by the border and padding of the
-element. The parts of a PRE are drawn as closed boxes: they lose only their
-margin at a cut (`markSliceCuts`).
+`clean`). The window of a table part is measured on the original table, so
+a part may end a little higher on its page, by the border and padding of
+the table. The parts of a PRE are drawn as closed boxes: they lose only
+their margin at a cut (`markSliceCuts`).
+
+A grid is read as a table in a document, so a cut grid keeps the look of
+a table. Where a grid is cut:
+- the grid loses its border and padding on the cut side;
+- a cut between rows shows the row gap on both sides of the cut: at the
+  bottom of the part before it and at the top of the part after it. The
+  cells there keep their own padding and border. The background of the grid
+  shows through the gap, as between the rows of the grid, so the reader sees
+  where the grid structure ends and starts again;
+- a cut inside a row shows no gap: the cells are open there, without their
+  padding and border on the cut side, and reach the edge of the part. So
+  the reader sees that the row goes on.
+A row gap of 0 adds nothing. In a table, the `border-spacing` below the last
+row of a part stays at any cut, also inside a row: a table part keeps its
+shell.
+
+The room of a grid part is counted with these edges (`_splitSteps`,
+`_getExtraTopRoomOfPartAt` and `_getExtraBottomRoomOfRow` in grid.js): the
+row gap on a cut side, nothing above a piece that goes on from the part
+before, and the edges of the grid only where the grid starts and ends.
 
 The bottom margin of the last element of the document is always removed
 (`_findLastFlowElement` in pages.js): it separates the content from
