@@ -293,8 +293,11 @@ export default class Table extends RowSplitter {
     this._node.markSliceCuts([this._currentElement, ...tableSlices], { clean: true });
     this._keepRowNumbersInTableParts(partTables, splitStartRowIndexes);
 
+    // * Each part after the first one starts a new page, with its signposts
+    // * when they are on. The bottom signpost of the first part, the
+    // * original table, ends the first page.
     tableSlices = this._signpostHeight
-      ? this._extendTableSlices(tableSlices)
+      ? [this._createBottomSignpost(), ...this._putEachPartOnNewPage(this._addSignpostsToParts(tableSlices))]
       : this._putEachPartOnNewPage(tableSlices);
 
 
@@ -1689,6 +1692,26 @@ export default class Table extends RowSplitter {
     });
   }
 
+  /**
+   * The elements of the page of each part after the first one: the
+   * signpost above the part, the part, and the signpost below it, which
+   * the last part does not have (this._signpostHeight > 0). The page
+   * breaks between the parts are put by _putEachPartOnNewPage.
+   *
+   * @param {HTMLElement[]} slices - the tables of the parts after the first
+   * @returns {HTMLElement[][]}
+   */
+  _addSignpostsToParts(slices) {
+    return slices.map((slice, index) => [
+      this._createTopSignpost(),
+      slice,
+      index < slices.length - 1 ? this._createBottomSignpost() : null,
+    ].filter(Boolean));
+  }
+
+  // LEGACY(part-page-breaks): not called. Replaced by _addSignpostsToParts
+  // with _putEachPartOnNewPage, which puts the page breaks before the parts
+  // of tables and grids in one place.
   _extendTableSlices(slices) {
     // * Add continuation labels (this._signpostHeight > 0).
     return slices.reduce((acc, slice, index, array) => {

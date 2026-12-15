@@ -271,14 +271,17 @@ export default class RowSplitter {
    * Errors of the split are not mended here: each piece is checked in the
    * window of its own part as the split goes on, and the Validator reports
    * a page whose content does not fit on its sheet.
-   * A table with signposts puts the breaks with its signposts (see
-   * _extendTableSlices in table.js).
+   * Tables and grids put their parts on pages only here. A part may come
+   * with elements that belong to its page, such as the signposts of a
+   * table part (see _addSignpostsToParts in table.js): the break goes
+   * before all of them.
    *
-   * @param {HTMLElement[]} parts - the parts after the first one
+   * @param {Array<HTMLElement|HTMLElement[]>} parts - the parts after the
+   *   first one, each an element or the elements of its page in order
    * @returns {HTMLElement[]}
    */
   _putEachPartOnNewPage(parts) {
-    return parts.flatMap(part => [this._node.createForcedPageBreak(), part]);
+    return parts.flatMap(part => [this._node.createForcedPageBreak(), ...[part].flat()]);
   }
 
   // ===== Numbers of the rows in the parts =====
