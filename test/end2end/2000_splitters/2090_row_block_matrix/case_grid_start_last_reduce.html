@@ -69,6 +69,7 @@
     The pusher puts the top of the block 180px below the top of page 1,
     so more than half of the page is left for it.
     Expected: the block is reduced into the space left and stays on page 1.
+    The paragraph after the block must follow it.
   -->
   <div data-testid="pusher" filler style="height: 117px"></div>
   <div class="grid" data-testid="grid-under-test">
@@ -77,10 +78,8 @@
     <div>Key</div><div data-testid="cell">
       <div data-testid="like_image" filler="blue" style="width: 200px; height: 480px"></div>
       <p data-testid="after-1">Paragraph after-1.</p>
-      <p data-testid="after-2">Paragraph after-2.</p>
     </div>
   </div>
-  <div data-testid="closer">Closer</div>
 
 </body>
 

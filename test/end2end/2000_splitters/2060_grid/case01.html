@@ -13,7 +13,7 @@
     data-console-assert="true"
     data-debug-mode="true"
     data-markup-debug-mode="true"
-    data-print-height='400px'
+    data-print-height='412px'
     data-print-width='600px'
     data-print-left-margin= '50px'
     data-print-right-margin= '50px'
@@ -103,12 +103,19 @@
         2) 4-9
         3) 10-12
 
+      Page 2 holds rows 4-9: six rows of 44px with five gaps of 6px
+      between them, and a gap of 6px above and below the part, where the
+      grid is cut between rows (docs/developer/LAYOUT.md, "The edges of
+      a cut"). That is 306px of the 312px of a page.
+      The pusher of 106px leaves 6px under rows 0-3 and the gap below the
+      first part, as much as page 1 had before the gap was shown.
+
       And it is expected that when changing
       the align/justify parameters of cells in a “row,”
       the splitting result will be stable.
   -->
 
-  <div filler="red" style="height:100px"></div>
+  <div filler="red" style="height:106px"></div>
 
   <div class="grid">
     <div class="grid-cell grid-caption" data-testid="L0">

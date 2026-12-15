@@ -53,6 +53,37 @@ export function paginationBuildRowEvaluationContext({
 }
 
 /**
+ * Whether a row that does not fit its window ends in the last part of the
+ * table and fits there whole: the last part has no bottom signpost, and the
+ * row gets the room that gives back (lastPartExtra, see
+ * _getLastPartExtraForRow in table.js). The last row of the list gets all
+ * of it. The row before the TFOOT gets what is left above the TFOOT, so the
+ * row and the TFOOT fit in the last part together. The plan of the cut of
+ * the row gives it the same room (see dropLastCutIfRowEndFits), so a row
+ * that the plan keeps whole is not found too tall here.
+ *
+ * @param {Object} params
+ * @param {Object} params.evaluation - the measures of the row
+ * @param {number} params.lastPartExtra - the room the row has in the last
+ *   part more than its window; 0 for a row that ends in another part
+ * @param {number} params.splitBottom - the bottom of the window
+ * @returns {boolean}
+ */
+export function paginationRowFitsLastPart({
+  evaluation,
+  lastPartExtra,
+  splitBottom,
+}) {
+  if (!evaluation || !(lastPartExtra > 0)) {
+    return false;
+  }
+  return evaluation.rowBottom - splitBottom <= lastPartExtra;
+}
+
+/**
+ * LEGACY(row-before-tfoot): replaced by paginationRowFitsLastPart, which
+ * gives the same room to the row before the TFOOT. Not called.
+ *
  * 🤖 Check whether reclaimed tail budget (no signpost + TFOOT) allows the last row to stay intact.
  *
  * Check whether the reclaimed budget of the final slice (no bottom signpost + TFOOT)

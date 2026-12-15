@@ -293,9 +293,9 @@ export default class Table extends RowSplitter {
     this._node.markSliceCuts([this._currentElement, ...tableSlices], { clean: true });
     this._keepRowNumbersInTableParts(partTables, splitStartRowIndexes);
 
-    if (this._signpostHeight) {
-      tableSlices = this._extendTableSlices(tableSlices);
-    }
+    tableSlices = this._signpostHeight
+      ? this._extendTableSlices(tableSlices)
+      : this._putEachPartOnNewPage(tableSlices);
 
 
     // * Use the rest of the original table to create the last slice.
@@ -428,11 +428,13 @@ export default class Table extends RowSplitter {
     // Stage 4 — special-case the last row:
     // if removing the final signpost frees enough height,
     // let the current row stay intact (no extra part, no slicing).
-    if (this._node.paginationCanAbsorbLastRow({
+    // * The row before the TFOOT ends in the last part too, and gets what the
+    // * signpost gives back above the TFOOT (see _getLastPartExtraForRow),
+    // * the same room the plan of its cut gives it.
+    if (this._node.paginationRowFitsLastPart({
       evaluation,
-      extraCapacity,
+      lastPartExtra: this._getLastPartExtraForRow(evaluation, extraCapacity),
       splitBottom: this._currentSplitBottom,
-      debug: this._debug,
     })) {
       // 🫟 Early tail drop on the very first split attempt:
       // Special case: last row can fit if we remove the bottom signpost (final chunk has no footer label).

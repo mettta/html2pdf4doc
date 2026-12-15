@@ -253,6 +253,29 @@ export default class RowSplitter {
     return true;
   }
 
+  // ===== The pages of the parts =====
+
+  /**
+   * Puts a forced page break before each part, and returns the parts with
+   * the breaks before them, in order, for the pages to place.
+   * The split plans each part for a page of its own: a part ends where the
+   * next row or piece of a row no longer fits on its page. The pages place
+   * the parts as other elements, and an element goes to the next page only
+   * when it does not fit on this one. A piece of a cut row is smaller than
+   * the content it comes from, because the cut takes away its padding,
+   * border and margins on the cut side, so without the break it could fit
+   * under the part before it, though that content does not. The break keeps
+   * each part on the page it was planned for.
+   * A table with signposts puts the breaks with its signposts (see
+   * _extendTableSlices in table.js).
+   *
+   * @param {HTMLElement[]} parts - the parts after the first one
+   * @returns {HTMLElement[]}
+   */
+  _putEachPartOnNewPage(parts) {
+    return parts.flatMap(part => [this._node.createForcedPageBreak(), part]);
+  }
+
   // ===== Numbers of the rows in the parts =====
 
   /**

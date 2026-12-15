@@ -61,6 +61,15 @@ spacers, does not work for tables and is not used.
    Links to the original element, such as the start of a page, then stay
    correct.
 
+   Each part of a table or grid after the first one comes after a forced
+   page break (`_putEachPartOnNewPage`, and `_extendTableSlices` for a
+   table with signposts). The split plans each part for a page of its own,
+   but the main flow moves an element to the next page only when it does
+   not fit. A piece of a cut row is smaller than the content it comes from:
+   the cut takes away its padding, border and margins on the cut side. So
+   without the break, the piece could stand under the part before it, on
+   the same page, though the content does not fit there uncut.
+
 ## Where a row is cut
 
 A row of a table or grid is cut at the same place in all its columns. The

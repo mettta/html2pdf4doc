@@ -355,7 +355,8 @@ export default class Grid extends RowSplitter {
       }))
       .filter(Boolean)
       .map(result => result.part);
-    this._DOM.insertAfter(gridNode, ...nextParts);
+    const nextPartsOnPages = this._putEachPartOnNewPage(nextParts);
+    this._DOM.insertAfter(gridNode, ...nextPartsOnPages);
 
     const splits = [firstPart, ...nextParts];
     // * The grid goes on across a cut, so the grids of the parts are open
@@ -385,7 +386,8 @@ export default class Grid extends RowSplitter {
     splits.forEach(part => this._node.setInitStyle(false, part, nodeComputedStyle));
     this._resetCurrent();
     this.logGroupEnd('split Grid Node');
-    return splits;
+    // * The pages get the parts with the page breaks between them.
+    return [firstPart, ...nextPartsOnPages];
   }
 
   _fallbackMoveGridToNextPage({ gridNode, nodeComputedStyle }) {

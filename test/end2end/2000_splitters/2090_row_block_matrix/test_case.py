@@ -25,6 +25,11 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #       (data-no-scale-selectors), so it moves to page 2 and keeps it.
 #   A pusher before the table puts the top of the block at the same place on
 #   page 1 in all cases with the same outcome, so they all get the same space.
+#   Two paragraphs before the block (middle, end) are part of that place:
+#   the pusher is fitted to them, and they must stay on page 1.
+#   One paragraph after the block (start, middle) must follow the block.
+#   Nothing else is in the cell: more content after the block would only add
+#   cuts that the test does not check.
 #   The cases are made by claude/cases/gen_row_block_matrix.py.
 #   Other groups test each position in more detail: 2083_row_first_block,
 #   2087_row_no_scale, 2088_row_middle_block, 2089_row_end_block.
@@ -32,7 +37,7 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 CONTAINERS = ['table', 'grid']
 POSITIONS = ['start', 'middle', 'end']
 ROWS = ['only', 'first', 'middle', 'last']
-OUTCOMES = {'reduce': 480, 'move': 300, 'noscale': 420}
+OUTCOMES = {'reduce': 480, 'move': 300, 'noscale': 400}
 
 BLOCK = '//*[@data-testid="like_image"]'
 

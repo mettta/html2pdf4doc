@@ -13,7 +13,7 @@
     data-console-assert="true"
     data-debug-mode="true"
     data-markup-debug-mode="true"
-    data-print-height='600px'
+    data-print-height='612px'
     data-print-width='600px'
     data-print-left-margin= '50px'
     data-print-right-margin= '50px'
@@ -89,12 +89,17 @@
 <!-- basic:
     * FILLER HEIGHT:
     44 (content) * 4 + 6(gap) * 3 = 194
-    500 (page) - 194 = 306
-    * 306: 0-3 lines are on the 1st page (clean cut, without paging compensation)
+    512 (page) - 194 - 6 (gap below the part) = 312
+    * 312: 0-3 lines are on the 1st page (clean cut, without paging compensation)
+    * page 2: 44 * 10 + 6 * 9 + 6 (gap above) + 6 (gap below) = 506 of 512: lines 4-13
+    The grid shows its row-gap above and below a part where it is cut
+    between rows (docs/developer/LAYOUT.md, "The edges of a cut"):
+    the page is 612px, 12px more than the first version of these cases,
+    so that the rows are split as before.
 -->
 
 <body>
-  <div data-testid="pusher" filler="red" style="height:270px"></div>
+  <div data-testid="pusher" filler="red" style="height:282px"></div>
   <!--
       EXPECTED: cut line between lines 3 and 4.
       BAG:
@@ -102,6 +107,8 @@
       (range 307...330 px makes the same for the next iteration)
       leaves low-box content of the 4th line on the previous line
       and moves large content of the 4th line to the next page.
+      These ranges are for the page of 600px. Here the page and the pusher
+      are 12px taller (282px), which leaves the same room on page 1.
    -->
 
   <div class="grid" data-testid="root-element">

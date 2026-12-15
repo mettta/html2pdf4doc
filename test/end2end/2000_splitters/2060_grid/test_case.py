@@ -148,11 +148,16 @@ class Test(BaseCase):
         # * The row is sliced into more parts than 6 times the initial
         # * row count. Before the fix, the loop guard of grid.split
         # * counted only the initial rows and stopped the render.
+        # * One row and one part per page: any count above 7 pages covers
+        # * the case. The exact count is checked so that a change in how
+        # * much of the row fits on a page is noticed; it is 12 when the
+        # * middle parts of the row give no room to the padding of the
+        # * grid, which is not shown where the grid is cut.
         self.helper.open_case(path_to_this_test_file_folder, '23')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_document_has_pages(14)
+        self.helper.assert_document_has_pages(12)
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 1)
-        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-80"]', 14)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-80"]', 12)
 
     def test_24(self):
         # * The grid has overflow: auto, like the StrictDoc requirement view.

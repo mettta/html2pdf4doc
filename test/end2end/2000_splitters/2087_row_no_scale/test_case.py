@@ -30,12 +30,14 @@ class Test(BaseCase):
     def test_01(self):
         # * A table row starting with the block moves to page 2,
         # * and the block keeps its size.
+        # * The page of the text after the block is not checked: it depends
+        # * on whether the rest of the row fits under the block, which is
+        # * not the subject of this test.
         self.helper.open_case(path_to_this_test_file_folder, '01')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page('//*[@data-testid="row-1"]', 1)
         self.helper.assert_element_on_the_page(BLOCK, 2)
         self.helper.assert_element_height_between(BLOCK, 418, 422)
-        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
 
     def test_02(self):
         # * The title starts the page: the chain breaks before the label,

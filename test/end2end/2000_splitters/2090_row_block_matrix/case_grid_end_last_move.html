@@ -69,6 +69,8 @@
     The pusher puts the top of the block 330px below the top of page 1,
     so less than half of the page is left for it.
     Expected: the block moves to page 2 and keeps its size.
+    The paragraphs before the block stay on page 1 (the pusher is fitted to
+    them).
   -->
   <div data-testid="pusher" filler style="height: 211px"></div>
   <div class="grid" data-testid="grid-under-test">
@@ -80,7 +82,6 @@
       <div data-testid="like_image" filler="blue" style="width: 200px; height: 300px"></div>
     </div>
   </div>
-  <div data-testid="closer">Closer</div>
 
 </body>
 

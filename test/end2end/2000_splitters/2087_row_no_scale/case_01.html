@@ -87,7 +87,11 @@
     The second row starts with a block that must keep its size. More than
     half of a page is left on page 1, so an ordinary block would be reduced
     into it (see 2083_row_first_block, case 10). This one moves to page 2
-    with its row and keeps its size there; the text after it follows.
+    with its row and keeps its size there.
+    The text after the block is there so that the block does not fill the
+    whole cell: the row could be cut after the block, and the block alone
+    must still not be reduced to fit page 1. Where the text lands is not
+    checked.
     Expected: row 1 on page 1, the block on page 2, not reduced.
   -->
   <div class="pusher" data-testid="pusher" filler style="height: 150px"></div>
