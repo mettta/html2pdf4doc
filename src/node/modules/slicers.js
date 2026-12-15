@@ -305,6 +305,9 @@ export function getSplitPoints({
     let currentElementBottom;
     // * The bottom that went past the floater and made us split the current element.
     let overflowingBottom;
+    // * The height below the content that overflowingBottom holds, where the
+    // * content of the root ends (rootEndExtra), or 0.
+    let overflowingEndExtra = 0;
 
     if (nextElement && isNextElementTopFinite && nextElementTop <= floater) {
       currentElementBottom = getNormalizedBottomWithMarginCached(currentElement); // ⚠️ See comment above about normalization.
@@ -436,6 +439,7 @@ export function getSplitPoints({
       // * Try to split it. 🔪🥒.  🍉
       shouldSplitCurrent = true;
       overflowingBottom = containerBottom;
+      overflowingEndExtra = isEndOfContent ? rootEndExtra : 0;
     }
 
 
@@ -621,6 +625,7 @@ export function getSplitPoints({
         if (atomicType && reductions && !isAtFirstPartStart) {
           const nextStart = nextElement || findNextContentInRoot.call(this, currentElement, rootNode);
           const tailBottom = nextElement ? undefined : overflowingBottom;
+          const tailExtra = nextElement ? 0 : overflowingEndExtra;
           const plan = planMiddleBlockReduction.call(this, {
             element: currentElement,
             rootNode,
@@ -628,6 +633,7 @@ export function getSplitPoints({
             partTop: floater - capacity,
             fullPageHeight,
             tailBottom,
+            tailExtra,
             mustFit: startsItsPart,
             isBestWindow: noScaleStart?.isBestWindow,
             top: getNormalizedTopCached,
@@ -654,6 +660,7 @@ export function getSplitPoints({
             floater: getNormalizedTopCached(point) + fullPageHeight,
             fullPageHeight,
             tailBottom,
+            tailExtra,
             mustFit: true,
             top: getNormalizedTopCached,
             height: getHeightCached,
@@ -789,10 +796,20 @@ export function getSplitPointsPerCells(
 ) {
   _isDebug(this) && console.group('[✖️] getSplitPointsPerCells');
 
+  // * The height below the row in the part where the row ends, more than in
+  // * the other parts of the row: the edge below it (rowEndExtra), less the
+  // * room that part gets back (lastPartExtra). The last part of a table has
+  // * no bottom signpost, so the end of its last row has that room more, and
+  // * a block at the end of a cell is reduced, or moves on, by the room it
+  // * really has there (see planMiddleBlockReduction). The room is given only
+  // * where the content of a cell ends: the parts where the row goes on keep
+  // * the room of a part with a signpost.
+  const endOfRowExtra = rowEndExtra - lastPartExtra;
+
   // * extra: how much a planned reduction frees in the first part of the cell.
   // * endExtra: the height below the row in the part where the row ends
   // * (see planCellsThatEndBeforeTheRow).
-  const splitCell = (ind, partHeight, passLabel, extra = 0, endExtra = rowEndExtra) => {
+  const splitCell = (ind, partHeight, passLabel, extra = 0, endExtra = endOfRowExtra) => {
     const cell = cells[ind];
     _isDebug(this) && console.group(`(${passLabel}) Split CELL.${ind} in:`, parentItem);
 
@@ -860,7 +877,9 @@ export function getSplitPointsPerCells(
   // * The part where the row ends may have something below the row that the
   // * other parts of the row do not have (rowEndExtra): for a grid, the row
   // * gap at a cut between rows, or the bottom edge of the grid after its
-  // * last row. A part that ends inside the row has nothing below it. The
+  // * last row. Or it may have more room (lastPartExtra): the last part of a
+  // * table has no bottom signpost. A part that ends inside the row has
+  // * neither. Both are planned together as endOfRowExtra. The
   // * row ends where its longest cell ends, which is known only when all the
   // * cells are planned. So each cell is planned with rowEndExtra below its
   // * content, as if it ended the row: the reductions of blocks planned for
@@ -873,8 +892,12 @@ export function getSplitPointsPerCells(
   // * a block at the end of a cell would already be reduced to the room
   // * without the edge (see planFirstPartBlockerReduction): the row would
   // * then fit whole, but not with the edge below it, and would move on.
+  // * With more room at the end of the row, a cell planned with it may end
+  // * in a part where the row goes on, and there it does not have that room.
+  // * Planned again without it, the cell ends in the same part or the next
+  // * one, which is at most the part where the row ends.
   const planCellsThatEndBeforeTheRow = (pass, label) => {
-    if (!(rowEndExtra > 0)) return pass;
+    if (!endOfRowExtra) return pass;
     const lastPart = Math.max(...pass.map(result => result.points.length));
     return pass.map((result, ind) => (result.points.length < lastPart
       ? splitCell(ind, result.partHeight, `${label} not at the end`, result.extra, 0)
@@ -985,14 +1008,22 @@ export function getSplitPointsPerCells(
     }
   }
 
-  if (!needsScalingInFullPage) {
+  // * The cells are planned with the room of the last part where their
+  // * content ends, but a cut is made before that end when the content
+  // * above it does not fit the room of a part with a signpost. So the last
+  // * cut is checked on the plan (see dropLastCutIfRowEndFits).
+  const firstPartExtra = isFirstPartEmptyInAnyCell ? movedWholeExtra : 0;
+  if (!needsScalingInFullPage && (lastPartExtra > 0 || firstPartExtra > 0)) {
     splitPointsPerCell = dropLastCutIfRowEndFits({
       splitPointsPerCell,
       roomsPerCell: usedPass.map(result => result.rooms),
-      extra: lastPartExtra,
+      // * The room of the last part (lastPartExtra) is already in the end of
+      // * the content of the cells (contentEnd, planned with endOfRowExtra):
+      // * it is not added again.
+      extra: 0,
       // * In the second pass the row starts a new page. When the element
       // * moves there whole, its first part has no signpost above it either.
-      firstPartExtra: isFirstPartEmptyInAnyCell ? movedWholeExtra : 0,
+      firstPartExtra,
     });
   }
 
@@ -1003,6 +1034,15 @@ export function getSplitPointsPerCells(
 /**
  * Takes away the last cut of a row when the part after it fits in the part
  * before it, with the extra room that part gets as the last part.
+ *
+ * getSplitPointsPerCells plans the room of the last part with the cells
+ * (endOfRowExtra), so the end of the content of each cell (contentEnd)
+ * already holds it, and it passes no extra here. That room is given only
+ * where the content ends, and a cut is made before that end when the
+ * content above it does not fit the room of a part with a signpost: so
+ * this check is still needed. The caller calls it only when the last part,
+ * or a first part that moves whole (firstPartExtra), has more room. The
+ * text below tells how the check works.
  *
  * The pieces of a row are planned for the room of a part that is not the
  * last one: below it, the table draws a signpost that it goes on. The part
@@ -1033,10 +1073,7 @@ export function getSplitPointsPerCells(
  * @returns {(Element|null)[][]} the cuts, without the last one when it is
  *   not needed
  */
-export function dropLastCutIfRowEndFits({ splitPointsPerCell, roomsPerCell, extra, firstPartExtra = 0 }) {
-  if (!(extra > 0)) {
-    return splitPointsPerCell;
-  }
+export function dropLastCutIfRowEndFits({ splitPointsPerCell, roomsPerCell, extra = 0, firstPartExtra = 0 }) {
   const cutCount = Math.max(0, ...splitPointsPerCell.map(points => points.length));
   if (!cutCount) {
     return splitPointsPerCell;
@@ -1184,13 +1221,20 @@ function planFirstPartBlockerReduction({ blocker, cell }) {
  * @param {Function} params.top - measures the top of an element in the cell
  * @param {Function} params.height - measures the height of an element
  */
-function planMiddleBlockReduction({ element, rootNode, floater, partTop, fullPageHeight, tailBottom, mustFit, isBestWindow, top, height }) {
+function planMiddleBlockReduction({ element, rootNode, floater, partTop, fullPageHeight, tailBottom, tailExtra = 0, mustFit, isBestWindow, top, height }) {
   const outer = getOuterOnlyChildWrapper.call(this, element, rootNode);
   const outerTop = top(outer);
   const outerHeight = height(outer);
+  // * When the block ends the content of the cell, the bottom edges of its
+  // * wrappers are below it (tailBottom), with the height below the content
+  // * of the cell where the row ends (tailExtra, held in tailBottom). That
+  // * height may be less than nothing: the last part of a table has no
+  // * bottom signpost, and the end of the row has its room more. So it is
+  // * added to the bottom of the block too, and the lower of the two is the
+  // * bottom.
   // * A wrapper with display: contents has no bottom edge to measure,
   // * and it adds nothing under the block.
-  const bottom = Math.max(outerTop + outerHeight, Number.isFinite(tailBottom) ? tailBottom : -Infinity);
+  const bottom = Math.max(outerTop + outerHeight + tailExtra, Number.isFinite(tailBottom) ? tailBottom : -Infinity);
   const overflow = bottom - floater;
   const part = getReducedPartIn.call(this, element, outer, overflow);
   const space = part.height - overflow;

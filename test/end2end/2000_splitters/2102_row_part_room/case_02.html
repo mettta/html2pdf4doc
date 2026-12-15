@@ -61,16 +61,27 @@
 
 <body>
   <!--
+    A piece of a cut row that fits in the part before it only without the
+    margins the cut takes away starts a part of its own, on the next page.
+
     The last row of the table is cut at the bottom of page 1. Its end is
-    lines 6-20 and a block of 60px with a top margin of 8px. Uncut, this
-    end does not fit in the last part on page 2. The cut takes away the
-    margins at the cut, 8px between line 20 and the block, and with them
-    taken away the pieces would fit together.
-    Expected: the row is cut before the block: line 20 on page 2, the block
-    on page 3.
-    Before each piece started a part of its own, the block was joined to
-    the part of line 20 on page 2 (blocks from 57px to 64px; this case is
-    in the middle).
+    lines 6-20 (412px) and one more paragraph of one line, 52px high
+    (line-height), with margins of 8px. A line of text is never reduced
+    and cannot be cut, so the last paragraph can only stay or move.
+    - Uncut, the end is 412 + 8 + 52 + 8 = 480px, and the last part on
+      page 2 has 476px (no bottom signpost): it does not fit.
+    - The cut between line 20 and the last paragraph takes away the margin
+      of 8px between them: 412 + 52 + 8 = 472px would fit.
+    The last paragraph keeps its bottom margin: it is inside the closed
+    cell (see case 03).
+    Expected: the row is cut before the last paragraph: line 20 on page 2,
+    the last paragraph on page 3.
+    Before each piece started a part of its own, the last paragraph was
+    joined to the part of line 20 on page 2. That happens with lines from
+    49px to 56px high; this case is in the middle.
+    The paragraph used to be a block of 60px. A block may be reduced: with
+    the room of the last part, it keeps 56px of 60px and stays on page 2,
+    which is right (see 2089_row_end_block), so it is not used here.
   -->
   <div data-testid="pusher" filler style="height: 300px"></div>
   <table class="table" style="border-collapse: collapse">
@@ -96,7 +107,7 @@
       <p data-testid="p18">Line18</p>
       <p data-testid="p19">Line19</p>
       <p data-testid="p20">Line20</p>
-      <div class="block" data-testid="end-block" style="margin-top: 8px; height: 60px"></div>
+      <p data-testid="end-block" style="line-height: 52px">End</p>
     </td></tr>
   </table>
 

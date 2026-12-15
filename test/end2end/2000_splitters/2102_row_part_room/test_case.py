@@ -69,7 +69,7 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page(tid('p20'), 2)
         self.helper.assert_element_on_the_page(tid('end-block'), 3)
-        self.helper.assert_element_height_between(tid('end-block'), 59.5, 60.5)
+        self.helper.assert_element_height_between(tid('end-block'), 51.5, 52.5)
 
     def test_03(self):
         # * In a grid, the piece after the cut starts a new page, though it

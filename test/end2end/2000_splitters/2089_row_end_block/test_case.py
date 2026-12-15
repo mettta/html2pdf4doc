@@ -244,6 +244,17 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(BLOCK, 2)
         self.helper.assert_element_height_between(BLOCK, 250, 340)
 
+    def test_26(self):
+        # * The block is at the end of the last row, in the last part of the
+        # * table: it gets the room of the bottom signpost that part does not
+        # * have, keeps 90% of its height, and is reduced on page 2. Without
+        # * that room it would keep less than 80% and move to page 3.
+        self.helper.open_case(path_to_this_test_file_folder, '26')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(p(28), 2)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 150, 175)
+
     def test_25(self):
         # * The same in a grid.
         self.helper.open_case(path_to_this_test_file_folder, '25')

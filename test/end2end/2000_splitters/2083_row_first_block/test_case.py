@@ -127,13 +127,17 @@ class Test(BaseCase):
         # * the space left on page 1. It is reduced, and then the whole table
         # * fits there and needs no cut. The table must stay on page 1:
         # * moving it whole to page 2 would leave page 1 empty under the pusher.
+        # * The block takes all the room left on page 1, with the room a
+        # * bottom signpost would take: the table has one part and no
+        # * signposts. So the closer goes to page 2.
         self.helper.open_case(path_to_this_test_file_folder, '08')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_document_has_pages(1)
+        self.helper.assert_document_has_pages(2)
         # 1 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="table-under-test"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
         self.helper.assert_element_attribute_contains('//*[@data-testid="like_image"]', 'style', 'scale(')
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
 
     def test_09(self):
         # * The same as case 08 with a grid: the grid stays on page 1

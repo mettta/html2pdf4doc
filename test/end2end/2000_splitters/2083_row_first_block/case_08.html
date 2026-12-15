@@ -72,6 +72,10 @@
     and needs no cut.
     Expected: the table stays on page 1 with the block reduced,
     and page 1 is not left empty.
+    The table has one part, with no signposts, so the block is reduced
+    into all the room left on page 1, to its bottom: it takes the room a
+    bottom signpost would take too. The closer does not
+    fit under the table and goes to page 2.
   -->
   <div class="pusher" data-testid="pusher" filler style="height: 200px"></div>
 
@@ -79,7 +83,7 @@
     <tr><td>Row 1</td></tr>
     <tr><td><div data-testid="like_image" filler="blue" style="width: 200px; height: 265px"></div></td></tr>
   </table>
-  <div data-testid="closer">Closer</div>
+  <div data-testid="closer">Closer: on page 2, the block takes page 1</div>
 
 </body>
 

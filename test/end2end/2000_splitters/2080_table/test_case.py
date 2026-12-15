@@ -189,13 +189,17 @@ class Test(BaseCase):
         # of a page. The second row contains a large unbreakable object
         # taller than a page. It is reduced into the space left on page 1
         # instead of moving on and leaving that space empty.
+        # The table has one part and no signposts, so the box takes all
+        # the room left on page 1, with the room a bottom signpost would
+        # take, and the closer goes to page 2.
         self.helper.do_open(case6_html_file_url)
-        self.helper.assert_document_has_pages(1)
+        self.helper.assert_document_has_pages(2)
         # 1
         self.helper.assert_element_on_the_page('//*[@data-testid="B0"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="B5"]', 1)
         self.helper.assert_element_on_the_page('//*[@data-testid="box"]', 1)
-        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 1)
+        # 2
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
 
     # TODO: Not implemented: #unbreakableOversized
         # on the first and last row of the table the element will be scaled
