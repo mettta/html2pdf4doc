@@ -105,13 +105,16 @@ export function resolvePageStartIndex({ index, rowCount, lastStart, assert = fal
  * The start of the part that holds a row: the last start at or above the
  * row, or fallback when the row is in the first part.
  *
- * The last start in the list is not always this start. When a part is
- * started, the row before the start is often checked again (the handling of
- * a row returns rowIndex - 1): a cut row starts the next part at its second
- * piece and checks its first piece again, and a start asked at a row that
- * already starts a part moves to the next row (see resolvePageStartIndex).
- * While that row is checked, the list already holds the start of the part
- * after it.
+ * It is written for the checks that need the part of a row (is the row the
+ * first one of its part, is the row before it on the same page), which
+ * took the last start in the list. That is wrong when a row is checked
+ * again after the start of the next part is already in the list. It
+ * happened when the first piece of a cut row was checked again; that is no
+ * longer done. It may still happen when a start is asked at a row that
+ * already starts a part: the start moves to the next row (see
+ * resolvePageStartIndex), and the row is checked again.
+ * On the test cases and demos, the result is always the last start in the
+ * list. The function is kept as the safe way to find the part of a row.
  *
  * @param {Object} params
  * @param {number} params.rowIndex - the row

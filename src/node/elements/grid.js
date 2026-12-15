@@ -379,7 +379,10 @@ export default class Grid extends RowSplitter {
       'recordedParts': this._currentGridRecordedParts?.parts
     });
 
-    this._node.setInitStyle(false, gridNode, nodeComputedStyle);
+    // * The other parts are copies of the grid made while it had the styles
+    // * for the split (see setInitStyle above), with the attributes that keep
+    // * its own values: they get them back too.
+    splits.forEach(part => this._node.setInitStyle(false, part, nodeComputedStyle));
     this._resetCurrent();
     this.logGroupEnd('split Grid Node');
     return splits;

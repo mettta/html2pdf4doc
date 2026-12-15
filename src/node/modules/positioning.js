@@ -114,18 +114,37 @@ export function setMeasurementAlignment(on, rootNode, rootComputedStyle) {
   if (on) {
     const style = rootComputedStyle || this._DOM.getComputedStyle(rootNode);
     if (style.verticalAlign !== UTILITY_ALI) {
-      this._DOM.setAttribute(rootNode, INIT_ALI_SELECTOR, style.verticalAlign);
-      this._DOM.setStyles(rootNode, { 'vertical-align': UTILITY_ALI });
+      setUtilityStyle.call(this, rootNode, 'vertical-align', UTILITY_ALI, INIT_ALI_SELECTOR);
     }
     return;
   }
-  // * The value is put back as it was read, not just removed: it may come
-  // * from an attribute of the tag or from the styles of the document.
-  const backVerticalAlign = this._DOM.getAttribute(rootNode, INIT_ALI_SELECTOR);
-  if (backVerticalAlign) {
-    this._DOM.setStyles(rootNode, { 'vertical-align': backVerticalAlign });
-    this._DOM.removeAttribute(rootNode, INIT_ALI_SELECTOR);
+  restoreStyle.call(this, rootNode, 'vertical-align', INIT_ALI_SELECTOR);
+}
+
+// * Sets a style property of the element for the time of a measurement,
+// * and keeps the value the element had in its style attribute (empty when
+// * it had none, with its !important) in the given attribute, so that
+// * restoreStyle puts back exactly that. Only the style attribute is
+// * changed, so putting it back as it was gives the element its own value
+// * again, wherever it comes from: the styles of the document, an attribute
+// * of the tag (such as valign) or the style attribute. Writing the value
+// * read from the computed style instead would leave it in the style
+// * attribute, where the element did not have it.
+function setUtilityStyle(element, property, value, attribute) {
+  const saved = element.style.getPropertyValue(property);
+  const priority = element.style.getPropertyPriority(property);
+  this._DOM.setAttribute(element, attribute, priority ? `${saved} !${priority}` : saved);
+  this._DOM.setStyles(element, { [property]: value });
+}
+
+function restoreStyle(element, property, attribute) {
+  const saved = this._DOM.getAttribute(element, attribute);
+  if (saved == null) {
+    return;
   }
+  const [value, priority = ''] = saved.split(' !');
+  this._DOM.setStyles(element, { [property]: [value, priority] });
+  this._DOM.removeAttribute(element, attribute);
 }
 
 /**
@@ -151,30 +170,16 @@ export function setInitStyle(on, rootNode, rootComputedStyle) {
   if (on) {
     // set
     if (initPositionValue != UTILITY_POS) {
-      this._DOM.setStyles(rootNode, { 'position': UTILITY_POS });
-      this._DOM.setAttribute(rootNode, INIT_POS_SELECTOR, initPositionValue);
+      setUtilityStyle.call(this, rootNode, 'position', UTILITY_POS, INIT_POS_SELECTOR);
     }
     if (initVerticalAlignValue != UTILITY_ALI) {
-      this._DOM.setStyles(rootNode, { 'vertical-align': UTILITY_ALI });
-      this._DOM.setAttribute(rootNode, INIT_ALI_SELECTOR, initVerticalAlignValue);
+      setUtilityStyle.call(this, rootNode, 'vertical-align', UTILITY_ALI, INIT_ALI_SELECTOR);
     }
   } else {
     // back
-    // * We need to return exactly the value (backPosition & backVerticalAlign),
-    // * not just delete the utility value (like { position: '' }),
-    // * because we don't store the data, where exactly the init value was taken from,
-    // * and maybe it's not in CSS and it's not inherited -
-    // * and it's overwritten in the tag attributes.
-    const backPosition = this._DOM.getAttribute(rootNode, INIT_POS_SELECTOR);
-    const backVerticalAlign = this._DOM.getAttribute(rootNode, INIT_ALI_SELECTOR);
-    if (backPosition) {
-      this._DOM.setStyles(rootNode, { position: backPosition });
-      this._DOM.removeAttribute(rootNode, INIT_POS_SELECTOR);
-    }
-    if (backVerticalAlign) {
-      this._DOM.setStyles(rootNode, { 'vertical-align': backVerticalAlign });
-      this._DOM.removeAttribute(rootNode, INIT_ALI_SELECTOR);
-    }
+    // * The style attribute gets back exactly what it had (see setUtilityStyle).
+    restoreStyle.call(this, rootNode, 'position', INIT_POS_SELECTOR);
+    restoreStyle.call(this, rootNode, 'vertical-align', INIT_ALI_SELECTOR);
   }
 }
 
