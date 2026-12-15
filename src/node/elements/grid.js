@@ -70,7 +70,10 @@ export default class Grid extends RowSplitter {
 
     this._debug._ && console.group('%c split Grid Node', 'background:#00FFFF', gridNode);
 
-    const gridCells = this._node.getPreparedChildren(gridNode);
+    // * The hidden cells that keep the numbers of the rows of a part are not
+    // * cells (see _keepNumbersInParts).
+    const gridCells = this._node.getPreparedChildren(gridNode)
+      .filter(cell => !this._node.isNumberKeeper(cell));
     this._node.lockNodesWidths(gridCells);
 
     const nodeComputedStyle = computedStyle ? computedStyle : this._getComputedStyleCached(gridNode);
@@ -249,6 +252,7 @@ export default class Grid extends RowSplitter {
     // * rows until the row is cut, so the label is kept for the array.
     this._currentRowLabels = new WeakMap();
     currentRows.forEach((row, index) => this._currentRowLabels.set(row, `row-${index + 1}`));
+    this._rememberPlaces(currentRows.flat());
     this._currentGridShellCache = new WeakMap();
 
     // ** If there are enough rows for the split to be readable,
@@ -362,6 +366,7 @@ export default class Grid extends RowSplitter {
     // todo: include in user config
     this._node.markSliceCuts(splits, { clean: true });
     this._showRowGapAtCuts(splits, splitStartRowIndexes);
+    this._keepRowNumbersInGridParts(splits, splitStartRowIndexes);
 
     this._disableGridPartsScrolling(splits, nodeComputedStyle);
     this._record(DECISION.elementLaidOut, {
@@ -494,6 +499,27 @@ export default class Grid extends RowSplitter {
     const isLastRow = rowIndex === (this._currentRows?.length ?? 0) - 1;
     const edgeBelow = isLastRow ? this._currentRowsBottomShell : this._currentRowGap;
     return this._currentFullPageHeight - edgeBelow;
+  }
+
+  // * The cells keep their numbers in the parts (see _keepNumbersInParts).
+  // * A grid row is counted by its cells: the period is 12 rows.
+  _keepRowNumbersInGridParts(parts, splitStartRowIndexes) {
+    const rows = this._currentRows;
+    if (parts.length !== splitStartRowIndexes.length + 1) {
+      return;
+    }
+    const columns = rows[0]?.length || 1;
+    // * The hidden cells have the tag of the cells, for `:nth-of-type`.
+    const tag = (rows[0]?.[0]?.tagName || 'div').toLowerCase();
+    this._keepNumbersInParts({
+      parts: parts.map((part, i) => ({
+        container: part,
+        first: this._getSourceRow(rows[i === 0 ? 0 : splitStartRowIndexes[i - 1]])?.[0],
+        last: this._getSourceRow(rows[(i < splitStartRowIndexes.length ? splitStartRowIndexes[i] : rows.length) - 1])?.at(-1),
+      })),
+      period: 12 * columns,
+      createHidden: () => this._node.create(tag),
+    });
   }
 
   // * Draws the row gap at each cut between rows: at the bottom of the part

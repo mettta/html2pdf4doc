@@ -924,6 +924,11 @@ GRID_STYLES = [
      '.g-dashed-head > * { padding: 4px 8px; background: #fff; }\n'
      '.g-dashed-head > .head { font-weight: bold; background: #eee; }',
      11, dict(head=True)),
+    ('g-zebra', 'No gap, no borders, rows in two colors (zebra by :nth-child(4n+1) and :nth-child(4n+2))',
+     '.g-zebra { gap: 0; }\n'
+     '.g-zebra > * { padding: 6px 8px; }\n'
+     '.g-zebra > :nth-child(4n+1), .g-zebra > :nth-child(4n+2) { background: #eef3fb; }',
+     12, dict()),
     ('g-em-gap', 'Row gap 0.75em (in em, not px), cells with a border of 1px',
      '.g-em-gap { gap: 0.75em; background: #dcecfa; }\n'
      '.g-em-gap > * { border: 1px solid var(--demo-line); padding: 4px 8px; background: #fff; }',
@@ -937,7 +942,7 @@ GRID_STYLES_CSS = ('  <style>\n    .demo-stage [class^="g-"] {\n      display: g
                    + '  </style>\n')
 
 case('grid_styles_cut', 'Grids of different styles, cut',
-     'Eight grids of different gaps, borders, padding and margins, one after another.',
+     'Nine grids of different gaps, borders, padding and margins, one after another.',
      'Each grid is cut between rows and through a row; a cut between rows shows the row gap.',
      ['Each grid has short rows of one line and a long row of numbered '
       'paragraphs. A page ends between two short rows (a cut between rows) '

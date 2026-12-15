@@ -719,7 +719,10 @@ export function getTableRowShellHeightByTD(tr) {
  * @param {HTMLElement} tr
  * @param {Object} [options]
  * @param {number} [options.minRowLines]
- * @returns {number[] & { parts: { top: number, bottom: number }[], minRowHeight?: number }}
+ * Each part also keeps the top padding of its cell (paddingTop), as read
+ * from the styles.
+ *
+ * @returns {number[] & { parts: { top: number, bottom: number, paddingTop: number }[], minRowHeight?: number }}
  */
 export function getTableRowShellHeights(tr, { minRowLines } = {}) {
   const cells = [...this._DOM.getChildren(tr)];
@@ -766,6 +769,7 @@ export function getTableRowShellHeights(tr, { minRowLines } = {}) {
     return {
       top: paddingBox.top - cellBox.top + paddings[i].top,
       bottom: cellBox.bottom - paddingBox.bottom + paddings[i].bottom,
+      paddingTop: paddings[i].top,
     };
   });
   const minRowHeight = copy
@@ -826,7 +830,9 @@ export function getTableEntries(node) {
     const tag = curr.tagName;
 
     if (tag === 'TBODY') {
-      return { ...acc, rows: [...acc.rows, ...curr.children] };
+      // * The hidden rows that keep the numbers of the rows of a part are
+      // * not rows (see _keepNumbersInParts).
+      return { ...acc, rows: [...acc.rows, ...[...curr.children].filter(row => !this.isNumberKeeper(row))] };
     }
 
     if (tag === 'CAPTION') {
@@ -851,7 +857,7 @@ export function getTableEntries(node) {
 
     if (tag === 'TR') {
       // A TR directly inside TABLE, for example in a table built with DOM APIs.
-      return { ...acc, rows: [...acc.rows, curr] };
+      return this.isNumberKeeper(curr) ? acc : { ...acc, rows: [...acc.rows, curr] };
     }
 
     _isDebug(this) && curr && console.warn('unexpected:', curr);

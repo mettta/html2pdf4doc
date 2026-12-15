@@ -238,6 +238,31 @@ a part may end a little higher on its page, by the border and padding of
 the table. The parts of a PRE are drawn as closed boxes: they lose only
 their margin at a cut (`markSliceCuts`).
 
+A table part that starts with a piece of a cut row gives that piece the
+top padding of its cells back as space under the THEAD: an empty row at
+the end of the THEAD of the part, with no border and no background
+(`_getHeadSpacerOfRow` and `_addHeadSpacer` in table.js). Without it, the
+text of the piece would stand right under the line of the THEAD. In the
+separate border model the space is never less than the vertical
+border-spacing. A table without a THEAD gets no space. The room of such a
+part is smaller by the space (`_getExtraTopRoomOfPartAt`), and the slicer
+plans the next pieces of the row for that room.
+
+The rows of a table or a grid keep their numbers among their siblings in
+the parts (`_keepNumbersInParts` in rowSplitter.js). A part is a new
+element, so without this its first row would be counted from 1, and the
+styles that count rows, such as a table in two colors by
+`tr:nth-child(odd)` or `:last-child`, would change from part to part, and
+the pieces of one cut row could get different colors. Hidden elements
+(`display: none`) are put before the first row and after the last row of
+a part: the browser counts them, and they take no room. Their number keeps
+the number of the row up to a period of 12 rows (styles that count by 2,
+3, 4, 6 or 12 work), and a row that had siblings before or after it keeps
+at least one there. The hidden elements have the `numberKeeper` mark and
+are not rows: a part may be split again (the first part of an element
+that moves to the next page with its title), and then they are put again
+by the same rule.
+
 A grid is read as a table in a document, so a cut grid keeps the look of
 a table. Where a grid is cut:
 - the grid loses its border and padding on the cut side;

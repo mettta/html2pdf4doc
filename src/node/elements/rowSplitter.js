@@ -114,6 +114,9 @@ export default class RowSplitter {
     this._currentRowLabels = undefined;
     // * The row each piece of a cut row comes from (see _applyRowSplitResult).
     this._currentPieceSources = undefined;
+    // * The place of each element of a row among its siblings, before the
+    // * split (see _keepNumbersInParts).
+    this._currentPlaces = undefined;
   }
 
   // ===== Journal of decisions =====
@@ -248,6 +251,81 @@ export default class RowSplitter {
     }
     this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'A piece of a cut row starts a part of its own');
     return true;
+  }
+
+  // ===== Numbers of the rows in the parts =====
+
+  /**
+   * Remembers the place of each element among its siblings before the
+   * split: its number (index) and the number of its siblings (count).
+   */
+  _rememberPlaces(elements) {
+    this._currentPlaces ||= new WeakMap();
+    const parents = new Set(elements.map(element => element?.parentElement).filter(Boolean));
+    parents.forEach(parent => {
+      const children = [...parent.children];
+      children.forEach((child, index) => this._currentPlaces.set(child, { index, count: children.length }));
+    });
+  }
+
+  /**
+   * Keeps the numbers of the rows among their siblings in the parts, so that
+   * the styles that count them work as in the element: a table in two
+   * colors by `tr:nth-child(odd)`, a grid by `:nth-child(4n+1)`, a row by
+   * `:first-child` or `:last-child`. A part is a new element, and its first
+   * row would be counted from 1 there; a row that was not the last one
+   * would be the last child of its part.
+   * Hidden elements (display: none) are put before the first row of a part
+   * and after its last row: the browser counts them among the siblings,
+   * and they take no room, so nothing is measured again. Their number keeps
+   * the number of the row up to a period: 12 rows of a table (the styles
+   * that count by 2, 3, 4, 6 or 12 work), 12 rows of a grid. A row that had
+   * siblings before it, or after it, keeps at least one, so that
+   * `:first-child` and `:last-child` stay as in the element.
+   * A part may be split again, as the first part of an element that moves
+   * to the next page with the title above it. Its hidden elements are not
+   * rows (see getTableEntries and the cells of a grid), and they are counted
+   * in the places of its rows (see _rememberPlaces), so they are put again
+   * by the same rule.
+   *
+   * @param {Object} params
+   * @param {{ container: HTMLElement, first: HTMLElement, last: HTMLElement }[]} params.parts
+   *   each part: the element the rows are in, the first and the last element
+   *   of its rows as they were before the split (for a piece of a cut row,
+   *   the row it comes from; for a grid, the first and the last cell)
+   * @param {number} params.period - the number of elements of the period
+   * @param {Function} params.createHidden - makes one hidden element
+   */
+  _keepNumbersInParts({ parts, period, createHidden }) {
+    const count = n => (n > 0 ? (n % period || period) : 0);
+    const create = () => {
+      const element = createHidden();
+      this._DOM.setStyles(element, { display: ['none', 'important'] });
+      this._node.markNumberKeeper(element);
+      return element;
+    };
+    parts.forEach(({ container, first, last }) => {
+      const firstPlace = this._currentPlaces?.get(first);
+      const lastPlace = this._currentPlaces?.get(last);
+      [...container.children]
+        .filter(child => this._node.isNumberKeeper(child))
+        .forEach(child => this._DOM.removeNode(child));
+      const before = firstPlace ? count(firstPlace.index) : 0;
+      const after = lastPlace ? count(lastPlace.count - 1 - lastPlace.index) : 0;
+      if (before) {
+        const anchor = container.firstElementChild;
+        const hidden = Array.from({ length: before }, create);
+        anchor ? this._DOM.insertBefore(anchor, ...hidden) : this._DOM.insertAtEnd(container, ...hidden);
+      }
+      if (after) {
+        this._DOM.insertAtEnd(container, ...Array.from({ length: after }, create));
+      }
+    });
+  }
+
+  // * The row a piece of a cut row comes from, or the row itself.
+  _getSourceRow(row) {
+    return this._currentPieceSources?.get(row) ?? row;
   }
 
   /**

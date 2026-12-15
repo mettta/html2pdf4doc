@@ -86,3 +86,10 @@ export function isWidthLocked(element) {
 export function isCutPiece(element) {
   return this.hasMark(element, 'cutPiece');
 }
+
+/**
+ * @this {Node}
+ */
+export function isNumberKeeper(element) {
+  return this.hasMark(element, 'numberKeeper');
+}

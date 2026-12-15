@@ -88,6 +88,15 @@ export function markWidthLocked(element) {
 }
 
 /**
+ * Marks a hidden element that keeps the numbers of rows (see the
+ * numberKeeper mark).
+ * @this {Node}
+ */
+export function markNumberKeeper(element) {
+  this.setMark(element, 'numberKeeper');
+}
+
+/**
  * Marks a piece made by cutting an element (see the cutPiece mark).
  * @this {Node}
  */

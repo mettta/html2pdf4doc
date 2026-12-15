@@ -93,6 +93,9 @@ export default class Table extends RowSplitter {
     this._currentTableTfootHeight = undefined;
     // * The row each piece of a cut row comes from (see _startPartAtPieceOfCutRow).
     this._currentPieceSources = undefined;
+    // * The space under the THEAD of the parts that start with a piece of
+    // * a cut row, for each cut row (see _getHeadSpacerOfRow).
+    this._currentHeadSpacers = undefined;
     // * Rows already tried to be cut or reduced to keep the TFOOT with them
     // * (see _keepTfootWithLastRow): each row is tried once.
     this._currentTableTfootCheckedRows = undefined;
@@ -143,6 +146,7 @@ export default class Table extends RowSplitter {
     this._collectCurrentTableEntries();
     this._updateCurrentTableDistributedRows();
     this._labelCurrentTableRows();
+    this._rememberPlaces(this._currentTableEntries.rows);
     this._currentTableRecordedParts = PartsRecorder.createEntries({ owner: this._currentElement, currentRows: this._currentRows });
     if (this._currentTableEntries) {
       this._currentTableEntries.recordedParts = this._currentTableRecordedParts;
@@ -287,6 +291,7 @@ export default class Table extends RowSplitter {
     // * its page than the window allows: by the border and padding of the
     // * table at the cut, often 1px.
     this._node.markSliceCuts([this._currentElement, ...tableSlices], { clean: true });
+    this._keepRowNumbersInTableParts(partTables, splitStartRowIndexes);
 
     if (this._signpostHeight) {
       tableSlices = this._extendTableSlices(tableSlices);
@@ -883,13 +888,15 @@ export default class Table extends RowSplitter {
       return { newRows: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
     }
     const shells = this._getRowShellHeights(row);
+    // * Each next piece starts a part with the space under the THEAD.
+    const headSpacer = this._getHeadSpacerOfRow(row, shells);
 
     const cut = this._node.paginationCutRowCells({
       cells,
       shells,
       parentForSplit: row,
       firstPartHeight,
-      fullPageHeight,
+      fullPageHeight: fullPageHeight - (headSpacer?.room || 0),
       lastPartExtra,
       movedWholeExtra,
       debug: this._debug,
@@ -1260,9 +1267,10 @@ export default class Table extends RowSplitter {
   }
 
   _getTableVerticalBorderSpacing() {
-    // LEGACY(row-geometry): not called. The spacing below the last row is
-    // measured with the rest of the bottom of the table (see
-    // _collectCurrentTableMetrics).
+    // * Used for the space under the THEAD (see _getHeadSpacerOfRow).
+    // * It is not used for the spacing below the last row: that is measured
+    // * with the rest of the bottom of the table (see
+    // * _collectCurrentTableMetrics).
     // * The vertical border-spacing of the table, or 0 when the borders are
     // * collapsed (then the spacing is not drawn). The computed value is one
     // * length for both directions, or two: horizontal, then vertical.
@@ -1403,6 +1411,58 @@ export default class Table extends RowSplitter {
       reason = `${reason} (from the first row of its ROWSPAN group)`;
     }
     super._registerPageStartAt(index, splitStartRowIndexes, reason);
+  }
+
+  // * A part that starts with a piece of a cut row has the space under the
+  // * THEAD (see _getHeadSpacerOfRow), so it has less room for rows.
+  _getExtraTopRoomOfPartAt(rowIndex) {
+    if (!this._isRowContinuedFromAbove(rowIndex)) {
+      return 0;
+    }
+    const source = this._currentPieceSources.get(this._currentRows[rowIndex]);
+    return -(this._currentHeadSpacers?.get(source)?.room || 0);
+  }
+
+  /**
+   * The space under the THEAD of a part that starts with a piece of a cut
+   * row, or null when there is none.
+   *
+   * A cut removes the top padding of the cells of the piece (clean cut, see
+   * markSliceCutsInRows), so their content would stand right under the
+   * THEAD. The part gives the padding back as space under the THEAD: an
+   * empty row at the end of the THEAD of the part (see _addHeadSpacer). So
+   * the piece starts under the THEAD as the row does, and there is no line
+   * at the cut. A table without a THEAD gets no space: the piece starts at
+   * the top of its part, under the signpost.
+   *
+   * The space is the largest top padding of the cells of the row. In the
+   * separate border model, the empty row has the vertical border-spacing
+   * above it too, so it is made lower by that spacing, and the space is
+   * never less than the spacing. With collapsed borders, the empty row adds
+   * its own height only.
+   *
+   * @returns {{ height: number, room: number } | null} the height of the
+   *   empty row, and the room it takes from the part
+   */
+  _getHeadSpacerOfRow(row, shells) {
+    if (!this._currentTableEntries?.thead) {
+      return null;
+    }
+    this._currentHeadSpacers ||= new WeakMap();
+    if (this._currentHeadSpacers.has(row)) {
+      return this._currentHeadSpacers.get(row);
+    }
+    const padding = Math.max(0, ...(shells?.parts || []).map(part => part.paddingTop || 0));
+    let spacer = null;
+    if (padding > 0) {
+      const spacing = this._getTableVerticalBorderSpacing();
+      spacer = {
+        height: Math.max(0, padding - spacing),
+        room: Math.max(padding, spacing),
+      };
+    }
+    this._currentHeadSpacers.set(row, spacer);
+    return spacer;
   }
 
   _getExtraRoomOfPartThatMovesWhole() {
@@ -1551,11 +1611,17 @@ export default class Table extends RowSplitter {
 
     const _tableWrapper = this._node.createSliceWrapper(table);
 
+    const thead = this._DOM.cloneNode(tableEntries.thead);
+    if (thead && this._isRowContinuedFromAbove(startId)) {
+      const source = this._currentPieceSources.get(this._currentRows[startId]);
+      this._addHeadSpacer(thead, this._currentHeadSpacers?.get(source));
+    }
+
     const tableSlice = this._node.createTable({
       wrapper: _tableWrapper,
       colgroup: this._DOM.cloneNode(tableEntries.colgroup),
       caption: this._DOM.cloneNode(tableEntries.caption),
-      thead: this._DOM.cloneNode(tableEntries.thead),
+      thead,
       // * Move the original TFOOT, do not clone it: the original table stays
       // * as the first part, and the TFOOT belongs only to the final part.
       tfoot: endId === Infinity ? tableEntries.tfoot : null,
@@ -1564,6 +1630,50 @@ export default class Table extends RowSplitter {
 
     this.logGroupEnd('[CREATE Table Slice]');
     return tableSlice
+  }
+
+  // * The rows keep their numbers in the parts (see _keepNumbersInParts).
+  _keepRowNumbersInTableParts(partTables, splitStartRowIndexes) {
+    const rows = this._currentTableEntries.rows;
+    const parts = partTables.map((table, i) => {
+      const first = rows[i === 0 ? 0 : splitStartRowIndexes[i - 1]];
+      const last = rows[(i < splitStartRowIndexes.length ? splitStartRowIndexes[i] : rows.length) - 1];
+      return {
+        container: first?.parentElement,
+        first: this._getSourceRow(first),
+        last: this._getSourceRow(last),
+      };
+    }).filter(part => part.container);
+    this._keepNumbersInParts({
+      parts,
+      period: 12,
+      createHidden: () => this._node.create('tr'),
+    });
+  }
+
+  // * Adds the space under the THEAD of a part (see _getHeadSpacerOfRow): an
+  // * empty row with one cell across all the columns, with no border, no
+  // * padding and no background, so that only the space is seen. The styles
+  // * are important: the styles of the document for the cells of the THEAD
+  // * must not apply to it.
+  _addHeadSpacer(thead, spacer) {
+    if (!spacer) {
+      return;
+    }
+    const columns = [...(thead.rows?.[0]?.cells || [])]
+      .reduce((sum, cell) => sum + (cell.colSpan || 1), 0) || 1;
+    const row = this._node.create('tr');
+    const cell = this._node.create('td');
+    cell.colSpan = columns;
+    const none = { border: ['none', 'important'], background: ['none', 'important'] };
+    this._DOM.setStyles(row, none);
+    this._DOM.setStyles(cell, {
+      ...none,
+      padding: ['0', 'important'],
+      height: [`${spacer.height}px`, 'important'],
+    });
+    this._DOM.insertAtEnd(row, cell);
+    this._DOM.insertAtEnd(thead, row);
   }
 
   _createTableSlices({ splitPoints, table, tableEntries }) {
