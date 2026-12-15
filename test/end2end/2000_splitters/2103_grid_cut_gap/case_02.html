@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid cut between rows: a row 1px too low moves with the gap</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+    row-gap: 10px;
+    padding: 6px;
+    border: 2px solid #006;
+    background: #9cf;
+  }
+
+  .grid > div {
+    padding: 4px;
+    border: 1px solid #333;
+    background: #fff;
+  }
+
+  p {
+    margin: 0;
+    line-height: 20px;
+    font-family: monospace;
+    font-size: 16px;
+  }
+</style>
+
+<body>
+  <!--
+    The room of a part leaves space for the row-gap below its last row: a
+    row that fits only without that space moves to the next part.
+
+    The grid has two columns, a padding of 6px, a border of 2px and a
+    row-gap of 10px. Its cells have a padding of 4px and a border of 1px.
+    Rows 1-4 and 6 are one line in each cell: 20 + 8 + 2 = 30px. Row 5
+    (t-a, t-b) has a paragraph of 35 lines in its first cell: it is taller
+    than a page and is cut inside.
+    Each line is one word of a monospace font, longer than half of the
+    cell and shorter than the whole cell, so the paragraph has 35 lines on
+    any platform.
+    The pusher is 1px taller than in case 01: row 3 and the gap below it
+    end at 501px.
+    Expected: row 3 on page 2, with row 4.
+    Before, the room had no space for the gap, but kept 8px for the bottom
+    padding and border of the grid, which are not shown at a cut: row 3
+    stayed on page 1 with pushers up to 374px.
+  -->
+  <div data-testid="pusher" filler style="height: 373px"></div>
+  <div class="grid" data-testid="grid">
+    <div data-testid="r1-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r1-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="r2-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r2-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="r3-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r3-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="r4-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r4-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="t-a"><p data-testid="t-text">Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww</p></div><div data-testid="t-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="r6-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r6-b"><p>Wwwwwwwwwwwwww</p></div>
+  </div>
+</body>
+
+</html>

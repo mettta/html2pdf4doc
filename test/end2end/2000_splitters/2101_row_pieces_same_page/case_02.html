@@ -59,10 +59,10 @@
 
 <body>
 <!--
-    The same table as 2080 case 14: a long row is cut into four pieces, and
-    the last piece is so short that it fits in the room the last part gets
-    back from its bottom signpost. It is joined to the third piece when the
-    cut is planned (see absorbShortTrailingSliceIfFits).
+    The same table as 2080 case 14: a long row is cut across three pages,
+    and the end of the row on page 3 is so short that it fits in the room
+    the last part gets back from its bottom signpost. The plan of the cut does not cut
+    it off (see dropLastCutIfRowEndFits): the row has three pieces.
     Expected: the third piece ends the row, so its bottom edge is closed:
     the last row of the last part has no clean cut mark at the bottom.
 -->

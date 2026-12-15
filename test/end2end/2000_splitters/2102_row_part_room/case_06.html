@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A row fits by its bottom with border-spacing below it</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-no-scale-selectors='.no-scale'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0;
+    line-height: 20px;
+  }
+
+  .table {
+    width: 100%;
+  }
+
+  .table td {
+    padding: 0;
+    border: 0;
+    vertical-align: top;
+    background: #eef;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .grid > div {
+    background: #eef;
+  }
+
+  .block {
+    background: #99c;
+  }
+</style>
+
+<body>
+  <!--
+    A table with border-spacing of 10px between rows and at its edges.
+    Rows of 100px. The pusher puts the bottom of row 3 at 466px on page 1:
+    below it the spacing of 10px and the signpost of 24px end exactly at
+    the bottom of the page (500px). Row 3 fits to the pixel.
+    Expected: row 3 on page 1 at its own height, 100px; row 4 on page 2.
+    With a pusher 1px taller, the block of row 3 is reduced to 99px.
+    Before, the row was checked by the top of the next row, below it by
+    the spacing, and the spacing was counted twice: row 3 went to page 2
+    with any pusher above 126px.
+  -->
+  <div data-testid="pusher" filler style="height: 136px"></div>
+  <table class="table" style="border-collapse: separate; border-spacing: 0 10px">
+    <tr><td data-testid="row-1"><div class="block" style="height: 100px"></div></td></tr>
+    <tr><td data-testid="row-2"><div class="block" style="height: 100px"></div></td></tr>
+    <tr><td data-testid="row-3"><div class="block" data-testid="block-3" style="height: 100px"></div></td></tr>
+    <tr><td data-testid="row-4"><div class="block" style="height: 100px"></div></td></tr>
+  </table>
+
+</body>
+
+</html>

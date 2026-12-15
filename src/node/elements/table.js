@@ -1700,9 +1700,11 @@ export default class Table extends RowSplitter {
       // * after the first part—the original table).
       isFirst && acc.push(this._createBottomSignpost());
 
-      // * At the top cut point (has every slice made through a clone),
-      // * we insert a forced page break to prevent topSignpost
-      // * from going over to the previous page if the previews table part are short due to the content.
+      // * Each part starts a new page (see _putEachPartOnNewPage in
+      // * rowSplitter.js): the split chose its page, and its cut edges and
+      // * signposts are made for that page. The break also keeps the top
+      // * signpost from going over to the previous page when the part
+      // * before it is short.
       acc.push(this._node.createForcedPageBreak());
       acc.push(this._createTopSignpost());
       acc.push(slice);
@@ -1738,6 +1740,9 @@ export default class Table extends RowSplitter {
   // LEGACY(row-pieces-plan): not called. Each piece of a cut row starts
   // a part of its own (see _startPartAtPieceOfCutRow), and the plan of the
   // cut decides what fits in the last part (see dropLastCutIfRowEndFits).
+  // The join mended the cut after it was made, and it measured the pieces
+  // without the edges the cut took away: two pieces could fit together
+  // where their content does not fit uncut.
   _joinPieceToPrevious(rowIndex, splitStartRowIndexes) {
     // * A piece of a cut row that stays in the same part as the piece
     // * before it is joined to it: two pieces of one row must not stand

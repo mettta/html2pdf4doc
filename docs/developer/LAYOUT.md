@@ -242,6 +242,16 @@ split point lose their padding and border on that side (`cleanTopCut`,
 `cleanBottomCut`). Other elements at the edge lose only their margin
 (`topCut`, `bottomCut`). The CSS for these marks is in `src/style.js`.
 
+Only the edges at a cut are taken away. A margin that the browser draws
+inside a parent that is not cut there stays, by decision: for example, the
+bottom margin of the last paragraph of a closed cell. The background of
+the parent may show in it, and the layout does not change what the
+browser draws inside a closed element. A piece that starts a page lost
+its top margin for that reason, so it must start a page: it is not put
+under the part before it, even when it would fit there (see the page
+break before each part in "Three levels"; tested in 2102_row_part_room,
+cases 03 and 07).
+
 The pieces of a cut table row or grid row follow the same rule: the TR and
 the cells go on across the cut, so their cut sides lose the margin, the
 padding and the border (`markSliceCutsInRows`). The slicer plans the parts

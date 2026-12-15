@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid cut between rows and inside a row: the row fits with the gap</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+    row-gap: 10px;
+    padding: 6px;
+    border: 2px solid #006;
+    background: #9cf;
+  }
+
+  .grid > div {
+    padding: 4px;
+    border: 1px solid #333;
+    background: #fff;
+  }
+
+  p {
+    margin: 0;
+    line-height: 20px;
+    font-family: monospace;
+    font-size: 16px;
+  }
+</style>
+
+<body>
+  <!--
+    A grid cut between rows shows its row-gap on both sides of the cut; a
+    grid cut inside a row shows nothing there. The room of a part leaves
+    space for the gap, and here row 3 fits with it to the pixel.
+
+    The grid has two columns, a padding of 6px, a border of 2px and a
+    row-gap of 10px. Its cells have a padding of 4px and a border of 1px.
+    Rows 1-4 and 6 are one line in each cell: 20 + 8 + 2 = 30px. Row 5
+    (t-a, t-b) has a paragraph of 35 lines in its first cell: it is taller
+    than a page and is cut inside.
+    Each line is one word of a monospace font, longer than half of the
+    cell and shorter than the whole cell, so the paragraph has 35 lines on
+    any platform.
+    The pusher of 372px puts the bottom of row 3 at
+    372 + 2 + 6 + 30 * 3 + 10 * 2 = 490px, and the gap below it ends at
+    500px, the bottom of the page.
+    Expected:
+    - row 3 on page 1, row 4 on page 2: the grid is cut between them;
+    - part 1 ends with a padding of 10px (the gap) and no border, part 2
+      starts with the same; the cells of rows 3 and 4 keep their padding
+      and border;
+    - row 5 is cut between pages 2 and 3, inside the row: no gap, no
+      padding or border of the grid there, and the cells at the cut have
+      no padding or border on that side;
+    - the grid keeps its own padding and border at its start and end.
+    Before the gap was shown, a part ended at the cut with no padding,
+    the rows touched the edge of the part, and its room had no space for
+    the gap.
+  -->
+  <div data-testid="pusher" filler style="height: 372px"></div>
+  <div class="grid" data-testid="grid">
+    <div data-testid="r1-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r1-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="r2-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r2-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="r3-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r3-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="r4-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r4-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="t-a"><p data-testid="t-text">Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww Wwwwwwwwwwwwww</p></div><div data-testid="t-b"><p>Wwwwwwwwwwwwww</p></div>
+    <div data-testid="r6-a"><p>Wwwwwwwwwwwwww</p></div><div data-testid="r6-b"><p>Wwwwwwwwwwwwww</p></div>
+  </div>
+</body>
+
+</html>

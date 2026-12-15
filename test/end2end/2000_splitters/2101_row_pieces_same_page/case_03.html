@@ -47,10 +47,9 @@
 <!--
     A table with one long row, cut into three pieces, one per page.
     The second piece is taller than the room of its part and is reduced
-    to fit. The part after it is then started before the second piece is
-    checked again.
-    Expected: each piece stays in its own part, none is joined to the
-    piece before it; 3 pages, none of them empty.
+    to fit. The third piece starts the next part.
+    Expected: each piece stays in its own part, on its own page; 3 pages,
+    none of them empty.
 -->
   <div filler style="height: 85px"></div>
   <table data-testid="table">

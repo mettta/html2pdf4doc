@@ -258,14 +258,19 @@ export default class RowSplitter {
   /**
    * Puts a forced page break before each part, and returns the parts with
    * the breaks before them, in order, for the pages to place.
-   * The split plans each part for a page of its own: a part ends where the
-   * next row or piece of a row no longer fits on its page. The pages place
-   * the parts as other elements, and an element goes to the next page only
-   * when it does not fit on this one. A piece of a cut row is smaller than
-   * the content it comes from, because the cut takes away its padding,
-   * border and margins on the cut side, so without the break it could fit
-   * under the part before it, though that content does not. The break keeps
-   * each part on the page it was planned for.
+   * The split chooses the page of each part: a part ends where the next
+   * row or piece of a row no longer fits on its page. The pages only place
+   * the parts; they do not choose again. The break says so: an element in
+   * the flow goes to the next page only when it does not fit on this one,
+   * and a part would be checked again by that rule.
+   * Checking again would be wrong: the shape of a part is made for its
+   * page. The cut takes away the padding, border and margins on the cut
+   * side, because the piece starts a page there. Such a piece is smaller
+   * than the content it comes from, and it could fit under the part before
+   * it only because of that, though the content does not fit there uncut.
+   * Errors of the split are not mended here: each piece is checked in the
+   * window of its own part as the split goes on, and the Validator reports
+   * a page whose content does not fit on its sheet.
    * A table with signposts puts the breaks with its signposts (see
    * _extendTableSlices in table.js).
    *

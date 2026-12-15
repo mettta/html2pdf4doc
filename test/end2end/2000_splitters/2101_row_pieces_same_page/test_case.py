@@ -17,8 +17,13 @@ class Test(BaseCase):
         self.helper = Helper(self)
 
         #   The purpose of this group of tests is to check that two pieces
-        #   of one cut row do not stay apart in one part of a table: a piece
-        #   that fits in the part of the piece before it is joined to it.
+        #   of one cut row never stand in one part of a table. Each piece of
+        #   a cut row starts a part of its own. The end of the last row is
+        #   not cut off when it fits in the last part, which has no signpost
+        #   below it: the plan of the cut takes that cut away
+        #   (dropLastCutIfRowEndFits in slicers.js).
+        #   The room of a cut row in each part is tested in more detail, at
+        #   the edges where the result changes, in 2102_row_part_room.
 
     def get_last_part(self):
         # * The rows of the last part of the table and their cut marks.

@@ -51,12 +51,11 @@
 <body>
 <!--
     A table with one long row of eight paragraphs, cut across three pages.
-    The third piece of the row ends two lines early, so that the next piece
-    keeps at least two lines of the last paragraph. The last piece holds
-    these two lines. The last part of the table has no bottom signpost, so
-    the last piece fits on page 3 under the third piece.
-    Expected: the last piece is joined to the third piece: the last part of
-    the table has one row, closed at the bottom; 3 pages.
+    The end of the row on page 3 is short: it fits in the last part of the
+    table, which has no bottom signpost. So the plan of the cut does not
+    cut it off: the third piece ends the row (see dropLastCutIfRowEndFits).
+    Expected: the last part of the table has one row, closed at the bottom;
+    3 pages.
 -->
   <div data-testid="pusher" filler style="height: 250px"></div>
   <table data-testid="table">
