@@ -427,6 +427,10 @@ export default class Grid extends RowSplitter {
     const windowBottom = splitBottom + this._getExtraBottomRoomOfRow(rowIndex);
     const delta = rowBottom - windowBottom;
     const tailWindowHeight = windowBottom - rowTop;
+    // * When the row is cut, its first piece ends the part inside the row,
+    // * where the part has no edge below. The edge below the row is then
+    // * needed only where the row ends (see _getEdgeBelowRow).
+    const firstPieceRoom = splitBottom + this._currentRowGap - rowTop;
     return {
       rowIndex,
       row,
@@ -435,6 +439,7 @@ export default class Grid extends RowSplitter {
       nextMarker,
       delta,
       tailWindowHeight,
+      firstPieceRoom,
       isLastRow: !nextRow,
       fitsCurrentWindow: delta <= 0,
       cellStyles,
@@ -481,24 +486,25 @@ export default class Grid extends RowSplitter {
     return this._isRowContinuedFromAbove(rowIndex + 1) ? this._currentRowGap : 0;
   }
 
-  // * The room of each piece of a cut row after the first one. Each of them
-  // * starts a new page with no edge above. The last piece ends its part
-  // * with the edge below the row: the row gap, or the bottom edge of the
-  // * grid after the last row. The slicer gives the same room to all these
-  // * pieces, so a piece in the middle, which has no edge below, gets less
-  // * room than it could, by that edge.
-  // * The first piece gets the room of the whole row in its window
-  // * (tailWindowHeight), with the edge below the row too. The slicer may
-  // * reduce a block at the end of the row so that the row is not cut at
-  // * all (see getSplitPointsPerCells), and then the row ends the part with
-  // * that edge. A first piece that is cut could take the edge too.
-  // TODO(grid-gap): give a piece that ends inside the row the room of the
-  // edge below; the slicer would need to know the room of the row that is
-  // not cut apart from the room of its first piece.
-  _getRoomOfNextPiecesOfRow(rowIndex) {
+  // * The edge below the row in the part where the row ends: the row gap
+  // * at a cut between rows, or the bottom edge of the grid after its last
+  // * row. The pieces of a cut row are planned without it, with the room of
+  // * a part that ends inside the row, and the slicer gives it to the part
+  // * where the row ends (see planCellsThatEndBeforeTheRow in getSplitPointsPerCells). So
+  // * a piece that ends inside the row uses the room the gap would take.
+  // * The first piece is planned for the room up to the bottom of the page
+  // * (firstPieceRoom), and when the row is not cut at all, for example
+  // * when a block at its end is reduced to fit, the edge is below it.
+  // * The room of the first piece of a row in a part that starts with the
+  // * row: the row gap is above it (or the top of the grid, when the grid
+  // * moves to the next page whole), and the piece ends inside the row.
+  _getRoomOfPartStartingWithRow() {
+    return this._currentFullPartHeight + this._currentRowGap;
+  }
+
+  _getEdgeBelowRow(rowIndex) {
     const isLastRow = rowIndex === (this._currentRows?.length ?? 0) - 1;
-    const edgeBelow = isLastRow ? this._currentRowsBottomShell : this._currentRowGap;
-    return this._currentFullPageHeight - edgeBelow;
+    return isLastRow ? this._currentRowsBottomShell : this._currentRowGap;
   }
 
   // * The cells keep their numbers in the parts (see _keepNumbersInParts).
@@ -593,11 +599,12 @@ export default class Grid extends RowSplitter {
     }
 
     const budget = this._node.paginationCalculateRowSplitBudget({
-      // * The first piece gets the room of the whole row (see
-      // * _getRoomOfNextPiecesOfRow).
-      tailWindowHeight: evaluation.tailWindowHeight,
+      // * The first piece ends the part inside the row (see
+      // * _getEdgeBelowRow). When it moves to a new part, that part starts
+      // * with the row: the row gap is above it, and nothing is below it.
+      tailWindowHeight: evaluation.firstPieceRoom,
       minMeaningfulRowSpace,
-      fullPartHeight: this._getFullRoomForRow(rowIndex),
+      fullPartHeight: this._getRoomOfPartStartingWithRow(),
       debug: this._debug,
     });
 
@@ -696,7 +703,7 @@ export default class Grid extends RowSplitter {
   // * Returns the index for the split loop to continue from,
   // * or null when the row is sliced as usual.
   _placeRowAfterNoHangingRows({ evaluation, splitStartRowIndexes, budget }) {
-    const { rowIndex, row, tailWindowHeight } = evaluation;
+    const { rowIndex, row, firstPieceRoom } = evaluation;
     const rows = this._currentRows;
     const currentPartStart = this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0);
     const previousRowIsOnThisPage = rowIndex - 1 >= currentPartStart;
@@ -709,7 +716,7 @@ export default class Grid extends RowSplitter {
     const canAskSlicer = !budget.insufficientRemainingWindow;
 
     // * 1. The row starts on this page.
-    const rowStart = canAskSlicer ? this._fitGridRowStart(evaluation, tailWindowHeight) : null;
+    const rowStart = canAskSlicer ? this._fitGridRowStart(evaluation, firstPieceRoom) : null;
     if (rowStart?.startsInWindow) {
       return rowStart.fitsWhole ? rowIndex - 1 : null;
     }
@@ -732,7 +739,7 @@ export default class Grid extends RowSplitter {
 
     // * 4. One no-hanging row starts the window.
     const reducedRowStart = canAskSlicer
-      ? this._fitGridRowStart(evaluation, tailWindowHeight, { minReductionRatio: 0, isBestWindow: true })
+      ? this._fitGridRowStart(evaluation, firstPieceRoom, { minReductionRatio: 0, isBestWindow: true })
       : null;
     if (reducedRowStart?.startsInWindow) {
       this._record(DECISION.rowReducedBeyondLimitAfterNoHanging, { row, level: 'warning' });
@@ -783,9 +790,14 @@ export default class Grid extends RowSplitter {
       row,
       shells,
       windowHeight,
-      this._getRoomOfNextPiecesOfRow(rowIndex),
+      this._getRoomOfPartStartingWithRow(),
       this._currentElement,
-      { minReductionRatio, isBestWindow },
+      {
+        minReductionRatio,
+        isBestWindow,
+        rowEndExtra: this._getEdgeBelowRow(rowIndex),
+        nextPartsHeight: this._currentFullPageHeight,
+      },
     ) || {};
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
     if (startsInWindow) {
@@ -872,7 +884,12 @@ export default class Grid extends RowSplitter {
       shells,
       parentForSplit: this._currentElement,
       firstPartHeight,
-      fullPageHeight: this._getRoomOfNextPiecesOfRow(rowIndex),
+      // * A part that starts with the row, when its first piece moves on.
+      fullPageHeight: this._getRoomOfPartStartingWithRow(),
+      // * Each next piece starts a new page with nothing above it, and the
+      // * part where the row ends has the edge below it (rowEndExtra).
+      nextPartsHeight: this._currentFullPageHeight,
+      rowEndExtra: this._getEdgeBelowRow(rowIndex),
       debug: this._debug,
     });
 

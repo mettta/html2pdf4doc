@@ -71,6 +71,14 @@ makes a second pass for a full page. If a cell still has only `[null]`
 after that, the row needs to be reduced to fit a full page
 (`needsScalingInFullPage`).
 
+When the slicer checks whether the last child of an element fits in a part,
+it checks the bottom of the highest ancestor that ends with that child
+(`findContainerEndingWith`): the bottom padding and border of these
+ancestors are right below the child, in the same part. Where the content of
+the cell ends there, the bottom margin and the height below the content of
+the cell are counted too. Where something follows the ancestor, its bottom
+margin is not counted: a part that ends with it does not keep the margin.
+
 ## Paragraphs
 
 A paragraph is cut between two of its lines. The task is to find this
@@ -282,6 +290,20 @@ The room of a grid part is counted with these edges (`_splitSteps`,
 `_getExtraTopRoomOfPartAt` and `_getExtraBottomRoomOfRow` in grid.js): the
 row gap on a cut side, nothing above a piece that goes on from the part
 before, and the edges of the grid only where the grid starts and ends.
+The pieces of a cut grid row are planned for the room of a part that ends
+inside the row, with nothing below it. The edge below the row (the row gap,
+or the bottom edge of the grid after its last row) is given only to the
+part where the row ends, which is known when all the cells are planned:
+each cell is planned with the edge below its content, so that a block
+reduced to let the row fit whole leaves room for it, and a cell that ends
+before the last part of the row is planned again without it
+(`planCellsThatEndBeforeTheRow` in `getSplitPointsPerCells`). The order
+matters: planned without the edge and checked after, a block at the end of
+a cell would be reduced to the room without the edge, and the row would
+then not fit whole with the edge below it. The
+pieces where the row goes on get the room of a whole page
+(`nextPartsHeight`), and a part that starts with the row gets the room
+under the row gap above it.
 
 The bottom margin of the last element of the document is always removed
 (`_findLastFlowElement` in pages.js): it separates the content from

@@ -397,32 +397,29 @@ export function getSplitPoints({
       _isDebug(this) && console.log('%c[getSplitPoints] * Try to split it. 🔪🥒', 'color:blue');
       currentElementBottom = currentElementBottom ?? getNormalizedBottomWithMarginCached(currentElement); // ⚠️ See comment above about normalization.
 
-      let containerElement = currentElement;
-      if (currentElement.parentElement && rootNode.contains(currentElement.parentElement)) {
-        let ancestor = currentElement.parentElement;
-        while (ancestor && rootNode.contains(ancestor)) {
-          if (ancestor === rootNode) {
-            // 🤖 Stop climbing before hitting the root itself — its height reflects row layout, not local overflow.
-            break;
-          }
-          if (this._DOM.getRightNeighbor(ancestor)) {
-            break;
-          }
-          containerElement = ancestor;
-          ancestor = ancestor.parentElement;
-        }
-      }
+      // * The bottom edges of the ancestors that end with this element
+      // * (their bottom padding and border) are right below it, in this part
+      // * too: the container is the highest ancestor that ends with it (see
+      // * findContainerEndingWith).
+      const containerElement = findContainerEndingWith.call(this, currentElement, rootNode);
 
       // * When nothing in the root follows the container, the content of the
       // * root ends here, and the part that holds it also holds what is below
-      // * the content only there (rootEndExtra).
+      // * the content only there (rootEndExtra), and the bottom margin of the
+      // * container. When something follows it, the part that ends with the
+      // * container does not keep its bottom margin (see normalizeContentCuts),
+      // * so the container is measured without it, as a current element that
+      // * is followed by the next one (see the branch above).
       // * A container with display: contents has no box, and its bottom is
       // * not a number: then the bottom of the current element is the
       // * lowest bottom known here.
-      const isEndOfContent = containerElement.parentElement === rootNode;
+      const isEndOfContent = containerElement.parentElement === rootNode
+        && !this._DOM.getRightNeighbor(containerElement);
       const measuredContainerBottom = containerElement === currentElement
         ? currentElementBottom
-        : getNormalizedBottomWithMarginCached(containerElement); // ⚠️ See comment above about normalization.
+        : isEndOfContent
+          ? getNormalizedBottomWithMarginCached(containerElement) // ⚠️ See comment above about normalization.
+          : getNormalizedTopCached(containerElement) + getHeightCached(containerElement);
       const containerBottom = (Number.isFinite(measuredContainerBottom) ? measuredContainerBottom : currentElementBottom)
         + (isEndOfContent ? rootEndExtra : 0);
       if (containerBottom <= floater) {
@@ -788,12 +785,14 @@ export function getSplitPointsPerCells(
   rowFirstPartHeight,
   rowFullPageHeight,
   parentItem,
-  { minReductionRatio, isBestWindow, lastPartExtra = 0, movedWholeExtra = 0 } = {},
+  { minReductionRatio, isBestWindow, lastPartExtra = 0, movedWholeExtra = 0, rowEndExtra = 0, nextPartsHeight = rowFullPageHeight } = {},
 ) {
   _isDebug(this) && console.group('[✖️] getSplitPointsPerCells');
 
   // * extra: how much a planned reduction frees in the first part of the cell.
-  const splitCell = (ind, partHeight, passLabel, extra = 0) => {
+  // * endExtra: the height below the row in the part where the row ends
+  // * (see planCellsThatEndBeforeTheRow).
+  const splitCell = (ind, partHeight, passLabel, extra = 0, endExtra = rowEndExtra) => {
     const cell = cells[ind];
     _isDebug(this) && console.group(`(${passLabel}) Split CELL.${ind} in:`, parentItem);
 
@@ -812,7 +811,11 @@ export function getSplitPointsPerCells(
     const aboveContent = part ? part.top + (part.marginTop || 0) : shell;
     const belowContent = shell - aboveContent;
     const firstH = partHeight - aboveContent + extra;
-    const fullH = rowFullPageHeight;
+    // * The room of the parts where the row goes on (nextPartsHeight) may be
+    // * larger than the room of a part that starts with the row
+    // * (rowFullPageHeight): for a grid, a part that starts with the row has
+    // * the row gap above it, and a part where the row goes on has nothing.
+    const fullH = nextPartsHeight;
     const firstPartBlocker = {};
     const middleReductions = [];
     const rooms = {};
@@ -829,7 +832,7 @@ export function getSplitPointsPerCells(
         // * The shells of a table row hold the height above the content of
         // * each cell, measured with the cell aligned to the top.
         rootContentTop: shells.parts?.[ind]?.top,
-        rootEndExtra: belowContent,
+        rootEndExtra: belowContent + endExtra,
         children: ch,
         firstPartHeight: firstH,
         fullPageHeight: fullH,
@@ -849,7 +852,33 @@ export function getSplitPointsPerCells(
       blocker: firstPartBlocker.element ? firstPartBlocker : null,
       middleReductions,
       rooms,
+      partHeight,
+      extra,
     };
+  };
+
+  // * The part where the row ends may have something below the row that the
+  // * other parts of the row do not have (rowEndExtra): for a grid, the row
+  // * gap at a cut between rows, or the bottom edge of the grid after its
+  // * last row. A part that ends inside the row has nothing below it. The
+  // * row ends where its longest cell ends, which is known only when all the
+  // * cells are planned. So each cell is planned with rowEndExtra below its
+  // * content, as if it ended the row: the reductions of blocks planned for
+  // * it then leave room for it too, when a reduced block lets the row fit
+  // * whole. Then each cell that ends in a part before the last part of the
+  // * row is planned again without it: the row goes on there, so nothing is
+  // * below the cell, and its last part may hold more. Planned without it,
+  // * the cell can only end in the same part or earlier.
+  // * The order matters. Planned without the edge first and checked after,
+  // * a block at the end of a cell would already be reduced to the room
+  // * without the edge (see planFirstPartBlockerReduction): the row would
+  // * then fit whole, but not with the edge below it, and would move on.
+  const planCellsThatEndBeforeTheRow = (pass, label) => {
+    if (!(rowEndExtra > 0)) return pass;
+    const lastPart = Math.max(...pass.map(result => result.points.length));
+    return pass.map((result, ind) => (result.points.length < lastPart
+      ? splitCell(ind, result.partHeight, `${label} not at the end`, result.extra, 0)
+      : result));
   };
   // * The reductions of blocks in the middle of the cells, planned while
   // * finding the points of the pass that is used.
@@ -906,6 +935,9 @@ export function getSplitPointsPerCells(
   }
 
   const isFirstPartEmptyInAnyCell = emptyFirstPartIndexes(firstPass).length > 0;
+  if (!isFirstPartEmptyInAnyCell) {
+    planCellsThatEndBeforeTheRow(firstPass, '•').forEach((result, ind) => { firstPass[ind] = result; });
+  }
   _isDebug(this) && console.log('🧽🧽🧽🧽🧽🧽🧽 isFirstPartEmptyInAnyCell', isFirstPartEmptyInAnyCell);
 
   let splitPointsPerCell = firstPass.map(result => result.points);
@@ -937,6 +969,7 @@ export function getSplitPointsPerCells(
       }
     });
 
+    planCellsThatEndBeforeTheRow(secondPass, '••').forEach((result, ind) => { secondPass[ind] = result; });
     reductions.push(...getMiddleReductions(secondPass));
     splitPointsPerCell = secondPass.map(result => result.points);
     usedPass = secondPass;
@@ -1188,6 +1221,57 @@ function planMiddleBlockReduction({ element, rootNode, floater, partTop, fullPag
     target,
     reducedHeight: Math.trunc(partHeight * scale),
   }));
+}
+
+/**
+ * The highest ancestor of an element, inside rootNode, that ends with it:
+ * the element is the last child of its parent, and the parent is the last
+ * child of its own parent, and so on. Their bottom padding and border are
+ * right below the element, so a part that holds the element holds them too.
+ * Returns the element itself when it is not the last child of its parent.
+ * The chain stops below rootNode: the bottom of rootNode is the bottom of
+ * the row, not of its content.
+ *
+ * It replaces a climb that stopped at a parent with a next sibling, before
+ * the parent: then the padding and border of that parent were not counted
+ * under its last child, and a part could end lower than its room (see
+ * findContainerEndingWithLegacy).
+ *
+ * @this {Node}
+ */
+function findContainerEndingWith(element, rootNode) {
+  let container = element;
+  while (
+    container.parentElement
+    && container.parentElement !== rootNode
+    && rootNode.contains(container.parentElement)
+    && !this._DOM.getRightNeighbor(container)
+  ) {
+    container = container.parentElement;
+  }
+  return container;
+}
+
+// LEGACY(container-climb): not called; replaced by findContainerEndingWith.
+// It stopped climbing at an ancestor that has a next sibling, so the bottom
+// padding and border of that ancestor were not counted under its last child.
+function findContainerEndingWithLegacy(currentElement, rootNode) {
+  let containerElement = currentElement;
+  if (currentElement.parentElement && rootNode.contains(currentElement.parentElement)) {
+    let ancestor = currentElement.parentElement;
+    while (ancestor && rootNode.contains(ancestor)) {
+      if (ancestor === rootNode) {
+        // 🤖 Stop climbing before hitting the root itself — its height reflects row layout, not local overflow.
+        break;
+      }
+      if (this._DOM.getRightNeighbor(ancestor)) {
+        break;
+      }
+      containerElement = ancestor;
+      ancestor = ancestor.parentElement;
+    }
+  }
+  return containerElement;
 }
 
 /**

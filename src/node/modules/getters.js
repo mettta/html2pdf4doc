@@ -381,6 +381,11 @@ export function getUntransformedHeight(element) {
   return scaleY > 0 ? height / scaleY : height;
 }
 
+// LEGACY(bottom-with-margin): not called by the layout (only by
+// getNormalizedBottomWithMargin, which is LEGACY too). The slicer uses
+// getBottomWithCollapsedMargin, and getLineBottom for inline-level elements.
+// Its fallback added the bottom margin of an inline element, which takes no
+// room in the layout, and cut its fraction off (parseInt).
 /**
  * @this {Node}
  */
@@ -449,7 +454,7 @@ export function getBottomWithMargin(element, root) {
  *
  * An inline-level element ends where its line ends, and an element with no
  * box of its own (display: contents) has no bottom: for them the test
- * element is still used (see getBottomWithMargin).
+ * element is still used (see getLineBottom).
  *
  * @this {Node}
  */
@@ -461,11 +466,42 @@ export function getBottomWithCollapsedMargin(element, root) {
   const display = this._DOM.getComputedStyle(element).display;
   const isBlockLevel = !display.startsWith('inline') && display !== 'contents';
   if (!isBlockLevel || !Number.isFinite(bottom)) {
-    return this.getBottomWithMargin(element, root);
+    return this.getLineBottom(element, root, bottom);
   }
   const margins = [element, ...this.getBottomCollapseChain(element, root)]
     .map(el => parseFloat(this._DOM.getComputedStyle(el).marginBottom) || 0);
   return bottom + Math.max(0, ...margins) + Math.min(0, ...margins);
+}
+
+/**
+ * Where the content after an inline-level element starts, in the
+ * coordinates of root: the bottom of its line. An element with no box of
+ * its own (display: contents) is measured the same way.
+ *
+ * The bottom margin of an inline element takes no room in the layout, so it
+ * is not added. The margin of an inline-block is in its line already. The
+ * line is found with a test element put after the element (a block, which
+ * starts below the line). The box of the element may go below its line, as
+ * with a bottom padding or border of an inline element: then the bottom of
+ * the box is taken, since a part that holds the element must hold its box.
+ *
+ * It replaces the fallback of getBottomWithMargin for these elements.
+ *
+ * @this {Node}
+ * @param {HTMLElement} element
+ * @param {HTMLElement} root
+ * @param {number} [bottom] - the bottom of the box of the element, when the
+ *   caller has measured it
+ */
+export function getLineBottom(element, root, bottom = this.getBottom(element, root)) {
+  if (!element) {
+    return
+  }
+  const test = this.createNeutralBlock();
+  this._DOM.insertAfter(element, test);
+  const lineBottom = this.getTop(test, root);
+  this._DOM.removeNode(test);
+  return Number.isFinite(bottom) ? Math.max(lineBottom, bottom) : lineBottom;
 }
 
 /**

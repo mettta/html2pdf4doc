@@ -79,6 +79,12 @@ export function paginationCalculateRowSplitBudget({
  * @param {number} [params.movedWholeExtra] - the extra room of the first
  *   part of the element when the row starts a new page and the element moves
  *   there whole (see dropLastCutIfRowEndFits)
+ * @param {number} [params.rowEndExtra] - the height below the row in the
+ *   part where the row ends, which the parts that end inside the row do not
+ *   have (see planCellsThatEndBeforeTheRow in getSplitPointsPerCells)
+ * @param {number} [params.nextPartsHeight] - the room of the pieces where
+ *   the row goes on from the piece before, when it differs from the room of
+ *   a part that starts with the row (fullPageHeight)
  * @param {Object} [params.debug]
  * @returns {{ cellPieces: HTMLElement[][], isFirstPartEmptyInAnyTD: boolean,
  *   needsScalingInFullPage: boolean, isFirstPartReduced: boolean,
@@ -97,6 +103,8 @@ export function paginationCutRowCells({
   fullPageHeight,
   lastPartExtra = 0,
   movedWholeExtra = 0,
+  rowEndExtra = 0,
+  nextPartsHeight = fullPageHeight,
   debug,
 }) {
   if (!Array.isArray(cells) || cells.length === 0) {
@@ -111,7 +119,7 @@ export function paginationCutRowCells({
     firstPartHeight,
     fullPageHeight,
     parentForSplit,
-    { lastPartExtra, movedWholeExtra },
+    { lastPartExtra, movedWholeExtra, rowEndExtra, nextPartsHeight },
   ) || {};
   debug && debug._ && console.log('[✖️] getSplitPointsPerCells result:', computed);
 
