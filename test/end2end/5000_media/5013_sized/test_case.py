@@ -32,7 +32,7 @@ class Test(BaseCase):
         #   space left, and it is reduced as a whole only to fit a page.
         #   A cell of a table or a grid set taller than a page loses that
         #   height instead, with a warning (releaseTallCells).
-        #   The cases are made by claude/cases/gen_sized.py.
+        #   The cases are made by test/end2end/generators/gen_sized.py.
 
     def assert_block_not_cut(self):
         assert len(self.find_elements(BLOCK_PARTS, by=By.XPATH)) == 1, 'the block is cut into parts'

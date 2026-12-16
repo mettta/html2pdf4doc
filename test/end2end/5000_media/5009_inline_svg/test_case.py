@@ -21,7 +21,7 @@ class Test(BaseCase):
         #   (wrapStandaloneSvgs), and then it is placed like an image
         #   (docs/MEDIA_POLICY.md). It is reduced with a CSS transform, so an
         #   SVG without a viewBox is scaled, not cut.
-        #   The cases are made by claude/cases/gen_inline_svg.py.
+        #   The cases are made by test/end2end/generators/gen_inline_svg.py.
 
     def test_01(self):
         # * A block SVG is reduced into more than half of a page.

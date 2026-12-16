@@ -28,7 +28,7 @@ class Test(BaseCase):
         #   the tags of a figure: a caption right before or right after a
         #   media block is placed with it as one block, and only the image is
         #   reduced. A caption anywhere else is ordinary text.
-        #   The cases are made by claude/cases/gen_media_config.py.
+        #   The cases are made by test/end2end/generators/gen_media_config.py.
 
     def check_captioned_image(self, case):
         self.helper.open_case(path_to_this_test_file_folder, case)

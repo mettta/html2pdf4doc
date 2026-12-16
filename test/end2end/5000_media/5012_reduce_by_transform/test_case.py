@@ -26,7 +26,7 @@ class Test(BaseCase):
         #   A reduced image keeps its alignment in its line. An image wider
         #   than a page is fitted to its width, and only the reduction beyond
         #   that counts for the rules of the space left on a page.
-        #   The cases are made by claude/cases/gen_reduce_by_transform.py.
+        #   The cases are made by test/end2end/generators/gen_reduce_by_transform.py.
 
     def get_drawn_edges(self, xpath):
         # The left and right edges of the drawn box, including a transform.

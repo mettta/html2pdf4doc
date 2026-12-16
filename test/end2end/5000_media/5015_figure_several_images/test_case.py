@@ -23,7 +23,7 @@ class Test(BaseCase):
         #   the image right before it, or right after it if the caption comes
         #   first. Images side by side in one line are one picture and are
         #   not separated.
-        #   The cases are made by claude/cases/gen_figure_images.py.
+        #   The cases are made by test/end2end/generators/gen_figure_images.py.
 
     def get_drawn_box(self, name):
         # * The right edge and the height of an element as it is drawn,

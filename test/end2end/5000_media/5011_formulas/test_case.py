@@ -28,7 +28,7 @@ class Test(BaseCase):
         #   its height); otherwise it moves on, even when more than half of
         #   a page is left, where an image would be reduced.
         #   The markup imitates what these libraries make.
-        #   The cases are made by claude/cases/gen_formulas.py.
+        #   The cases are made by test/end2end/generators/gen_formulas.py.
 
     def assert_formula_not_cut(self):
         assert len(self.find_elements(FORMULA_PARTS, by=By.XPATH)) == 1, 'the formula is cut into parts'

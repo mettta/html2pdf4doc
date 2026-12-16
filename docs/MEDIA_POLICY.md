@@ -162,7 +162,7 @@ Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
 taken for media by mistake. Tests of the kinds that are done:
 `test/end2end/5000_media/5010_media_recognition`, and in table cells
-`test/end2end/2000_splitters/2091_row_block_types`.
+`test/end2end/2000_splitters/2365_table_grid_row_block_types`.
 
 Other content that is not cut:
 
@@ -250,8 +250,8 @@ paragraphs, is reduced by the same rule and then ends the part of the row,
 and the content after it starts the next part. A block at the end of a
 cell is reduced by the same rule too, and then the cell ends with it.
 Each cell decides on its own blocks.
-Tests: `test/end2end/2000_splitters/2088_row_middle_block` and
-`test/end2end/2000_splitters/2089_row_end_block`.
+Tests: `test/end2end/2000_splitters/2345_table_grid_row_middle_block` and
+`test/end2end/2000_splitters/2350_table_grid_row_end_block`.
 
 In a table cell, the atomic elements are the same as in the main flow
 (`getAtomicType`). Such an element is not split, even if it has children.
@@ -305,8 +305,8 @@ and 3 are done. The others are planned, and their names are not final.
 
    This works in the main flow of the page and in table and grid rows.
    Tests: `test/end2end/5000_media/5008_no_scale` and
-   `test/end2end/2000_splitters/2087_row_no_scale`, and cases 05 and 08
-   of `test/end2end/2000_splitters/2088_row_middle_block` for a block in
+   `test/end2end/2000_splitters/2355_table_grid_row_no_scale`, and cases 05 and 08
+   of `test/end2end/2000_splitters/2345_table_grid_row_middle_block` for a block in
    the middle of a cell.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image

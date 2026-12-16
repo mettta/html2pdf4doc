@@ -468,7 +468,7 @@ case('protected', 'Block that the user does not allow to cut',
       'stays on page 1.'],
      pusher(150) + f'    <div class="demo-protected">{text(6)}</div>\n' + after(),
      config="\n    data-no-break-selectors='.demo-protected'",
-     tests=['test/end2end/2000_splitters/2091_row_block_types'])
+     tests=['test/end2end/2000_splitters/2365_table_grid_row_block_types'])
 
 case('formula', 'Formula on its own line',
      'A MathJax formula of 200px with 175px left on the page.',
@@ -520,7 +520,7 @@ case('less_than_two_lines', 'Less than two lines of text left',
      + f'    <table><tr><td>{img(30, 30)}</td><td>Text next to the image.</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+     tests=['test/end2end/2000_splitters/2270_grid_no_hanging'])
 
 case('image_in_the_middle_of_a_cell', 'Image in the middle of a table cell',
      'A cell holds a paragraph, an image and more paragraphs; the image does not fit under the first paragraph.',
@@ -533,7 +533,7 @@ case('image_in_the_middle_of_a_cell', 'Image in the middle of a table cell',
      + f'    <table><tr><td>{text(1)}{img(420, 420)}{text(2, 1)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2088_row_middle_block'])
+     tests=['test/end2end/2000_splitters/2345_table_grid_row_middle_block'])
 
 FRAME = 'style="padding: 12px; border: 4px solid #c60; background: #fff3e0"'
 
@@ -565,7 +565,7 @@ case('frame_at_the_end_of_a_part', 'Frame at the end of a part of a row',
      + f'    <table><tr><td>{text(1)}<div {FRAME}>{text(1, 4)}</div>{img(300, 300)}{text(1, 1)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
 
 case('card_in_a_cell', 'Card with a set height in a table cell',
      'A cell holds a paragraph and a card 200px tall; the card does not fit under the paragraph.',
@@ -656,7 +656,7 @@ case('grid_row_cut_without_cell_margins', 'Grid row cut across pages, cells with
      + grid_rows_with_long_cell()
      + after(),
      style=GRID_CUT_STYLE.replace('{extra}', ''),
-     tests=['test/end2end/2000_splitters/2095_grid_cell_margins'])
+     tests=['test/end2end/2000_splitters/2240_grid_cell_margins'])
 
 case('grid_row_cut_with_cell_margins', 'Grid row cut across pages, cells with margins',
      'The same grid; the cells have a margin of 20px above and below.',
@@ -674,7 +674,7 @@ case('grid_row_cut_with_cell_margins', 'Grid row cut across pages, cells with ma
      + grid_rows_with_long_cell()
      + after(),
      style=GRID_CUT_STYLE.replace('{extra}', '\n    .demo-grid > * {\n      margin: 20px 0;\n    }\n'),
-     tests=['test/end2end/2000_splitters/2095_grid_cell_margins'])
+     tests=['test/end2end/2000_splitters/2240_grid_cell_margins'])
 
 TABLE_CUT_STYLE = ('  <style>\n    .demo-table {\n      width: 100%;\n      border-spacing: 4px;\n'
                    '      background: #dcecfa;\n    }\n\n    .demo-table td {\n'
@@ -709,7 +709,7 @@ case('table_row_cut_with_cell_margins', 'Table row cut across pages, cells with 
      + table_rows_with_long_cell()
      + after(),
      style=TABLE_CUT_STYLE.replace('{extra}', '\n    .demo-table td {\n      margin: 20px 0;\n    }\n'),
-     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
 
 case('table_row_cut_with_cell_padding', 'Table row cut across pages, cells with padding',
      'The same table; the cells have a padding of 20px above and below instead of margins.',
@@ -723,7 +723,7 @@ case('table_row_cut_with_cell_padding', 'Table row cut across pages, cells with 
      + table_rows_with_long_cell()
      + after(),
      style=TABLE_CUT_STYLE.replace('{extra}', '\n    .demo-table td {\n      padding-top: 20px;\n      padding-bottom: 20px;\n    }\n'),
-     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
 
 # * The same table with a THEAD, and with borders on the table and on
 # * the cells.
@@ -751,7 +751,7 @@ case('table_row_cut_all_borders_separate', 'Table cut across pages, with all its
      + table_rows_with_head()
      + after(),
      style=TABLE_CUT_STYLE.replace('{extra}', ALL_BORDERS_STYLE),
-     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
 
 case('table_row_cut_all_borders_collapsed', 'Table cut across pages, with all its borders collapsed',
      'The same table with collapsed borders (border-collapse: collapse).',
@@ -766,7 +766,7 @@ case('table_row_cut_all_borders_collapsed', 'Table cut across pages, with all it
      + table_rows_with_head()
      + after(),
      style=TABLE_CUT_STYLE.replace('{extra}', ALL_BORDERS_STYLE + '\n    .demo-table {\n      border-collapse: collapse;\n    }\n'),
-     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
 
 # * The styles cases: tables or grids of different styles one after another,
 # * to see how each style looks where it is cut. Each one has short rows of
@@ -978,7 +978,7 @@ case('field_under_labels', 'Field under labels that must not end a page',
            '      font-family: monospace;\n      font-size: 13px;\n    }\n\n'
            '    .demo-req .field p {\n      margin: 0;\n    }\n  </style>\n',
      config="\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'",
-     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+     tests=['test/end2end/2000_splitters/2270_grid_no_hanging'])
 
 case('nested_table', 'Table inside a table cell',
      'A short table and a long table, each inside a cell of another table.',
@@ -997,7 +997,7 @@ case('nested_table', 'Table inside a table cell',
      + '</table></td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2085_table_nested'])
+     tests=['test/end2end/2000_splitters/2140_table_nested'])
 
 
 case('block_at_the_start_of_a_row', 'Image at the start of a table row',
@@ -1011,7 +1011,7 @@ case('block_at_the_start_of_a_row', 'Image at the start of a table row',
      + f'    <table><tr><td>Row 1</td></tr><tr><td>{img(265, 265)}{text(3)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2083_row_first_block'])
+     tests=['test/end2end/2000_splitters/2340_table_grid_row_first_block'])
 
 case('no_scale_in_a_row_reduced_here', 'Image that must keep its size, in a row, reduced here',
      'A table row starts with an image of 700px that must keep its size; it is taller than a page, and page 1 has most of a page left.',
@@ -1025,7 +1025,7 @@ case('no_scale_in_a_row_reduced_here', 'Image that must keep its size, in a row,
      + after(),
      style=TABLE_STYLE,
      config="\n    data-no-scale-selectors='[data-keep]'",
-     tests=['test/end2end/2000_splitters/2087_row_no_scale'])
+     tests=['test/end2end/2000_splitters/2355_table_grid_row_no_scale'])
 
 case('no_scale_in_a_row_moves', 'Image that must keep its size, in a row, moves',
      'The same row, lower on page 1: the room left is less than 3/4 of the room on a new page.',
@@ -1038,7 +1038,7 @@ case('no_scale_in_a_row_moves', 'Image that must keep its size, in a row, moves'
      + after(),
      style=TABLE_STYLE,
      config="\n    data-no-scale-selectors='[data-keep]'",
-     tests=['test/end2end/2000_splitters/2087_row_no_scale'])
+     tests=['test/end2end/2000_splitters/2355_table_grid_row_no_scale'])
 
 # * ------------------------------------------------------------------
 section('parts', 'Parts of tables', """A table taller than the space left is
@@ -1076,7 +1076,7 @@ case('last_lines_go_with_the_footer', 'Last lines of a row go with the TFOOT',
       'with the TFOOT.'],
      pusher(150) + table(rows(3) + f'<tr><td>Text</td><td>{lines(10)}</td></tr>', foot=True) + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+     tests=['test/end2end/2000_splitters/2120_table_tfoot'])
 
 case('last_row_goes_with_the_footer', 'Last row goes with the TFOOT',
      'The rows of a table end low on page 1; the TFOOT of 100px does not fit under them, and the last row has one line.',
@@ -1086,7 +1086,7 @@ case('last_row_goes_with_the_footer', 'Last row goes with the TFOOT',
       'page 2 with it.'],
      pusher(330) + table(rows(6), foot=True) + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+     tests=['test/end2end/2000_splitters/2120_table_tfoot'])
 
 case('image_reduced_for_the_footer', 'Image reduced to keep the TFOOT on the page',
      'The last row of a table holds an image of 380px; the row fits on page 1, but the TFOOT does not fit under it.',
@@ -1096,7 +1096,7 @@ case('image_reduced_for_the_footer', 'Image reduced to keep the TFOOT on the pag
       'is reduced, and the whole table stays on page 1.'],
      table(rows(3) + f'<tr><td>Image</td><td>{img(380, 380)}</td></tr>', foot=True) + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+     tests=['test/end2end/2000_splitters/2120_table_tfoot'])
 
 case('rowspan_group_stays_together', 'Rows of a ROWSPAN group stay together',
      'A table of rows of 3 lines; a cell of row 8 spans rows 8 and 9, and page 1 has room up to row 8.',
@@ -1112,7 +1112,7 @@ case('rowspan_group_stays_together', 'Rows of a ROWSPAN group stay together',
      + f'<tr><td>Row 10</td><td>{lines(3, "Row 10, line")}</td></tr>'
      + '</tbody></table>\n' + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2097_table_rowspan_groups'])
+     tests=['test/end2end/2000_splitters/2130_table_rowspan_groups'])
 
 case('table_moves_with_its_heading', 'Table moves with its heading',
      'A heading and a long table start at the bottom of page 1, with room for the heading only.',
@@ -1123,7 +1123,7 @@ case('table_moves_with_its_heading', 'Table moves with its heading',
       'cut for that room, and nothing goes past the bottom of page 2.'],
      pusher(440) + '    <h2>A table under a heading</h2>\n' + table(rows(30)) + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2093_moves_with_title'])
+     tests=['test/end2end/2000_splitters/2400_block_moves_with_title'])
 
 case('row_taller_than_a_page', 'Row of text taller than a page',
      'A table row holds paragraphs of text taller than a page.',
@@ -1133,7 +1133,7 @@ case('row_taller_than_a_page', 'Row of text taller than a page',
       'the table above and below it, and no line is cut through.'],
      pusher(100) + f'    <table><tbody><tr><td>{text(5)}</td><td>{text(3, 5)}</td></tr></tbody></table>\n' + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2084_row_parts_text'])
+     tests=['test/end2end/2000_splitters/2315_table_grid_row_text'])
 
 case('grid_cells_aligned_to_the_bottom', 'Grid with labels aligned to the bottom',
      'A grid of short labels and texts of 8 lines; each label is at the bottom of its text (align-items: end).',
@@ -1151,7 +1151,7 @@ case('grid_cells_aligned_to_the_bottom', 'Grid with labels aligned to the bottom
            '      gap: 0 8px;\n      align-items: end;\n    }\n\n'
            '    .demo-labels .label {\n      background: var(--demo-protected);\n      line-height: 18px;\n    }\n\n'
            '    .demo-labels .text {\n      background: var(--demo-box);\n      line-height: 18px;\n    }\n  </style>\n',
-     tests=['test/end2end/2000_splitters/2094_grid_row_window'])
+     tests=['test/end2end/2000_splitters/2230_grid_row_window'])
 
 case('no_signposts', 'Table without signposts',
      'A long table, with the signposts turned off: data-split-label-height="0".',
@@ -1162,8 +1162,8 @@ case('no_signposts', 'Table without signposts',
      pusher(200) + table(rows(45)) + after(),
      style=PARTS_STYLE,
      config="\n    data-split-label-height='0'",
-     tests=['test/end2end/2000_splitters/2096_table_part_windows',
-            'test/end2end/2000_splitters/2098_split_label_height'])
+     tests=['test/end2end/2000_splitters/2120_table_tfoot',
+            'test/end2end/2000_splitters/2100_table_base'])
 
 # * ------------------------------------------------------------------
 section('reports', 'Reports', """While the library works, a panel at the
@@ -1191,7 +1191,7 @@ case('issue_in_the_panel', 'Issue shown in the status panel',
            '    .demo-req > * {\n      background: #fff;\n      padding: 8px 16px;\n    }\n\n'
            '    .demo-req .title {\n      font-weight: bold;\n    }\n  </style>\n',
      config="\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'",
-     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+     tests=['test/end2end/2000_splitters/2270_grid_no_hanging'])
 
 # * ------------------------------------------------------------------
 section('progress', 'Progress', """On a long document the layout takes

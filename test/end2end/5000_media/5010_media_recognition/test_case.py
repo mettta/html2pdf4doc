@@ -34,7 +34,7 @@ class Test(BaseCase):
         #   image, in the main flow of the page and in a table cell.
         #   A block with a set height and content is placed whole too (a sized
         #   block): it moves on and keeps its size.
-        #   The cases are made by claude/cases/gen_media_recognition.py.
+        #   The cases are made by test/end2end/generators/gen_media_recognition.py.
 
     def test_01(self):
         # * An empty block with a height from a stylesheet:

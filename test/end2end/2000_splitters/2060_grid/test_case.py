@@ -39,8 +39,23 @@ class Test(BaseCase):
         #     3) 10-12
 
         #   And it is expected that when changing
-        #   the align/justify parameters of cells in a “row,”
+        #   the align/justify parameters of cells in a "row",
         #   the splitting result will be stable.
+
+        #   The other tests of the group check single cases of the split of
+        #   a grid, each with its own fixture:
+        #   - 1: a grid with no explicit grid columns for the cells, and
+        #     position: static on the grid;
+        #   - 7, 8, 9: a single grid row with long content is cut; 8 and 9
+        #     have a block that cannot be split (like_image) in the row;
+        #   - 20, 22: the content of a cell has a bottom padding, and the first
+        #     piece of the cut row must not go past its window by it
+        #     (#content_padding_bottom_overflow);
+        #   - 21, 25: a block at the start of the second row is reduced into
+        #     the space left on the page;
+        #   - 23: a single row cut into many parts (the loop guard);
+        #   - 24: a grid with overflow: auto shows no scrollbars in its parts;
+        #   - 26: a cell with a set height and paddings keeps its height.
     def test_01(self):
         # 3 pages
         self.helper.do_open(case01_html_file_url)
@@ -94,6 +109,9 @@ class Test(BaseCase):
 
     def test_9(self):
         # * @data-testid="like_image" was scaled
+        # * A single grid row with a block that cannot be split in the middle
+        # * of its content: the block is reduced to fit page 2, between the
+        # * text before it (page 1) and after it (page 3).
         self.helper.do_open(case9_html_file_url)
         self.helper.assert_document_has_pages(3)
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 1)
@@ -103,6 +121,10 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-8"]', 3)
 
     def test_20(self):
+        # * The second cell of the row has content with a bottom padding of
+        # * 8px, made of thin lines (fillers). The row is cut: its first piece
+        # * stays on page 1 under the pusher and must not go past the bottom
+        # * of page 1 by the padding, and the rest goes to page 2.
         chunk_1 = '//*[@data-testid="root-element"][1]'
         chunk_2 = '//*[@data-testid="root-element"][2]'
         self.helper.open_case(path_to_this_test_file_folder, '20')
@@ -131,6 +153,8 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="L111-2"]', 2)
 
     def test_22(self):
+        # * The same as case 20, with text in the content: the first piece,
+        # * with the first line (value10), stays on page 1.
         chunk_1 = '//*[@data-testid="root-element"][1]'
         chunk_2 = '//*[@data-testid="root-element"][2]'
         self.helper.open_case(path_to_this_test_file_folder, '22')

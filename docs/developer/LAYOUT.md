@@ -249,7 +249,7 @@ the parent may show in it, and the layout does not change what the
 browser draws inside a closed element. A piece that starts a page lost
 its top margin for that reason, so it must start a page: it is not put
 under the part before it, even when it would fit there (see the page
-break before each part in "Three levels"; tested in 2102_row_part_room,
+break before each part in "Three levels"; tested in 2300_table_grid_row_part_room,
 cases 03 and 07).
 
 The pieces of a cut table row or grid row follow the same rule: the TR and
@@ -424,7 +424,7 @@ The full rules, with the reasons, are in
   ROWSPAN group do in a table, and the spanning cell is not cut between
   parts. A cell that spans columns stays in its row. So a grid with spans
   is split as any other grid, however the span is written (`_splitSteps` in
-  grid.js, tests in 2109_grid_span_rows).
+  grid.js, tests in 2260_grid_span_rows).
 - A cell placed above the top of the current grid row (a column of cells
   beside rows that come before it in the document, or cells out of the
   order of the document) starts a grid row of its own, in the order of the

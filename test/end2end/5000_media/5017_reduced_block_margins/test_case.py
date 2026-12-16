@@ -35,7 +35,7 @@ class Test(BaseCase):
         #   stays (08, above the block). These cases pass on the older
         #   builds too: they keep the wrapper among the elements whose
         #   margins are taken away at an edge.
-        #   The cases are made by claude/cases/gen_reduced_block_margins.py.
+        #   The cases are made by test/end2end/generators/gen_reduced_block_margins.py.
 
     def get_block(self):
         # * The space above the drawn block, and how far the drawn block

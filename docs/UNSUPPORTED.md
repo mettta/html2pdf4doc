@@ -50,7 +50,7 @@ split by another object. A grid inside a table is supported too.
 The note that the reader sees only says that the case is not supported
 yet; the reason above is for the developers.
 
-Tests: `test/end2end/2000_splitters/2085_table_nested`.
+Tests: `test/end2end/2000_splitters/2140_table_nested`.
 
 ## An element that cannot be reduced
 
