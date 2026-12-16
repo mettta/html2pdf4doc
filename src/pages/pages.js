@@ -508,11 +508,21 @@ export default class Pages {
   _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop }) {
 
     const availableSpace = this.pages.at(-1).pageBottom - currentElementTop;
+    // * With the space below the block, for the log, and for
+    // * applyScaleWithWrapperLegacy.
     const currentElementContextualHeight = nextElementTop - currentElementTop;
+    // * The height of the block, without the space below it. A reduced
+    // * block ends its page: on this page, the next element starts a new
+    // * page, and on the next page, the block is reduced to the room of the
+    // * page. The space below a block at the end of a page takes no room, as
+    // * for any element there (see the fit of an element by its own bottom
+    // * in _parseNode), so it is not reduced with the block. The wrapper
+    // * keeps that space below it (see wrapReducedElement).
+    const currentElementHeight = this._DOM.getElementOffsetHeight(currentElement);
 
     // * The part that is reduced: the block itself, or only its image
     // * (see getReducedPart). The rest of the block keeps its height.
-    const part = this._node.getReducedPart(currentElement, currentElementContextualHeight);
+    const part = this._node.getReducedPart(currentElement, currentElementHeight);
     const isWhole = !part.isImage;
     // * The images of the same figure above the block on this page.
     const above = this._node.getAtomicType(currentElement) === 'media'
@@ -530,12 +540,36 @@ export default class Pages {
       '\n🥁 pageBottom', this.pages.at(-1).pageBottom,
       '\n🥁 availableSpace', availableSpace,
       '\n🥁 currentElementContextualHeight', currentElementContextualHeight,
+      '\n🥁 currentElementHeight', currentElementHeight,
       '\n🥁 availableSpaceFactor', availableSpaceFactor,
     );
 
     this.strictAssert(availableSpaceFactor < 1);
 
+    // * transform affects only the drawing: the element is wrapped, so that
+    // * the layout gets its reduced height (see wrapReducedElement).
+    // * Returns the note that replaced the element, if its place did not
+    // * get smaller (see replaceUnreducedElement).
     const applyScaleWithWrapper = (scale) => {
+      const scaledHeight = Math.max(0, Math.trunc(currentElementHeight * scale));
+      let place = this._DOM.getParentNode(currentElement);
+      if (place && this._node.isNeutral(place)) {
+        this._DOM.setStyles(currentElement, {
+          'transform': `scale(${scale})`,
+          'transform-origin': `${this._node.getHorizontalAlignment(currentElement) * 100}% 0`,
+        });
+        this._DOM.setStyles(place, { height: `${scaledHeight}px` });
+      } else {
+        place = this._node.wrapReducedElement(currentElement, { scale, height: scaledHeight });
+      }
+      return this._node.replaceUnreducedElement({ element: currentElement, place, height: scaledHeight });
+    };
+    // LEGACY(reduced-wrapper): not called; replaced by applyScaleWithWrapper
+    // above. It was a copy of the wrapper of fitElementWithinHeight (see
+    // wrapReducedElementLegacy in fitters.js), and it scaled the block with
+    // the space below it (currentElementContextualHeight).
+    const applyScaleWithWrapperLegacy = (scale) => {
+      const topBefore = this._DOM.getElementBCR(currentElement).top;
       // * Scaled from the point that keeps its alignment in its parent
       // * (see getHorizontalAlignment).
       this._DOM.setStyles(currentElement, {
@@ -559,6 +593,9 @@ export default class Pages {
           height: `${scaledHeight}px`,
         });
         this._DOM.wrap(currentElement, place);
+        // * The wrapper keeps the space above the element, which its top
+        // * margin no longer gives inside the wrapper.
+        this._node.keepSpaceAboveReducedElement(currentElement, place, topBefore);
       }
       return this._node.replaceUnreducedElement({ element: currentElement, place, height: scaledHeight });
     };
@@ -631,7 +668,7 @@ export default class Pages {
     if (!(nextPageFactor > 0) && !isWhole) {
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
       note = applyScaleWithWrapper(Math.min(
-        roomOnNextPage / currentElementContextualHeight,
+        roomOnNextPage / currentElementHeight,
         this._referenceWidth / this._DOM.getElementBCR(currentElement).width,
       ));
     } else if (nextPageFactor < 1) {

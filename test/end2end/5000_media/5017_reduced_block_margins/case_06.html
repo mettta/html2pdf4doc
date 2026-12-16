@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A reduced block in the flow is not reduced for its bottom margin</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px;
+    line-height: 20px;
+  }
+
+  .block {
+    margin-top: 8px;
+    background: #99c;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    padding: 0;
+    border: 0;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A reduced block keeps the space above it, and is drawn inside the room
+    it was reduced into. The block stands in a wrapper of its reduced
+    height; its top margin must not stay inside the wrapper, or the block
+    is drawn lower than the wrapper by that margin, past its room and over
+    what follows, and the space above it grows when the paragraph above it
+    has a bottom margin too.
+
+    A reduced block also keeps the space below it as it was: its bottom
+    margin must not stay inside the wrapper, where it takes no room.
+
+    The block (top margin 8px, bottom margin 20px, height 300px) does not
+    fit in the 270px left on page 1 under the paragraph, keeps 90% of its
+    height and is reduced; the paragraph after it starts page 2.
+    A bottom margin at the end of a page takes no room, as for any element
+    there, so the block is reduced only by the 30px it goes past the page.
+    Expected: the block is drawn 270px high and ends at the bottom of
+    page 1.
+    Before, the scale was counted from the block with its bottom margin
+    (320px): the block was drawn 253px high, and 17px of the page were
+    left empty under it.
+    The wrapper ends page 1: the bottom margin it got from the block is
+    taken away there, as for any element at the end of a page.
+  -->
+  <div data-testid="pusher" filler style="height: 202px"></div>
+  <p data-testid="above">Above</p>
+  <div class="block" data-testid="block" style="height: 300px; margin-bottom: 20px"></div>
+  <p data-testid="after">After</p>
+</body>
+
+</html>

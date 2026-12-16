@@ -753,9 +753,9 @@ export function getSplitPoints({
  * a reduced element is wrapped in a block of its reduced height (see
  * fitElementWithinHeight), so the content after it moves up by the same
  * amount, and measuring the cell with its first window larger by that
- * amount finds the same points. If the element has outer margins, the
- * wrapper takes them in, and the content ends up a little higher than
- * planned, which is on the safe side.
+ * amount finds the same points. The wrapper starts where the element
+ * started, with the same space above it (see keepSpaceAboveReducedElement
+ * in fitters.js).
  *
  * Returns:
  *  - splitPointsPerCell: Element[][] per cell

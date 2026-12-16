@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid row cut: a cell that ends before the row has no gap below it</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    background: #9cf;
+  }
+
+  .grid > div {
+    background: #eef;
+  }
+
+  p {
+    margin: 0;
+    height: 20px;
+    line-height: 20px;
+  }
+
+  .block {
+    background: #99c;
+  }
+</style>
+
+<body>
+  <!--
+    A cell that ends in a part where the row goes on has nothing below it
+    there: the row gap is drawn only where the row ends. So a block at the
+    end of such a cell gets the room up to the bottom of the page.
+
+    The grid has two columns and a gap of 12px, no padding or border, and
+    its cells have none either. Rows 1 and 3 are one line of 20px. Lines
+    are 20px high; the block is an empty div of a set height, which is
+    reduced or moved like an image (it may not be cut).
+    Row 2: the first cell has lines 1-5 and a block of 100px; the second
+    cell has 40 lines (b1-b40) and is cut, so the row goes on to page 2.
+    The pusher of 268px puts the start of row 2 at 268 + 20 + 12 = 300px:
+    the first cell (200px) ends at 500px, the bottom of page 1.
+    Expected: the block on page 1, not reduced (100px); lines b1-b10 on
+    page 1, b11 on page 2.
+    Before, the block kept room for the gap below it and was reduced to
+    88px.
+  -->
+  <div data-testid="pusher" filler style="height: 268px"></div>
+  <div class="grid" data-testid="grid">
+    <div data-testid="r1-a"><p>Row 1</p></div>
+    <div data-testid="r1-b"><p>Row 1</p></div>
+    <div data-testid="r2-a">
+      <p data-testid="p1">Line1</p>
+      <p data-testid="p2">Line2</p>
+      <p data-testid="p3">Line3</p>
+      <p data-testid="p4">Line4</p>
+      <p data-testid="p5">Line5</p>
+      <div class="block" data-testid="block" style="height: 100px"></div>
+    </div>
+    <div data-testid="r2-b">
+      <p data-testid="b1">Line1</p>
+      <p data-testid="b2">Line2</p>
+      <p data-testid="b3">Line3</p>
+      <p data-testid="b4">Line4</p>
+      <p data-testid="b5">Line5</p>
+      <p data-testid="b6">Line6</p>
+      <p data-testid="b7">Line7</p>
+      <p data-testid="b8">Line8</p>
+      <p data-testid="b9">Line9</p>
+      <p data-testid="b10">Line10</p>
+      <p data-testid="b11">Line11</p>
+      <p data-testid="b12">Line12</p>
+      <p data-testid="b13">Line13</p>
+      <p data-testid="b14">Line14</p>
+      <p data-testid="b15">Line15</p>
+      <p data-testid="b16">Line16</p>
+      <p data-testid="b17">Line17</p>
+      <p data-testid="b18">Line18</p>
+      <p data-testid="b19">Line19</p>
+      <p data-testid="b20">Line20</p>
+      <p data-testid="b21">Line21</p>
+      <p data-testid="b22">Line22</p>
+      <p data-testid="b23">Line23</p>
+      <p data-testid="b24">Line24</p>
+      <p data-testid="b25">Line25</p>
+      <p data-testid="b26">Line26</p>
+      <p data-testid="b27">Line27</p>
+      <p data-testid="b28">Line28</p>
+      <p data-testid="b29">Line29</p>
+      <p data-testid="b30">Line30</p>
+      <p data-testid="b31">Line31</p>
+      <p data-testid="b32">Line32</p>
+      <p data-testid="b33">Line33</p>
+      <p data-testid="b34">Line34</p>
+      <p data-testid="b35">Line35</p>
+      <p data-testid="b36">Line36</p>
+      <p data-testid="b37">Line37</p>
+      <p data-testid="b38">Line38</p>
+      <p data-testid="b39">Line39</p>
+      <p data-testid="b40">Line40</p>
+    </div>
+    <div data-testid="r3-a"><p>Row 3</p></div>
+    <div data-testid="r3-b"><p>Row 3</p></div>
+  </div>
+</body>
+
+</html>

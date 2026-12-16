@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Cut table row: the last line of a box moves with the bottom edge of the box</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  td {
+    padding: 0;
+    vertical-align: top;
+    background: #eef;
+  }
+
+  p {
+    margin: 0;
+    height: 20px;
+    line-height: 20px;
+  }
+
+  .box {
+    padding-bottom: 20px;
+    border-bottom: 4px solid #c60;
+    background: #fff3e0;
+  }
+</style>
+
+<body>
+  <!--
+    When the last line of a box fits in a part, the bottom padding and
+    border of the box are right below it, in the same part, also when more
+    content follows the box. Here they do not fit, so the last line moves
+    to the next part with them.
+
+    The table has one row with one cell, which has no padding or border.
+    The cell holds a box with lines 1-10, a bottom padding of 20px and a
+    bottom border of 4px, then a line after the box and lines 11-40. The
+    row is taller than a page and is cut.
+    A part of the table that ends inside the row has a signpost of 24px
+    at its bottom, so the room of the part on page 1 ends at 476px.
+    The pusher of 253px puts the end of the box, with its padding and
+    border, at 477px, 1px past the end of the room. Line 10 alone would
+    fit.
+    Expected: lines 1-9 on page 1; line 10, the bottom of the box and the
+    line after it on page 2; nothing is reduced.
+    Before, the slicer counted only line 10 here: the padding and border
+    of a box that is followed by more content were not counted under its
+    last line. The part ended lower than its room, and the whole row moved
+    to page 2.
+  -->
+  <div data-testid="pusher" filler style="height: 253px"></div>
+  <table data-testid="table">
+    <tr>
+      <td data-testid="cell">
+        <div class="box" data-testid="box">
+        <p data-testid="p1">Line1</p>
+        <p data-testid="p2">Line2</p>
+        <p data-testid="p3">Line3</p>
+        <p data-testid="p4">Line4</p>
+        <p data-testid="p5">Line5</p>
+        <p data-testid="p6">Line6</p>
+        <p data-testid="p7">Line7</p>
+        <p data-testid="p8">Line8</p>
+        <p data-testid="p9">Line9</p>
+        <p data-testid="p10">Line10</p>
+        </div>
+        <p data-testid="after-box">After the box</p>
+        <p data-testid="p11">Line11</p>
+        <p data-testid="p12">Line12</p>
+        <p data-testid="p13">Line13</p>
+        <p data-testid="p14">Line14</p>
+        <p data-testid="p15">Line15</p>
+        <p data-testid="p16">Line16</p>
+        <p data-testid="p17">Line17</p>
+        <p data-testid="p18">Line18</p>
+        <p data-testid="p19">Line19</p>
+        <p data-testid="p20">Line20</p>
+        <p data-testid="p21">Line21</p>
+        <p data-testid="p22">Line22</p>
+        <p data-testid="p23">Line23</p>
+        <p data-testid="p24">Line24</p>
+        <p data-testid="p25">Line25</p>
+        <p data-testid="p26">Line26</p>
+        <p data-testid="p27">Line27</p>
+        <p data-testid="p28">Line28</p>
+        <p data-testid="p29">Line29</p>
+        <p data-testid="p30">Line30</p>
+        <p data-testid="p31">Line31</p>
+        <p data-testid="p32">Line32</p>
+        <p data-testid="p33">Line33</p>
+        <p data-testid="p34">Line34</p>
+        <p data-testid="p35">Line35</p>
+        <p data-testid="p36">Line36</p>
+        <p data-testid="p37">Line37</p>
+        <p data-testid="p38">Line38</p>
+        <p data-testid="p39">Line39</p>
+        <p data-testid="p40">Line40</p>
+      </td>
+    </tr>
+  </table>
+</body>
+
+</html>

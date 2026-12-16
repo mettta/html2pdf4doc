@@ -17,7 +17,11 @@ element itself is not changed: the styles of a document may set the size
 of an image with `!important` or with a minimum height, and a new size
 would not take effect. The element is scaled from the point that keeps its
 alignment in its line, so an image in the center stays in the center
-(tests: `test/end2end/5000_media/5012_reduce_by_transform`). In an image
+(tests: `test/end2end/5000_media/5012_reduce_by_transform`). The wrapper
+keeps the space above the element as it was: the top margin of the element
+does not stay inside the wrapper, where it would push the drawn element
+below its room (`keepSpaceAboveReducedElement`; tests:
+`5017_reduced_block_margins`). In an image
 with its wrappers, or in a figure with its caption, only the image is
 reduced: the caption and the padding and borders of the wrappers keep
 their size, so the caption stays readable and the frames stay as the

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A reduced block at the end of a table cell, under a paragraph with a bottom margin</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px;
+    line-height: 20px;
+  }
+
+  .block {
+    margin-top: 8px;
+    background: #99c;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    padding: 0;
+    border: 0;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    A reduced block keeps the space above it, and is drawn inside the room
+    it was reduced into. The block stands in a wrapper of its reduced
+    height; its top margin must not stay inside the wrapper, or the block
+    is drawn lower than the wrapper by that margin, past its room and over
+    what follows, and the space above it grows when the paragraph above it
+    has a bottom margin too.
+
+    As case 01, in the only cell of a table. The block is reduced when the
+    cut of the row is planned, by another function than in the flow.
+    Expected: the space is 8px, and the block is drawn inside its wrapper.
+  -->
+  <div data-testid="pusher" filler style="height: 202px"></div>
+  <table class="table">
+    <tr><td>
+      <p data-testid="above">Above</p>
+      <div class="block" data-testid="block" style="height: 300px"></div>
+      <p data-testid="after">After</p>
+    </td></tr>
+  </table>
+</body>
+
+</html>
