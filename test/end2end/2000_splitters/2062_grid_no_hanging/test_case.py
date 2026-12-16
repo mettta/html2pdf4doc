@@ -321,3 +321,34 @@ class Test(BaseCase):
         assert events == expected, events
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert issues == expected, issues
+
+    def test_16(self):
+        # * A very tall no-hanging title leaves less than two lines of text
+        # * under it, and the field after it starts with text, which cannot
+        # * be reduced. There is nothing to break above the title, and moving
+        # * both would leave the same situation on page 2. So the field moves
+        # * to page 2 alone, and the title stays alone on page 1. The journal
+        # * records this as a warning, and the user gets it as a layout issue.
+        # * Case 15 is the same with an image, which is reduced instead.
+        self.helper.open_case(path_to_this_test_file_folder, '16')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        records = self.execute_script('return HTML2PDF4DOC.getJournal()')['records']
+        warned = [r for r in records if r['decision'] == 'noHangingRowMayStayAlone']
+        assert [r['level'] for r in warned] == ['warning'], records
+        # * The element of the issue is the no-hanging row that may stay
+        # * alone: the title.
+        expected = [{
+            'kind': 'noHangingRowMayStayAlone',
+            'page': 1,
+            'tag': 'DIV',
+            'elementId': None,
+            'elementTestId': 'title',
+            'difference': None,
+            'scale': None,
+        }]
+        events = self.execute_script(f'return window.layoutIssueEvents.map({SUMMARIZE_ISSUE})')
+        assert events == expected, events
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert issues == expected, issues

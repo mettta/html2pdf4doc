@@ -44,10 +44,10 @@ export default class Grid extends RowSplitter {
     this._resetCurrent();
 
     // Flow outline (the same as for simple tables):
-    // 1. Collect the grid cells and group them into grid rows. A grid with
-    //    cells that span several rows or columns, or with empty grid rows
-    //    between its cells, is not split: no parts are returned, and the
-    //    page layout places the grid as a whole.
+    // 1. Collect the grid cells and group them into grid rows. The rows of
+    //    a cell that spans several rows are one grid row. A grid with empty
+    //    grid rows between its cells is not split: no parts are returned,
+    //    and the page layout places the grid as a whole.
     // 2. Measure the space: what is left on this page, and a full page.
     // 3. Walk the grid rows and register a new part where the next grid row
     //    does not fit. A grid row that does not fit is cut by the content of
@@ -113,11 +113,15 @@ export default class Grid extends RowSplitter {
     let currentRowTrack = null;
     let currentRowTop = null;
     let currentRowBottom = null;
+    // * The row tracks each grid row takes: a grid row of a cell that spans
+    // * several tracks takes them all (see getRowTrackSpan).
+    const rowTracks = [];
 
     gridCells.forEach((gridCell) => {
       const cellStyle = this._getComputedStyleCached(gridCell);
       const rowStart = parseInt(cellStyle.gridRowStart, 10);
       const hasRowIndex = Number.isFinite(rowStart);
+      const trackSpan = getRowTrackSpan(cellStyle, rowStart);
       const top = this._node.getTop(gridCell, gridNode);
       const bottom = this._node.getBottom(gridCell, gridNode);
 
@@ -128,7 +132,18 @@ export default class Grid extends RowSplitter {
         startNewRow = true;
       } else if (hasRowIndex && currentRowTrack != null) {
         // 🤖 when CSS explicitly names grid row tracks, rely on that index
-        startNewRow = rowStart !== currentRowTrack;
+        // * A cell of the next track that starts inside the band of the
+        // * current row is covered by a cell that spans down into its track:
+        // * both tracks are one grid row, so that the spanning cell is not
+        // * cut between parts (see the spans below).
+        // * A cell above the top of the current row comes later in the
+        // * document than the rows below it (a column of cells beside them,
+        // * or cells placed out of the order of the document): it starts a
+        // * grid row of its own, as before spans were split.
+        startNewRow = rowStart !== currentRowTrack
+          && (currentRowBottom == null
+            || top >= currentRowBottom - ROW_TOP_STEP
+            || top < currentRowTop - ROW_TOP_STEP);
       } else if (currentRowBottom != null) {
         // 🤖 fallback: treat the row as a vertical band;
         //    if the next cell sits below the band, start a new row
@@ -141,6 +156,7 @@ export default class Grid extends RowSplitter {
 
       if (startNewRow) {
         currentRows.push([gridCell]);
+        rowTracks.push({ first: Infinity, last: -Infinity, span: 1 });
         currentRowTrack = hasRowIndex ? rowStart : null;
         currentRowTop = top;
         currentRowBottom = bottom;
@@ -166,6 +182,12 @@ export default class Grid extends RowSplitter {
       hasColumnSpan = hasColumnSpan || colEnd.includes('span');
 
       hasRowIndex && rowIndexSet.add(rowStart);
+      const tracks = rowTracks[rowTracks.length - 1];
+      tracks.span = Math.max(tracks.span, trackSpan);
+      if (hasRowIndex) {
+        tracks.first = Math.min(tracks.first, rowStart);
+        tracks.last = Math.max(tracks.last, rowStart + trackSpan - 1);
+      }
       // todo: span w/o 'span' keyword
       // todo: gridRowEnd/gridColumnEnd as Num/-1
       // todo: gridRowStart asNaN (named lines)
@@ -174,7 +196,17 @@ export default class Grid extends RowSplitter {
       // - for example, if rowIndexSet contains {1,3,5}, and 2 and 4 are missing?
     });
 
-    const hasImplicitRowGaps = rowIndexSet.size > 0 && Math.max(...rowIndexSet) > currentRows.length;
+    // * The grid has empty row tracks between its cells when a cell names a
+    // * track beyond the tracks its grid rows take. A grid row takes the
+    // * tracks between the first and the last track of its cells that name
+    // * them, or as many as its tallest span.
+    const trackCount = rowTracks.reduce((sum, tracks) => sum + (Number.isFinite(tracks.first)
+      ? Math.max(tracks.last - tracks.first + 1, tracks.span)
+      : tracks.span), 0);
+    const hasImplicitRowGaps = rowIndexSet.size > 0 && Math.max(...rowIndexSet) > trackCount;
+    // LEGACY(grid-span): counted one track for each grid row, so the rows of
+    // a span, which are one grid row, looked like missing tracks.
+    // const hasImplicitRowGaps = rowIndexSet.size > 0 && Math.max(...rowIndexSet) > currentRows.length;
     if (hasImplicitRowGaps) {
       this._debug._ && console.warn('[grid.split]', 'Unsupported implicit row gap detected; keeping grid unsplit.', { hasImplicitRowGaps });
       this._node.setInitStyle(false, gridNode, nodeComputedStyle);
@@ -182,11 +214,26 @@ export default class Grid extends RowSplitter {
       return [];
     }
 
-    if (hasRowSpan || hasColumnSpan) {
-      this._debug._ && console.warn('[grid.split]', 'Grid contains row/column spans; keeping grid unsplit.', { hasRowSpan, hasColumnSpan });
-      this._debug._ && console.groupEnd();
-      return this._fallbackMoveGridToNextPage({ gridNode, nodeComputedStyle });
-    }
+    // * A grid with cells that span several rows or columns is split as any
+    // * other grid. A cell that spans rows reaches below the band of the row
+    // * it starts in, so the band grows, and the cells of the tracks it spans
+    // * start inside the band and join the same grid row (see above): the
+    // * rows of a span stay together in one part, and the spanning cell is
+    // * never cut between parts. A cell that spans columns stays in its row.
+    // * The spans are still found, for the log. The span keyword may be in
+    // * the start of the cell (grid-row: span 2), where they are not looked
+    // * for: that does not matter for the split.
+    this._debug._ && (hasRowSpan || hasColumnSpan) && console.log('[grid.split]', 'Grid contains row/column spans.', { hasRowSpan, hasColumnSpan });
+    // LEGACY(grid-span): a grid with a span found in grid-row-end or
+    // grid-column-end was not split and moved whole to the next page
+    // (_fallbackMoveGridToNextPage). A grid taller than a page then went
+    // past the bottom of its pages. The same grid with the span written as
+    // "grid-row: span 2" was split, since the span was not found there.
+    // if (hasRowSpan || hasColumnSpan) {
+    //   this._debug._ && console.warn('[grid.split]', 'Grid contains row/column spans; keeping grid unsplit.', { hasRowSpan, hasColumnSpan });
+    //   this._debug._ && console.groupEnd();
+    //   return this._fallbackMoveGridToNextPage({ gridNode, nodeComputedStyle });
+    // }
 
     this.log('grid.split', 'currentRows:', currentRows)
 
@@ -390,6 +437,8 @@ export default class Grid extends RowSplitter {
     return [firstPart, ...nextPartsOnPages];
   }
 
+  // LEGACY(grid-span): not called; it kept a grid with spans unsplit (see
+  // the spans in _splitSteps).
   _fallbackMoveGridToNextPage({ gridNode, nodeComputedStyle }) {
     // 🤖 Span-heavy or otherwise unsupported layout: keep the grid intact and reset state.
     this._node.setInitStyle(false, gridNode, nodeComputedStyle);
@@ -1098,8 +1147,46 @@ export default class Grid extends RowSplitter {
       })
       .filter(Boolean);
 
+    this._placeCellsInPartTracks(partEntries);
     this._DOM.insertAtEnd(part, ...partEntries);
     return part;
+  }
+
+  // * A cell that names its row line (grid-row: 5, or 5 / span 2) keeps it
+  // * when it moves to a part, and the part is a grid of its own: its first
+  // * row would stand at line 5, below four empty tracks, and the cells that
+  // * do not name a line would fill the first track instead. So the lines
+  // * of the cells of a part are counted again from the first track of the
+  // * part: a cell gets its line less the line of the first track, plus one.
+  // * The columns are kept. The lines are read from the computed styles,
+  // * while the cells are still in the grid in the document, and are set
+  // * in the styles of the cells.
+  _placeCellsInPartTracks(cells) {
+    const lines = cells.map(cell => {
+      const style = this._DOM.getComputedStyle(cell);
+      return {
+        cell,
+        start: parseInt(style.gridRowStart, 10),
+        end: style.gridRowEnd,
+      };
+    });
+    const firstTrack = Math.min(...lines.map(({ start }) => start).filter(Number.isFinite));
+    if (!Number.isFinite(firstTrack) || firstTrack === 1) {
+      return;
+    }
+    const shift = firstTrack - 1;
+    lines.forEach(({ cell, start, end }) => {
+      if (!Number.isFinite(start)) {
+        return;
+      }
+      const endLine = parseInt(end, 10);
+      this._DOM.setStyles(cell, {
+        gridRowStart: String(start - shift),
+        // * An end line that is a number moves with the start; a span or
+        // * auto stays as it is.
+        ...(Number.isFinite(endLine) && !/span/.test(end) ? { gridRowEnd: String(endLine - shift) } : {}),
+      });
+    });
   }
 
   // * The first part is the original grid node, left in place (flagged no-break),
@@ -1435,4 +1522,26 @@ export default class Grid extends RowSplitter {
     return { safe: true };
   }
 
+}
+
+/**
+ * How many row tracks a grid cell takes: the number of a span ("span 2",
+ * in the start or in the end of the cell), or the distance from its start
+ * line to its end line when both are numbers. Otherwise one.
+ *
+ * @param {CSSStyleDeclaration} cellStyle - the computed style of the cell
+ * @param {number} rowStart - the start line of the cell, NaN when it is
+ *   not a number
+ * @returns {number}
+ */
+function getRowTrackSpan(cellStyle, rowStart) {
+  const span = /span\s+(\d+)/.exec(`${cellStyle.gridRowStart} ${cellStyle.gridRowEnd}`);
+  if (span) {
+    return Math.max(1, parseInt(span[1], 10));
+  }
+  const rowEnd = parseInt(cellStyle.gridRowEnd, 10);
+  if (Number.isFinite(rowStart) && Number.isFinite(rowEnd) && rowEnd > rowStart) {
+    return rowEnd - rowStart;
+  }
+  return 1;
 }

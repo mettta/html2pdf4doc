@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid split where every cell names its row line, with a span</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+    row-gap: 10px;
+    padding: 6px;
+    border: 2px solid #006;
+    background: #9cf;
+  }
+
+  .grid > div {
+    padding: 4px;
+    border: 1px solid #333;
+    background: #fff;
+  }
+
+  .grid > .span {
+    background: #fdd;
+  }
+
+  p {
+    margin: 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    As case 02, and every cell names its row and column lines
+    (grid-row: 5; grid-column: 2). In a part, the lines are counted from
+    the first track of the part, so the cells keep their places.
+
+    The grid has two columns, 30 rows of one line (30px with the
+    padding and border of the cells) and a row-gap of 10px; it is taller
+    than two pages and is split into parts on 4 pages.
+    The pusher of 392px puts row 1 at the bottom of page 1, with room
+    for one more row of 30px under it, but not for two rows: row 2 alone
+    would fit on page 1, rows 2 and 3 together would not. The pusher is
+    in the middle of the range where this holds.
+    Expected: row 1 on page 1; the cell of rows 2-3 and the cells of rows
+    2 and 3 in the second column on page 2, in one part, with the spanning
+    cell as high as both rows; no part goes past its page.
+    Before, the grid was not split: the rows of the span, which are one
+    grid row, looked like a missing track.
+  -->
+  <div data-testid="pusher" filler style="height: 392px"></div>
+  <div class="grid" data-testid="grid">
+    <div data-testid="r1-a" style="grid-row: 1; grid-column: 1"><p>Row 1</p></div><div data-testid="r1-b" style="grid-row: 1; grid-column: 2"><p>Row 1</p></div>
+    <div data-testid="r2-a" class="span" style="grid-row: 2 / span 2; grid-column: 1"><p>Row 2</p></div><div data-testid="r2-b" style="grid-row: 2; grid-column: 2"><p>Row 2</p></div>
+    <div data-testid="r3-b" style="grid-row: 3; grid-column: 2"><p>Row 3</p></div>
+    <div data-testid="r4-a" style="grid-row: 4; grid-column: 1"><p>Row 4</p></div><div data-testid="r4-b" style="grid-row: 4; grid-column: 2"><p>Row 4</p></div>
+    <div data-testid="r5-a" style="grid-row: 5; grid-column: 1"><p>Row 5</p></div><div data-testid="r5-b" style="grid-row: 5; grid-column: 2"><p>Row 5</p></div>
+    <div data-testid="r6-a" style="grid-row: 6; grid-column: 1"><p>Row 6</p></div><div data-testid="r6-b" style="grid-row: 6; grid-column: 2"><p>Row 6</p></div>
+    <div data-testid="r7-a" style="grid-row: 7; grid-column: 1"><p>Row 7</p></div><div data-testid="r7-b" style="grid-row: 7; grid-column: 2"><p>Row 7</p></div>
+    <div data-testid="r8-a" style="grid-row: 8; grid-column: 1"><p>Row 8</p></div><div data-testid="r8-b" style="grid-row: 8; grid-column: 2"><p>Row 8</p></div>
+    <div data-testid="r9-a" style="grid-row: 9; grid-column: 1"><p>Row 9</p></div><div data-testid="r9-b" style="grid-row: 9; grid-column: 2"><p>Row 9</p></div>
+    <div data-testid="r10-a" style="grid-row: 10; grid-column: 1"><p>Row 10</p></div><div data-testid="r10-b" style="grid-row: 10; grid-column: 2"><p>Row 10</p></div>
+    <div data-testid="r11-a" style="grid-row: 11; grid-column: 1"><p>Row 11</p></div><div data-testid="r11-b" style="grid-row: 11; grid-column: 2"><p>Row 11</p></div>
+    <div data-testid="r12-a" style="grid-row: 12; grid-column: 1"><p>Row 12</p></div><div data-testid="r12-b" style="grid-row: 12; grid-column: 2"><p>Row 12</p></div>
+    <div data-testid="r13-a" style="grid-row: 13; grid-column: 1"><p>Row 13</p></div><div data-testid="r13-b" style="grid-row: 13; grid-column: 2"><p>Row 13</p></div>
+    <div data-testid="r14-a" style="grid-row: 14; grid-column: 1"><p>Row 14</p></div><div data-testid="r14-b" style="grid-row: 14; grid-column: 2"><p>Row 14</p></div>
+    <div data-testid="r15-a" style="grid-row: 15; grid-column: 1"><p>Row 15</p></div><div data-testid="r15-b" style="grid-row: 15; grid-column: 2"><p>Row 15</p></div>
+    <div data-testid="r16-a" style="grid-row: 16; grid-column: 1"><p>Row 16</p></div><div data-testid="r16-b" style="grid-row: 16; grid-column: 2"><p>Row 16</p></div>
+    <div data-testid="r17-a" style="grid-row: 17; grid-column: 1"><p>Row 17</p></div><div data-testid="r17-b" style="grid-row: 17; grid-column: 2"><p>Row 17</p></div>
+    <div data-testid="r18-a" style="grid-row: 18; grid-column: 1"><p>Row 18</p></div><div data-testid="r18-b" style="grid-row: 18; grid-column: 2"><p>Row 18</p></div>
+    <div data-testid="r19-a" style="grid-row: 19; grid-column: 1"><p>Row 19</p></div><div data-testid="r19-b" style="grid-row: 19; grid-column: 2"><p>Row 19</p></div>
+    <div data-testid="r20-a" style="grid-row: 20; grid-column: 1"><p>Row 20</p></div><div data-testid="r20-b" style="grid-row: 20; grid-column: 2"><p>Row 20</p></div>
+    <div data-testid="r21-a" style="grid-row: 21; grid-column: 1"><p>Row 21</p></div><div data-testid="r21-b" style="grid-row: 21; grid-column: 2"><p>Row 21</p></div>
+    <div data-testid="r22-a" style="grid-row: 22; grid-column: 1"><p>Row 22</p></div><div data-testid="r22-b" style="grid-row: 22; grid-column: 2"><p>Row 22</p></div>
+    <div data-testid="r23-a" style="grid-row: 23; grid-column: 1"><p>Row 23</p></div><div data-testid="r23-b" style="grid-row: 23; grid-column: 2"><p>Row 23</p></div>
+    <div data-testid="r24-a" style="grid-row: 24; grid-column: 1"><p>Row 24</p></div><div data-testid="r24-b" style="grid-row: 24; grid-column: 2"><p>Row 24</p></div>
+    <div data-testid="r25-a" style="grid-row: 25; grid-column: 1"><p>Row 25</p></div><div data-testid="r25-b" style="grid-row: 25; grid-column: 2"><p>Row 25</p></div>
+    <div data-testid="r26-a" style="grid-row: 26; grid-column: 1"><p>Row 26</p></div><div data-testid="r26-b" style="grid-row: 26; grid-column: 2"><p>Row 26</p></div>
+    <div data-testid="r27-a" style="grid-row: 27; grid-column: 1"><p>Row 27</p></div><div data-testid="r27-b" style="grid-row: 27; grid-column: 2"><p>Row 27</p></div>
+    <div data-testid="r28-a" style="grid-row: 28; grid-column: 1"><p>Row 28</p></div><div data-testid="r28-b" style="grid-row: 28; grid-column: 2"><p>Row 28</p></div>
+    <div data-testid="r29-a" style="grid-row: 29; grid-column: 1"><p>Row 29</p></div><div data-testid="r29-b" style="grid-row: 29; grid-column: 2"><p>Row 29</p></div>
+    <div data-testid="r30-a" style="grid-row: 30; grid-column: 1"><p>Row 30</p></div><div data-testid="r30-b" style="grid-row: 30; grid-column: 2"><p>Row 30</p></div>
+  </div>
+  <p data-testid="after">After</p>
+</body>
+
+</html>

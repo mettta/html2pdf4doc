@@ -19,7 +19,8 @@ class Test(BaseCase):
         #   under the THEAD as the row does at its start.
         #   The heights are set by the fixtures (a THEAD of 20px, lines of
         #   20px, cells with a top padding of 10px).
-        #   Cases 01 and 02 fail on the build before the space was added
+        #   Case 04 is case 01 with a caption above the THEAD.
+        #   Cases 01, 02 and 04 fail on the build before the space was added
         #   (80d9d3df). Case 03 is the other side of case 01, and it is laid
         #   out the same on that build: a table without a THEAD gets no
         #   space.
@@ -65,3 +66,12 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(3)
         assert self.get_gaps() == [10, 0, 0]
+
+    def test_04(self):
+        # * With a caption: each piece starts 10px under the THEAD, as in
+        # * case 01.
+        self.helper.open_case(path_to_this_test_file_folder, '04')
+        self.helper.assert_html2pdf4doc_success()
+        gaps = self.get_gaps()
+        assert len(gaps) >= 3
+        assert gaps == [10] * len(gaps)

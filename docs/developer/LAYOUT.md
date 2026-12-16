@@ -414,6 +414,34 @@ The full rules, with the reasons, are in
 - `data-split-label-height` set to 0, false or an empty value turns the
   signposts off.
 
+## Grids: spans and row lines
+
+- The cells of a grid are collected into grid rows by their places: a new
+  grid row starts with a cell below the band of the current one. A cell
+  that spans several rows reaches below the band of the row it starts in,
+  so the band grows and the cells of the tracks it spans join the same grid
+  row. The rows of a span then stay together in one part, as the rows of a
+  ROWSPAN group do in a table, and the spanning cell is not cut between
+  parts. A cell that spans columns stays in its row. So a grid with spans
+  is split as any other grid, however the span is written (`_splitSteps` in
+  grid.js, tests in 2109_grid_span_rows).
+- A cell placed above the top of the current grid row (a column of cells
+  beside rows that come before it in the document, or cells out of the
+  order of the document) starts a grid row of its own, in the order of the
+  document. The parts then follow the document, not the screen. Such grids
+  are examples in not_implemented_cases/600_grid.
+- A cell that names its row line (`grid-row: 5`, `5 / span 2`) keeps it
+  when it moves to a part, and a part is a grid of its own. So the lines of
+  the cells of a part are counted again from the first track of the part
+  (`_placeCellsInPartTracks`).
+- A known limit: when a row with cells that name their row lines is cut
+  into pieces, the pieces are put into the grid to be measured, and they
+  all take the same line. The measurements are then wrong, and the parts
+  may go past their pages. Cells without named lines are cut correctly.
+- A grid whose cells name tracks beyond the tracks its rows take (empty
+  tracks between the cells), or with dense auto flow, template areas or
+  named lines, is not split.
+
 ## The run, the journal and the reports
 
 - `src/runContext.js` holds one object per run, with the config, the DOM
