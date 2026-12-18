@@ -91,6 +91,7 @@ export default class Table extends RowSplitter {
     this._currentTableFirstPartContentBottom = undefined;
     this._currentFirstFullPageHeight = undefined;
     this._currentTableTfootHeight = undefined;
+    this._currentTableFrameBottom = undefined;
     // * The row each piece of a cut row comes from (see _startPartAtPieceOfCutRow).
     this._currentPieceSources = undefined;
     // * The space under the THEAD of the parts that start with a piece of
@@ -378,11 +379,13 @@ export default class Table extends RowSplitter {
     this._startPartAtPieceOfCutRow(rowIndex, splitStartRowIndexes);
 
     // Stage 1 — capture geometry snapshot relative to the current split window.
+    // * The window ends above the bottom frame of the table when this row
+    // * ends the table (see _getExtraBottomRoomOfRow).
     const evaluation = this._node.paginationBuildRowEvaluationContext({
       rows: this._currentRows,
       rowIndex,
       table: this._currentElement,
-      splitBottom: this._currentSplitBottom,
+      splitBottom: this._currentSplitBottom + this._getExtraBottomRoomOfRow(rowIndex),
     });
 
     if (!evaluation?.row) {
@@ -424,9 +427,11 @@ export default class Table extends RowSplitter {
     // * Only the bottom signpost is given back: the TFOOT is not reserved in
     // * the window of a part (see _collectCurrentTableMetrics), it is the last
     // * row of the list and takes its own room.
+    // * The last part also ends the table, so it draws the bottom frame:
+    // * the room it gets back is the signpost less the frame.
     const extraCapacity = this._node.calculateFinalPartReclaimedHeight({
       signpostHeight: this._signpostHeight,
-    });
+    }) - (this._currentTableFrameBottom || 0);
 
     // Stage 4 — special-case the last row:
     // if removing the final signpost frees enough height,
@@ -1235,6 +1240,35 @@ export default class Table extends RowSplitter {
     const rowsBottomShell = Math.max(0,
       (this._node.getBottom(table, table) - this._node.getBottom(this._currentRows.at(-1), table)) || 0);
 
+    // * The frame of the table: its border and padding, above the rows and
+    // * below them. A part of the table is open where it is cut (see
+    // * markSliceCuts below): it has no border and no padding there. So the
+    // * frame is drawn only where the table starts (the top of its first
+    // * part) and where it ends (the bottom of its last part), and a part
+    // * keeps room for it only there, as a grid part does (see _splitSteps
+    // * in grid.js). What is above and below the rows besides the frame
+    // * (the caption, the THEAD, the border-spacing) is in every part.
+    // * The frame is measured as the parts get it: with the marks of a clean
+    // * cut set on the table for a moment, the rows stand higher by the top
+    // * frame, and the table ends closer to them by the bottom frame. So it
+    // * does not matter how the frame is made: a border of the separate
+    // * model, a share of a collapsed border, or a padding.
+    // * A table that is laid out again, such as the first part of a table
+    // * that moved to the next page, may already have these marks: they are
+    // * kept, and only the marks set here are taken away.
+    const hadCleanTopCut = this._node.hasMark(table, 'cleanTopCut');
+    const hadCleanBottomCut = this._node.hasMark(table, 'cleanBottomCut');
+    this._node.markCleanTopCut(table);
+    this._node.markCleanBottomCut(table);
+    const rowsTopAtCut = this._node.getTop(this._currentRows[0], table) || 0;
+    const rowsBottomShellAtCut = Math.max(0,
+      (this._node.getBottom(table, table) - this._node.getBottom(this._currentRows.at(-1), table)) || 0);
+    hadCleanTopCut || this._node.clearMark(table, 'cleanTopCut');
+    hadCleanBottomCut || this._node.clearMark(table, 'cleanBottomCut');
+    const frameTop = Math.max(0, rowsTop - rowsTopAtCut);
+    const frameBottom = Math.max(0, rowsBottomShell - rowsBottomShellAtCut);
+    this._currentTableFrameBottom = frameBottom;
+
     // TODO: Top margin is excluded since it's reset on new pages now!
     const tableTop = this._node.getTopForPageStartCandidate(table, this._currentRoot);
     this._currentTableTopOnFirstPage = tableTop;
@@ -1243,10 +1277,18 @@ export default class Table extends RowSplitter {
 
     // * The rows of the first part stand in the table where they are, so
     // * only what is below them is taken from the room on the first page.
+    // * The first part ends at a cut, where it has no bottom frame. If the
+    // * whole table fits, its last row gets the room for the bottom frame
+    // * back as the end of the table (see _getExtraBottomRoomOfRow).
     this._currentTableFirstPartContentBottom = this._currentFirstPageBottom
       - tableTop
-      - rowsBottomShell
+      - (rowsBottomShell - frameBottom)
       - this._signpostHeight;
+    // LEGACY(part-edges): the frame below the rows was kept in every part.
+    // this._currentTableFirstPartContentBottom = this._currentFirstPageBottom
+    //   - tableTop
+    //   - rowsBottomShell
+    //   - this._signpostHeight;
 
     // * The room for rows in a part that starts a page is the page less what
     // * the part has besides the rows. Every part has the caption and THEAD
@@ -1264,11 +1306,20 @@ export default class Table extends RowSplitter {
     // * (a row is scaled to it, the slicer cuts all the next pieces of a row
     // * for it), and it must not be larger than the room of the parts after
     // * the first one.
-    const partShell = rowsTop
-      + rowsBottomShell
+    // * A part that starts a page after another part has neither frame: it
+    // * is open at both cuts. The part of a table that moves to the next page
+    // * whole starts the table there, so it has the top frame.
+    const partShell = (rowsTop - frameTop)
+      + (rowsBottomShell - frameBottom)
       + 2 * this._signpostHeight;
     this._currentPageFullPartHeight = this._currentFullPageHeight - partShell;
-    this._currentFirstFullPartHeight = (this._currentFirstFullPageHeight ?? this._currentFullPageHeight) - partShell;
+    this._currentFirstFullPartHeight = (this._currentFirstFullPageHeight ?? this._currentFullPageHeight) - partShell - frameTop;
+    // LEGACY(part-edges): the frame was kept in every part, on both sides.
+    // const partShell = rowsTop
+    //   + rowsBottomShell
+    //   + 2 * this._signpostHeight;
+    // this._currentPageFullPartHeight = this._currentFullPageHeight - partShell;
+    // this._currentFirstFullPartHeight = (this._currentFirstFullPageHeight ?? this._currentFullPageHeight) - partShell;
   }
 
   _getTableVerticalBorderSpacing() {
@@ -1468,6 +1519,14 @@ export default class Table extends RowSplitter {
     }
     this._currentHeadSpacers.set(row, spacer);
     return spacer;
+  }
+
+  // * The last row ends the table, and the part where it ends draws the
+  // * bottom frame of the table (see _collectCurrentTableMetrics). The
+  // * other rows end at cuts, where a part has no frame.
+  _getExtraBottomRoomOfRow(rowIndex) {
+    const isLastRow = rowIndex === (this._currentRows?.length ?? 0) - 1;
+    return isLastRow ? -(this._currentTableFrameBottom || 0) : 0;
   }
 
   _getExtraRoomOfPartThatMovesWhole() {
