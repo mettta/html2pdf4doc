@@ -24,11 +24,8 @@ class Test(BaseCase):
         #   reader sees what is missing.
         #   When nested tables can be split, these tests change to check
         #   the real layout.
-        #   A table in a grid cell is the only table being split, so it
-        #   could be split, but that split leaves an empty page now. Until
-        #   it is right, a table in a grid cell is treated as in a table
-        #   cell (case 06, and 2365_table_grid_row_block_types for a short
-        #   one). The code does not do this yet, so case 06 fails.
+        #   A table in a grid cell is the only table being split (a grid is
+        #   split by another object), so it is split (case 06).
 
     def test_01(self):
         # * The outer table is split across pages; the short nested table
@@ -87,13 +84,13 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="B0"]', 3)
 
     def test_06(self):
-        # * The same as case 04 in a grid cell: the long table is replaced
-        # * with a note, and the grid is split as usual. Now the table is
-        # * split, and page 2 stays empty (see the fixture).
+        # * The same as case 04 in a grid cell: the long table is split with
+        # * the grid row, its parts on pages 1 and 2, and no page is empty.
         self.helper.open_case(path_to_this_test_file_folder, '06')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_document_has_pages(2)
-        self.helper.assert_element_absent(INNER)
-        self.helper.assert_element_has_text(NOTE, 'A long table inside a grid cell is not supported yet.')
-        self.helper.assert_element_on_the_page(NOTE, 1)
-        self.helper.assert_element_on_the_page('//*[@data-testid="B19"]', 2)
+        self.helper.assert_document_has_pages(4)
+        self.helper.assert_element_absent(NOTE)
+        self.helper.assert_element_on_the_page(INNER, 1, 1)
+        self.helper.assert_element_on_the_page(INNER, 2, 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="B0"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="B19"]', 3)

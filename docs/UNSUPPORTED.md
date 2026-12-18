@@ -43,14 +43,33 @@ overwrites the state of the outer one, and the outer split fails.
 To support longer nested tables, the splitter must keep the state of each
 split separately.
 
-The same splitting of a nested table already works in a grid: a table
-inside a grid cell is split into parts across pages, because a grid is
-split by another object. A grid inside a table is supported too.
+A table inside a grid cell does not have this reason: a grid is split by
+another object, so the table is the only table being split, and it is
+split with the grid row it stands in (case 06 of 2140_table_nested).
+
+A grid inside a table or inside a grid is not checked yet.
 
 The note that the reader sees only says that the case is not supported
 yet; the reason above is for the developers.
 
 Tests: `test/end2end/2000_splitters/2140_table_nested`.
+
+## A grid whose layout is not supported
+
+A grid is split between its rows, and the rows are found by the places of
+its cells. Some layouts cannot be split this way yet: a grid with an empty
+row track between its cells (no cell stands in it), and the layouts that
+the check of the grid finds unsafe (`_scanGridLayout` in grid.js). Such a
+grid is not split. It is laid out as one block: it moves to the next page,
+or it is reduced to fit the page, as an image is. A tall grid may become
+small, but nothing of it goes past the bottom of a page. The user is told
+about it in the layout issues, on the page of the grid
+(`unsupportedGridLayout`).
+
+When a grid with an empty row track is split, the empty track will be
+split as an empty row.
+
+Tests: `test/end2end/2000_splitters/2200_grid_base`, case F1.
 
 ## An element that cannot be reduced
 

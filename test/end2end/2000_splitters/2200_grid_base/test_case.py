@@ -199,11 +199,12 @@ class Test(BaseCase):
     def test_F1(self):
         # A grid with an empty row track is not split yet. Until it is, it
         # is reduced as a whole to fit its page, and the user is told that
-        # the layout is not supported. Not done yet: the grid goes past the
-        # bottom of its pages (see the fixture).
+        # the layout is not supported.
         self.helper.open_case(path_to_this_test_file_folder, 'F1')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_element_fit_height('//*[@data-testid="grid"]')
+        # * The height is the drawn one, with the transform of the reduced
+        # * grid (the element size Selenium gives does not have it).
+        self.helper.assert_element_height_between('//*[@data-testid="grid"]', 0, 500.5)
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
         assert [i for i in issues if i['testId'] == 'grid'], issues

@@ -191,8 +191,8 @@ for kind in KINDS:
     is_media = kind != 'nested_table'
     expected = ('it is placed whole by the same rules as an image and reduced into the space left, on page 1'
                 if is_media else
-                'its text must stay readable, so it is never reduced into the space left: '
-                'it moves to page 2')
+                'a table in a grid cell is the only table being split, so it is split with the grid row: '
+                'its first part on page 1, the rest on page 2, and no page is left empty')
     comment = f'''
     The block is {text}, about 480px tall. It stands between paragraphs in
     a grid row. More than half of page 1 is left for it.

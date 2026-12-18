@@ -73,6 +73,11 @@ export default class RowSplitter {
    * @returns {Element[]} the parts, or [] when the element is not split
    */
   split(...params) {
+    // * Only the slicer calls this: it cuts the content of a cell or an
+    // * element that is being split, and the element split here stands
+    // * inside it (see getSplitChildren). Its parts are placed on pages by
+    // * the element they stand in (see _putEachPartOnNewPage).
+    this._splitIsNested = true;
     return runSteps(this._splitSteps(...params));
   }
 
@@ -84,6 +89,7 @@ export default class RowSplitter {
    * @returns {Promise<Element[]>}
    */
   splitWithPauses(...params) {
+    this._splitIsNested = false;
     return runStepsWithPauses(this._splitSteps(...params), this._node._context?.progress);
   }
 
@@ -281,6 +287,14 @@ export default class RowSplitter {
    * @returns {HTMLElement[]}
    */
   _putEachPartOnNewPage(parts) {
+    // * An element split inside another one, such as a table in a grid
+    // * cell (see split), gets no page breaks: the element it stands in is
+    // * cut too, and each piece of it starts a part of its own on a new
+    // * page. A break of the inner element at the start of such a piece
+    // * would start one more page, and leave the page before it empty.
+    if (this._splitIsNested) {
+      return parts.flat();
+    }
     return parts.flatMap(part => [this._node.createForcedPageBreak(), ...[part].flat()]);
   }
 

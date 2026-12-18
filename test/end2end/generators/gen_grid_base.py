@@ -480,8 +480,6 @@ CASES['F1'] = dict(
     supported, on its page.
     Expected: the grid is reduced to fit page 1, nothing goes past the
     bottom of a page, and a layout issue says the grid is not supported.
-    Not done yet: the grid is not reduced and goes past the bottom of its
-    pages.
     When the split is done, the empty track is split as an empty row.''',
     style=EMPTY_TRACK_STYLE,
     body=track_grid(30) + closer(),

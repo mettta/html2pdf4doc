@@ -95,6 +95,7 @@ export default class Grid extends RowSplitter {
       this._debug._ && console.warn('[grid.split] skip unsafe layout', layoutScan); // { safe:false, reason: … }
       this._debug._ && console.warn('[grid.split] Unsupported grid layout detected; keeping original grid intact.', layoutScan);
       this._node.setInitStyle(false, gridNode, nodeComputedStyle);
+      this._keepGridWhole(gridNode, layoutScan.reason);
       this._debug._ && console.groupEnd();
       return [];
     }
@@ -210,6 +211,7 @@ export default class Grid extends RowSplitter {
     if (hasImplicitRowGaps) {
       this._debug._ && console.warn('[grid.split]', 'Unsupported implicit row gap detected; keeping grid unsplit.', { hasImplicitRowGaps });
       this._node.setInitStyle(false, gridNode, nodeComputedStyle);
+      this._keepGridWhole(gridNode, 'an empty row track between the cells');
       this._debug._ && console.groupEnd();
       return [];
     }
@@ -439,6 +441,25 @@ export default class Grid extends RowSplitter {
 
   // LEGACY(grid-span): not called; it kept a grid with spans unsplit (see
   // the spans in _splitSteps).
+  /**
+   * A grid whose layout is not supported yet is not split. Until it is,
+   * it is laid out as one block: it is marked so (protected), and the page
+   * places it as a block that cannot be split, reduced to fit the page if
+   * it is taller than the room it gets (see getAtomicType and
+   * _placeWholeBlock in pages.js). It may become small, but nothing of it
+   * goes past the bottom of a page. The user is told, on the page of the
+   * grid, that its layout is not supported.
+   * When such a layout is split, the case is removed from here.
+   */
+  _keepGridWhole(gridNode, reason) {
+    this._node.markProtected(gridNode);
+    this._node._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.unsupportedGridLayout,
+      message: `The layout of this grid is not supported yet (${reason}). The grid is laid out as one block and reduced to fit the page if needed.`,
+      element: gridNode,
+    });
+  }
+
   _fallbackMoveGridToNextPage({ gridNode, nodeComputedStyle }) {
     // 🤖 Span-heavy or otherwise unsupported layout: keep the grid intact and reset state.
     this._node.setInitStyle(false, gridNode, nodeComputedStyle);

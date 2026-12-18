@@ -1643,6 +1643,18 @@ export default class Pages {
           return;
         }
 
+        // * An element that cannot be split after all, such as a grid whose
+        // * layout is not supported yet (see _keepGridWhole in grid.js), is
+        // * placed as a block that cannot be split: it moves or is reduced
+        // * to fit, as an image is.
+        if (this._node.getAtomicType(currentElement) && nextElementTop >= currentElementBottom) {
+          this._debug._parseNode && console.log('🥁 the element is not split; it is placed like an image', currentElement);
+          this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
+          this._debug._parseNode && console.log(`%c END _parseNode [•••]`, CONSOLE_CSS_END_LABEL, { currentElement });
+          this._debug._parseNode && console.groupEnd();
+          return;
+        }
+
         // * If no children,
         // * move element to the next page.
         // ** But,

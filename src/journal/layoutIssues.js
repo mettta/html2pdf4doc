@@ -37,6 +37,10 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * Grids: the row after a no-hanging row does not fit under it even
   // * reduced: the no-hanging row may stay alone at the bottom of its page.
   noHangingRowMayStayAlone: 'noHangingRowMayStayAlone',
+  // * Grids: the layout of the grid is not supported yet, so the grid is not
+  // * split. It is laid out as one block, reduced to fit the page if needed
+  // * (see _keepGridWhole in grid.js).
+  unsupportedGridLayout: 'unsupportedGridLayout',
 });
 
 export default class LayoutIssues {

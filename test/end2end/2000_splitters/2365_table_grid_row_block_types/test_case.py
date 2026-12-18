@@ -105,18 +105,17 @@ class Test(BaseCase):
         self.check_neighbours('middle', 1)
 
     def test_nested_table_middle_grid(self):
-        # * A table inside a grid cell is the only table being split, so it
-        # * can be split (docs/UNSUPPORTED.md). It is split now, but with a
-        # * bug: the second part of the grid starts page 2, the rest of the
-        # * table goes to page 3, and page 2 holds nothing. An empty page is
-        # * always a bug. Until the split of a table in a grid cell is done
-        # * right, the table is kept whole as a block, as in a table cell:
-        # * it moves to page 2. The code does not do this yet.
+        # * A table inside a grid cell is the only table being split (a grid
+        # * is split by another object), so it is split with the grid row:
+        # * its first part on page 1, under the paragraphs, the rest on
+        # * page 2, and no page is left empty.
         self.helper.open_case(path_to_this_test_file_folder, 'nested_table_middle_grid')
         self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_document_has_pages(2)
         self.helper.assert_element_on_the_page(tid('before-2'), 1)
-        self.helper.assert_element_on_the_page(tid('after-1'), 3)
+        self.helper.assert_element_on_the_page(BLOCK, 1, 1)
+        self.helper.assert_element_on_the_page(BLOCK, 2, 2)
+        self.helper.assert_element_on_the_page(tid('after-1'), 2)
 
 
 def _make_test(kind, position):

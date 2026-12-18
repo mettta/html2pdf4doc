@@ -65,13 +65,10 @@
 <body>
   <!--
     The same as case 04 in a grid: the long table is in a grid cell. A
-    table in a grid cell is the only table being split, so it could be
-    split, but that split leaves an empty page now. Until it is right, a
-    table in a grid cell is treated as in a table cell: this one, taller
-    than a page even if reduced within the usual limit for media (to 80%),
-    is replaced with a note.
-    Expected: no nested table, the note in its place, the grid is split
-    across pages as usual.
+    table in a grid cell is the only table being split (a grid is split by
+    another object), so it is split, as the grid row it stands in.
+    Expected: the nested table in two parts, on pages 1 and 2; the grid
+    goes on to page 3, and no page is left empty.
   -->
   <div class="grid" data-testid="outer">
     <div data-testid="A0">Row 0</div><div>Value 0</div>
