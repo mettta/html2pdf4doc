@@ -2,7 +2,7 @@ import RowSplitter from './rowSplitter.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION } from '../../journal/decisions.js';
 import { LAYOUT_ISSUE } from '../../journal/layoutIssues.js';
-import { createLoopGuard } from '../../utils/loopGuard.js';
+// LEGACY(loop-guard): import { createLoopGuard } from '../../utils/loopGuard.js';
 
 const CONSOLE_CSS_END_LABEL = `background:#999;color:#FFF;padding: 0 4px;`;
 
@@ -326,26 +326,29 @@ export default class Grid extends RowSplitter {
     const splitStartRowIndexes = [];
     this._currentSplitStarts = splitStartRowIndexes;
     const entries = this._currentGridEntries;
-    //  *** #tempLoopGuard
-    //  loopGuardLimit is just a safety cap: the while-loop should process each grid row
-    //  a handful of times (tail window, full-page attempt, scaling).
-    //  Even in the worst case we don’t expect to revisit any row more than a few passes,
-    //  so we multiply the row count by 6 to give enough slack.
-    //  If the loop ever exceeds that budget, something is wrong and the guard
-    //  fires an assertion instead of spinning forever.
-    //  The budget follows the current row count: slicing a tall row replaces it
-    //  with its slices in currentRows, and the loop then visits every slice.
-    //  A single row that spans many pages becomes many rows.
-    const tickLoopGuard = createLoopGuard({
-      label: 'grid.split',
-      limit: () => Math.max(1, (currentRows.length || 1) * 6),
-      assert: this._assert,
-    });
+    // LEGACY(loop-guard): a count of the steps of the loop, with a limit of
+    // 6 steps for each row. The split loop is now stopped by
+    // _checkRowProgress (rowSplitter.js), which the table uses too.
+    // //  *** #tempLoopGuard
+    // //  loopGuardLimit is just a safety cap: the while-loop should process each grid row
+    // //  a handful of times (tail window, full-page attempt, scaling).
+    // //  Even in the worst case we don’t expect to revisit any row more than a few passes,
+    // //  so we multiply the row count by 6 to give enough slack.
+    // //  If the loop ever exceeds that budget, something is wrong and the guard
+    // //  fires an assertion instead of spinning forever.
+    // //  The budget follows the current row count: slicing a tall row replaces it
+    // //  with its slices in currentRows, and the loop then visits every slice.
+    // //  A single row that spans many pages becomes many rows.
+    // const tickLoopGuard = createLoopGuard({
+    //   label: 'grid.split',
+    //   limit: () => Math.max(1, (currentRows.length || 1) * 6),
+    //   assert: this._assert,
+    // });
 
     this._updateSplitBottom(firstPartHeight, 'start with initial window');
 
     for (let rowIndex = 0; rowIndex < currentRows.length; rowIndex += 1) {
-      tickLoopGuard();
+      // LEGACY(loop-guard): tickLoopGuard();
       // * A pause may come here, before the row (see splitWithPauses in
       // * rowSplitter.js).
       yield;
@@ -367,6 +370,8 @@ export default class Grid extends RowSplitter {
         this._debug._ && console.warn('[grid.split] Missing row during evaluation; keeping grid unsplit at this row.', { rowIndex });
         continue;
       }
+
+      this._checkRowProgress(evaluation);
 
       if (evaluation.fitsCurrentWindow) {
         this._record(DECISION.rowFits, {

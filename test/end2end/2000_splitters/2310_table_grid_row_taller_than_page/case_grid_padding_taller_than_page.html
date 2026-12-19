@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid: a row taller than a page by the padding of a cell: kept, with an issue</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <!-- No data-console-assert: the row is expected to overflow its page. -->
+  <script
+    defer
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    table { width: 100%; border-collapse: collapse; }
+    td { border: 1px solid #006; padding: 0; line-height: 18px; }
+  </style>
+</head>
+<style>
+  .grid { display: grid; grid-template-columns: 100px minmax(0, 1fr); }
+</style>
+<body>
+  <!--
+    A row that cannot be reduced to the room of a page: a cell has a top
+    padding of 600px, taller than a page, and reducing the content of the
+    cell does not make the padding lower. The row is reduced once, to the
+    room of a page, does not get lower, and is kept where it is: it goes
+    past the bottom of its page. This is a problem of the HTML.
+    Expected: the layout finishes; the user gets one issue, the overflow of
+    the page of the row, with its cause (rowTallerThanPageKept); the journal
+    has both as warnings.
+    Before, the split stopped with an error ("A row is measured again with
+    nothing changed"): the check against a loop did not count the reduction
+    to the room of a page as a step.
+  -->
+  <div class="grid">
+    <div data-testid="row-1">Row 1</div><div>Value 1</div>
+    <div>Key</div><div data-testid="row-2" style="padding-top: 600px">Tall padding</div>
+    <div data-testid="row-3">Row 3</div><div>Value 3</div>
+  </div>
+  <div data-testid="closer">Closer</div>
+</body>
+
+</html>

@@ -338,9 +338,10 @@ CASES['C6'] = dict(
 # ---- D. A split through a row -------------------------------------------------
 
 
-def text_grid(rows, cell_style=''):
-    """rows: the number of lines of 20px in the first cell of each row."""
-    out = ['  <div class="grid" data-testid="grid">']
+def text_grid(rows, cell_style='', style=''):
+    """rows: the number of lines of 20px in the first cell of each row.
+    style: the attributes of the grid."""
+    out = [f'  <div class="grid" data-testid="grid"{style}>']
     for n, lines in enumerate(rows, 1):
         cell = ''.join(f'<div data-testid="r{n}-l{i}" class="line">r{n} line {i}</div>' for i in range(1, lines + 1))
         style = cell_style if n == 1 else ''
@@ -429,6 +430,36 @@ CASES['D6'] = dict(
     3 does not fit by 1px, and goes to page 2 with the lines after it.
     Expected: lines 1-2 on page 1, line 3 starts page 2.''',
     body=pusher(D5_PUSHER + 1) + text_grid_margin(LINE_GAP) + closer(),
+)
+
+CASES['D7'] = dict(
+    title='A cut row: its middle piece has no edges of the grid, the lines fit exactly',
+    comment=f'''
+    A grid of one row r1 of 50 lines of {LINE}px, with the padding and the
+    border of case C1, {EDGE}px together on each side. The row is taller
+    than a page and is cut between its lines. As between rows (case C1), a
+    part of the grid is open where it is cut: the first part has the edge
+    at its top only, a part in the middle of the row on neither side, the
+    last part at its bottom only.
+    The first part has {EDGE} + 24 lines ({24 * LINE}px) = {PAGE}px, the
+    middle part 25 lines, the last part 1 line + {EDGE}px: they fit exactly.
+    If the middle part kept room for the edges, it would hold 23 lines.
+    Expected: lines 1-24 on page 1, lines 25-49 on page 2, line 50 on page
+    3.
+    This is the edge of case D8.''',
+    body=text_grid([50], style=edged(EDGE)) + closer(),
+)
+
+CASES['D8'] = dict(
+    title='A cut row: 1px more on each edge of the grid, the middle piece is not changed',
+    comment=f'''
+    The grid of case D7 with a padding and a border of {EDGE + 1}px together,
+    on each side. The first part has room for 23 lines under its top edge;
+    the middle part is not changed, 25 lines; the last part has the 2 lines
+    left and the bottom edge.
+    Expected: lines 1-23 on page 1, lines 24-48 on page 2, lines 49-50 on
+    page 3.''',
+    body=text_grid([50], style=edged(EDGE + 1)) + closer(),
 )
 
 # ---- E. A cell that spans rows ------------------------------------------------

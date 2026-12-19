@@ -187,6 +187,18 @@ class Test(BaseCase):
         self.open_grid_case('D6', 3)
         self.lines_on_pages(1, {2: 1, 3: 2})
 
+    def test_D7(self):
+        # A part in the middle of a cut row has no edges of the grid, as a
+        # part between cuts of rows: each piece fits exactly.
+        self.open_grid_case('D7', 3)
+        self.lines_on_pages(1, {1: 1, 24: 1, 25: 2, 49: 2, 50: 3})
+
+    def test_D8(self):
+        # 1px more on each edge than in D7: the first piece holds one line
+        # less, the middle piece is not changed.
+        self.open_grid_case('D8', 3)
+        self.lines_on_pages(1, {1: 1, 23: 1, 24: 2, 48: 2, 49: 3, 50: 3})
+
     # ---- E. A cell that spans rows -------------------------------------------------
 
     def test_E1(self):

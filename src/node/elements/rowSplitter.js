@@ -110,6 +110,9 @@ export default class RowSplitter {
     // * Nothing of the element stays on the current page: it moves to the
     // * next page whole.
     this._currentMovedWhole = undefined;
+    // * The bottoms a row was measured at in each window
+    // * (see _checkRowProgress).
+    this._currentRowMeasures = undefined;
     // * The room of a part that starts a page: for a part after another part,
     // * and for the element that moves to the next page whole
     // * (see _currentFullPartHeight).
@@ -257,6 +260,86 @@ export default class RowSplitter {
     }
     this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'A piece of a cut row starts a part of its own');
     return true;
+  }
+
+  /**
+   * Stops the split when it measures a row again with nothing changed, so
+   * that it cannot go round forever.
+   * The split loop goes back to a row that it has measured already, to
+   * measure it again: after a new part is started, after the row is cut,
+   * after the row is reduced, after a step that is tried once per row is
+   * used up. Each of these changes something the measurement depends on.
+   * A new part moves the bottom of the window and adds a start, a cut
+   * changes the list of rows, a used step changes the state of the split
+   * (see _getSplitStepsState). These form the key of a measurement, with
+   * the index of the row. A reduction changes none of them, only the row
+   * itself, and the table may reduce a row more than once in one window
+   * (to keep the TFOOT with it, for example): so with the same key the row
+   * may be measured again when its bottom is not one it was measured at
+   * before. A measurement that repeats an earlier one gives the same
+   * result and leads to the same step, so the loop would go round forever:
+   * it is an error in the split, and it is reported with what the row was
+   * measured at.
+   *
+   * @param {Object} evaluation - the measurement of the row, with rowIndex
+   *   and rowBottom
+   */
+  _checkRowProgress(evaluation) {
+    const { rowIndex, rowBottom } = evaluation;
+    // * The full-page attempt of the row is a step taken once for it: its
+    // * cells are reduced to the room of a page, and when that does not make
+    // * the row lower (a padding, a set height), the row is measured again,
+    // * and then it is kept where it is (keepRow, see decideRowOverflow).
+    const key = [
+      rowIndex,
+      this._currentRows.length,
+      this._currentSplitBottom,
+      this._currentSplitStarts?.length ?? 0,
+      ...this._getSplitStepsState(),
+      this._node.hasRowFullPageAttempt(this._currentRows[rowIndex]),
+    ].join('|');
+    // LEGACY(loop-guard-full-page): without the full-page attempt in the key,
+    // the measurement after the attempt stopped the layout with an error
+    // before the row could be kept.
+    this._currentRowMeasures ||= new Map();
+    const bottoms = this._currentRowMeasures.get(key);
+    if (!bottoms) {
+      this._currentRowMeasures.set(key, [rowBottom]);
+      return;
+    }
+    // * The row was reduced since it was measured: its bottom is new.
+    if (!bottoms.includes(rowBottom)) {
+      bottoms.push(rowBottom);
+      return;
+    }
+    const diagnostic = {
+      element: this._elementKind,
+      row: this._currentRows[rowIndex],
+      rowIndex,
+      rows: this._currentRows.length,
+      splitBottom: this._currentSplitBottom,
+      splitStarts: [...(this._currentSplitStarts || [])],
+      steps: this._getSplitStepsState(),
+      rowBottoms: [...bottoms, rowBottom],
+    };
+    this._assert && console.assert(
+      false,
+      `[${this._elementKind}.split] A row is measured again with nothing changed`,
+      diagnostic
+    );
+    const { row, ...numbers } = diagnostic;
+    throw new Error(`[${this._elementKind}.split] A row is measured again with nothing changed: ${JSON.stringify(numbers)}`);
+  }
+
+  /**
+   * The steps of the split that are taken once and change what happens
+   * when a row is measured again (see _checkRowProgress). The element moves
+   * to the next page whole once. A subclass adds its own steps.
+   *
+   * @returns {Array} values that change when such a step is taken
+   */
+  _getSplitStepsState() {
+    return [Boolean(this._currentMovedWhole)];
   }
 
   // ===== The pages of the parts =====

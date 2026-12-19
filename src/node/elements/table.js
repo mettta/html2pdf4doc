@@ -394,6 +394,8 @@ export default class Table extends RowSplitter {
       return rowIndex;
     }
 
+    this._checkRowProgress(evaluation);
+
     if (this._debug._) {
       const fitsCurrentWindow = evaluation.fitsCurrentWindow;
       const logColor = fitsCurrentWindow ? 'green' : 'orange';
@@ -1527,6 +1529,19 @@ export default class Table extends RowSplitter {
   _getExtraBottomRoomOfRow(rowIndex) {
     const isLastRow = rowIndex === (this._currentRows?.length ?? 0) - 1;
     return isLastRow ? -(this._currentTableFrameBottom || 0) : 0;
+  }
+
+  _getSplitStepsState() {
+    // * The ways to keep the TFOOT with the last row are each tried once per
+    // * row (see _keepTfootWithLastRow): the sets of rows they were tried
+    // * for only grow, and the accident is started once.
+    return [
+      ...super._getSplitStepsState(),
+      Boolean(this._currentTableTfootAccident),
+      this._currentTableTfootCheckedRows?.size ?? 0,
+      this._currentTableTfootScaledRows?.size ?? 0,
+      this._currentTableTfootReduceHereTriedRows?.size ?? 0,
+    ];
   }
 
   _getExtraRoomOfPartThatMovesWhole() {

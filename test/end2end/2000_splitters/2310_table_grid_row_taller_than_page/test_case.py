@@ -40,3 +40,16 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_element_on_the_page('//*[@data-testid="cell-a"]', 1)
         self.helper.assert_elements_order('//*[@data-testid="cell-c"]', closer)
+
+    def check_kept_row(self, case):
+        # * The row stays and goes past the bottom of its page: the layout
+        # * finishes, with all the content in order.
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_elements_order('//*[@data-testid="row-2"]', '//*[@data-testid="row-3"]')
+
+    def test_table_padding_taller_than_page(self):
+        self.check_kept_row('table_padding_taller_than_page')
+
+    def test_grid_padding_taller_than_page(self):
+        self.check_kept_row('grid_padding_taller_than_page')
