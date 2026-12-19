@@ -242,7 +242,7 @@ export default class RowSplitter {
    * Each piece of a cut row starts a part of its own. The plan of the cut
    * puts each piece in its own part, and it already knows which content
    * fits together; in a table, also in the last part, which has more room
-   * (see dropLastCutIfRowEndFits). A piece is measured with the edges the
+   * (see planLastPartOfRow in slicers.js). A piece is measured with the edges the
    * cut gave it: without the padding, border and margins on the cut sides
    * (see markSliceCutsInRows). Two pieces measured so are smaller together
    * than the content they come from, so a check of a piece against the

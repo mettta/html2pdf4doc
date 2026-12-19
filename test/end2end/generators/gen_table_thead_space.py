@@ -119,12 +119,122 @@ STYLE = {
     '02': dict(collapse='separate', spacing=4),
     '03': dict(collapse='collapse', spacing=0),
     '04': dict(collapse='collapse', spacing=0),
+    '05': dict(collapse='collapse', spacing=0),
+    '06': dict(collapse='collapse', spacing=0),
+    '07': dict(collapse='collapse', spacing=0),
+    '08': dict(collapse='collapse', spacing=0),
+    '09': dict(collapse='collapse', spacing=0),
+    '10': dict(collapse='collapse', spacing=0),
+    '11': dict(collapse='collapse', spacing=0),
+    '12': dict(collapse='collapse', spacing=0),
 }
+def moved_table(block):
+    """A table with a THEAD and two rows: r1 of one line, r2 that starts
+    with an empty block of `block` px, which cannot be cut, then lines
+    1-40."""
+    return f'''  <table data-testid="table">
+    <thead>
+      <tr><th data-testid="head">Head</th><th>Head</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-testid="r1"><p>Row 1</p></td>
+        <td><p>Short</p></td>
+      </tr>
+      <tr>
+        <td data-testid="cell">
+          <div data-testid="block" style="height: {block}px; background: #99c"></div>
+{lines(1, 40)}
+        </td>
+        <td>
+          <p>Short</p>
+        </td>
+      </tr>
+    </tbody>
+  </table>'''
+
+
+def padded_table(padding):
+    """The table of case 01 with lines 1-50, where the cells of the body
+    have a top padding of `padding` px."""
+    style = f' style="padding-top: {padding}px"'
+    return f'''  <table data-testid="table">
+    <thead>
+      <tr><th data-testid="head">Head</th><th>Head</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-testid="cell"{style}>
+{lines(1, 50)}
+        </td>
+        <td{style}>
+          <p>Short</p>
+        </td>
+      </tr>
+    </tbody>
+  </table>'''
+
+
+def qlines(first, last, margin, indent=10):
+    """The lines of the second row, q1, q2...; the first one has a top
+    margin of `margin` px."""
+    return '\n'.join(f'{" " * indent}<p data-testid="q{i}"'
+                     + (f' style="margin-top: {margin}px"' if i == first else '')
+                     + f'>Line{i} of r2</p>' for i in range(first, last + 1))
+
+
+def two_rows_table(r2_lines, margin):
+    """A table with a THEAD and three rows: r1 of lines 1-48, which is cut
+    twice, r2 of `r2_lines` lines whose first line has a top margin of
+    `margin` px, and r3 of one line."""
+    return f'''  <table data-testid="table">
+    <thead>
+      <tr><th data-testid="head">Head</th><th>Head</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-testid="cell">
+{lines(1, 48)}
+        </td>
+        <td>
+          <p>Short</p>
+        </td>
+      </tr>
+      <tr>
+        <td data-testid="r2">
+{qlines(1, r2_lines, margin)}
+        </td>
+        <td>
+          <p>Short</p>
+        </td>
+      </tr>
+      <tr>
+        <td data-testid="r3"><p>Row 3</p></td>
+        <td><p>Short</p></td>
+      </tr>
+    </tbody>
+  </table>'''
+
+
+# * The room of the content of the cell of r2 in the part on page 2: the
+# * page less the signposts (24px each), the THEAD (20px) and the top
+# * padding of the cell (10px).
+MOVED_ROOM = 500 - 24 - 20 - 10 - 24   # 422
+MOVED_BLOCK = MOVED_ROOM - 6 * 20      # 302
+
 BODIES = {
     '01': lambda p: pusher(p) + table(),
     '02': lambda p: pusher(p) + table(),
     '03': lambda p: pusher(p) + table(thead=False),
     '04': lambda p: pusher(p) + table(caption=True),
+    '05': lambda p: pusher(p) + moved_table(MOVED_BLOCK),
+    '06': lambda p: pusher(p) + moved_table(MOVED_BLOCK + 1),
+    '07': lambda p: pusher(p) + padded_table(12),
+    '08': lambda p: pusher(p) + padded_table(13),
+    '09': lambda p: pusher(p) + two_rows_table(10, 12),
+    '10': lambda p: pusher(p) + two_rows_table(10, 13),
+    '11': lambda p: pusher(p) + two_rows_table(30, 12),
+    '12': lambda p: pusher(p) + two_rows_table(30, 13),
 }
 
 if __name__ == '__main__' and len(sys.argv) > 1:
@@ -177,6 +287,99 @@ CASES = {
     the line of the THEAD, as on page 1.
     Before, the lines of the pieces on the next pages stood right under
     the THEAD.'''),
+    '05': dict(pusher=300, title='Cut table row that starts a new page: its top padding is counted once', comment=f'''
+    A row that moves to a new page whole, and is cut there, starts its part
+    as a whole row: its cells keep their top padding, and the part has no
+    space under the THEAD. So the padding is counted once in the room of
+    its first piece.
+    The table has a THEAD of one line of 20px with no padding, a row r1 of
+    one line, and a row r2 whose first cell starts with an empty block of
+    {MOVED_BLOCK}px, which cannot be cut, then lines 1-40 of 20px. The cells
+    of the body have a top padding of 10px. The borders are collapsed.
+    The pusher leaves 200px on page 1: r1 fits there, the block does not,
+    and it is not reduced there (less than half of a page is left). So r2
+    is cut for a new page and starts the part on page 2.
+    The block is an artificial element: a block at the start of the cell
+    that does not fit is what makes the row start on a new page before it
+    is cut. A row of lines only would move first and be cut on page 2
+    like any row.
+    The part on page 2 has a signpost above it and one below it (24px
+    each), and the THEAD: the content of the cell has
+    500 - 24 - 20 - 10 - 24 = {MOVED_ROOM}px, where the block and 6 lines fit
+    exactly.
+    Expected: r1 on page 1; the block and lines 1-6 on page 2, line 7
+    starts page 3.
+    This is the edge of case 06.
+    If the space under the THEAD were taken from this room too, the
+    padding would be counted twice, and only lines 1-5 would be on
+    page 2.'''),
+    '06': dict(pusher=300, title='Cut table row that starts a new page: 1px more, one line less', comment=f'''
+    The table of case 05 with a block 1px taller: {MOVED_BLOCK + 1}px. Line
+    6 does not fit on page 2 by 1px.
+    Expected: the block and lines 1-5 on page 2, line 6 starts page 3.'''),
+    '07': dict(pusher=100, title='Cut table row: the next pieces are planned for the room under the space', comment='''
+    The plan of the cut gives each next piece of a row the room of its
+    part less the space under the THEAD, because that part starts with
+    the piece and gets the space. Here the lines of the piece on page 2
+    fill that room exactly.
+    The table is the one of case 01 with lines 1-50, but the cells of the
+    body have a top padding of 12px, not 10px. The padding is chosen so
+    that the room is a whole number of lines: a part with a signpost above
+    it and one below it has 500 - 24 - 20 - 24 = 432px for its rows, and
+    the space under the THEAD takes 12px of it, so the piece has 420px,
+    21 lines.
+    On page 1 the row starts under the THEAD with its padding: 17 lines.
+    Expected: lines 18-38 on page 2, line 39 starts page 3.
+    This is the edge of case 08.'''),
+    '08': dict(pusher=100, title='Cut table row: the next pieces are planned for the room under the space, 1px less', comment='''
+    The table of case 07 with a top padding of 13px. The space under the
+    THEAD is 13px too, so the piece on page 2 has 432 - 13 = 419px: line
+    38 does not fit by 1px.
+    This is the case that shows the space is taken from the room: without
+    it, the piece would be planned for 432px, 21 lines, and the last of
+    them would stand below the bottom of the part.
+    Expected: lines 18-37 on page 2, line 38 starts page 3.'''),
+    '09': dict(pusher=100, title='Row after a piece of a cut row: it fits by the room under the space', comment='''
+    A part that starts with a piece of a cut row has the space under the
+    THEAD, so it has less room for the rows after the piece too. The split
+    checks each row against the window of its part, and that window is
+    made smaller by the space. Here the row after the piece fills that
+    window exactly.
+    The table has the THEAD of case 01 and three rows; the cells of the
+    body have a top padding of 10px. r1 has lines 1-48 and is cut twice:
+    lines 1-17 on page 1, 18-38 on page 2 (432 - 10 = 422px, 21 lines),
+    and its last piece, lines 39-48 (200px), starts the part on page 3.
+    That part has 422px for its rows, so 222px are left under the piece.
+    r2 is its padding (10px) and 10 lines (200px), and its first line has
+    a top margin of 12px: 10 + 12 + 200 = 222px. The margin is there only
+    to make r2 as tall as the room left, as the lines are 20px each.
+    r3 is one line after r2, so that r2 is not the last row of the table:
+    the last part has more room, as it has no signpost below it.
+    Expected: lines 39-48 of r1 and the whole r2 on page 3, r3 on page 4.
+    This is the edge of case 10.'''),
+    '10': dict(pusher=100, title='Row after a piece of a cut row: 1px taller than the room under the space', comment='''
+    The table of case 09, where the first line of r2 has a top margin of
+    13px: r2 is 223px, and does not fit in the 222px left by 1px. So it is
+    cut, and its first piece holds the lines that fit: the margin and 9
+    lines (193px) in the 212px left under the padding of r2.
+    Without the space taken from the window, the split would see 232px
+    left, and r2 would stay whole on page 3, below the bottom of the part.
+    Expected: lines 1-9 of r2 on page 3, line 10 starts page 4.'''),
+    '11': dict(pusher=100, title='Row cut after a piece of a cut row: its first piece fills the room under the space', comment='''
+    The room of the first piece of a row that is cut in the current window
+    is the room left in that window. When the part starts with a piece of
+    another cut row, the space under the THEAD is already taken from that
+    window, and it must not be taken again.
+    The table of case 09, where r2 has 30 lines: it does not fit in the
+    222px left on page 3, and it is cut there. Under its padding 212px are
+    left: the top margin of 12px and 10 lines fit exactly. The margin is
+    there only to make the room a whole number of lines.
+    Expected: lines 1-10 of r2 on page 3, line 11 starts page 4.
+    This is the edge of case 12.'''),
+    '12': dict(pusher=100, title='Row cut after a piece of a cut row: 1px more, one line less', comment='''
+    The table of case 11, where the first line of r2 has a top margin of
+    13px. Line 10 does not fit by 1px.
+    Expected: lines 1-9 of r2 on page 3, line 10 starts page 4.'''),
 }
 
 if __name__ == '__main__' and len(sys.argv) == 1:

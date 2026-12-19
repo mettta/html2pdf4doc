@@ -41,7 +41,7 @@ export function calculateFinalPartReclaimedHeight({ signpostHeight = 0, tfootHei
  */
 // LEGACY(row-pieces-plan): not called. The plan of the cut of the last row
 // decides what fits in the last part, before the row is cut
-// (see dropLastCutIfRowEndFits in slicers.js). This function joined the
+// (see planLastPartOfRow in slicers.js). This function joined the
 // last piece to the one before it after the cut, by the height of the
 // pieces without the edges the cut took away.
 export function absorbShortTrailingSliceIfFits({ slices, extraCapacity = 0, ownerLabel = 'table', debug }) {

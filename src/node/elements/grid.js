@@ -869,15 +869,9 @@ export default class Grid extends RowSplitter {
     const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
       row,
       shells,
-      windowHeight,
-      this._getRoomOfPartStartingWithRow(),
+      this._getRoomOfRow(rowIndex, windowHeight),
       this._currentElement,
-      {
-        minReductionRatio,
-        isBestWindow,
-        rowEndExtra: this._getEdgeBelowRow(rowIndex),
-        nextPartsHeight: this._currentFullPageHeight,
-      },
+      { minReductionRatio, isBestWindow },
     ) || {};
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
     if (startsInWindow) {
@@ -946,6 +940,20 @@ export default class Grid extends RowSplitter {
       && row.every(cell => this._node.isNoHanging(cell));
   }
 
+  // * The room of the parts a row goes into when it is cut, for the slicer
+  // * (see getSplitPointsPerCells): the first piece has the given room
+  // * in the current window; a part that starts with the row has the row gap
+  // * above it; each next piece starts a new page with nothing above it;
+  // * the part where the row ends has the edge below the row.
+  _getRoomOfRow(rowIndex, firstPartHeight) {
+    return {
+      first: firstPartHeight,
+      startsPart: this._getRoomOfPartStartingWithRow(),
+      goesOn: this._currentFullPageHeight,
+      endBelow: this._getEdgeBelowRow(rowIndex),
+    };
+  }
+
   _cutCurrentGridRow({ row, rowIndex, cellStyles, firstPartHeight }) {
     // * Cuts the row into pieces: the shared code cuts its cells
     // * (see paginationCutRowCells), and each piece becomes a row of its own.
@@ -963,13 +971,7 @@ export default class Grid extends RowSplitter {
       cells,
       shells,
       parentForSplit: this._currentElement,
-      firstPartHeight,
-      // * A part that starts with the row, when its first piece moves on.
-      fullPageHeight: this._getRoomOfPartStartingWithRow(),
-      // * Each next piece starts a new page with nothing above it, and the
-      // * part where the row ends has the edge below it (rowEndExtra).
-      nextPartsHeight: this._currentFullPageHeight,
-      rowEndExtra: this._getEdgeBelowRow(rowIndex),
+      room: this._getRoomOfRow(rowIndex, firstPartHeight),
       debug: this._debug,
     });
 

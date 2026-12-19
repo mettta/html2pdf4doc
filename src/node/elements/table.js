@@ -755,7 +755,7 @@ export default class Table extends RowSplitter {
     }
     const cells = [...this._DOM.getChildren(lastRow)];
     const shells = this._getRowShellHeights(lastRow);
-    const plan = this._node.getSplitPointsPerCells(cells, shells, cutHeight, this._currentFullPartHeight, lastRow) || {};
+    const plan = this._node.getSplitPointsPerCells(cells, shells, { first: cutHeight, startsPart: this._currentFullPartHeight }, lastRow) || {};
     const hasCut = plan.splitPointsPerCell?.some(points => points?.length);
     if (plan.isFirstPartEmptyInAnyCell || plan.isFirstPartReduced || !hasCut) {
       return null;
@@ -787,7 +787,7 @@ export default class Table extends RowSplitter {
     }
     const cells = [...this._DOM.getChildren(lastRow)];
     const shells = this._getRowShellHeights(lastRow);
-    const plan = this._node.getSplitPointsPerCells(cells, shells, roomWithTfoot, this._currentFullPartHeight, lastRow) || {};
+    const plan = this._node.getSplitPointsPerCells(cells, shells, { first: roomWithTfoot, startsPart: this._currentFullPartHeight }, lastRow) || {};
     const hasCut = plan.splitPointsPerCell?.some(points => points?.length);
     if (!plan.isFirstPartReduced || plan.isFirstPartEmptyInAnyCell || hasCut) {
       return false;
@@ -869,7 +869,7 @@ export default class Table extends RowSplitter {
 
   _getLastPartExtraForRow(evaluation, extraCapacity) {
     // * The room the end of a row has in the last part of the table more than
-    // * the plan of its cut gives it (see dropLastCutIfRowEndFits). The last
+    // * the plan of its cut gives it (see planLastPartOfRow). The last
     // * part has no bottom signpost (extraCapacity). The last row of the list
     // * gets all of it. When the last row of the list is the TFOOT, the row
     // * before it ends in the last part too, but the TFOOT stands under it:
@@ -890,7 +890,7 @@ export default class Table extends RowSplitter {
     return Math.max(0, extraCapacity - tfootSpan);
   }
 
-  _cutCurrentTableRow({ row, rowIndex, firstPartHeight, fullPageHeight, lastPartExtra = 0, movedWholeExtra = 0 }) {
+  _cutCurrentTableRow({ row, rowIndex, firstPartHeight, startsPartHeight, fullPageHeight, lastPartExtra = 0 }) {
     // * Cuts the row into pieces: the shared code cuts its cells
     // * (see paginationCutRowCells), and each piece becomes a row of its own.
     // * Returns the new rows (empty when the row is not cut) and what the
@@ -907,10 +907,27 @@ export default class Table extends RowSplitter {
       cells,
       shells,
       parentForSplit: row,
-      firstPartHeight,
-      fullPageHeight: fullPageHeight - (headSpacer?.room || 0),
-      lastPartExtra,
-      movedWholeExtra,
+      room: {
+        first: firstPartHeight,
+        // * A part that starts with the whole row: its cells keep their top
+        // * padding, which the slicer takes from the room of the first piece
+        // * itself, so the part has no space under the THEAD.
+        startsPart: startsPartHeight,
+        goesOn: fullPageHeight - (headSpacer?.room || 0),
+        // * The part where the last row ends is the last part: it has no
+        // * signpost below it, and it draws the bottom frame of the table
+        // * (lastPartExtra is the signpost less the frame). When the signpost
+        // * is taller, the part has more room. When the frame is taller, or
+        // * the signposts are off, it has less: the frame stands below the
+        // * end of the row, as the bottom edge of a grid does.
+        lastPartExtra: Math.max(0, lastPartExtra),
+        endBelow: Math.max(0, -lastPartExtra),
+        // LEGACY(part-edges): movedWholeExtra, the room of the top signpost
+        // that a table moving whole does not have. It was given back only
+        // in the check after the plan (dropLastCutIfRowEndFits), so the
+        // first piece was planned for less room than its part has. It is
+        // now in startsPartHeight.
+      },
       debug: this._debug,
     });
 
@@ -1027,12 +1044,35 @@ export default class Table extends RowSplitter {
 
     const fullPageHeight = this._currentFullPartHeight;
     const minMeaningfulRowSpace = this._getMinRowHeight(row);
+    // * The window of the last row ends above the bottom frame of the table
+    // * (see _getExtraBottomRoomOfRow). When the row is cut, its first piece
+    // * ends the part at the cut, where the table is open and has no frame:
+    // * the first piece has the window without it, as in a grid
+    // * (firstPieceRoom). The frame stands below the last piece, and the
+    // * slicer leaves room for it there (endBelow in _cutCurrentTableRow).
+    const firstPieceRoom = evaluation.tailWindowHeight - this._getExtraBottomRoomOfRow(rowIndex);
+    // * The room of a part that starts with the row, when the row is cut
+    // * for a new page. Row 0 that starts a new page moves the table there
+    // * whole, and its part has no signpost above it.
+    const startsPartHeight = rowIndex === 0 ? this._getRoomOfPartThatMovesWhole() : fullPageHeight;
+    // * When the room left on the page is less than the least piece of the
+    // * row, the row goes to a new part, and its first piece is planned with
+    // * the room of that part, as in a grid (see _getRoomOfPartStartingWithRow
+    // * in grid.js).
     const budget = this._node.paginationCalculateRowSplitBudget({
-      tailWindowHeight: evaluation.tailWindowHeight,
+      tailWindowHeight: firstPieceRoom,
       minMeaningfulRowSpace,
-      fullPartHeight: fullPageHeight,
+      fullPartHeight: startsPartHeight,
       debug: this._debug,
     });
+    // LEGACY(part-edges): the first piece of row 0 in a table that moves
+    // whole was planned with the room of a part with two signposts.
+    // const budget = this._node.paginationCalculateRowSplitBudget({
+    //   tailWindowHeight: firstPieceRoom,
+    //   minMeaningfulRowSpace,
+    //   fullPartHeight: fullPageHeight,
+    //   debug: this._debug,
+    // });
 
     this._debug._ && console.info({
       currRowTop: evaluation.rowTop,
@@ -1043,25 +1083,23 @@ export default class Table extends RowSplitter {
       'full part height': fullPageHeight,
     });
 
-    // * A known limit, not fixed yet: the next pieces of the row, and a block
-    // * that cannot be cut in them, are planned for fullPageHeight, the room
-    // * of a part with both signposts. When the row is the last one of the
-    // * table, its last piece goes to the last part, which has no bottom
-    // * signpost, so a block there may be reduced by up to the height of one
-    // * signpost more than it needs. The part then ends a little higher on
-    // * its page. This changes nothing for the content after the table.
-    // * Planning with the extra room for the last row only was tried: it also
-    // * changes the plan of the first piece, and the row is then reduced twice.
-    // * The last row of the table ends in the last part, which has no bottom
-    // * signpost: the plan may lose its last cut (see dropLastCutIfRowEndFits).
+    // * The room of each piece of the row is the room of its part. The first
+    // * piece ends at a cut, so it gets the window without the bottom frame
+    // * of the table (firstPieceRoom above). The next pieces get the room of
+    // * a part with both signposts. The piece where the last row ends is in
+    // * the last part, which has no signpost below it and draws the bottom
+    // * frame: when the signpost is taller, that piece has more room, and the
+    // * slicer plans it with that room (planLastPartOfRow); when the frame
+    // * is taller, it has less, and the slicer keeps room for the frame
+    // * below the end of the row (endBelow, see _cutCurrentTableRow).
     const splitResult = this._cutCurrentTableRow({
       row,
       rowIndex,
       firstPartHeight: budget.firstPartHeight,
+      startsPartHeight,
       fullPageHeight,
       lastPartExtra: this._getLastPartExtraForRow(evaluation, extraCapacity),
-      // * Row 0 that starts a new page moves the table there whole.
-      movedWholeExtra: rowIndex === 0 ? this._getExtraRoomOfPartThatMovesWhole() : 0,
+      // LEGACY(part-edges): movedWholeExtra: rowIndex === 0 ? this._getExtraRoomOfPartThatMovesWhole() : 0,
     });
 
     // * Shared post-processing: replace the row with its pieces
@@ -1397,22 +1435,24 @@ export default class Table extends RowSplitter {
   // ===== Split Geometry =====
 
   _setCurrentTableFirstSplitBottom(splitStartRowIndexes) {
-    // * Start with a short first part on the current page, or move the
-    // * table to the next page whole.
-    // * SPECIAL CASE: SHORT FIRST PART:
-    // * If the beginning of the first row is already below the window of the
-    // * first part, then even the caption and the THEAD do not fit on the
-    // * current page. The table moves to the next page whole at once, the
-    // * same way as when its first row does not fit (see
-    // * _registerPageStartAt), without trying to cut the first row for
-    // * a window it does not reach.
-    const firstPartBottom = this._currentTableFirstPartContentBottom;
-    if (this._node.getTop(this._currentRows[0], this._currentElement) > firstPartBottom) {
-      this._debug._ && console.log(`The Row 0 goes to the 2nd page`);
-      this._registerPageStartAt(0, splitStartRowIndexes, 'SPECIAL CASE: even the header does not fit on the current page');
-    } else {
-      this._updateSplitBottom(firstPartBottom, 'start with a short first part');
-    }
+    // * The first part starts on the current page, under what is above the
+    // * table. When even the CAPTION and the THEAD do not fit there, the
+    // * first row starts below this window and has no room in it. Such a row
+    // * is handled as any row that has less room left than its least piece:
+    // * it moves, and as it is the first row, the table moves to the next
+    // * page whole (see _registerPageStartAt). When the row is cut, its first
+    // * piece is planned with the room of the part it moves to (see
+    // * startsPartHeight in _resolveSplittableRow).
+    this._updateSplitBottom(this._currentTableFirstPartContentBottom, 'start with a short first part');
+    // LEGACY(part-edges): the table moved whole here, before the first row
+    // was checked. The check of the row gives the same result.
+    // const firstPartBottom = this._currentTableFirstPartContentBottom;
+    // if (this._node.getTop(this._currentRows[0], this._currentElement) > firstPartBottom) {
+    //   this._debug._ && console.log(`The Row 0 goes to the 2nd page`);
+    //   this._registerPageStartAt(0, splitStartRowIndexes, 'SPECIAL CASE: even the header does not fit on the current page');
+    // } else {
+    //   this._updateSplitBottom(firstPartBottom, 'start with a short first part');
+    // }
   }
 
   _replaceCurrentTableRowWithSlices(rowIndex, rowSlices) {
@@ -1550,7 +1590,10 @@ export default class Table extends RowSplitter {
     // * a page (_currentFullPartHeight) keeps room for two signposts, because
     // * before the table has a part it is also the size the rows are cut and
     // * reduced for, and it must fit the parts after the first one. Only the
-    // * window of the first part gets back the room of the top signpost.
+    // * first part gets back the room of the top signpost: its window, and
+    // * the first piece of row 0 when that row is cut for the new page (see
+    // * startsPartHeight in _resolveSplittableRow). The next pieces of the
+    // * row go to parts with both signposts.
     return this._signpostHeight;
   }
 
@@ -1836,7 +1879,7 @@ export default class Table extends RowSplitter {
 
   // LEGACY(row-pieces-plan): not called. Each piece of a cut row starts
   // a part of its own (see _startPartAtPieceOfCutRow), and the plan of the
-  // cut decides what fits in the last part (see dropLastCutIfRowEndFits).
+  // cut decides what fits in the last part (see planLastPartOfRow).
   // The join mended the cut after it was made, and it measured the pieces
   // without the edges the cut took away: two pieces could fit together
   // where their content does not fit uncut.

@@ -72,19 +72,8 @@ export function paginationCalculateRowSplitBudget({
  *   content (padding, borders)
  * @param {HTMLElement|null} params.parentForSplit - the element the cells
  *   are measured in
- * @param {number} params.firstPartHeight - the room of the first piece
- * @param {number} params.fullPageHeight - the room of the next pieces
- * @param {number} [params.lastPartExtra] - the extra room of the last part
- *   of the element, when the row is its last row (see dropLastCutIfRowEndFits)
- * @param {number} [params.movedWholeExtra] - the extra room of the first
- *   part of the element when the row starts a new page and the element moves
- *   there whole (see dropLastCutIfRowEndFits)
- * @param {number} [params.rowEndExtra] - the height below the row in the
- *   part where the row ends, which the parts that end inside the row do not
- *   have (see planCellsThatEndBeforeTheRow in getSplitPointsPerCells)
- * @param {number} [params.nextPartsHeight] - the room of the pieces where
- *   the row goes on from the piece before, when it differs from the room of
- *   a part that starts with the row (fullPageHeight)
+ * @param {Object} params.room - the room of the parts the row goes into
+ *   (see getSplitPointsPerCells)
  * @param {Object} [params.debug]
  * @returns {{ cellPieces: HTMLElement[][], isFirstPartEmptyInAnyTD: boolean,
  *   needsScalingInFullPage: boolean, isFirstPartReduced: boolean,
@@ -99,12 +88,9 @@ export function paginationCutRowCells({
   cells,
   shells,
   parentForSplit,
-  firstPartHeight,
-  fullPageHeight,
-  lastPartExtra = 0,
-  movedWholeExtra = 0,
-  rowEndExtra = 0,
-  nextPartsHeight = fullPageHeight,
+  room,
+  // LEGACY(part-edges): firstPartHeight, fullPageHeight, lastPartExtra,
+  // movedWholeExtra, rowEndExtra, nextPartsHeight are now the fields of room.
   debug,
 }) {
   if (!Array.isArray(cells) || cells.length === 0) {
@@ -116,10 +102,8 @@ export function paginationCutRowCells({
   const computed = this.getSplitPointsPerCells(
     cells,
     shells,
-    firstPartHeight,
-    fullPageHeight,
+    room,
     parentForSplit,
-    { lastPartExtra, movedWholeExtra, rowEndExtra, nextPartsHeight },
   ) || {};
   debug && debug._ && console.log('[✖️] getSplitPointsPerCells result:', computed);
 

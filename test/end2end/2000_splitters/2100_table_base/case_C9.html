@@ -81,9 +81,8 @@
     edge, and ends at a cut, where it has no bottom edge: it has
     500 - 36 - 24 = 440px for rows, 11 rows exactly.
     Expected: nothing of the table on page 1, r1-r11 on page 2.
-    Not done yet: the room of the first part keeps 36px for the bottom
-    edge too, so it holds 10 rows. The same as for a middle part in case
-    C6.
+    If the first part kept room for the bottom edge too (36px), it
+    would hold 10 rows.
   -->
   <div data-testid="pusher" filler style="height: 440px"></div>
   <table data-testid="table">

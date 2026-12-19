@@ -245,8 +245,10 @@ CASES['C2'] = dict(
     comment=f'''
     The grid of case C1 with a padding and a border of {EDGE + 1}px
     together, on each side. The first part has room for 11 rows under its
-    top edge; a middle part is not changed, 12 rows; the last part does not
-    fit its 12 rows and its bottom edge, so its last row goes to page 4.
+    top edge; a middle part is not changed, 12 rows. So each next part
+    starts one row earlier than in case C1: page 3 is filled with r24-r35,
+    and the last row r36 is left for page 4. The bottom edge does not
+    decide here where r36 goes: case C7 checks it.
     Expected: r1-r11 on page 1, r12-r23 on page 2, r24-r35 on page 3,
     r36 on page 4.''',
     body=grid(36, style=edged(EDGE + 1)) + closer(),
@@ -333,6 +335,21 @@ CASES['C6'] = dict(
     body=grid(30).replace(
         '    <div data-testid="r1">r1</div><div></div><div></div>',
         '    <div data-testid="r1" class="boxed">r1</div><div class="boxed"></div><div class="boxed"></div>') + closer(),
+)
+
+CASES['C7'] = dict(
+    title='The bottom edge of the grid: the last row does not fit with it by 1px',
+    comment=f'''
+    The grid of case C2 (an edge of {EDGE + 1}px on each side) with 35 rows.
+    Pages 1 and 2 are as in case C2. The last part starts with r24 on
+    page 3: its 12 rows r24-r35 ({12 * ROW}px) fit the page, but with the
+    bottom edge of the grid under them they take {12 * ROW + EDGE + 1}px, 1px
+    more than the page. The row that ends the grid has the edge below it,
+    so r35 goes to page 4 with the edge.
+    Case C1 is the edge: there the last part is 12 rows and an edge of
+    {EDGE}px, and it fits exactly.
+    Expected: r24-r34 on page 3, r35 on page 4.''',
+    body=grid(35, style=edged(EDGE + 1)) + closer(),
 )
 
 # ---- D. A split through a row -------------------------------------------------

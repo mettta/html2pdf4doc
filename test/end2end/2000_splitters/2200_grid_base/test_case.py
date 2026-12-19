@@ -150,6 +150,12 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(row(1), 39.5, 40.5)
         self.rows_on_pages({1: (1, 12), 2: (13, 24), 3: (25, 30)})
 
+    def test_C7(self):
+        # The last row of the grid has the bottom edge of the grid below it:
+        # r35 does not fit on page 3 with it by 1px, and goes to page 4.
+        self.open_grid_case('C7', 4)
+        self.rows_on_pages({1: (1, 11), 2: (12, 23), 3: (24, 34), 4: (35, 35)})
+
     # ---- D. A split through a row ------------------------------------------------
 
     def test_D1(self):

@@ -219,16 +219,13 @@ class Test(BaseCase):
     def test_C6(self):
         # A part is open where the table is cut: no border and no padding of
         # the table there, so a middle part has as much room for rows as in
-        # B2. Not done yet: a middle part keeps room for the border and the
-        # padding on both sides and holds 10 rows (see the fixture).
+        # B2.
         self.open_table_case('C6', 3)
         self.rows_on_pages({1: (1, 11), 2: (12, 22), 3: (23, 30)})
 
     def test_C9(self):
         # A table that moves to the next page whole has its top edge there,
         # and its first part, open at the cut, has no bottom edge: 11 rows.
-        # Not done yet: the part keeps room for the bottom edge too and
-        # holds 10 rows (see the fixture).
         self.open_table_case('C9', 4)
         self.helper.assert_element_on_the_page(row(1), 2)
         self.rows_on_pages({2: (1, 11)})
@@ -291,6 +288,52 @@ class Test(BaseCase):
         # 1px less room than in D5: line 3 goes to page 2.
         self.open_table_case('D6', 3)
         self.lines_on_pages(1, {2: 1, 3: 2})
+
+    def test_D7(self):
+        # A table that moves to the next page whole: the first piece of its
+        # first row has the room of a part with no signpost above it, and
+        # the block and 8 lines fit exactly.
+        self.open_table_case('D7', 4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="block"]', 2)
+        self.lines_on_pages(1, {1: 2, 8: 2, 9: 3, 30: 3, 31: 4})
+
+    def test_D8(self):
+        # 1px less room than in D7: line 8 goes to page 3.
+        self.open_table_case('D8', 4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="block"]', 2)
+        self.lines_on_pages(1, {7: 2, 8: 3, 29: 3, 30: 4})
+
+    def test_D9(self):
+        # The last piece of the last row has the room of the last part, less
+        # the bottom padding of the table under it: 24 lines fit exactly.
+        self.open_table_case('D9', 4)
+        self.lines_on_pages(1, {25: 1, 26: 2, 50: 2, 51: 3, 74: 3})
+
+    def test_D10(self):
+        # One line more than in D9: line 75 goes to page 4.
+        self.open_table_case('D10', 4)
+        self.lines_on_pages(1, {51: 3, 74: 3, 75: 4})
+
+    def test_D11(self):
+        # The room left on page 1 is less than the least piece of r1, and the
+        # table moves to page 2 whole: the first piece of r1 there has the
+        # room of a part with no signpost above it, 23 lines.
+        self.open_table_case('D11', 3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="pusher"]', 1)
+        self.lines_on_pages(1, {1: 2, 23: 2, 24: 3, 40: 3})
+
+    def test_D12(self):
+        # The edge of D11: the room for 2 lines, and r1 starts on page 1.
+        self.open_table_case('D12', 3)
+        self.lines_on_pages(1, {1: 1, 2: 1, 3: 2, 24: 2, 25: 3})
+
+    def test_D13(self):
+        # Even the CAPTION and the THEAD do not fit on page 1: the table moves
+        # to page 2 whole, and the first piece of r1 there has the room of
+        # a part with no signpost above it, 20 lines.
+        self.open_table_case('D13', 4)
+        self.helper.assert_element_on_the_page('//*[@data-testid="caption"]', 2, 1)
+        self.lines_on_pages(1, {1: 2, 20: 2, 21: 3, 39: 3, 40: 4})
 
     # ---- E. The height of the signposts (data-split-label-height) -----------
 

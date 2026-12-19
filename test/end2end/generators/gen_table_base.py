@@ -521,10 +521,9 @@ CASES['C6'] = dict(
     {FIRST - 16}px for rows, 11 rows. A middle part draws neither, so it
     has {MIDDLE}px for rows, 11 rows, as in case B2.
     Expected: r1-r11 on page 1, r12-r22 on page 2, r23-r30 on page 3.
-    Not done yet: the room of each part is measured on the whole table,
-    with the border and the padding on both sides, so a middle part keeps
-    32px for them and holds 10 rows (r12-r21), and 52px of its page stay
-    empty.''',
+    If a middle part kept room for the border and the padding on both
+    sides (32px), it would hold 10 rows (r12-r21), and 52px of its page
+    would stay empty.''',
     style='''
   table {
     border: 6px solid #99a;
@@ -545,9 +544,8 @@ CASES['C9'] = dict(
     edge, and ends at a cut, where it has no bottom edge: it has
     {PAGE} - {EDGE} - {SIGNPOST} = {PAGE - EDGE - SIGNPOST}px for rows, 11 rows exactly.
     Expected: nothing of the table on page 1, r1-r11 on page 2.
-    Not done yet: the room of the first part keeps {EDGE}px for the bottom
-    edge too, so it holds 10 rows. The same as for a middle part in case
-    C6.''',
+    If the first part kept room for the bottom edge too ({EDGE}px), it
+    would hold 10 rows.''',
     style=f'''
   table {{
     border: 6px solid #99a;
@@ -598,10 +596,17 @@ def text_row(n, lines, margins=None):
             f'        <td></td>\n        <td></td>\n      </tr>')
 
 
-def text_table(rows, margins=None):
+def text_table(rows, margins=None, head=False):
     """rows: the number of lines of 20px in each body row. margins: the top
-    margins of some lines of the first row (see text_row)."""
-    out = ['  <table data-testid="table">', '    <tbody>']
+    margins of some lines of the first row (see text_row). head: a CAPTION
+    and a THEAD, as in table()."""
+    out = ['  <table data-testid="table">']
+    if head:
+        out += ['    <caption data-testid="caption">Caption</caption>',
+                '    <thead>',
+                '      <tr data-testid="head"><th>Head</th><th>Head</th><th>Head</th></tr>',
+                '    </thead>']
+    out += ['    <tbody>']
     out += [text_row(n, lines, margins if n == 1 else None) for n, lines in enumerate(rows, 1)]
     out += ['    </tbody>', '  </table>']
     return '\n'.join(out) + '\n'
@@ -701,6 +706,159 @@ CASES['D6'] = dict(
     body=pusher(D5_PUSHER + 1) + text_table([40, 2], margins={3: GAP}) + closer(),
 )
 
+
+def block_table(block, lines):
+    """A table of two rows: r1 starts with an empty block of `block` px,
+    which cannot be cut, then `lines` lines of 20px; r2 has 2 lines."""
+    cell = '\n'.join(f'          <div data-testid="r1-l{i}" class="line">r1 line {i}</div>'
+                     for i in range(1, lines + 1))
+    return ('  <table data-testid="table">\n    <tbody>\n'
+            '      <tr data-testid="r1">\n        <td>\n'
+            f'          <div data-testid="block" style="height: {block}px; background: #99c"></div>\n'
+            f'{cell}\n        </td>\n        <td></td>\n        <td></td>\n      </tr>\n'
+            + text_row(2, 2) + '\n    </tbody>\n  </table>\n')
+
+
+# * The table moves to page 2 whole, so its first part there has no
+# * signpost above it: FIRST px for its rows, as on page 1.
+MOVED_BLOCK = FIRST - 8 * 20   # 316
+MOVED_PUSHER = PAGE - 200      # leaves 200px on page 1
+
+CASES['D7'] = dict(
+    title='A table that moves whole: the first piece of its first row fills the page',
+    comment=f'''
+    A table whose first row r1 starts with an empty block of
+    {MOVED_BLOCK}px, which cannot be cut, then 40 lines of 20px. The pusher
+    leaves 200px on page 1: the block does not fit there, and it is not
+    reduced there (less than half of a page is left). So the row is cut
+    for a new page, and as it is the first row, the table moves to page 2
+    whole.
+    The block is an artificial element: a block at the start of the cell
+    that does not fit is what makes the row start on a new page before it
+    is cut. A row of lines only would move first and be cut on page 2
+    like any row.
+    The first part of the table on page 2 has no signpost above it, and a
+    signpost below it: {FIRST}px for the row. The block and 8 lines
+    ({MOVED_BLOCK} + {8 * 20} = {FIRST}px) fit exactly. The next parts are
+    middle ones, with {MIDDLE}px: 22 lines.
+    Expected: nothing of the table on page 1; the block and lines 1-8 on
+    page 2, lines 9-30 on page 3, lines 31-40 and r2 on page 4.
+    This is the edge of case D8.
+    If the plan of the cut gave the first piece the room of a part with
+    both signposts ({MIDDLE}px), only lines 1-6 would be on page 2.''',
+    style=LINE_STYLE,
+    body=pusher(MOVED_PUSHER) + block_table(MOVED_BLOCK, 40) + closer(),
+)
+
+CASES['D8'] = dict(
+    title='A table that moves whole: the first piece of its first row, 1px more',
+    comment=f'''
+    The table of case D7 with a block 1px taller: {MOVED_BLOCK + 1}px. Line
+    8 does not fit on page 2 by 1px.
+    Expected: the block and lines 1-7 on page 2, lines 8-29 on page 3,
+    lines 30-40 and r2 on page 4.''',
+    style=LINE_STYLE,
+    body=pusher(MOVED_PUSHER) + block_table(MOVED_BLOCK + 1, 40) + closer(),
+)
+
+FRAME = 20   # the bottom padding of the table in cases D9 and D10
+FRAME_STYLE = LINE_STYLE + f'''
+
+  table {{
+    padding: 0 0 {FRAME}px;
+  }}'''
+
+CASES['D9'] = dict(
+    title='The last piece of the last row leaves room for the bottom frame of the table',
+    comment=f'''
+    A table of one row r1 of 74 lines of 20px, with a bottom padding of
+    {FRAME}px and the signposts off. The row is taller than a page and is cut.
+    A part that ends at a cut has no bottom padding (the table is open
+    there) and no signpost: {PAGE}px, 25 lines. The last part ends the table,
+    so the padding stands below the end of the row, and the last piece has
+    {PAGE} - {FRAME} = {PAGE - FRAME}px: 24 lines fit exactly.
+    The signposts are off on purpose: the last part of a table usually has
+    more room, as it has no signpost below it. Here it has less, as the
+    padding is taller than the signpost, which is 0.
+    Expected: lines 1-25 on page 1, lines 26-50 on page 2, lines 51-74 on
+    page 3, with the padding under them.
+    This is the edge of case D10.''',
+    signposts=False,
+    style=FRAME_STYLE,
+    body=text_table([74]) + closer(),
+)
+
+CASES['D10'] = dict(
+    title='The last piece of the last row leaves room for the bottom frame: one line more',
+    comment=f'''
+    The table of case D9 with 75 lines. Line 75 does not fit on page 3 with
+    the padding below it, and goes to page 4.
+    Expected: lines 51-74 on page 3, line 75 on page 4.''',
+    signposts=False,
+    style=FRAME_STYLE,
+    body=text_table([75]) + closer(),
+)
+
+# * The room left on page 1 for r1 in cases D11 and D12. A piece of a row
+# * has at least 2 lines in each cell, measured with the line height of the
+# * cell (see _getMinRowHeight in table.js). The cells of other cases have
+# * a line height of 40px; here it is 20px, as the lines in them have, so
+# * the least piece is 40px.
+SHORT_TAIL = 30
+SHORT_TAIL_STYLE = LINE_STYLE + '''
+
+  td {
+    line-height: 20px;
+  }'''
+
+CASES['D11'] = dict(
+    title='A table moves whole when the room left is less than a piece of its first row',
+    comment=f'''
+    A table of two rows: r1 of 40 lines of 20px, taller than a page, and
+    r2 of 2 lines. The pusher leaves {SHORT_TAIL}px for r1 on page 1, above the
+    bottom signpost. A piece of a row has at least 2 lines in each cell
+    ({2 * 20}px), so nothing of r1 stays on page 1. As r1 is the first row,
+    the table moves to page 2 whole.
+    There the first part of the table has no signpost above it, and
+    a signpost below it: {FIRST}px, 23 lines. The next part is a middle one,
+    with {MIDDLE}px.
+    Expected: nothing of the table on page 1; lines 1-23 of r1 on page 2,
+    lines 24-40 and r2 on page 3.
+    If the first piece were planned with the room of a part with both
+    signposts ({MIDDLE}px), only lines 1-22 would be on page 2.
+    Case D12 is the edge: with room for 2 lines, r1 starts on page 1.''',
+    style=SHORT_TAIL_STYLE,
+    body=pusher(PAGE - SIGNPOST - SHORT_TAIL) + text_table([40, 2]) + closer(),
+)
+
+CASES['D12'] = dict(
+    title='The first piece of a row on the room left: 2 lines, the least a piece has',
+    comment=f'''
+    The table of case D11 after a pusher that leaves {2 * 20}px for r1: the
+    2 lines a piece has at least. So the row is cut on page 1, and the
+    table stays there.
+    Expected: lines 1-2 of r1 on page 1, lines 3-24 on page 2 ({MIDDLE}px,
+    a middle part), lines 25-40 and r2 on page 3.''',
+    style=SHORT_TAIL_STYLE,
+    body=pusher(PAGE - SIGNPOST - 2 * 20) + text_table([40, 2]) + closer(),
+)
+
+CASES['D13'] = dict(
+    title='Even the CAPTION and THEAD do not fit, and the first row is cut on the next page',
+    comment=f'''
+    The table of case D11 with a CAPTION ({CAPTION}px) and a THEAD
+    ({HEAD}px), after a pusher that leaves {A_HEAD - 20}px on page 1: less
+    than the CAPTION and the THEAD take. The table moves to page 2 whole.
+    There its first part has the CAPTION, the THEAD, no signpost above and
+    a signpost below: {FIRST - A_HEAD}px for r1, 20 lines. The next parts
+    have both signposts: {MIDDLE - A_HEAD}px, 19 lines.
+    Expected: nothing of the table on page 1; lines 1-20 of r1 on page 2,
+    lines 21-39 on page 3, line 40 and r2 on page 4.
+    If the first piece were planned with the room of a part with both
+    signposts ({MIDDLE - A_HEAD}px), only lines 1-19 would be on page 2.''',
+    style=SHORT_TAIL_STYLE,
+    body=pusher(PAGE - (A_HEAD - 20)) + text_table([40, 2], head=True) + closer(),
+)
 
 # ---- E. The height of the signposts (data-split-label-height) ------------------
 

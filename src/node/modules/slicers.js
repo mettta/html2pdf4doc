@@ -34,13 +34,21 @@ const _isDebug = debugFor('slicers');
  *   that are treated like images and do not fit in the rest of a part
  *   (see planMiddleBlockReduction): `{ target, reducedHeight }`.
  *   Nothing is reduced here; the caller applies them if it cuts by these points.
- * @param {Object} [rooms] - Filled by the first call when the points are
- *   found, in the coordinates of the positions below: `bottoms` holds the
- *   bottom of the room of each part (of part 0, then of the part that
- *   starts at each point), and `contentEnd` is where the content of
+ * @param {number} [lastPartIndex] - The number of the part (0 is the first
+ *   one) that is planned as the last part of the row, and has more room
+ *   than the parts before it (lastPartExtra). By default, none.
+ * @param {number} [lastPartExtra] - How much more room that part has: the
+ *   last part of a table has no signpost below it. Every element of that
+ *   part gets this room, not only the end of the content
+ *   (see planLastPartOfRow in getSplitPointsPerCells).
+ * LEGACY(part-edges): rooms, an object filled by the first call when the
+ *   points are found, in the coordinates of the positions below: `bottoms`
+ *   held the bottom of the room of each part (of part 0, then of the part
+ *   that starts at each point), and `contentEnd` where the content of
  *   rootNode ends, with the height below it (rootEndExtra). With them the
- *   caller checks whether the last part fits in the part before it (see
- *   dropLastCutIfRowEndFits).
+ *   caller checked whether the last part fits in the part before it (see
+ *   dropLastCutIfRowEndFits). No caller asks for it now: the last part is
+ *   planned with its room (lastPartIndex, lastPartExtra).
  * @returns {Element[]|null[]} - Array of elements marking split points (can include null).
  *
  * @this {Node}
@@ -57,7 +65,9 @@ export function getSplitPoints({
   isNested = false,
   rootContentTop,
   rootEndExtra = 0,
-  rooms,
+  lastPartIndex = -1,
+  lastPartExtra = 0,
+  // LEGACY(part-edges): rooms,
 
   points = [],
 }) {
@@ -180,21 +190,27 @@ export function getSplitPoints({
     }
     finalized = true;
     _isDebug(this) && console.groupEnd(`walking through ${children.length} children`);
-    // * Measured before the alignment of rootNode is taken back, as all the
-    // * positions here. The room of each part ends where the loop below puts
-    // * its floater.
-    if (rooms && !isNested) {
-      rooms.bottoms = [
-        firstPartHeight,
-        ...points.map(point => (point ? getNormalizedTopCached(point) : 0) + fullPageHeight),
-      ];
-      rooms.contentEnd = getNormalizedBottomWithMarginCached(children.at(-1)) + rootEndExtra;
-    }
+    // LEGACY(part-edges): the rooms for dropLastCutIfRowEndFits, which is
+    // not called now (see the rooms note above).
+    // // * Measured before the alignment of rootNode is taken back, as all the
+    // // * positions here. The room of each part ends where the loop below puts
+    // // * its floater.
+    // if (rooms && !isNested) {
+    //   rooms.bottoms = [
+    //     firstPartHeight + extraRoomOfPart(0),
+    //     ...points.map((point, index) => (point ? getNormalizedTopCached(point) : 0) + fullPageHeight + extraRoomOfPart(index + 1)),
+    //   ];
+    //   rooms.contentEnd = getNormalizedBottomWithMarginCached(children.at(-1)) + rootEndExtra;
+    // }
     // *** need to revert back to the original positioning & vertical align of the rootNode:
     !isNested && this.setMeasurementAlignment(false, rootNode, rootComputedStyle);
     _isDebug(this) && console.groupEnd(`getSplitPoints`);
     return points;
   };
+
+  // * The room a part has more than the others: only the part planned as
+  // * the last part of the row (see lastPartIndex).
+  const extraRoomOfPart = (index) => (index === lastPartIndex ? lastPartExtra : 0);
 
   // ⚠️ Normalizing the positions relative to TD.
   //
@@ -263,6 +279,11 @@ export function getSplitPoints({
       floater = anchorTop + fullPageHeight;
       capacity = fullPageHeight;
     }
+    // * The part planned as the last part of the row has more room, for all
+    // * of its elements (see lastPartIndex). The number of the current part
+    // * is the number of the points before it.
+    floater += extraRoomOfPart(points.length);
+    capacity += extraRoomOfPart(points.length);
 
     const currentElement = children[i];
     const previousElement = children[i - 1];
@@ -484,6 +505,8 @@ export function getSplitPoints({
         isNested: true,
         rootContentTop: contentTop,
         rootEndExtra,
+        lastPartIndex,
+        lastPartExtra,
 
         points,
       });
@@ -654,10 +677,12 @@ export function getSplitPoints({
           // * In the next part, the block gets the room under the elements
           // * that go with it. If it is taller, it is reduced to that room,
           // * as it would be at the top of a new page in the main flow.
+          // * The block starts the part after the point just registered: its
+          // * number is the number of the points now.
           const roomPlan = planMiddleBlockReduction.call(this, {
             element: currentElement,
             rootNode,
-            floater: getNormalizedTopCached(point) + fullPageHeight,
+            floater: getNormalizedTopCached(point) + fullPageHeight + extraRoomOfPart(points.length),
             fullPageHeight,
             tailBottom,
             tailExtra,
@@ -773,8 +798,34 @@ export function getSplitPoints({
  * @this {Node}
  * @param {Element[]} cells
  * @param {number[]} shells - per-cell shell heights
- * @param {number} rowFirstPartHeight
- * @param {number} rowFullPageHeight
+ * @param {Object} room - the room of the parts the row goes into. The
+ *   element knows its edges, and gives the slicer the room of each kind of
+ *   part the row can be in:
+ * @param {number} room.first - the room of the first piece, in the current
+ *   window
+ * @param {number} room.startsPart - the room of a part that starts with the
+ *   row, when its first piece moves on (the second pass below)
+ * @param {number} [room.goesOn] - the room of a part where the row goes on
+ *   from the piece before. By default, room.startsPart. A grid part where
+ *   the row goes on has nothing above it, and a part that starts with the
+ *   row has the row gap there.
+ * @param {number} [room.endBelow] - what the part where the row ends draws
+ *   below the row, and a part that ends at a cut inside the row does not:
+ *   for a grid, the row gap before the next row, or the bottom edge of the
+ *   grid after its last row. Only the end of the content needs room for it
+ *   (see planCellsThatEndBeforeTheRow).
+ * @param {number} [room.lastPartExtra] - how much more room the part where
+ *   the row ends has than a part that ends at a cut: the last part of a
+ *   table has no signpost below it. Every element of that part gets it
+ *   (see planLastPartOfRow).
+ * LEGACY(part-edges): room.movedWholeExtra, the room the first part gets
+ *   back when the row starts a new page and the element moves there whole:
+ *   the first part of a table has no signpost above it then
+ *   (see dropLastCutIfRowEndFits).
+ *   No element gives it now. The table puts the room
+ *   of a part that moves whole in room.startsPart, as the grid does, so
+ *   the first piece is planned for that room, and this extra room would
+ *   be counted twice.
  * @param {Element} parentItem - parent row/container (for getSplitChildren)
  * @param {Object} [options]
  * @param {number} [options.minReductionRatio] - reduce an element in the first window
@@ -789,27 +840,30 @@ export function getSplitPoints({
 export function getSplitPointsPerCells(
   cells,
   shells,
-  rowFirstPartHeight,
-  rowFullPageHeight,
+  room,
   parentItem,
-  { minReductionRatio, isBestWindow, lastPartExtra = 0, movedWholeExtra = 0, rowEndExtra = 0, nextPartsHeight = rowFullPageHeight } = {},
+  { minReductionRatio, isBestWindow } = {},
 ) {
   _isDebug(this) && console.group('[✖️] getSplitPointsPerCells');
 
-  // * The height below the row in the part where the row ends, more than in
-  // * the other parts of the row: the edge below it (rowEndExtra), less the
-  // * room that part gets back (lastPartExtra). The last part of a table has
-  // * no bottom signpost, so the end of its last row has that room more, and
-  // * a block at the end of a cell is reduced, or moves on, by the room it
-  // * really has there (see planMiddleBlockReduction). The room is given only
-  // * where the content of a cell ends: the parts where the row goes on keep
-  // * the room of a part with a signpost.
-  const endOfRowExtra = rowEndExtra - lastPartExtra;
+  const {
+    first: rowFirstPartHeight,
+    startsPart: rowFullPageHeight,
+    goesOn: nextPartsHeight = rowFullPageHeight,
+    // LEGACY(part-edges): movedWholeExtra = 0, see the note above.
+    lastPartExtra = 0,
+  } = room;
+  // * What the part where the row ends draws below the row (room.endBelow):
+  // * the room is planned by the edge of a cut, and the end of the content
+  // * of a cell needs this much more (see planCellsThatEndBeforeTheRow).
+  const endOfRowExtra = room.endBelow || 0;
 
   // * extra: how much a planned reduction frees in the first part of the cell.
   // * endExtra: the height below the row in the part where the row ends
   // * (see planCellsThatEndBeforeTheRow).
-  const splitCell = (ind, partHeight, passLabel, extra = 0, endExtra = endOfRowExtra) => {
+  // * lastPart: { index, extra }, the part planned as the last part of the
+  // * row, which has more room (see planLastPartOfRow).
+  const splitCell = (ind, partHeight, passLabel, extra = 0, endExtra = endOfRowExtra, lastPart = null) => {
     const cell = cells[ind];
     _isDebug(this) && console.group(`(${passLabel}) Split CELL.${ind} in:`, parentItem);
 
@@ -835,7 +889,8 @@ export function getSplitPointsPerCells(
     const fullH = nextPartsHeight;
     const firstPartBlocker = {};
     const middleReductions = [];
-    const rooms = {};
+    // LEGACY(part-edges): const rooms = {}; the measurements for
+    // dropLastCutIfRowEndFits, which is not called now.
     let pts = [];
 
     // * Prepare children splitting long nodes
@@ -856,7 +911,9 @@ export function getSplitPointsPerCells(
         firstChild,
         firstPartBlocker,
         reductions: middleReductions,
-        rooms,
+        lastPartIndex: lastPart ? lastPart.index : -1,
+        lastPartExtra: lastPart ? lastPart.extra : 0,
+        // LEGACY(part-edges): rooms,
       });
     } else {
       _isDebug(this) && console.log(`(${passLabel}) empty cell #${ind}`);
@@ -868,20 +925,18 @@ export function getSplitPointsPerCells(
       points: pts,
       blocker: firstPartBlocker.element ? firstPartBlocker : null,
       middleReductions,
-      rooms,
+      // LEGACY(part-edges): rooms,
       partHeight,
       extra,
     };
   };
 
-  // * The part where the row ends may have something below the row that the
-  // * other parts of the row do not have (rowEndExtra): for a grid, the row
-  // * gap at a cut between rows, or the bottom edge of the grid after its
-  // * last row. Or it may have more room (lastPartExtra): the last part of a
-  // * table has no bottom signpost. A part that ends inside the row has
-  // * neither. Both are planned together as endOfRowExtra. The
+  // * The part where the row ends may draw something below the row that the
+  // * parts where the row goes on do not: for a grid, the row gap at a cut
+  // * between rows, or the bottom edge of the grid after its last row
+  // * (endOfRowExtra). The
   // * row ends where its longest cell ends, which is known only when all the
-  // * cells are planned. So each cell is planned with rowEndExtra below its
+  // * cells are planned. So each cell is planned with endOfRowExtra below its
   // * content, as if it ended the row: the reductions of blocks planned for
   // * it then leave room for it too, when a reduced block lets the row fit
   // * whole. Then each cell that ends in a part before the last part of the
@@ -892,10 +947,9 @@ export function getSplitPointsPerCells(
   // * a block at the end of a cell would already be reduced to the room
   // * without the edge (see planFirstPartBlockerReduction): the row would
   // * then fit whole, but not with the edge below it, and would move on.
-  // * With more room at the end of the row, a cell planned with it may end
-  // * in a part where the row goes on, and there it does not have that room.
-  // * Planned again without it, the cell ends in the same part or the next
-  // * one, which is at most the part where the row ends.
+  // * Checking the end of the content is enough here, as the edge takes
+  // * room: an element above the end that does not fit means the end does
+  // * not fit either.
   const planCellsThatEndBeforeTheRow = (pass, label) => {
     if (!endOfRowExtra) return pass;
     const lastPart = Math.max(...pass.map(result => result.points.length));
@@ -911,91 +965,159 @@ export function getSplitPointsPerCells(
     .map((result, ind) => (isFirstSliceEmpty(result.points) ? ind : -1))
     .filter(ind => ind >= 0);
 
-  // * 1st pass: the first part in the given window.
-  const firstPass = cells.map((cell, ind) => splitCell(ind, rowFirstPartHeight, '•'));
-
-  let isFirstPartReduced = false;
-  let reductions = [];
-  const firstPassEmpty = emptyFirstPartIndexes(firstPass);
-  if (firstPassEmpty.length) {
-    const plans = firstPassEmpty.map(ind => {
-      const plan = planFirstPartBlockerReduction.call(this, {
-        blocker: firstPass[ind].blocker,
-        cell: cells[ind],
+  // * The first pass: the first part in the given window. When the first
+  // * part of a cell is empty because the block it starts with does not fit
+  // * there, the block is planned to be reduced (see
+  // * planFirstPartBlockerReduction), if that can be done in every such
+  // * cell, and those cells are planned again with the room it frees.
+  // * lastPart: the part planned as the last part of the row, which has
+  // * more room (see planLastPartOfRow). The reduction of a block at the
+  // * start of the first part depends on that room too.
+  // * Returns the results of the cells (pass), the reductions of the blocks
+  // * the first part starts with (startReductions), and whether there are
+  // * any (isReduced).
+  const planFirstPass = (lastPart = null) => {
+    const pass = cells.map((cell, ind) => splitCell(ind, rowFirstPartHeight, '•', 0, endOfRowExtra, lastPart));
+    let startReductions = [];
+    let isReduced = false;
+    const empty = emptyFirstPartIndexes(pass);
+    if (empty.length) {
+      const plans = empty.map(ind => {
+        const plan = planFirstPartBlockerReduction.call(this, {
+          blocker: pass[ind].blocker,
+          cell: cells[ind],
+        });
+        if (!plan) return null;
+        // * The space the element is reduced into is its reduced height.
+        // * At the top of a new page, the element would get this space plus
+        // * the extra room of a full page (the cell there has no padding
+        // * and borders above the element, as here).
+        return {
+          ...plan,
+          mayReduce: this.canReduceBlockIntoSpace({
+            space: plan.reducedHeight,
+            height: plan.height,
+            fullWindow: plan.reducedHeight + (rowFullPageHeight - rowFirstPartHeight),
+            kind: this.getAtomicType(pass[ind].blocker.element),
+            minRatio: minReductionRatio,
+            element: plan.target,
+            isBestWindow: isBestWindow ?? rowFirstPartHeight >= rowFullPageHeight,
+            isInRow: true,
+          }),
+        };
       });
-      if (!plan) return null;
-      // * The space the element is reduced into is its reduced height.
-      // * At the top of a new page, the element would get this space plus
-      // * the extra room of a full page (the cell there has no padding
-      // * and borders above the element, as here).
-      return {
-        ...plan,
-        mayReduce: this.canReduceBlockIntoSpace({
-          space: plan.reducedHeight,
-          height: plan.height,
-          fullWindow: plan.reducedHeight + (rowFullPageHeight - rowFirstPartHeight),
-          kind: this.getAtomicType(firstPass[ind].blocker.element),
-          minRatio: minReductionRatio,
-          element: plan.target,
-          isBestWindow: isBestWindow ?? rowFirstPartHeight >= rowFullPageHeight,
-          isInRow: true,
-        }),
-      };
-    });
-    const canReduceAll = plans.every(plan => plan && plan.mayReduce);
-    _isDebug(this) && console.log('[•] first part blockers', { plans, canReduceAll, minReductionRatio });
-    if (canReduceAll) {
-      isFirstPartReduced = true;
-      reductions = plans.map(({ target, reducedHeight }) => ({ target, reducedHeight }));
-      firstPassEmpty.forEach((ind, i) => {
-        firstPass[ind] = splitCell(ind, rowFirstPartHeight, '•+', plans[i].overflow);
-      });
-      this.strictAssert(
-        !emptyFirstPartIndexes(firstPass).length,
-        '[getSplitPointsPerCells] the first part is still empty after planning to reduce the elements that blocked it',
-      );
+      const canReduceAll = plans.every(plan => plan && plan.mayReduce);
+      _isDebug(this) && console.log('[•] first part blockers', { plans, canReduceAll, minReductionRatio });
+      if (canReduceAll) {
+        isReduced = true;
+        startReductions = plans.map(({ target, reducedHeight }) => ({ target, reducedHeight }));
+        empty.forEach((ind, i) => {
+          pass[ind] = splitCell(ind, rowFirstPartHeight, '•+', plans[i].overflow, endOfRowExtra, lastPart);
+        });
+        this.strictAssert(
+          !emptyFirstPartIndexes(pass).length,
+          '[getSplitPointsPerCells] the first part is still empty after planning to reduce the elements that blocked it',
+        );
+      }
     }
-  }
+    return { pass, startReductions, isReduced };
+  };
 
-  const isFirstPartEmptyInAnyCell = emptyFirstPartIndexes(firstPass).length > 0;
-  if (!isFirstPartEmptyInAnyCell) {
-    planCellsThatEndBeforeTheRow(firstPass, '•').forEach((result, ind) => { firstPass[ind] = result; });
-  }
-  _isDebug(this) && console.log('🧽🧽🧽🧽🧽🧽🧽 isFirstPartEmptyInAnyCell', isFirstPartEmptyInAnyCell);
-
-  let splitPointsPerCell = firstPass.map(result => result.points);
-  let usedPass = firstPass;
-  let needsScalingInFullPage = false;
-
-  if (!isFirstPartEmptyInAnyCell) {
-    const middleReductions = getMiddleReductions(firstPass);
-    reductions.push(...middleReductions);
-    // * A block reduced to end the first part may be the last content
-    // * of its cell, and then the whole row may fit in the first window.
-    if (middleReductions.some(reduction => reduction.inFirstPart)) {
-      isFirstPartReduced = true;
-    }
-  } else {
-    // * 2nd pass: the row starts on a full page.
-    // * Nothing planned in the first pass is used.
-    reductions = [];
-    const secondPass = cells.map((cell, ind) => splitCell(ind, rowFullPageHeight, '••'));
-
-    emptyFirstPartIndexes(secondPass).forEach(ind => {
+  // * The second pass: the row starts a new part, with the room of a part
+  // * that starts with the row. Nothing planned in the first pass is used.
+  // * A block the first part of a cell starts with is reduced to that room
+  // * if it does not fit. Returns the same as planFirstPass.
+  const planSecondPass = (lastPart = null) => {
+    const pass = cells.map((cell, ind) => splitCell(ind, rowFullPageHeight, '••', 0, endOfRowExtra, lastPart));
+    const startReductions = [];
+    emptyFirstPartIndexes(pass).forEach(ind => {
       const plan = planFirstPartBlockerReduction.call(this, {
-        blocker: secondPass[ind].blocker,
+        blocker: pass[ind].blocker,
         cell: cells[ind],
       });
       if (plan) {
-        reductions.push({ target: plan.target, reducedHeight: plan.reducedHeight });
-        secondPass[ind] = splitCell(ind, rowFullPageHeight, '••+', plan.overflow);
+        startReductions.push({ target: plan.target, reducedHeight: plan.reducedHeight });
+        pass[ind] = splitCell(ind, rowFullPageHeight, '••+', plan.overflow, endOfRowExtra, lastPart);
       }
     });
+    return { pass, startReductions, isReduced: startReductions.length > 0 };
+  };
 
-    planCellsThatEndBeforeTheRow(secondPass, '••').forEach((result, ind) => { secondPass[ind] = result; });
-    reductions.push(...getMiddleReductions(secondPass));
-    splitPointsPerCell = secondPass.map(result => result.points);
-    usedPass = secondPass;
+  // * Plans the part where the row ends with the room it has, when that
+  // * room is larger than the room of a part that ends at a cut: the last
+  // * part of a table has no signpost below it (room.lastPartExtra).
+  // * More room may let the rest of the row fit in the part before it, so
+  // * which part is the last one is decided here, from the end:
+  // * 1. The pass gives the plan by the edge of a cut. Its last part is the
+  // *    part where the longest cell ends.
+  // * 2. The part before it is planned as the last part, with the room for
+  // *    all of its elements (lastPartIndex in getSplitPoints). The cells
+  // *    whose content reaches that part are planned again, the others keep
+  // *    their plan. If the content of every cell ends there, the rest of
+  // *    the row fits in it: that plan is taken, and the part before it is
+  // *    tried in the same way.
+  // * 3. If it does not fit, the part where the row ends is planned with its
+  // *    room, so that a block at the end of a cell keeps the size it fits
+  // *    in there.
+  // * The plan that is taken holds the cuts and the reductions of blocks
+  // * together, as getSplitPoints found them for that room. When the first
+  // * part is planned as the last one and a block it starts with is reduced,
+  // * the whole pass is planned again (planPass): that reduction depends on
+  // * the room of the first part.
+  const planLastPartOfRow = (planned, planPass, label) => {
+    if (!(lastPartExtra > 0)) return planned;
+    const planWithLastPart = (current, index) => {
+      const lastPart = { index, extra: lastPartExtra };
+      if (index === 0 && current.startReductions.length) {
+        return planPass(lastPart);
+      }
+      return {
+        ...current,
+        pass: current.pass.map((result, ind) => (result.points.length >= index
+          ? splitCell(ind, result.partHeight, `${label} last part ${index}`, result.extra, endOfRowExtra, lastPart)
+          : result)),
+      };
+    };
+    let current = planned;
+    let lastPart = Math.max(...current.pass.map(result => result.points.length));
+    let isPlannedWithLastPart = false;
+    while (lastPart > 0) {
+      const tried = planWithLastPart(current, lastPart - 1);
+      const fits = !emptyFirstPartIndexes(tried.pass).length
+        && tried.pass.every(result => result.points.length <= lastPart - 1);
+      if (!fits) break;
+      current = tried;
+      lastPart -= 1;
+      isPlannedWithLastPart = true;
+    }
+    return isPlannedWithLastPart ? current : planWithLastPart(current, lastPart);
+  };
+
+  const first = planFirstPass();
+  const isFirstPartEmptyInAnyCell = emptyFirstPartIndexes(first.pass).length > 0;
+  _isDebug(this) && console.log('🧽🧽🧽🧽🧽🧽🧽 isFirstPartEmptyInAnyCell', isFirstPartEmptyInAnyCell);
+
+  let splitPointsPerCell;
+  let reductions;
+  let isFirstPartReduced = false;
+  let needsScalingInFullPage = false;
+
+  if (!isFirstPartEmptyInAnyCell) {
+    first.pass = planCellsThatEndBeforeTheRow(first.pass, '•');
+    const used = planLastPartOfRow(first, planFirstPass, '•');
+    const middleReductions = getMiddleReductions(used.pass);
+    reductions = [...used.startReductions, ...middleReductions];
+    // * A block reduced to end the first part may be the last content
+    // * of its cell, and then the whole row may fit in the first window.
+    isFirstPartReduced = used.isReduced || middleReductions.some(reduction => reduction.inFirstPart);
+    splitPointsPerCell = used.pass.map(result => result.points);
+  } else {
+    // * 2nd pass: the row starts on a full page.
+    const second = planSecondPass();
+    second.pass = planCellsThatEndBeforeTheRow(second.pass, '••');
+    const used = planLastPartOfRow(second, planSecondPass, '••');
+    reductions = [...used.startReductions, ...getMiddleReductions(used.pass)];
+    splitPointsPerCell = used.pass.map(result => result.points);
     _isDebug(this) && console.log('[••] splitPointsPerCell', splitPointsPerCell);
 
     for (let i = 0; i < splitPointsPerCell.length; i++) {
@@ -1008,32 +1130,72 @@ export function getSplitPointsPerCells(
     }
   }
 
-  // * The cells are planned with the room of the last part where their
-  // * content ends, but a cut is made before that end when the content
-  // * above it does not fit the room of a part with a signpost. So the last
-  // * cut is checked on the plan (see dropLastCutIfRowEndFits).
-  const firstPartExtra = isFirstPartEmptyInAnyCell ? movedWholeExtra : 0;
-  if (!needsScalingInFullPage && (lastPartExtra > 0 || firstPartExtra > 0)) {
-    splitPointsPerCell = dropLastCutIfRowEndFits({
-      splitPointsPerCell,
-      roomsPerCell: usedPass.map(result => result.rooms),
-      // * The room of the last part (lastPartExtra) is already in the end of
-      // * the content of the cells (contentEnd, planned with endOfRowExtra):
-      // * it is not added again.
-      extra: 0,
-      // * In the second pass the row starts a new page. When the element
-      // * moves there whole, its first part has no signpost above it either.
-      firstPartExtra,
-    });
-  }
+  // LEGACY(part-edges): the check of the last cut after the plan. The room of
+  // the last part was given only to the end of the content of each cell, so
+  // a cut was made before that end when the content above it did not fit
+  // the room of a part with a signpost, and the check took that cut away.
+  // The reductions of blocks planned for the cut stayed. planLastPartOfRow
+  // plans the last part with its room for all of its elements, with the
+  // cuts and the reductions together.
+  // // * The cells are planned with the room of the last part where their
+  // // * content ends, but a cut is made before that end when the content
+  // // * above it does not fit the room of a part with a signpost. So the last
+  // // * cut is checked on the plan (see dropLastCutIfRowEndFits).
+  // const firstPartExtra = isFirstPartEmptyInAnyCell ? movedWholeExtra : 0;
+  // // * The part where the row ends has more room when endOfRowExtra is less
+  // // * than 0.
+  // const lastPartHasMoreRoom = endOfRowExtra < 0;
+  // if (!needsScalingInFullPage && (lastPartHasMoreRoom || firstPartExtra > 0)) {
+  //   splitPointsPerCell = dropLastCutIfRowEndFits({
+  //     splitPointsPerCell,
+  //     roomsPerCell: usedPass.map(result => result.rooms),
+  //     // * The room of the last part is already in the end of the content of
+  //     // * the cells (contentEnd, planned with endOfRowExtra): it is not
+  //     // * added again.
+  //     extra: 0,
+  //     // * In the second pass the row starts a new page. When the element
+  //     // * moves there whole, its first part has no signpost above it either.
+  //     firstPartExtra,
+  //   });
+  // }
 
   _isDebug(this) && console.groupEnd('[✖️] getSplitPointsPerCells');
   return { splitPointsPerCell, isFirstPartEmptyInAnyCell, needsScalingInFullPage, isFirstPartReduced, reductions };
 }
 
+// LEGACY(part-edges): the arguments of getSplitPointsPerCells before it took
+// one room object. The room of the row came in separate numbers, which each
+// element filled in its own way: a grid gave rowEndExtra and nextPartsHeight,
+// a table lastPartExtra and movedWholeExtra. In the room object rowEndExtra
+// and lastPartExtra are one height below the end of the row, room.endBelow,
+// with a sign.
+// export function getSplitPointsPerCells(
+//   cells,
+//   shells,
+//   rowFirstPartHeight,
+//   rowFullPageHeight,
+//   parentItem,
+//   { minReductionRatio, isBestWindow, lastPartExtra = 0, movedWholeExtra = 0, rowEndExtra = 0, nextPartsHeight = rowFullPageHeight } = {},
+// ) {
+//   // * The height below the row in the part where the row ends, more than in
+//   // * the other parts of the row: the edge below it (rowEndExtra), less the
+//   // * room that part gets back (lastPartExtra). ...
+//   const endOfRowExtra = rowEndExtra - lastPartExtra;
+//   ...
+//   if (!needsScalingInFullPage && (lastPartExtra > 0 || firstPartExtra > 0)) {
+//     splitPointsPerCell = dropLastCutIfRowEndFits({ ... });
+//   }
+// }
+
 /**
  * Takes away the last cut of a row when the part after it fits in the part
  * before it, with the extra room that part gets as the last part.
+ *
+ * LEGACY(part-edges): no caller now. planLastPartOfRow in
+ * getSplitPointsPerCells plans the last part with its room for all of its
+ * elements, and takes the cuts and the reductions of blocks from one plan.
+ * This check changed only the cuts, so a reduction planned for the cut it
+ * took away was still applied.
  *
  * getSplitPointsPerCells plans the room of the last part with the cells
  * (endOfRowExtra), so the end of the content of each cell (contentEnd)

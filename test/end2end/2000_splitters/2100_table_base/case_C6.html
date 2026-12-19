@@ -82,10 +82,9 @@
     460px for rows, 11 rows. A middle part draws neither, so it
     has 452px for rows, 11 rows, as in case B2.
     Expected: r1-r11 on page 1, r12-r22 on page 2, r23-r30 on page 3.
-    Not done yet: the room of each part is measured on the whole table,
-    with the border and the padding on both sides, so a middle part keeps
-    32px for them and holds 10 rows (r12-r21), and 52px of its page stay
-    empty.
+    If a middle part kept room for the border and the padding on both
+    sides (32px), it would hold 10 rows (r12-r21), and 52px of its page
+    would stay empty.
   -->
   <table data-testid="table">
     <tbody>

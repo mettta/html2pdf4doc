@@ -59,7 +59,7 @@ export function paginationBuildRowEvaluationContext({
  * _getLastPartExtraForRow in table.js). The last row of the list gets all
  * of it. The row before the TFOOT gets what is left above the TFOOT, so the
  * row and the TFOOT fit in the last part together. The plan of the cut of
- * the row gives it the same room (see dropLastCutIfRowEndFits), so a row
+ * the row gives it the same room (see planLastPartOfRow in slicers.js), so a row
  * that the plan keeps whole is not found too tall here.
  *
  * @param {Object} params
