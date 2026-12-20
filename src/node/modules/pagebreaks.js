@@ -589,6 +589,46 @@ export function findLastChildParent(element, rootElement) {
 // GET SERVICE ELEMENTS
 
 /**
+ * Whether the element is inside a row of a table or a grid: in a cell of
+ * a table, or in an item of a grid, up to root. The rows and the sections
+ * of a table (TR, TBODY, THEAD, TFOOT, CAPTION) count as its inside too:
+ * a page break is searched for a better place by climbing from the element
+ * to the parents that it starts or ends (findBetterForcedPageStarter,
+ * findLastChildParent), and from a cell the climb may stop at a row or at
+ * a section, when it is not the first or the last one in the table. A break
+ * there would be a break between the rows inside the table. Only a climb
+ * up to the TABLE itself takes the break out of the table.
+ *
+ * A forced page break there is not followed, neither by the layout of the
+ * pages nor by the cut of a row. A forced page break is a break of the flow
+ * of the page, not a break of a structure of several columns: a row is cut
+ * in all its columns at once, and a break in one column has no place in the
+ * others, while breaks in several columns may not match. So the meaning of
+ * the signal is lost in a row, and a cut of a row that agrees with all the
+ * breaks of its columns would need too much complexity.
+ * See docs/UNSUPPORTED.md.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {Element} root - where to stop
+ * @returns {boolean}
+ */
+export function isInsideTableOrGridRow(element, root) {
+  let current = element;
+  while (current && current !== root) {
+    const parent = this._DOM.getParentNode(current);
+    if (!parent || parent === root) return false;
+    const tag = this._DOM.getElementTagName(current);
+    if (tag === 'TD' || tag === 'TH') return true;
+    // * A row or a section of a table: the element is inside the table.
+    if (this.isTableNode(parent)) return true;
+    if (parent instanceof HTMLElement && this.isGrid(parent)) return true;
+    current = parent;
+  }
+  return false;
+}
+
+/**
  * @relation(PAGINATION-6, scope=function)
  *
  * INTENTION: Locate explicit user-defined page break markers inside a container element.

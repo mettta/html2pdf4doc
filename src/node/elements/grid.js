@@ -939,7 +939,19 @@ export default class Grid extends RowSplitter {
 
   _isGridRowNoHanging(row) {
     // * A row is no-hanging only when all its cells are.
-    // * A label next to its field in the same row (table-like view) does not hang.
+    // * A row of a grid is not an element: it is a set of items that the CSS
+    // * of the page puts side by side, and another style can lay out the same
+    // * markup in another way. So the no-hanging mark belongs to the element
+    // * that has it, not to the row where the CSS has put it. For example,
+    // * a table-like view (as in StrictDoc) turns a block that was a whole
+    // * line into a label, a key next to its field in the same row. The mark
+    // * still says "keep me with what follows", but what follows the key is
+    // * its field, in the same row. If one marked cell made the whole row
+    // * no-hanging, the whole row with the field would be kept with the next
+    // * row, which the author did not ask for. Only when all the items of
+    // * the row are marked, the row as a whole carries the signal.
+    // * (An empty cell next to a marked one is not an exception: the library
+    // * does not control the CSS, so it does not guess which cell is the key.)
     return Array.isArray(row)
       && row.length > 0
       && row.every(cell => this._node.isNoHanging(cell));

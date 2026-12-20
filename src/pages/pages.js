@@ -322,12 +322,8 @@ export default class Pages {
     // ** The matches are grouped by selector, not in document order,
     // ** and nested matches can share the same first-child parent.
     // ** So check every element, not only the first one in the list.
-    const startsContent = (inspectedElement) => {
-      const inspectedElementMaxFChParent = this._node.findFirstChildParent(inspectedElement,this._contentFlow) || inspectedElement;
-      return this._node.isAfterContentFlowStart(inspectedElementMaxFChParent);
-    };
     for (let i = pageStarters.length - 1; i >= 0; i -= 1) {
-      if (startsContent(pageStarters[i])) {
+      if (this._startsContent(pageStarters[i])) {
         pageStarters.splice(i, 1);
       }
     }
@@ -335,21 +331,30 @@ export default class Pages {
     // ** we do not process it further for page breaks.
     // ** This ensures that page breaks are only made where they have not already been made for other reasons.
     // *** And consider that the last element is actually a service element ContentFlowEnd.
-    if (pageEnders.length) {
-      const inspectedElement = pageEnders.at(-1);
-      const inspectedElementMaxLastChParent = this._node.findLastChildParent(inspectedElement,this._contentFlow) || inspectedElement;
-      // * Skip SCRIPT, TEMPLATE, display:none and other non-flow elements
-      // * after the inspected element, as isAfterContentFlowStart() does at the start.
-      const isInspectedElementEndsContent = this._node.isBeforeContentFlowEnd(inspectedElementMaxLastChParent);
-      if (isInspectedElementEndsContent) {
-        pageEnders.pop()
-      };
+    // ** As for the starters, the matches are grouped by selector, so the
+    // ** element that ends the content may be anywhere in the list.
+    // ** So check every element, not only the last one in the list.
+    for (let i = pageEnders.length - 1; i >= 0; i -= 1) {
+      if (this._endsContent(pageEnders[i])) {
+        pageEnders.splice(i, 1);
+      }
     }
+    // LEGACY(page-break-edges): only the last match in the list was checked.
+    // if (pageEnders.length) {
+    //   const inspectedElement = pageEnders.at(-1);
+    //   if (this._endsContent(inspectedElement)) {
+    //     pageEnders.pop()
+    //   };
+    // }
 
     // * find all relevant elements and insert forced page break markers before them.
     pageStarters.length && pageStarters.forEach(element => {
       const candidate = this._node.findBetterForcedPageStarter(element, this._contentFlow);
       this.strictAssert(candidate, 'findBetterForcedPageStarter should return an element. Returns:', candidate);
+      // * A break inside a row of a table or a grid is not followed. The
+      // * candidate climbs out of the row when the element starts it: then the
+      // * break goes before the table or the grid.
+      if (this._isPageBreakInRow(candidate, element)) return;
       // * Nested matches climb to the same candidate: insert only one break.
       if (this._hasForcedPageBreakBefore(candidate)) return;
       this._DOM.insertBefore(candidate, this._node.createForcedPageBreak());
@@ -362,6 +367,14 @@ export default class Pages {
       if(!this._node.isForcedPageBreak(element)) {
         const candidate = this._node.findBetterForcedPageStarter(element, this._contentFlow);
         this.strictAssert(candidate, 'findBetterForcedPageStarter should return an element. Returns:', candidate);
+        // * A break inside a row of a table or a grid is not followed.
+        if (this._isPageBreakInRow(candidate, element)) return;
+        // * A selector match at the start of the content is dropped, as for
+        // * the "before" selectors: a break there would leave the first page
+        // * empty. A selector says where chapters start, and the first one
+        // * starts the document anyway. A marker put there by hand is a request
+        // * for an empty page, and it is left as it is.
+        if (this._startsContent(element)) return;
         // * A "before" selector may already have inserted a break here.
         if (!this._hasForcedPageBreakBefore(candidate)) {
           this._DOM.insertBefore(candidate, this._node.createForcedPageBreak());
@@ -374,9 +387,12 @@ export default class Pages {
     // * find all relevant elements and insert forced page break markers after them.
     pageEnders.length && pageEnders.forEach(element => {
       const lastChildParent = this._node.findLastChildParent(element, this._contentFlow)
+      const matched = element;
       if (lastChildParent) {
         element = lastChildParent;
       }
+      // * A break inside a row of a table or a grid is not followed.
+      if (this._isPageBreakInRow(element, matched)) return;
       // If there are AFTER and BEFORE breaks - insert only one.
       // * Non-flow elements between them do not count.
       if (!this._node.isForcedPageBreak(this._node.getFlowRightNeighbor(element, 'pageEnders'))) {
@@ -384,6 +400,40 @@ export default class Pages {
         this._debug._ && console.log('📄⤴️ pageEnders • inserted after', {element});
       } // else pass
     });
+  }
+
+  _isPageBreakInRow(place, element) {
+    // * A page break asked by the user for an element inside a row of a table
+    // * or a grid is not followed (see isInsideTableOrGridRow): the user is told.
+    if (!this._node.isInsideTableOrGridRow(place, this._contentFlow)) {
+      return false;
+    }
+    this._node._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.pageBreakInRowIgnored,
+      message: 'A page break inside a row of a table or a grid is not followed: a row is cut in all its columns at once.',
+      element,
+    });
+    return true;
+  }
+
+  // * Whether the element starts the content: it is the first element of the
+  // * content flow, or the first child of nested first children of it.
+  // * The content flow starts with the service element ContentFlowStart, so
+  // * the check looks for it right before the element.
+  _startsContent(element) {
+    const firstChildParent = this._node.findFirstChildParent(element, this._contentFlow) || element;
+    return this._node.isAfterContentFlowStart(firstChildParent);
+  }
+
+  // * Whether the element ends the content: it is the last element of the
+  // * content flow, or the last child of nested last children of it.
+  // * The content flow ends with the service element ContentFlowEnd, so
+  // * the check looks for it right after the element.
+  _endsContent(element) {
+    const lastChildParent = this._node.findLastChildParent(element, this._contentFlow) || element;
+    // * Skip SCRIPT, TEMPLATE, display:none and other non-flow elements
+    // * after the inspected element, as isAfterContentFlowStart() does at the start.
+    return this._node.isBeforeContentFlowEnd(lastChildParent);
   }
 
   _hasForcedPageBreakBefore(element) {
@@ -411,9 +461,12 @@ export default class Pages {
   }
 
   _resolveForcedPBInsideContentFlow() {
-    this._node.findAllForcedPageBreakInside(this._contentFlow).forEach(
-      element => this._registerPageStart({ element, context: 'All Forced Page Break Inside _contentFlow' })
-    );
+    this._node.findAllForcedPageBreakInside(this._contentFlow)
+      // * A break inside a row of a table or a grid is not followed.
+      .filter(element => !this._isPageBreakInRow(element, element))
+      .forEach(
+        element => this._registerPageStart({ element, context: 'All Forced Page Break Inside _contentFlow' })
+      );
   }
 
   async _calculatePageStarts() {
@@ -1224,15 +1277,21 @@ export default class Pages {
 
       // ** Check for page break markers inside.
       // ** If there are - register new page starts.
-      this._node.findAllForcedPageBreakInside(currentElement).forEach(
-        element => {
-          this._node.markProcessed(element, 'node is ForcedPageBreak (inside a node that fits)');
-          this._registerPageStart({ element, context: 'All Forced Page Break Inside currentElement' });
-        }
-      );
+      // * A break inside a row of a table or a grid is not followed
+      // * (see isInsideTableOrGridRow).
+      this._node.findAllForcedPageBreakInside(currentElement)
+        .filter(element => !this._isPageBreakInRow(element, element))
+        .forEach(
+          element => {
+            this._node.markProcessed(element, 'node is ForcedPageBreak (inside a node that fits)');
+            this._registerPageStart({ element, context: 'All Forced Page Break Inside currentElement' });
+          }
+        );
       // TODO: это может быть внутри таблицы или другого элемента,
       // который мы не хотим / не можем разбить обычным образом!
       // Нужно проверять currentElement
+      // * Rows of tables and grids are checked above (isInsideTableOrGridRow).
+      // * Other elements that are not cut in the usual way are still to check.
 
       // * ... then continue.
 

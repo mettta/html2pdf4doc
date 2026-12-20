@@ -9,7 +9,8 @@ from them later. They are of two kinds:
   at page breaks. The reasons come from the subject: a document printed on
   paper to be read by people. These notes are the base for a user guide and
   for the requirements of the project.
-  Examples: [MEDIA_POLICY.md](MEDIA_POLICY.md), and
+  Examples: [MEDIA_POLICY.md](MEDIA_POLICY.md),
+  [PAGE_BREAKS.md](PAGE_BREAKS.md) for the page breaks a user asks for, and
   [UNSUPPORTED.md](UNSUPPORTED.md) for the cases that are not supported
   yet.
 - **How the code works and how to change it.** Design of the algorithm,

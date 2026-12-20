@@ -87,6 +87,31 @@ to take the parts of the cell as its pieces.
 
 Tests: `test/end2end/2000_splitters/2370_table_grid_nested_split`, cases 05-07.
 
+## A page break inside a row of a table or a grid
+
+A forced page break, or a page break asked before or after an element
+(`data-forced-page-break-selectors`, `data-page-break-before-selectors`,
+`data-page-break-after-selectors`), is not followed inside a row of a table
+or a grid: in a cell of a table or in an item of a grid. The row is laid
+out as if the break were not there, and the user is told about it in the
+layout issues (`pageBreakInRowIgnored`). A break before the first element
+of a table or a grid is the break before the whole element: it is not
+inside a row, and it is followed. A break before the first element of
+a row that is not the first, or after the last element of a row that is
+not the last, falls between two rows inside the table or the grid: it is
+not followed either.
+
+Why: a forced page break is a break of the flow of the page, not a break of
+a structure of several columns. A row is cut in all its columns at once, and
+a break in one column has no place in the others, while the breaks in
+several columns may not match. So the meaning of the signal is lost in a row,
+and a cut of a row that agrees with all the breaks of its columns would need
+too much complexity.
+
+How the page breaks asked by the user are placed: [PAGE_BREAKS.md](PAGE_BREAKS.md).
+
+Tests: `test/end2end/2000_splitters/2375_table_grid_page_break_in_row`.
+
 ## A grid whose layout is not supported
 
 A grid is split between its rows, and the rows are found by the places of

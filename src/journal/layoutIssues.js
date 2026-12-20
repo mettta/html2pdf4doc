@@ -46,6 +46,10 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * is cut by its other cells, and this cell is laid out as one block
   // * (see isSplitIntoParts in children.js and splitCell in slicers.js).
   unsupportedCellLayout: 'unsupportedCellLayout',
+  // * A forced page break, or a page break asked before or after an element,
+  // * inside a row of a table or a grid is not followed: a row is cut in all
+  // * its columns at once (see isInsideTableOrGridRow in pagebreaks.js).
+  pageBreakInRowIgnored: 'pageBreakInRowIgnored',
 });
 
 export default class LayoutIssues {

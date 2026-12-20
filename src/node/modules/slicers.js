@@ -325,22 +325,33 @@ export function getSplitPoints({
     }
 
 
+    // * A forced page break in a cell of a row is not followed: a row is cut
+    // * in all its columns at once (see isInsideTableOrGridRow in
+    // * pagebreaks.js). The marker has no height, so it is passed over. The
+    // * layout of the pages does not follow it either.
     if (this.isForcedPageBreak(currentElement)) {
-      //register
-      const forcedBreakPushedNull = registerPoint(currentElement);
-
-      // TODO #ForcedPageBreak
-      // TODO MAKE IT VERY BIG
-      _isDebug(this) && console.warn(
-        '🍎', [currentElement], 'isForcedPageBreak'
-      );
-      // 🤖 Case: Forced Page Break — `pushedNull` here means the break sits on the very first child, so the tail slice would be empty.
-      // 🤖 Geometrically: we must abandon the short window and switch to the full-page pass so the next page can start correctly.
-      if (forcedBreakPushedNull) {
-        return finalize();
-      }
+      _isDebug(this) && console.log('[getSplitPoints] a forced page break in a row is not followed', currentElement);
       continue;
     }
+    // LEGACY(page-break-in-row): the marker was a split point of its cell, but
+    // only when the row was cut anyway, and the layout of the pages followed
+    // it too, which left an empty page.
+    // if (this.isForcedPageBreak(currentElement)) {
+    //   //register
+    //   const forcedBreakPushedNull = registerPoint(currentElement);
+    //
+    //   // TODO #ForcedPageBreak
+    //   // TODO MAKE IT VERY BIG
+    //   _isDebug(this) && console.warn(
+    //     '🍎', [currentElement], 'isForcedPageBreak'
+    //   );
+    //   // 🤖 Case: Forced Page Break — `pushedNull` here means the break sits on the very first child, so the tail slice would be empty.
+    //   // 🤖 Geometrically: we must abandon the short window and switch to the full-page pass so the next page can start correctly.
+    //   if (forcedBreakPushedNull) {
+    //     return finalize();
+    //   }
+    //   continue;
+    // }
 
     let shouldSplitCurrent = false;
     let currentElementBottom;
