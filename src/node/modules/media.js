@@ -276,7 +276,7 @@ export function getAtomicType(element) {
   // * A table or a grid of the document that the library keeps whole, such
   // * as a short table in a table cell or a short grid in a grid
   // * (see unsupported.js); not a part of a cut table (see the cutPiece mark).
-  if (this.isNoBreak(element) && (tag === 'TABLE' || this.isGridAutoFlowRow(element))) {
+  if (this.isNoBreak(element) && (tag === 'TABLE' || this.isGrid(element))) {
     return 'unimplemented';
   }
   // LEGACY(nested-grid): only a table.

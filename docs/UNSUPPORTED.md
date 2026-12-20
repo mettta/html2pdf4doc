@@ -92,8 +92,10 @@ Tests: `test/end2end/2000_splitters/2370_table_grid_nested_split`, cases 05-07.
 A grid is split between its rows, and the rows are found by the places of
 its cells. Some layouts cannot be split this way yet: a grid with an empty
 row track between its cells (no cell stands in it), and the layouts that
-the check of the grid finds unsafe (`_scanGridLayout` in grid.js). Such a
-grid is not split. It is laid out as one block: it moves to the next page,
+the check of the grid finds unsafe (`_scanGridLayout` in grid.js): cells
+that flow by columns or fill the holes of the grid (`grid-auto-flow:
+column` or `dense`), named areas (`grid-template-areas`), named lines, and
+subgrid. Such a grid is not split. It is laid out as one block: it moves to the next page,
 or it is reduced to fit the page, as an image is. A tall grid may become
 small, but nothing of it goes past the bottom of a page. The user is told
 about it in the layout issues, on the page of the grid
@@ -102,7 +104,7 @@ about it in the layout issues, on the page of the grid
 When a grid with an empty row track is split, the empty track will be
 split as an empty row.
 
-Tests: `test/end2end/2000_splitters/2200_grid_base`, case F1.
+Tests: `test/end2end/2000_splitters/2200_grid_base`, cases F1-F5.
 
 ## An element that cannot be reduced
 

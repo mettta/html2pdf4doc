@@ -534,6 +534,36 @@ CASES['F1'] = dict(
 )
 
 
+# * Grids whose layout the split does not support yet (see _scanGridLayout
+# * in grid.js): each is a grid of 20 rows of 40px (800px), with one rule
+# * that the check finds. Like F1, it is laid out as one block.
+UNSUPPORTED_LAYOUTS = {
+    'F2': ('grid-auto-flow: column; grid-template-rows: repeat(20, 40px)',
+           'the cells flow by columns (grid-auto-flow: column), with 20 row tracks'),
+    'F3': ('grid-auto-flow: row dense',
+           'the cells fill the holes of the grid (grid-auto-flow: row dense)'),
+    'F4': ("grid-template-areas: 'a b c'",
+           'the grid has named areas (grid-template-areas)'),
+    'F5': ('grid-template-columns: [start] 1fr [middle] 1fr 1fr [end]',
+           'the columns have named lines'),
+}
+
+for _name, (_rule, _what) in UNSUPPORTED_LAYOUTS.items():
+    CASES[_name] = dict(
+        title=f'A grid where {_what.split(" (")[0]}: not split yet, reduced to fit the page',
+        comment=f'''
+    A grid of 20 rows of {ROW}px ({20 * ROW}px) where {_what}.
+    The split does not support this layout yet: it finds the rows of a grid
+    by the places of its cells, row after row, and copies the template of
+    the grid into each part (see _scanGridLayout in grid.js). Until it does,
+    the grid is laid out as a block that cannot be split: reduced as a whole
+    to fit the page, and the user is told that this layout is not supported.
+    Expected: the grid is reduced to fit page 1, nothing goes past the
+    bottom of a page, and a layout issue says the grid is not supported.''',
+        body=grid(20, style=f' style="{_rule}"') + closer(),
+    )
+
+
 def page(name, c):
     return (head(GENERATOR, c['title'])
             + '<style>\n' + BODY_STYLE + '\n' + STYLE + c.get('style', '') + '</style>\n\n'

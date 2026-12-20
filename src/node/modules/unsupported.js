@@ -106,7 +106,9 @@ export function handleNestedGrids(grid, { fullPageHeight }) {
   [...this._DOM.getAll('*', grid)].forEach(element => {
     if (this._DOM.getParentNode(element) === grid) return;
     if (handled.some(outer => outer.contains(element))) return;
-    if (!this.isGridAutoFlowRow(element)) return;
+    // * Any grid: the grid splitter starts a new split for it, even when it
+    // * then keeps it whole (see isGrid).
+    if (!this.isGrid(element)) return;
     handled.push(element);
     const height = this._DOM.getElementOffsetHeight(element);
     if (height * this._readableTableScale <= fullPageHeight) {

@@ -1534,6 +1534,12 @@ export default class Grid extends RowSplitter {
       return { safe: false, reason: 'grid-template-areas present' };
     }
 
+    // * The values are computed: the browser gives the tracks of the grid in
+    // * pixels, so auto-fill, auto-fit and fit-content are not seen here.
+    // * Such a grid has plain columns then, and it is split as any other.
+    // * Only subgrid and the names of the lines stay in the computed values.
+    // * In the same way, "row dense" is computed as "dense", and it is found
+    // * by the check of the flow above.
     const templateColumns = nodeComputedStyle.gridTemplateColumns || '';
     const templateRows = nodeComputedStyle.gridTemplateRows || '';
     const complexTemplate = (value) => (

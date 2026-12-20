@@ -226,3 +226,30 @@ class Test(BaseCase):
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
         assert [i for i in issues if i['testId'] == 'grid'], issues
+
+    def check_unsupported_layout(self, case):
+        # A grid with a layout that the split does not support yet: like F1,
+        # it is reduced as a whole to fit its page, and the user is told.
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="r1"]', 1)
+        self.helper.assert_element_height_between('//*[@data-testid="grid"]', 0, 500.5)
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
+        assert [i for i in issues if i['kind'] == 'unsupportedGridLayout' and i['testId'] == 'grid'], issues
+
+    def test_F2(self):
+        # The cells flow by columns.
+        self.check_unsupported_layout('F2')
+
+    def test_F3(self):
+        # The cells fill the holes of the grid (dense).
+        self.check_unsupported_layout('F3')
+
+    def test_F4(self):
+        # The grid has named areas.
+        self.check_unsupported_layout('F4')
+
+    def test_F5(self):
+        # The columns have named lines.
+        self.check_unsupported_layout('F5')

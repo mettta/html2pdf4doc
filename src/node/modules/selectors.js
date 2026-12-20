@@ -267,6 +267,12 @@ export function isInlineBlock(element, style) {
 }
 
 /**
+ * Whether the element is a grid, whatever its layout: the grid splitter
+ * takes every grid, and keeps whole a grid whose layout it does not
+ * support yet, such as cells that flow by columns (see _scanGridLayout in
+ * grid.js). A grid that is left to the usual flow would have its cells
+ * placed as blocks one under another, and it would go past the page.
+ *
  * @this {Node}
  */
 export function isGrid(element, style) {
@@ -275,9 +281,14 @@ export function isGrid(element, style) {
   }
   const computedStyle = style || this._DOM.getComputedStyle(element);
   const display = computedStyle.display;
-  const res = display === "grid";
-  return res;
+  return display === 'grid' || display === 'inline-grid';
 }
+// LEGACY(any-grid): only display: grid, and not called.
+// export function isGrid(element, style) {
+//   ...
+//   const res = display === "grid";
+//   return res;
+// }
 
 /**
  * @this {Node}

@@ -196,7 +196,8 @@ export function getFlowLastChild(element) {
 export function isSplitIntoParts(node, nodeComputedStyle = this._DOM.getComputedStyle(node)) {
   return this.isTableNode(node, nodeComputedStyle)
     || this.isTableLikeNode(node, nodeComputedStyle)
-    || this.isGridAutoFlowRow(node, nodeComputedStyle);
+    || this.isGrid(node, nodeComputedStyle);
+  // LEGACY(any-grid): || this.isGridAutoFlowRow(node, nodeComputedStyle);
 }
 
 /**
@@ -295,7 +296,9 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { 
     let prepared_children = this.getPreparedChildren(node);
     children = _stripZeroHeightFlexChildren.call(this, prepared_children);
 
-  } else if (this.isGridAutoFlowRow(node, nodeComputedStyle)) {
+  // LEGACY(any-grid): only a grid whose cells flow by rows went to the grid
+  // splitter: } else if (this.isGridAutoFlowRow(node, nodeComputedStyle)) {
+  } else if (this.isGrid(node, nodeComputedStyle)) {
     // ** If it is a grid element.
     // ????? Process only some modifications of grids!
     // ***** There's an inline grid check here, too.
