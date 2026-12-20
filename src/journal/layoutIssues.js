@@ -41,6 +41,11 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * split. It is laid out as one block, reduced to fit the page if needed
   // * (see _keepGridWhole in grid.js).
   unsupportedGridLayout: 'unsupportedGridLayout',
+  // * Tables and grids: a cell of a row that is itself a table or a grid,
+  // * such as a table that is an item of a grid, is not split yet. The row
+  // * is cut by its other cells, and this cell is laid out as one block
+  // * (see isSplitIntoParts in children.js and splitCell in slicers.js).
+  unsupportedCellLayout: 'unsupportedCellLayout',
 });
 
 export default class LayoutIssues {

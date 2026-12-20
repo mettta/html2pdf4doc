@@ -273,11 +273,16 @@ export function getAtomicType(element) {
     return 'protected';
   }
   const tag = this._DOM.getElementTagName(element);
-  // * A table of the document that the library keeps whole;
-  // * not a part of a cut table (see the cutPiece mark).
-  if (tag === 'TABLE' && this.isNoBreak(element)) {
+  // * A table or a grid of the document that the library keeps whole, such
+  // * as a short table in a table cell or a short grid in a grid
+  // * (see unsupported.js); not a part of a cut table (see the cutPiece mark).
+  if (this.isNoBreak(element) && (tag === 'TABLE' || this.isGridAutoFlowRow(element))) {
     return 'unimplemented';
   }
+  // LEGACY(nested-grid): only a table.
+  // if (tag === 'TABLE' && this.isNoBreak(element)) {
+  //   return 'unimplemented';
+  // }
   if (FORM_TAGS.has(tag)) {
     return 'unimplemented';
   }

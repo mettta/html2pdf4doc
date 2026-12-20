@@ -75,6 +75,54 @@ export function replaceUnsupportedElements(root, { fullPageHeight }) {
   return notes;
 }
 
+const NESTED_GRID_MESSAGE = 'A long grid inside a grid is not supported yet.';
+
+/**
+ * Handles the grids inside a grid, before the outer grid is split.
+ *
+ * A grid inside a cell of another grid, at any depth (for example in
+ * a table in a cell), is not split: the outer grid is split with the same
+ * splitter object, and the state of a split is kept in that object, so
+ * splitting the inner grid would break the outer split. This is the rule
+ * of a table inside a table cell (see UNSUPPORTED_CASES above), and it is
+ * applied in the same way: an inner grid that fits on a page, if needed
+ * reduced no more than its text stays readable, is kept as a block that
+ * cannot be split (like an image, it moves to the next page or is reduced
+ * to fit, see getAtomicType); a longer one is replaced with a note.
+ * A grid has no selector, it is found by its style, so the grids are looked
+ * for only inside a grid that is split, not in the whole document.
+ * A grid that is itself an item of the outer grid is a cell: it is handled
+ * by the cut of its row (see isSplitIntoParts), not here.
+ *
+ * @this {Node}
+ * @param {Element} grid - the outer grid
+ * @param {Object} context
+ * @param {number} context.fullPageHeight - the height of the content of a page
+ * @returns {Element[]} the notes that were inserted
+ */
+export function handleNestedGrids(grid, { fullPageHeight }) {
+  const notes = [];
+  const handled = [];
+  [...this._DOM.getAll('*', grid)].forEach(element => {
+    if (this._DOM.getParentNode(element) === grid) return;
+    if (handled.some(outer => outer.contains(element))) return;
+    if (!this.isGridAutoFlowRow(element)) return;
+    handled.push(element);
+    const height = this._DOM.getElementOffsetHeight(element);
+    if (height * this._readableTableScale <= fullPageHeight) {
+      this.markNoBreak(element);
+      return;
+    }
+    const note = this.createUnsupportedNote(NESTED_GRID_MESSAGE);
+    this._DOM.insertBefore(element, note);
+    this._DOM.removeNode(element);
+    notes.push(note);
+    console.warn(`[HTML2PDF4DOC] ${NESTED_GRID_MESSAGE} The element is replaced with a note.`, element);
+  });
+  _isDebug(this) && notes.length && console.log('replaced nested grids', notes);
+  return notes;
+}
+
 const TALL_CELL_MESSAGE = 'A cell of a table or a grid is set taller than a page. Its set height is removed, and its content is laid out as usual.';
 
 /**

@@ -88,6 +88,37 @@ the cell ends there, the bottom margin and the height below the content of
 the cell are counted too. Where something follows the ancestor, its bottom
 margin is not counted: a part that ends with it does not keep the margin.
 
+### A table or a grid inside a cell
+
+A table or a grid in a cell (a nested element) is split by its own
+splitter, and that splitter writes the page: it makes the parts of the
+element, cuts its rows and reduces its blocks. The plan of a row is made
+many times (the two passes, the plans of the cells that end before the row
+and of the last part, the questions of a grid about where its row could
+start), and most plans are not used. A part made for a plan that is not used
+stays on the page, cut for a window the element does not get.
+
+Decision: the plan does not split a nested element. It walks the rows of
+the element as blocks that are not split, which is enough to decide which
+pass is used and where the element starts. Only when the row is really cut
+and a nested element was met, the chosen pass is planned once more with the
+element split for real, and the next plans of that row place its parts as
+blocks. The cost is one more plan, only for the rows with a nested element.
+The plan with rows as blocks is not exact: it does not count the THEAD and
+the signposts of the next parts of a table, and a nested row taller than its
+part cannot start it.
+
+Not taken: undoing the split of the element between the plans (the split
+also cuts rows and reduces blocks, so undoing it is as hard as the split
+itself), and keeping a nested element whole while the row is planned (a row
+that starts with a nested table could then never start in the rest of
+a page).
+
+Code: `getSplitPointsPerCells` and `nestedSplit` in `getSplitPoints`
+(slicers.js). What is not split at all (a table in a table, a grid in
+a grid, a cell that is itself a table or a grid) is in
+[../UNSUPPORTED.md](../UNSUPPORTED.md).
+
 ## Paragraphs
 
 A paragraph is cut between two of its lines. The task is to find this

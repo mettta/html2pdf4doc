@@ -1,0 +1,147 @@
+import os
+
+from seleniumbase import BaseCase
+
+from test.end2end.helpers.helper import Helper
+
+path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
+
+#   The purpose of this group of tests is to check an element in a cell of
+#   a cut row that is split by its own splitter: a table in a grid cell,
+#   a grid in a table cell. The slicer asks such an element to split itself
+#   in the part of the cell where it starts, and the element gets the
+#   window of that part, counted from the box of the cell, as the element
+#   measures its own top.
+#   Cases 01 and 02: the element starts in the second part of the cell,
+#   and its first part is in that part, not on the next page.
+#   Cases 03 and 04: the cell has a top padding, which is counted once in
+#   the window of the element. Case 03 fills the window exactly, case 04
+#   is 1px taller.
+#   Cases 01-04 fail on the build where the element got the window of the
+#   first part of the cell, counted from the top of its content.
+#   Cases 05-07: a cell that is itself a table or a grid (an item of a
+#   grid) is not split yet. It is laid out as one block, moved or reduced
+#   whole, and the user is told (a layout issue). On the build before that
+#   fallback, the layout stopped with an error.
+#   Cases 08-10: a grid inside a grid, at any depth, is not split yet, by
+#   the rule of a table inside a table cell: a short one is kept whole and
+#   placed like an image, a long one is replaced with a note. On the build
+#   before that, the layout stopped with an error.
+#   Case 11: a nested table is split only for the plan of its row that is
+#   used. On the build where it was split while the row was planned, it
+#   stood in two parts on one page.
+#   The cases are made by test/end2end/generators/gen_table_grid_nested_split.py.
+
+
+NOTE = '//html2pdf4doc-unsupported'
+SUMMARIZE_ISSUE = "i => ({ kind: i.kind, testId: i.elementTestId, page: i.page })"
+
+
+def tid(name):
+    return f'//*[@data-testid="{name}"]'
+
+
+class Test(BaseCase):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = Helper(self)
+
+    def test_01(self):
+        # * The nested table starts on page 2, right under line 30 of the
+        # * cell, not on page 3.
+        self.helper.open_case(path_to_this_test_file_folder, '01')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('p30'), 2)
+        self.helper.assert_element_on_the_page(tid('n1'), 2)
+
+    def test_02(self):
+        # * The nested grid starts on page 2, right under line 30 of the
+        # * cell, not on page 3.
+        self.helper.open_case(path_to_this_test_file_folder, '02')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('p30'), 2)
+        self.helper.assert_element_on_the_page(tid('g1'), 2)
+
+    def test_03(self):
+        # * Rows 1-16 of the nested table fill page 1 exactly.
+        self.helper.open_case(path_to_this_test_file_folder, '03')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('n16'), 1)
+        self.helper.assert_element_on_the_page(tid('n17'), 2)
+
+    def test_04(self):
+        # * 1px more: row 16 starts page 2.
+        self.helper.open_case(path_to_this_test_file_folder, '04')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('n15'), 1)
+        self.helper.assert_element_on_the_page(tid('n16'), 2)
+
+    def check_item_kept_whole(self, case):
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('r1'), 1)
+        self.helper.assert_element_on_the_page(tid('nested'), 2)
+        # * The height is the drawn one, with the transform of the reduced
+        # * element.
+        self.helper.assert_element_height_between(tid('nested'), 0, 500.5)
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
+        assert [i for i in issues if i['kind'] == 'unsupportedCellLayout' and i['testId'] == 'nested'], issues
+
+    def test_05(self):
+        # * A table that is a grid item, taller than a page: whole on page 2,
+        # * reduced to the page, with a layout issue.
+        self.check_item_kept_whole('05')
+
+    def test_06(self):
+        # * A short table that is a grid item: the row is cut by the lines
+        # * of the other item, and the table is whole on page 1.
+        self.helper.open_case(path_to_this_test_file_folder, '06')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('p25'), 1)
+        self.helper.assert_element_on_the_page(tid('p26'), 2)
+        self.helper.assert_element_on_the_page(tid('n1'), 1)
+        self.helper.assert_element_on_the_page(tid('n5'), 1)
+
+    def test_07(self):
+        # * A grid that is a grid item, taller than a page: the same as
+        # * case 05.
+        self.check_item_kept_whole('07')
+
+    def check_grid_replaced(self, case):
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_absent(tid('nested'))
+        self.helper.assert_element_has_text(NOTE, 'A long grid inside a grid is not supported yet.')
+        self.helper.assert_element_on_the_page(NOTE, 1)
+
+    def test_08(self):
+        # * A long grid in a grid cell: replaced with the note.
+        self.check_grid_replaced('08')
+
+    def test_09(self):
+        # * A short grid in a grid cell: kept whole, not reduced, and moved
+        # * to page 2, as there is less than half of a page for it on page 1.
+        self.helper.open_case(path_to_this_test_file_folder, '09')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_absent(NOTE)
+        self.helper.assert_element_on_the_page(tid('p15'), 1)
+        self.helper.assert_element_on_the_page(tid('g1'), 2)
+        self.helper.assert_element_on_the_page(tid('g20'), 2)
+        self.helper.assert_element_height_between(tid('nested'), 399.5, 400.5)
+
+    def test_10(self):
+        # * A long grid in a table in a grid cell: replaced with the note.
+        self.check_grid_replaced('10')
+
+    def test_11(self):
+        # * The row moves to page 2, and its nested table is whole there:
+        # * one table, with all its rows on page 2.
+        self.helper.open_case(path_to_this_test_file_folder, '11')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('box'), 2)
+        self.helper.assert_element_on_the_page(tid('n1'), 2)
+        self.helper.assert_element_on_the_page(tid('n20'), 2)
+        count = self.execute_script(
+            'return document.querySelectorAll(\'html2pdf4doc-content-flow [data-testid="nested"]\').length')
+        assert count == 1, count

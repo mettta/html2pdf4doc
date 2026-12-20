@@ -1,7 +1,13 @@
 // 🔪 slicers
 
 import { debugFor } from '../utils/debugFor.js';
+import { LAYOUT_ISSUE } from '../../journal/layoutIssues.js';
 const _isDebug = debugFor('slicers');
+
+// * The cells that are split into parts and kept whole, already reported as
+// * an issue of the layout: the plan of a row is made several times, and the
+// * user is told once about each cell (see splitCell in getSplitPointsPerCells).
+const reportedCellsSplitIntoParts = new WeakSet();
 
 /**
  * Find split points inside rootNode content.
@@ -49,6 +55,19 @@ const _isDebug = debugFor('slicers');
  *   caller checked whether the last part fits in the part before it (see
  *   dropLastCutIfRowEndFits). No caller asks for it now: the last part is
  *   planned with its room (lastPartIndex, lastPartExtra).
+ * @param {Object} [nestedSplit] - How an element inside rootNode that is
+ *   split by its own splitter into parts next to it (a table, a grid, see
+ *   isSplitIntoParts) is treated. Such a splitter writes the page: it makes
+ *   the parts. So while a row is only planned, it is not called
+ *   (see the nested elements in getSplitPointsPerCells):
+ *   - with `planOnly`, the element is not split. It is walked as a list of
+ *     its rows (the rows of a table, the items of a grid), each of them a
+ *     block that is not split, and they are collected in `blocks`.
+ *     `found` is set when such an element had to be split;
+ *   - otherwise the element is split, and its parts are collected in
+ *     `done`: a later plan of the same row places them as blocks and does
+ *     not split them again.
+ *   Without it, the element is split, as in the main flow.
  * @returns {Element[]|null[]} - Array of elements marking split points (can include null).
  *
  * @this {Node}
@@ -68,6 +87,7 @@ export function getSplitPoints({
   lastPartIndex = -1,
   lastPartExtra = 0,
   // LEGACY(part-edges): rooms,
+  nestedSplit,
 
   points = [],
 }) {
@@ -480,9 +500,24 @@ export function getSplitPoints({
     // * An atomic element (for example, an image in its wrapper) is placed
     // * whole, as in the main flow of the page: it is not split, so its
     // * children are not walked (see getAtomicType).
+    // * An element that is split by its own splitter (a table, a grid, a PRE)
+    // * starts in the current part, so its first part gets the window of
+    // * this part: the floater, which is the bottom of the first part of the
+    // * root only while no point is found. A splitter measures the top of the
+    // * element from the box of the root (getTop), and the floater is counted
+    // * from the top of the content of the root, so contentTop is added back.
+    // * A nested element that is split into parts is split only when the
+    // * row is cut, not while it is planned (see nestedSplit above).
     const currentElementChildren = this.getAtomicType(currentElement)
       ? []
-      : this.getSplitChildren(currentElement, firstPartHeight, fullPageHeight, rootNode);
+      : getNestedSplitChildren.call(this, currentElement, nestedSplit)
+        ?? this.getSplitChildren(currentElement, floater + contentTop, fullPageHeight, rootNode);
+    if (nestedSplit?.done && this.isSplitIntoParts(currentElement)) {
+      currentElementChildren.forEach(part => nestedSplit.done.add(part));
+    }
+    // LEGACY(nested-window): the window of the first part of the root, for
+    // an element in any part, and counted from the top of the content.
+    // : this.getSplitChildren(currentElement, firstPartHeight, fullPageHeight, rootNode);
 
     // * Parse children:
     if (currentElementChildren.length) {
@@ -507,6 +542,7 @@ export function getSplitPoints({
         rootEndExtra,
         lastPartIndex,
         lastPartExtra,
+        nestedSplit,
 
         points,
       });
@@ -782,6 +818,31 @@ export function getSplitPoints({
  * started, with the same space above it (see keepSpaceAboveReducedElement
  * in fitters.js).
  *
+ * A table or a grid in a cell (a nested element) is split by its own
+ * splitter, which writes the page: it makes the parts of the element. The
+ * plan of a row is made many times (the two passes, the plans of the cells
+ * that end before the row and of the last part, the questions of a grid
+ * about where its row could start), and most of them are not used. A part
+ * made for a plan that is not used would stay on the page, cut for a window
+ * the element does not get. So the plan does not split a nested element
+ * (nestedSplit.planOnly in getSplitPoints): it walks the rows of the element
+ * as blocks that are not split. This is enough to decide which pass is used
+ * and where the element starts, but the parts it plans are not exact: the
+ * THEAD and the signposts of the next parts of a table are not counted, and
+ * a row of the element that is taller than its part cannot start it.
+ * Then, only when the row is cut (writesNested) and a nested element was
+ * met, the pass that the plan chose is planned again with the element split,
+ * once: its parts are made for the window of that pass, and the next plans
+ * of the same row place them as blocks (nestedSplit.done). This costs one
+ * more plan, only for the rows with a nested element.
+ * If the real split leaves the first part empty, though the plan did not,
+ * the second pass places the parts made for the first window as blocks.
+ * Two other ways were not taken: undoing the split of the element between
+ * the plans (the split also cuts the rows of the element and reduces its
+ * blocks, so undoing it is as hard as the split itself), and keeping
+ * a nested element whole while the row is planned (then a row that starts
+ * with a nested table could never start in the rest of a page).
+ *
  * Returns:
  *  - splitPointsPerCell: Element[][] per cell
  *  - isFirstPartEmptyInAnyCell: boolean
@@ -836,13 +897,17 @@ export function getSplitPoints({
  *   the row can get, so an element that must keep its size (isNoScaleBlock)
  *   may be reduced to fit it. By default, true when the first window is
  *   a full window.
+ * @param {boolean} [options.writesNested] - the row is cut by the result, so
+ *   a nested element is split for the pass that is used (see the nested
+ *   elements above). Without it, nothing of the page is changed, as when a
+ *   grid only asks where its row could start.
  */
 export function getSplitPointsPerCells(
   cells,
   shells,
   room,
   parentItem,
-  { minReductionRatio, isBestWindow } = {},
+  { minReductionRatio, isBestWindow, writesNested = false } = {},
 ) {
   _isDebug(this) && console.group('[✖️] getSplitPointsPerCells');
 
@@ -863,6 +928,10 @@ export function getSplitPointsPerCells(
   // * (see planCellsThatEndBeforeTheRow).
   // * lastPart: { index, extra }, the part planned as the last part of the
   // * row, which has more room (see planLastPartOfRow).
+  // * How the nested elements are treated in the current plan (see the
+  // * nested elements above and nestedSplit in getSplitPoints).
+  let nestedSplit = null;
+
   const splitCell = (ind, partHeight, passLabel, extra = 0, endExtra = endOfRowExtra, lastPart = null) => {
     const cell = cells[ind];
     _isDebug(this) && console.group(`(${passLabel}) Split CELL.${ind} in:`, parentItem);
@@ -893,6 +962,36 @@ export function getSplitPointsPerCells(
     // dropLastCutIfRowEndFits, which is not called now.
     let pts = [];
 
+    // TODO(cell-split-into-parts): a cell that is itself a table or a grid,
+    // such as a table that is an item of a grid, is not split yet: its
+    // splitter would put its parts into the row, out of the cell (see
+    // isSplitIntoParts). Until it is, the cell is one block: it is whole
+    // in the first part when it fits there with all that is around it,
+    // otherwise the first part of the row is empty, and the row starts a new
+    // part (the second pass below), where the cell is reduced to the page if
+    // it is still taller (needsScalingInFullPage). Unlike an image, it is
+    // not reduced into the rest of the first window. The user is told
+    // about such a cell once, when a row with it is cut.
+    const cellComputedStyle = this._DOM.getComputedStyle(cell);
+    if (this.isSplitIntoParts(cell, cellComputedStyle)) {
+      if (!reportedCellsSplitIntoParts.has(cell)) {
+        reportedCellsSplitIntoParts.add(cell);
+        this._context?.layoutIssues.report({
+          kind: LAYOUT_ISSUE.unsupportedCellLayout,
+          message: 'A cell that is itself a table or a grid is not split yet. The row is cut by its other cells, and this cell is laid out as one block, reduced to fit the page if needed.',
+          element: cell,
+        });
+      }
+      const lastPartRoom = lastPart?.index === 0 ? lastPart.extra : 0;
+      const cellHeight = (part?.marginTop || 0)
+        + this.getHeight(cell)
+        + (parseFloat(cellComputedStyle.marginBottom) || 0);
+      pts = cellHeight + endExtra <= partHeight + extra + lastPartRoom ? [] : [null];
+      _isDebug(this) && console.log(`(${passLabel}) CELL.${ind} is split into parts, kept whole`, { cellHeight, partHeight, pts });
+      _isDebug(this) && console.groupEnd();
+      return { points: pts, blocker: null, middleReductions, partHeight, extra };
+    }
+
     // * Prepare children splitting long nodes
     const ch = this.getSplitChildren(cell, rowFirstPartHeight - aboveContent, fullH, parentItem);
     if (ch.length) {
@@ -914,6 +1013,7 @@ export function getSplitPointsPerCells(
         lastPartIndex: lastPart ? lastPart.index : -1,
         lastPartExtra: lastPart ? lastPart.extra : 0,
         // LEGACY(part-edges): rooms,
+        nestedSplit,
       });
     } else {
       _isDebug(this) && console.log(`(${passLabel}) empty cell #${ind}`);
@@ -1093,74 +1193,91 @@ export function getSplitPointsPerCells(
     return isPlannedWithLastPart ? current : planWithLastPart(current, lastPart);
   };
 
-  const first = planFirstPass();
-  const isFirstPartEmptyInAnyCell = emptyFirstPartIndexes(first.pass).length > 0;
-  _isDebug(this) && console.log('🧽🧽🧽🧽🧽🧽🧽 isFirstPartEmptyInAnyCell', isFirstPartEmptyInAnyCell);
+  // * Plans the row and returns the result. With startsNewPart, only the
+  // * second pass is planned: the row starts a new part.
+  const planRow = (startsNewPart = false) => {
+    const first = startsNewPart ? null : planFirstPass();
+    const isFirstPartEmptyInAnyCell = startsNewPart || emptyFirstPartIndexes(first.pass).length > 0;
+    _isDebug(this) && console.log('🧽🧽🧽🧽🧽🧽🧽 isFirstPartEmptyInAnyCell', isFirstPartEmptyInAnyCell);
 
-  let splitPointsPerCell;
-  let reductions;
-  let isFirstPartReduced = false;
-  let needsScalingInFullPage = false;
+    let splitPointsPerCell;
+    let reductions;
+    let isFirstPartReduced = false;
+    let needsScalingInFullPage = false;
 
-  if (!isFirstPartEmptyInAnyCell) {
-    first.pass = planCellsThatEndBeforeTheRow(first.pass, '•');
-    const used = planLastPartOfRow(first, planFirstPass, '•');
-    const middleReductions = getMiddleReductions(used.pass);
-    reductions = [...used.startReductions, ...middleReductions];
-    // * A block reduced to end the first part may be the last content
-    // * of its cell, and then the whole row may fit in the first window.
-    isFirstPartReduced = used.isReduced || middleReductions.some(reduction => reduction.inFirstPart);
-    splitPointsPerCell = used.pass.map(result => result.points);
-  } else {
-    // * 2nd pass: the row starts on a full page.
-    const second = planSecondPass();
-    second.pass = planCellsThatEndBeforeTheRow(second.pass, '••');
-    const used = planLastPartOfRow(second, planSecondPass, '••');
-    reductions = [...used.startReductions, ...getMiddleReductions(used.pass)];
-    splitPointsPerCell = used.pass.map(result => result.points);
-    _isDebug(this) && console.log('[••] splitPointsPerCell', splitPointsPerCell);
+    if (!isFirstPartEmptyInAnyCell) {
+      first.pass = planCellsThatEndBeforeTheRow(first.pass, '•');
+      const used = planLastPartOfRow(first, planFirstPass, '•');
+      const middleReductions = getMiddleReductions(used.pass);
+      reductions = [...used.startReductions, ...middleReductions];
+      // * A block reduced to end the first part may be the last content
+      // * of its cell, and then the whole row may fit in the first window.
+      isFirstPartReduced = used.isReduced || middleReductions.some(reduction => reduction.inFirstPart);
+      splitPointsPerCell = used.pass.map(result => result.points);
+    } else {
+      // * 2nd pass: the row starts on a full page.
+      const second = planSecondPass();
+      second.pass = planCellsThatEndBeforeTheRow(second.pass, '••');
+      const used = planLastPartOfRow(second, planSecondPass, '••');
+      reductions = [...used.startReductions, ...getMiddleReductions(used.pass)];
+      splitPointsPerCell = used.pass.map(result => result.points);
+      _isDebug(this) && console.log('[••] splitPointsPerCell', splitPointsPerCell);
 
-    for (let i = 0; i < splitPointsPerCell.length; i++) {
-      const pts = splitPointsPerCell[i];
-      if (isFirstSliceEmpty(pts) && pts.length === 1) {
-        _isDebug(this) && console.log('🧽🧽🧽🧽🧽🧽🧽 needsScalingInFullPage', splitPointsPerCell[i]);
-        splitPointsPerCell[i] = [];
-        needsScalingInFullPage = true;
+      for (let i = 0; i < splitPointsPerCell.length; i++) {
+        const pts = splitPointsPerCell[i];
+        if (isFirstSliceEmpty(pts) && pts.length === 1) {
+          _isDebug(this) && console.log('🧽🧽🧽🧽🧽🧽🧽 needsScalingInFullPage', splitPointsPerCell[i]);
+          splitPointsPerCell[i] = [];
+          needsScalingInFullPage = true;
+        }
       }
     }
+
+    // LEGACY(part-edges): the check of the last cut after the plan. The room of
+    // the last part was given only to the end of the content of each cell, so
+    // a cut was made before that end when the content above it did not fit
+    // the room of a part with a signpost, and the check took that cut away.
+    // The reductions of blocks planned for the cut stayed. planLastPartOfRow
+    // plans the last part with its room for all of its elements, with the
+    // cuts and the reductions together.
+    // // * The cells are planned with the room of the last part where their
+    // // * content ends, but a cut is made before that end when the content
+    // // * above it does not fit the room of a part with a signpost. So the last
+    // // * cut is checked on the plan (see dropLastCutIfRowEndFits).
+    // const firstPartExtra = isFirstPartEmptyInAnyCell ? movedWholeExtra : 0;
+    // // * The part where the row ends has more room when endOfRowExtra is less
+    // // * than 0.
+    // const lastPartHasMoreRoom = endOfRowExtra < 0;
+    // if (!needsScalingInFullPage && (lastPartHasMoreRoom || firstPartExtra > 0)) {
+    //   splitPointsPerCell = dropLastCutIfRowEndFits({
+    //     splitPointsPerCell,
+    //     roomsPerCell: usedPass.map(result => result.rooms),
+    //     // * The room of the last part is already in the end of the content of
+    //     // * the cells (contentEnd, planned with endOfRowExtra): it is not
+    //     // * added again.
+    //     extra: 0,
+    //     // * In the second pass the row starts a new page. When the element
+    //     // * moves there whole, its first part has no signpost above it either.
+    //     firstPartExtra,
+    //   });
+    // }
+
+    return { splitPointsPerCell, isFirstPartEmptyInAnyCell, needsScalingInFullPage, isFirstPartReduced, reductions };
+  };
+
+  // * The plan, which does not split the nested elements. When the row is
+  // * cut and a nested element was met, the pass it chose is planned again
+  // * with the nested elements split (see the nested elements above).
+  nestedSplit = { planOnly: true, blocks: new WeakSet(), found: false };
+  let result = planRow();
+  if (writesNested && nestedSplit.found) {
+    _isDebug(this) && console.log('[✖️] plan again with the nested elements split', { startsNewPart: result.isFirstPartEmptyInAnyCell });
+    nestedSplit = { done: new WeakSet() };
+    result = planRow(result.isFirstPartEmptyInAnyCell);
   }
 
-  // LEGACY(part-edges): the check of the last cut after the plan. The room of
-  // the last part was given only to the end of the content of each cell, so
-  // a cut was made before that end when the content above it did not fit
-  // the room of a part with a signpost, and the check took that cut away.
-  // The reductions of blocks planned for the cut stayed. planLastPartOfRow
-  // plans the last part with its room for all of its elements, with the
-  // cuts and the reductions together.
-  // // * The cells are planned with the room of the last part where their
-  // // * content ends, but a cut is made before that end when the content
-  // // * above it does not fit the room of a part with a signpost. So the last
-  // // * cut is checked on the plan (see dropLastCutIfRowEndFits).
-  // const firstPartExtra = isFirstPartEmptyInAnyCell ? movedWholeExtra : 0;
-  // // * The part where the row ends has more room when endOfRowExtra is less
-  // // * than 0.
-  // const lastPartHasMoreRoom = endOfRowExtra < 0;
-  // if (!needsScalingInFullPage && (lastPartHasMoreRoom || firstPartExtra > 0)) {
-  //   splitPointsPerCell = dropLastCutIfRowEndFits({
-  //     splitPointsPerCell,
-  //     roomsPerCell: usedPass.map(result => result.rooms),
-  //     // * The room of the last part is already in the end of the content of
-  //     // * the cells (contentEnd, planned with endOfRowExtra): it is not
-  //     // * added again.
-  //     extra: 0,
-  //     // * In the second pass the row starts a new page. When the element
-  //     // * moves there whole, its first part has no signpost above it either.
-  //     firstPartExtra,
-  //   });
-  // }
-
   _isDebug(this) && console.groupEnd('[✖️] getSplitPointsPerCells');
-  return { splitPointsPerCell, isFirstPartEmptyInAnyCell, needsScalingInFullPage, isFirstPartReduced, reductions };
+  return result;
 }
 
 // LEGACY(part-edges): the arguments of getSplitPointsPerCells before it took
@@ -1314,6 +1431,31 @@ export function moveSplitPointsToReductionWrappers(splitPointsPerCell, wrappers)
  *
  * @this {Node}
  */
+/**
+ * The children of an element in a cell for the plan of a row, when the
+ * element is split by its own splitter into parts (see nestedSplit in
+ * getSplitPoints). Returns null when the element is split as usual.
+ *
+ * While the row is only planned, the element is not split: its rows (the
+ * rows of a table, without the THEAD, or the items of a grid) are its
+ * children, and each of them is a block that is not split. A part of the
+ * element that is already made for this row is a block too.
+ *
+ * @this {Node}
+ */
+function getNestedSplitChildren(element, nestedSplit) {
+  if (!nestedSplit) return null;
+  if (nestedSplit.blocks?.has(element) || nestedSplit.done?.has(element)) return [];
+  if (!nestedSplit.planOnly) return null;
+  if (this.isNotBreakable(element) || !this.isSplitIntoParts(element)) return null;
+  nestedSplit.found = true;
+  const rows = this._DOM.getElementTagName(element) === 'TABLE'
+    ? [...element.rows].filter(row => this._DOM.getElementTagName(row.parentElement) !== 'THEAD')
+    : [...this._DOM.getChildren(element)];
+  rows.forEach(row => nestedSplit.blocks.add(row));
+  return rows;
+}
+
 function planFirstPartBlockerReduction({ blocker, cell }) {
   if (!blocker || !(blocker.overflow > 0)) {
     return null;

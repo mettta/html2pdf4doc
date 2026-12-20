@@ -99,11 +99,14 @@ export function paginationCutRowCells({
 
   debug && debug._ && console.log('🧿 row shell heights', shells);
 
+  // * The row is cut by the result, so a nested table or grid in a cell is
+  // * split for the pass that is used (see getSplitPointsPerCells).
   const computed = this.getSplitPointsPerCells(
     cells,
     shells,
     room,
     parentForSplit,
+    { writesNested: true },
   ) || {};
   debug && debug._ && console.log('[✖️] getSplitPointsPerCells result:', computed);
 

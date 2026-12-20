@@ -47,12 +47,45 @@ A table inside a grid cell does not have this reason: a grid is split by
 another object, so the table is the only table being split, and it is
 split with the grid row it stands in (case 06 of 2140_table_nested).
 
-A grid inside a table or inside a grid is not checked yet.
+A grid inside a table cell is split with the table row it stands in, in
+the same way (case 02 of 2370_table_grid_nested_split).
 
 The note that the reader sees only says that the case is not supported
 yet; the reason above is for the developers.
 
 Tests: `test/end2end/2000_splitters/2140_table_nested`.
+
+## A long grid inside a grid
+
+A grid inside a cell of another grid, at any depth (for example in a table
+in a grid cell), is not split, for the same reason as a table in a table
+cell: all grids are split by one object, which keeps the state of the
+current split. The same rule applies: a short inner grid is kept whole and
+placed like an image, and a longer one is replaced with the note "A long
+grid inside a grid is not supported yet." A grid is found by its style,
+not by a selector, so the inner grids are looked for only when the outer
+grid is split (`handleNestedGrids` in unsupported.js).
+
+Tests: `test/end2end/2000_splitters/2370_table_grid_nested_split`, cases 08-10.
+
+## A cell that is itself a table or a grid
+
+An item of a grid may be a table or a grid itself, not a block that holds
+one. Such a cell is not split. When the row of the grid is cut, it is cut
+by its other cells, and this cell is laid out as one block: it stays whole
+in the first piece of the row when it fits there, otherwise the row starts
+a new part, and the cell is reduced to fit the page if it is still taller.
+Unlike an image, it is not reduced into the rest of the page it starts on.
+The user is told about it in the layout issues (`unsupportedCellLayout`).
+
+Why it is not split: a table or a grid is split by a splitter that makes
+its parts next to it, in its parent. For an element inside a cell this
+works, as the parts stay in the cell. When the cell itself is split this
+way, its parts go into the row, out of the cell that the cut of the row
+works with, and the cut fails. To split such a cell, the cut of a row has
+to take the parts of the cell as its pieces.
+
+Tests: `test/end2end/2000_splitters/2370_table_grid_nested_split`, cases 05-07.
 
 ## A grid whose layout is not supported
 

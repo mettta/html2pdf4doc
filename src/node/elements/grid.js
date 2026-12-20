@@ -70,6 +70,11 @@ export default class Grid extends RowSplitter {
 
     this._debug._ && console.group('%c split Grid Node', 'background:#00FFFF', gridNode);
 
+    // * A grid inside this grid is not split: it is kept whole, or replaced
+    // * with a note when it is long (see handleNestedGrids). This is done
+    // * before anything is measured, as a note changes the heights.
+    this._node.handleNestedGrids(gridNode, { fullPageHeight });
+
     // * The hidden cells that keep the numbers of the rows of a part are not
     // * cells (see _keepNumbersInParts).
     const gridCells = this._node.getPreparedChildren(gridNode)
