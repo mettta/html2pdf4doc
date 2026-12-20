@@ -38,6 +38,18 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('r8-line-1'), 2)
         self.helper.assert_element_on_the_page(tid('r9-line-1'), 2)
 
+    def test_07(self):
+        # * Case 01 with rowspan=0: the cell spans to the end of the TBODY,
+        # * and the group of rows 8 to 10 moves whole.
+        self.helper.open_case(path_to_this_test_file_folder, '07')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_printed_pages(2)
+        self.helper.assert_element_on_the_page(tid('r7-line-3'), 1)
+        self.helper.assert_element_on_the_page(tid('span-8'), 2)
+        self.helper.assert_element_on_the_page(tid('r8-line-1'), 2)
+        self.helper.assert_element_on_the_page(tid('r10-line-1'), 2)
+
     def test_02(self):
         # * A tall row of the group is not cut: the group moves whole.
         self.helper.open_case(path_to_this_test_file_folder, '02')

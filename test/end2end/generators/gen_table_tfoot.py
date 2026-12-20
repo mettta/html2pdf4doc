@@ -29,6 +29,14 @@ def image_row(h, cls=''):
             f'<rect width="200" height="{h}" fill="#9bd"/></svg></td></tr>')
 
 
+def block_row(padding):
+    # * A block that cannot be cut and is not an image: one word under a top
+    # * padding. The slicer cannot cut it and does not plan to reduce it, so
+    # * the row is moved or reduced as a whole.
+    return ('      <tr><td>Block</td><td data-testid="image">'
+            f'<div style="padding-top:{padding}px; background:#9bd">Word</div></td></tr>')
+
+
 def tfoot_lines(n):
     lines = '<br>'.join(f'Total, line {i}' for i in range(1, n + 1))
     return f'    <tfoot><tr><td data-testid="foot">Footer</td><td>{lines}</td></tr></tfoot>\n'
@@ -249,6 +257,24 @@ cases = {
     Expected: 3 pages; row 32 on page 2; the image and the TFOOT on page 3.''',
      table(32, last=image_row(440, cls=' class="noscale"')),
      "\n    data-no-scale-selectors='.noscale'"),
+    '24': ('TFOOT under a block that cannot be cut and does not fit on page 2', '''
+    The same as case 22, with a block that cannot be cut and is not an
+    image in the last row: one word under a top padding of 420px (about
+    440px). Page 2 starts with two rows, and the row does not fit under
+    them. The slicer cannot cut it and does not reduce it, so the row would
+    move to page 3. But there the row and the TFOOT do not fit together
+    either, and the row would be reduced anyway. The room on page 2 is at
+    least 3/4 of the room on page 3, so the row is reduced on page 2.
+    Case 22 does not show this rule: the slicer reduces the image in the
+    row first, and then the rule of case 07 is used.
+    Expected: 2 pages; row 26, the block and the TFOOT on page 2.''',
+     table(26, last=block_row(420))),
+    '25': ('TFOOT under a block that cannot be cut and does not fit on page 2, little room', '''
+    The same as case 24 with 32 rows: the room for the row on page 2 is
+    less than 3/4 of the room on page 3. The row moves to page 3 with the
+    TFOOT and is reduced there to the room the TFOOT leaves.
+    Expected: 3 pages; row 32 on page 2; the block and the TFOOT on page 3.''',
+     table(32, last=block_row(420))),
 }
 
 for name, (title, comment, body, *extra) in cases.items():

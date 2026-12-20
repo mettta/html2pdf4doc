@@ -79,8 +79,11 @@ export const REASON = Object.freeze({
   tfootDoesNotFitUnderLastRow: 'tfootDoesNotFitUnderLastRow',
   // * The row and the TFOOT do not fit together even in a new part.
   rowAndTfootDoNotFitInNewPart: 'rowAndTfootDoNotFitInNewPart',
-  // * The TFOOT, with a row of the minimal height, is taller than a new part.
+  // * The TFOOT alone is as tall as a new part, or taller.
   tfootTallerThanPart: 'tfootTallerThanPart',
+  // * The TFOOT and the smallest piece of the last row do not fit in a new
+  // * part together: the TFOOT, the row, or both are too tall.
+  tfootAndRowPieceDoNotFit: 'tfootAndRowPieceDoNotFit',
   // * The content of the row cannot be reduced enough.
   rowCannotBeReducedEnough: 'rowCannotBeReducedEnough',
   // * The row and the TFOOT do not fit together in a new part either, so the

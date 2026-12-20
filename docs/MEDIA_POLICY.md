@@ -157,6 +157,13 @@ A block is media, or a box, when:
   every page. Such a height means nothing on a printed page, so it is
   removed before the layout, with a warning in the browser console, and
   the content of the cell is laid out as usual (done: `releaseTallCells`).
+  This is the only case where the set height is removed. The library does
+  not know what the author meant by the styles and the structure of the
+  document, so it keeps them wherever the layout has another way out, and
+  changes them only when there is none. A cell with a set height that fits
+  on a page keeps it: when its row has to be smaller, for example to keep
+  a TFOOT with it, the row and what must go with it are reduced as a whole,
+  as a block, not by taking the height away from the cell.
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not

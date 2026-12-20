@@ -12,7 +12,7 @@ os.makedirs(OUT, exist_ok=True)
 
 def row(i, lines=3, span=None, first_cell=True):
     text = '<br>'.join(f'<span data-testid="r{i}-line-{k}">Row {i}, line {k}</span>' for k in range(1, lines + 1))
-    if span:
+    if span is not None:
         return f'      <tr><td rowspan="{span}" data-testid="span-{i}">Span</td><td>{text}</td></tr>'
     if not first_cell:
         return f'      <tr><td>{text}</td></tr>'
@@ -69,6 +69,12 @@ cases = {
     Expected: 2 pages; row 2 on page 1; the group and the TFOOT on page 2.''',
      table([row(1), row(2), row(3, lines=10, span=3), row(4, lines=10, first_cell=False),
             row(5, lines=10, first_cell=False)], tfoot=True)),
+    '07': ('A page break inside a group of ROWSPAN=0', '''
+    The same as case 01, where the cell of row 8 has rowspan=0: it spans
+    to the end of the TBODY, rows 9 and 10. Page 1 has room for 8 rows. The
+    part must not start inside the group: rows 8 to 10 go to page 2 whole.
+    Expected: 2 pages; row 7 on page 1; rows 8, 9 and 10 on page 2.''',
+     table([row(i, span=0 if i == 8 else None, first_cell=(i < 8)) for i in range(1, 11)])),
 }
 
 for name, (title, comment, body) in cases.items():

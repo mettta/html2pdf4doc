@@ -651,11 +651,20 @@ export default class RowSplitter {
       return rowIndex - 1;
     }
     if (action === ROW_OVERFLOW_ACTION.reduceRowAndMove) {
-      // * Reduce the problematic cells to the room of a full page, then
-      // * register/update splitBottom, and reevaluate the row (rowIndex - 1).
+      // * The row is reduced only when its window is already the room of
+      // * a part that starts a page (see decideRowOverflow): the row starts
+      // * its part, and moving it gives it no more room. So the problematic
+      // * cells are reduced to that room, and the row is checked again in
+      // * the same window (rowIndex - 1). The rows after it follow it as
+      // * usual: a TFOOT that does not fit under it is kept with it
+      // * (see _keepTfootWithLastRow in table.js).
       // 🤖 Shrink only overflowing cells so the row fits the window.
       this._scaleProblematicCellsToHeight(row, fullPageHeight);
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonFull);
+      // LEGACY(reduce-in-place): a part was registered at the row. As the row
+      // already starts its part, the start went to the row after it, and
+      // that row started a new part, even when it was a TFOOT that must not
+      // be left alone.
+      // this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonFull);
       return rowIndex - 1;
     }
     return rowIndex;

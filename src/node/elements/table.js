@@ -561,11 +561,12 @@ export default class Table extends RowSplitter {
       || this._currentSplitBottom - unitTop >= this._currentPageFullPartHeight
     );
 
-    const isAccident = this._isTfootAccident({ lastRow, tfootSpan, newPartRoom });
+    const accidentReason = this._getTfootAccidentReason({ lastRow, tfootSpan, newPartRoom });
+    const isAccident = Boolean(accidentReason);
     if (isAccident) {
       this._record(DECISION.tfootAccident, {
         row: lastRow,
-        reason: REASON.tfootTallerThanPart,
+        reason: accidentReason,
         level: 'warning',
         values: { tfootSpan, newPartRoom },
       });
@@ -588,7 +589,7 @@ export default class Table extends RowSplitter {
       if (cutIndex !== null) {
         // * The piece of the row that goes with the TFOOT starts the last part.
         this._currentTableTfootAccident = isAccident;
-        isAccident && this._warnTfootAccident();
+        isAccident && this._warnTfootAccident(accidentReason);
         return cutIndex;
       }
       if (!isAccident && this._reduceLastRowForTfoot({ lastRow, rowTop, roomWithTfoot })) {
@@ -615,7 +616,7 @@ export default class Table extends RowSplitter {
     }
 
     if (isAccident) {
-      return this._startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes });
+      return this._startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes, reason: accidentReason });
     }
 
     // * 3 and 4.
@@ -715,7 +716,12 @@ export default class Table extends RowSplitter {
         level: 'warning',
         values: { room },
       });
-      return this._startTfootAccident({ lastRowIndex, isBestWindow: true, splitStartRowIndexes });
+      return this._startTfootAccident({
+        lastRowIndex,
+        isBestWindow: true,
+        splitStartRowIndexes,
+        reason: REASON.rowCannotBeReducedEnough,
+      });
     }
     this._currentTableTfootScaledRows.add(lastRow);
     this._record(DECISION.lastRowReducedForTfoot, {
@@ -726,6 +732,26 @@ export default class Table extends RowSplitter {
     this._debug._ && console.log('🦶 TFOOT does not fit: reduce the last row to the room the TFOOT leaves', { room });
     this._scaleProblematicCellsToHeight(lastRow, room, this._getRowShellHeights(lastRow));
     return lastRowIndex;
+  }
+
+  _getTfootAccidentReason({ lastRow, tfootSpan, newPartRoom }) {
+    // * Whether the TFOOT leaves no useful room for a row even in a part on
+    // * a new page (see _isTfootAccident), and why: the reason tells the user
+    // * what to change.
+    // * - The TFOOT alone takes the whole part: it is too tall in any case.
+    // * - Otherwise the TFOOT and the smallest piece of the last row do not fit
+    // *   together. This is the rule of the accident itself, so it says no more
+    // *   than is known: the TFOOT may be tall, or the row may have a large
+    // *   smallest piece, such as a cell with a set height, which is kept
+    // *   (see docs/MEDIA_POLICY.md).
+    // * Returns null when it is not an accident.
+    if (tfootSpan >= newPartRoom) {
+      return REASON.tfootTallerThanPart;
+    }
+    if (this._isTfootAccident({ lastRow, tfootSpan, newPartRoom })) {
+      return REASON.tfootAndRowPieceDoNotFit;
+    }
+    return null;
   }
 
   _isTfootAccident({ lastRow, tfootSpan, newPartRoom }) {
@@ -797,7 +823,7 @@ export default class Table extends RowSplitter {
     return true;
   }
 
-  _startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes }) {
+  _startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes, reason }) {
     // * Step 5, the accident: the last row and the TFOOT take a page of their
     // * own as one block. The row starts the last part, unless it already
     // * starts a part on a new page. If it is row 0, the table moves there whole.
@@ -807,22 +833,36 @@ export default class Table extends RowSplitter {
     // * Returns the index to continue from.
     // * The row is not measured again as a usual row (see _moveLastRowForTfoot).
     this._currentTableTfootAccident = true;
-    this._warnTfootAccident();
+    this._warnTfootAccident(reason);
     if (!isBestWindow) {
       this._registerPageStartAt(lastRowIndex, splitStartRowIndexes, 'TFOOT accident: the last row and the TFOOT take a page of their own');
     }
     return lastRowIndex;
   }
 
-  _warnTfootAccident() {
+  _warnTfootAccident(reason) {
     // TODO: record the accident in the journal of the split decisions.
+    // * The warning says why the TFOOT does not fit with the last row (see
+    // * _getTfootAccidentReason), so that the user knows what to change.
+    const why = {
+      [REASON.tfootTallerThanPart]: 'The footer of a table (TFOOT) is taller than a page, '
+        + 'so it cannot stay on one page with the last rows of the table.',
+      [REASON.tfootAndRowPieceDoNotFit]: 'The footer of a table (TFOOT) and the smallest piece '
+        + 'of the last row do not fit on one page together.',
+      [REASON.rowCannotBeReducedEnough]: 'The last row of a table cannot be reduced enough '
+        + 'to keep the footer (TFOOT) under it on one page.',
+    }[reason] || 'The footer of a table (TFOOT) cannot stay on one page with the last rows of the table.';
     console.warn(
-      '[HTML2PDF4DOC] The footer of a table (TFOOT) is so tall that it leaves no room for the rows on a page. '
+      `[HTML2PDF4DOC] ${why} `
       + 'We made the last part of the table smaller to fit on the page. Check out how it looks! '
-      + 'It might make sense to fix this with styles or reduce the footer.',
+      + 'It might make sense to fix this with styles, or to make the footer or the last row lower.',
       this._currentElement,
     );
   }
+  // LEGACY(tfoot-accident-reason): one text for every accident.
+  // '[HTML2PDF4DOC] The footer of a table (TFOOT) is so tall that it leaves no room for the rows on a page. '
+  // + 'We made the last part of the table smaller to fit on the page. Check out how it looks! '
+  // + 'It might make sense to fix this with styles or reduce the footer.',
 
   _fitBlockParts({ parts, partTables, splitStartRowIndexes }) {
     // * Some parts of the table are taller than their page and cannot be

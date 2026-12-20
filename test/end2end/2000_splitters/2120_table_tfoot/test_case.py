@@ -7,7 +7,13 @@ from test.end2end.helpers.helper import Helper, case_url
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 
-TFOOT_WARNING = 'The footer of a table (TFOOT) is so tall'
+# * The warning of a TFOOT accident says why the TFOOT does not fit with the
+# * last row (see _getTfootAccidentReason in table.js): the TFOOT alone is
+# * taller than a page, or the TFOOT and the smallest piece of the last row
+# * do not fit together. Each case checks the reason it has.
+TFOOT_WARNING = 'The footer of a table (TFOOT)'
+TFOOT_TALLER_THAN_PAGE = 'The footer of a table (TFOOT) is taller than a page'
+TFOOT_AND_ROW_PIECE = 'The footer of a table (TFOOT) and the smallest piece of the last row do not fit'
 
 
 def tid(name):
@@ -124,7 +130,7 @@ class Test(BaseCase):
         # * Accident: a TFOOT taller than a page. The last part of the table
         # * is reduced as a whole, and the user is warned.
         self.open_case_with_logs('09')
-        self.assert_tfoot_warning()
+        self.assert_tfoot_warning(TFOOT_TALLER_THAN_PAGE)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
         self.helper.assert_printed_pages(2)
@@ -135,7 +141,7 @@ class Test(BaseCase):
     def test_10(self):
         # * Accident with a table of one row: the whole table is reduced.
         self.open_case_with_logs('10')
-        self.assert_tfoot_warning()
+        self.assert_tfoot_warning(TFOOT_AND_ROW_PIECE)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(1)
         self.helper.assert_printed_pages(1)
@@ -146,7 +152,7 @@ class Test(BaseCase):
         # * Accident under a piece of a row that starts a page: the piece is
         # * not cut again, it is reduced together with the TFOOT.
         self.open_case_with_logs('11')
-        self.assert_tfoot_warning()
+        self.assert_tfoot_warning(TFOOT_AND_ROW_PIECE)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
         self.helper.assert_printed_pages(2)
@@ -158,7 +164,7 @@ class Test(BaseCase):
         # * The last row has nothing to reduce, and the TFOOT still does not
         # * fit under it: an accident, the last part is reduced as a whole.
         self.open_case_with_logs('12')
-        self.assert_tfoot_warning()
+        self.assert_tfoot_warning(TFOOT_AND_ROW_PIECE)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
         self.helper.assert_printed_pages(2)
@@ -182,7 +188,7 @@ class Test(BaseCase):
         # * table is one block that is not split again, and it moves to the
         # * next page whole.
         self.open_case_with_logs('14')
-        self.assert_tfoot_warning()
+        self.assert_tfoot_warning(TFOOT_AND_ROW_PIECE)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
         self.helper.assert_printed_pages(2)
@@ -204,7 +210,7 @@ class Test(BaseCase):
     def test_16(self):
         # * Case 09 without signposts: the last part gets a whole page.
         self.open_case_with_logs('16')
-        self.assert_tfoot_warning()
+        self.assert_tfoot_warning(TFOOT_TALLER_THAN_PAGE)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)
         self.helper.assert_printed_pages(2)
@@ -293,6 +299,28 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('image'), 3)
         self.helper.assert_element_on_the_page(tid('foot'), 3)
 
+    def test_24(self):
+        # * A row that cannot be cut and does not fit on page 2, and would be
+        # * reduced on page 3 anyway: with enough room on page 2, it is
+        # * reduced there.
+        self.helper.open_case(path_to_this_test_file_folder, '24')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_printed_pages(2)
+        self.helper.assert_element_on_the_page(tid('row-26'), 2)
+        self.helper.assert_element_on_the_page(tid('image'), 2)
+        self.helper.assert_element_on_the_page(tid('foot'), 2)
+
+    def test_25(self):
+        # * Case 24 with little room on page 2: the row moves with the TFOOT.
+        self.helper.open_case(path_to_this_test_file_folder, '25')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        self.helper.assert_printed_pages(3)
+        self.helper.assert_element_on_the_page(tid('row-32'), 2)
+        self.helper.assert_element_on_the_page(tid('image'), 3)
+        self.helper.assert_element_on_the_page(tid('foot'), 3)
+
     def open_case_with_logs(self, n):
         # * The usual way to open a case reads the console logs to check
         # * for errors, and reading them clears them. This one leaves them
@@ -301,11 +329,13 @@ class Test(BaseCase):
         self.wait_for_ready_state_complete()
         self.assert_no_404_errors()
 
-    def assert_tfoot_warning(self):
+    def assert_tfoot_warning(self, reason):
+        # * reason: the start of the text of the warning for the reason of the
+        # * accident in this case.
         logs = self.helper.get_all_console_logs()
         assert not [log for log in logs if log['level'] == 'SEVERE'], logs
-        assert [log for log in logs if TFOOT_WARNING in log['message']], \
-            'no warning about the tall TFOOT'
+        assert [log for log in logs if reason in log['message']], \
+            f'no warning about the TFOOT accident with the reason: {reason}'
 
     def assert_no_tfoot_warning(self):
         logs = self.helper.get_all_console_logs()
