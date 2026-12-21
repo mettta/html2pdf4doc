@@ -55,6 +55,12 @@ const reportedCellsSplitIntoParts = new WeakSet();
  *   caller checked whether the last part fits in the part before it (see
  *   dropLastCutIfRowEndFits). No caller asks for it now: the last part is
  *   planned with its room (lastPartIndex, lastPartExtra).
+ * @param {number} [startsPartHeight] - The room of the content of rootNode
+ *   in a part that starts with it, on a new page: the room an element that
+ *   starts rootNode gets when it moves there whole. A table or a grid that
+ *   is split by its own splitter and does not fit its first part moves
+ *   whole, and it needs this room to size its parts (see firstFullPageHeight
+ *   in getSplitChildren). By default, fullPageHeight.
  * @param {Object} [nestedSplit] - How an element inside rootNode that is
  *   split by its own splitter into parts next to it (a table, a grid, see
  *   isSplitIntoParts) is treated. Such a splitter writes the page: it makes
@@ -87,6 +93,7 @@ export function getSplitPoints({
   lastPartIndex = -1,
   lastPartExtra = 0,
   // LEGACY(part-edges): rooms,
+  startsPartHeight = fullPageHeight,
   nestedSplit,
 
   points = [],
@@ -519,10 +526,40 @@ export function getSplitPoints({
     // * from the top of the content of the root, so contentTop is added back.
     // * A nested element that is split into parts is split only when the
     // * row is cut, not while it is planned (see nestedSplit above).
+    // * In the plan, a nested table moves whole to the next part when it
+    // * cannot keep its first row in this one: a part of a table that does
+    // * not end it has a signpost below it, and the plan, which walks the rows
+    // * as blocks, does not count it (see the nested elements in
+    // * getSplitPointsPerCells). Without this, the plan could find that the
+    // * table starts here while its splitter then moves it: the row would go
+    // * to a new page after the elements in the other cells were already
+    // * split for this window.
+    if (nestedSplit?.planOnly && points.at(-1) !== currentElement
+      && nestedTableMovesWhole.call(this, currentElement, getNormalizedBottomWithMarginCached, floater)) {
+      _isDebug(this) && console.log('[getSplitPoints] the nested table moves to the next part in the plan', currentElement);
+      if (registerPoint(currentElement)) {
+        return finalize();
+      }
+    }
+
+    // * An element that starts rootNode and moves whole to its next part
+    // * leaves the first part of rootNode empty, so rootNode starts a part on
+    // * a new page (see registerPoint): the element gets the room of such
+    // * a part (startsPartHeight), not the room of a part where rootNode goes
+    // * on. In a cell of a row they differ by what is above the content of
+    // * the cell, such as its top padding.
+    const nestedFirstFullPageHeight = !points.length
+      && this.isSplitIntoParts(currentElement)
+      && this.findBetterPageStart(currentElement, points.at(-1), rootNode) === firstChild
+      ? startsPartHeight
+      : undefined;
     const currentElementChildren = this.getAtomicType(currentElement)
       ? []
       : getNestedSplitChildren.call(this, currentElement, nestedSplit)
-        ?? this.getSplitChildren(currentElement, floater + contentTop, fullPageHeight, rootNode);
+        ?? this.getSplitChildren(currentElement, floater + contentTop, fullPageHeight, rootNode, { firstFullPageHeight: nestedFirstFullPageHeight });
+    // LEGACY(nested-first-room): an element that moved whole sized its first
+    // part for the room of a part where rootNode goes on.
+    // : this.getSplitChildren(currentElement, floater + contentTop, fullPageHeight, rootNode);
     if (nestedSplit?.done && this.isSplitIntoParts(currentElement)) {
       currentElementChildren.forEach(part => nestedSplit.done.add(part));
     }
@@ -553,6 +590,7 @@ export function getSplitPoints({
         rootEndExtra,
         lastPartIndex,
         lastPartExtra,
+        startsPartHeight,
         nestedSplit,
 
         points,
@@ -840,14 +878,24 @@ export function getSplitPoints({
  * as blocks that are not split. This is enough to decide which pass is used
  * and where the element starts, but the parts it plans are not exact: the
  * THEAD and the signposts of the next parts of a table are not counted, and
- * a row of the element that is taller than its part cannot start it.
+ * a row of the element that is taller than its part cannot start it. The
+ * signpost below the first part of a table is counted, since the choice of
+ * the pass depends on whether the table starts in a part
+ * (see nestedTableMovesWhole).
  * Then, only when the row is cut (writesNested) and a nested element was
  * met, the pass that the plan chose is planned again with the element split,
  * once: its parts are made for the window of that pass, and the next plans
  * of the same row place them as blocks (nestedSplit.done). This costs one
  * more plan, only for the rows with a nested element.
- * If the real split leaves the first part empty, though the plan did not,
- * the second pass places the parts made for the first window as blocks.
+ * The plan may find that the element starts in the first part, while the
+ * real split needs more room there (the signpost below its first part) and
+ * moves the element whole. When the element starts its cell, the first
+ * part of the cell is then empty, and the row starts a part on a new page,
+ * in the second pass. The parts are already made then, and the second pass
+ * places them as blocks. They fit there: an element that starts its cell
+ * and moves whole is given the room of a part that starts with the row
+ * (startsPartHeight in getSplitPoints), with what is above the content of
+ * the cell. Test: 2370 case 13.
  * Two other ways were not taken: undoing the split of the element between
  * the plans (the split also cuts the rows of the element and reduces its
  * blocks, so undoing it is as hard as the split itself), and keeping
@@ -1024,6 +1072,9 @@ export function getSplitPointsPerCells(
         lastPartIndex: lastPart ? lastPart.index : -1,
         lastPartExtra: lastPart ? lastPart.extra : 0,
         // LEGACY(part-edges): rooms,
+        // * The part that starts with the row: the cell keeps what is above
+        // * its content there.
+        startsPartHeight: rowFullPageHeight - aboveContent,
         nestedSplit,
       });
     } else {
@@ -1454,6 +1505,30 @@ export function moveSplitPointsToReductionWrappers(splitPointsPerCell, wrappers)
  *
  * @this {Node}
  */
+/**
+ * Whether a nested table, in the plan of a row, cannot keep its first row in
+ * the part that ends at floater: the row and the signpost below the part do
+ * not fit there (see the plan of nested elements in getSplitPointsPerCells).
+ * Its splitter then moves it whole to the next part. A table of one row has
+ * no part without its end, so it needs no signpost.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {(element: Element) => number} getBottom - the bottom of an element
+ *   in the coordinates of floater
+ * @param {number} floater - the bottom of the current part
+ * @returns {boolean}
+ */
+function nestedTableMovesWhole(element, getBottom, floater) {
+  if (this._DOM.getElementTagName(element) !== 'TABLE') return false;
+  if (this.isNotBreakable(element) || !this.isSplitIntoParts(element)) return false;
+  const signpostHeight = parseFloat(this._config?.splitLabelHeight) || 0;
+  if (!(signpostHeight > 0)) return false;
+  const rows = [...element.rows].filter(row => this._DOM.getElementTagName(row.parentElement) !== 'THEAD');
+  if (rows.length < 2) return false;
+  return getBottom(rows[0]) + signpostHeight > floater;
+}
+
 function getNestedSplitChildren(element, nestedSplit) {
   if (!nestedSplit) return null;
   if (nestedSplit.blocks?.has(element) || nestedSplit.done?.has(element)) return [];

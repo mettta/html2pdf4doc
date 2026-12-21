@@ -31,6 +31,16 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #   not split its inner grids, so a long inner grid keeps its content and
 #   gets no note. It fails on the build where the inner grids were handled
 #   before the check of the layout of the outer grid.
+#   Case 13: a table that starts a cell and moves whole to the part where
+#   the row starts a new page gets the room of that part, with the top
+#   padding of the cell above it. It fails on the build where the table
+#   got the room of a part where the row goes on.
+#   Cases 14-16: two tables in one grid row, where only one of them cannot
+#   keep its first row with the signpost on the page: the plan moves the
+#   row before anything is split, whatever the order of the cells. Cases 14
+#   and 15 fail on the build where the plan did not count the signpost.
+#   Case 17 guards the order of the grouping of grid cells into rows and the
+#   notes that replace long inner grids: no build is known where it fails.
 #   Case 11: a nested table is split only for the plan of its row that is
 #   used. On the build where it was split while the row was planned, it
 #   stood in two parts on one page.
@@ -162,3 +172,60 @@ class Test(BaseCase):
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
         assert [i for i in issues if i['kind'] == 'unsupportedGridLayout' and i['testId'] == 'grid'], issues
+
+    def test_13(self):
+        # * The table moves whole with the row to page 2, under the top
+        # * padding of the cell: rows 1-20 and their signpost on page 2.
+        self.helper.open_case(path_to_this_test_file_folder, '13')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('n1'), 2)
+        self.helper.assert_element_on_the_page(tid('n20'), 2)
+        self.helper.assert_element_on_the_page(tid('n21'), 3)
+        self.helper.assert_element_on_the_page('//*[@html2pdf4doc-flag-bottom-signpost]', 2)
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
+
+
+    def check_two_tables(self, case, page):
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('a1'), page)
+        self.helper.assert_element_on_the_page(tid('a2'), page)
+        self.helper.assert_element_on_the_page(tid('b1'), page)
+        # * No signpost stands in the middle of a page: each one ends a part
+        # * at the bottom of its page, so a page holds at most one pair.
+        pages_of_signposts = self.execute_script("""
+          const root = document.querySelector('html2pdf4doc-content-flow');
+          const pages = [...root.querySelectorAll('html2pdf4doc-page')].map(p => p.getBoundingClientRect().top);
+          return [...root.querySelectorAll('[html2pdf4doc-flag-bottom-signpost]')]
+            .map(e => pages.filter(t => t <= e.getBoundingClientRect().top + 0.5).length);""")
+        assert all(pages_of_signposts.count(p) <= 2 for p in pages_of_signposts), pages_of_signposts
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
+
+    def test_14(self):
+        # * Table B cannot keep its first row on page 1: the row starts page 2,
+        # * and table A is not split for page 1.
+        self.check_two_tables('14', 2)
+
+    def test_15(self):
+        # * The other order of the cells: the same.
+        self.check_two_tables('15', 2)
+
+    def test_16(self):
+        # * Both tables keep their first row on page 1.
+        self.check_two_tables('16', 1)
+
+
+    def test_17(self):
+        # * The note replaces the inner grid; the spanning cell and the cells
+        # * of its two rows stay together on page 1.
+        self.helper.open_case(path_to_this_test_file_folder, '17')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_has_text(NOTE, 'A long grid inside a grid is not supported yet.')
+        self.helper.assert_element_on_the_page(tid('span'), 1)
+        self.helper.assert_element_on_the_page(tid('v1'), 1)
+        self.helper.assert_element_on_the_page(tid('v2'), 1)
+        self.helper.assert_element_on_the_page(tid('k24'), 2)
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues

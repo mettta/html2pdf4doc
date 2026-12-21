@@ -106,7 +106,20 @@ element split for real, and the next plans of that row place its parts as
 blocks. The cost is one more plan, only for the rows with a nested element.
 The plan with rows as blocks is not exact: it does not count the THEAD and
 the signposts of the next parts of a table, and a nested row taller than its
-part cannot start it.
+part cannot start it. One question is planned exactly, because the choice
+of the pass depends on it: whether a nested table starts in the current
+part. A table keeps its first row in a part only with the signpost below
+the part, so the plan moves the table to the next part when the two do not
+fit (`nestedTableMovesWhole` in slicers.js). Otherwise the plan could find
+that the table starts in the rest of a page while its splitter moves it:
+the row would then go to a new page after the nested elements of its other
+cells were already split for the rest of the page.
+When the real split still moves a table that starts its cell (the plan
+does not count the bottom border of the table, for example), the row starts a part on
+a new page, and the parts are placed there as blocks. They fit: a nested
+element that starts its cell and moves whole gets the room of a part that
+starts with the row, with the top padding of the cell above it
+(`startsPartHeight` in `getSplitPoints`).
 
 Not taken: undoing the split of the element between the plans (the split
 also cuts rows and reduces blocks, so undoing it is as hard as the split

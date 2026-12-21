@@ -49,6 +49,7 @@ STYLE = '''  p {
     border-collapse: collapse;
   }
 
+  .nested > thead > tr > td,
   .nested > tbody > tr > td {
     padding: 0 8px;
     height: 20px;
@@ -72,10 +73,11 @@ def lines(first, last, indent=6):
     return '\n'.join(f'{" " * indent}<p data-testid="p{i}">Line {i}</p>' for i in range(first, last + 1))
 
 
-def nested_table(rows, indent=6):
+def nested_table(rows, indent=6, thead=False):
     pad = ' ' * indent
+    head = '<thead><tr><td data-testid="nh">Head</td></tr></thead>' if thead else ''
     body = ''.join(f'<tr><td data-testid="n{i}">Nested row {i}</td></tr>' for i in range(1, rows + 1))
-    return f'{pad}<table class="nested" data-testid="nested"><tbody>{body}</tbody></table>'
+    return f'{pad}<table class="nested" data-testid="nested">{head}<tbody>{body}</tbody></table>'
 
 
 def nested_grid(rows, indent=6):
@@ -94,6 +96,34 @@ def grid(content, cell_style='', grid_style=''):
     </div>
   </div>
   <div data-testid="closer">Closer</div>'''
+
+
+def two_tables(pusher, first='a', second='b'):
+    """A pusher, then a grid row of two equal cells, each holding only
+    a table of 30 rows of 20px: table a has no THEAD, table b has one.
+    `first` and `second` set their order."""
+    def table_of(tid):
+        head = f'<thead><tr><td>Head {tid}</td></tr></thead>' if tid == 'b' else ''
+        body = ''.join(f'<tr><td data-testid="{tid}{i}">{tid.upper()} row {i}</td></tr>' for i in range(1, 31))
+        return f'<table class="nested" data-testid="t{tid}">{head}<tbody>{body}</tbody></table>'
+    return f'''  <div data-testid="pusher" filler style="height: {pusher}px"></div>
+  <div class="grid" data-testid="grid" style="grid-template-columns: 1fr 1fr">
+    <div>{table_of(first)}</div>
+    <div>{table_of(second)}</div>
+  </div>
+  <div data-testid="closer">Closer</div>'''
+
+
+def grid_with_span_note(pusher):
+    """A pusher, then a grid where the first cell spans rows 1 and 2
+    (grid-row: span 2, without the numbers of the rows) and holds a line and
+    a grid of 40 rows, then 22 rows of a key and a value."""
+    rows = ''.join(f'    <div data-testid="k{i}">Key {i}</div><div>Value {i}</div>\n' for i in range(3, 25))
+    return (f'  <div data-testid="pusher" filler style="height: {pusher}px"></div>\n'
+            f'  <div class="grid" data-testid="grid">\n'
+            f'    <div data-testid="span" style="grid-row: span 2">Spanning\n{nested_grid(40)}\n    </div>\n'
+            f'    <div data-testid="v1">Value 1</div>\n    <div data-testid="v2">Value 2</div>\n'
+            f'{rows}  </div>\n  <div data-testid="closer">Closer</div>')
 
 
 def outer_table(content):
@@ -308,6 +338,74 @@ CASES = {
     whole on page 1, and a layout issue about the outer grid.
     Before, the inner grid was replaced with the note first, and the outer
     grid was kept whole after that.'''),
+    '13': dict(
+        title='Table that starts a grid cell with a top padding and moves whole: its first part has the padding above it',
+        body=('  <div data-testid="pusher" filler style="height: 410px"></div>\n'
+              + grid(nested_table(40, thead=True), 'padding-top: 40px')),
+        comment='''
+    A pusher of 410px, then a grid row whose second cell has a top padding
+    of 40px and holds only a table with a THEAD and 40 rows of 20px. Under
+    the padding 50px are left on page 1: the plan of the row, which counts
+    the rows of the table as blocks, finds that its first row (with the
+    THEAD, 40px) fits there. The table itself needs room for a signpost
+    below its part too (24px), so it moves whole, the cell has nothing on
+    page 1, and the row starts page 2, with the padding of the cell above
+    the table. The table sizes its first part for that room: 500 - 40 - 24
+    = 436px, the THEAD and 20 rows.
+    Expected: rows 1-20 and the signpost below them on page 2, row 21 on
+    page 3; nothing past the bottom of a page.
+    Before, the table sized its first part for the room of a part where the
+    row goes on, without the padding: rows 1-22 on page 2, and the signpost
+    of that part at the top of page 3.'''),
+    '14': dict(
+        title='Two tables in one grid row, one cannot keep its first row: both start on the next page',
+        body=two_tables(450),
+        comment='''
+    A pusher of 450px leaves 50px on page 1. The grid row has two cells,
+    each with only a table of 30 rows of 20px. Table A has no THEAD: its
+    first row and the signpost below its part (24px) fit in 50px. Table B
+    has a THEAD: its THEAD, first row and signpost need 64px, so it moves
+    whole, its cell has nothing on page 1, and the row starts page 2.
+    The plan of the row knows this before anything is split: a nested table
+    that cannot keep its first row with the signpost moves to the next
+    part. So table A is not split for the 50px of page 1.
+    Expected: both tables start on page 2 with row 1; the first part of
+    table A ends at the bottom of page 2.
+    Before, table A was split for page 1 first: its first part, one row,
+    stood at the top of page 2 with its signpost under it, and the rest of
+    the table started on page 3.'''),
+    '15': dict(
+        title='Two tables in one grid row, in the other order: the same layout',
+        body=two_tables(450, 'b', 'a'),
+        comment='''
+    The row of case 14 with the cells in the other order: table B first.
+    Expected: the same as case 14, the order of the cells does not matter.'''),
+    '16': dict(
+        title='Two tables in one grid row, both keep their first row: the row starts on the page',
+        body=two_tables(430),
+        comment='''
+    The row of case 14 with 70px left on page 1: both tables keep their first
+    row with the signpost there (table B needs 64px).
+    Expected: both tables start on page 1 with row 1, and go on on page 2;
+    the signposts at the bottom of page 1.'''),
+    '17': dict(
+        title='Long grid in a cell that spans two rows: replaced with a note, the rows stay together',
+        body=grid_with_span_note(300),
+        comment='''
+    The cells of a grid are grouped into rows by their places before a long
+    inner grid is replaced with a note, and the note changes the heights
+    after that (see handleNestedGrids in grid.js). A note changes the height
+    of a row, not the cells that make it: this case checks it where the
+    grouping depends most on the heights, a cell that spans two rows without
+    the numbers of the rows, so that its rows are found by its band.
+    A pusher of 300px, then a grid: the first cell spans rows 1 and 2 and
+    holds a grid of 40 rows (800px), the other cells of the two rows hold
+    one line each, and 22 rows of a key and a value follow.
+    Expected: the inner grid is replaced with the note; the spanning cell
+    and the cells of its rows on page 1, together; the grid goes on to
+    page 2; nothing past the bottom of a page.
+    This is a guard of the order of the grouping and the notes: no build
+    is known where it fails.'''),
 }
 
 if __name__ == '__main__':
