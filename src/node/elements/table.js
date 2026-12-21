@@ -577,11 +577,13 @@ export default class Table extends RowSplitter {
     // * its page: the smaller the piece of the row that goes with the TFOOT,
     // * the less the last part is reduced. When the row already starts a part
     // * on a new page, a cut would only leave a short piece alone on this page.
-    // * Rows with ROWSPAN, and rows of a ROWSPAN group, are not cut or reduced
-    // * here, as in the rest of the split.
+    // * Rows with ROWSPAN, rows of a ROWSPAN group, and no-break rows are not
+    // * cut or reduced here, as in the rest of the split.
     const mayCut = !isAccident || !isBestWindow;
     const hasSpan = this._rowHasSpan(lastRow) || this._isRowInSpanGroup(lastRow);
-    if (!this._currentTableTfootCheckedRows.has(lastRow) && !hasSpan) {
+    // LEGACY(no-break-row): only the rows of ROWSPAN were kept from the cut.
+    // if (!this._currentTableTfootCheckedRows.has(lastRow) && !hasSpan) {
+    if (!this._currentTableTfootCheckedRows.has(lastRow) && !hasSpan && !this._isRowNoBreak(lastRow)) {
       this._currentTableTfootCheckedRows.add(lastRow);
       const cutIndex = mayCut
         ? this._cutLastRowForTfoot({ lastRow, lastRowIndex, rowTop, rowBottom, splitStartRowIndexes })
@@ -798,7 +800,10 @@ export default class Table extends RowSplitter {
       table,
       splitBottom: rowTop + cutHeight,
     });
-    return this._resolveSplittableRow({ evaluation: cutEvaluation, splitStartRowIndexes, extraCapacity: 0 });
+    // * The row is cut where it stands, for the TFOOT: the rows above it stay,
+    // * and the rule of the no-hanging rows is not asked here (it could
+    // * reduce a block, which this step does not allow).
+    return this._resolveSplittableRow({ evaluation: cutEvaluation, splitStartRowIndexes, extraCapacity: 0, checkNoHanging: false });
   }
 
   _reduceLastRowForTfoot({ lastRow, rowTop, roomWithTfoot }) {
@@ -930,6 +935,36 @@ export default class Table extends RowSplitter {
     return Math.max(0, extraCapacity - tfootSpan);
   }
 
+  _getRoomOfRowCut({ row, shells, firstPartHeight, startsPartHeight, fullPageHeight, lastPartExtra = 0 }) {
+    // * The room of each piece of a cut row, for the slicer. The cut of the
+    // * row (_cutCurrentTableRow) and the question whether the row starts in
+    // * a window (_fitRowStart) take it from here, so that a reduction of
+    // * a block that the question applies is the one the cut would plan.
+    // * Each next piece starts a part with the space under the THEAD.
+    const headSpacer = this._getHeadSpacerOfRow(row, shells);
+    return {
+      first: firstPartHeight,
+      // * A part that starts with the whole row: its cells keep their top
+      // * padding, which the slicer takes from the room of the first piece
+      // * itself, so the part has no space under the THEAD.
+      startsPart: startsPartHeight,
+      goesOn: fullPageHeight - (headSpacer?.room || 0),
+      // * The part where the last row ends is the last part: it has no
+      // * signpost below it, and it draws the bottom frame of the table
+      // * (lastPartExtra is the signpost less the frame). When the signpost
+      // * is taller, the part has more room. When the frame is taller, or
+      // * the signposts are off, it has less: the frame stands below the
+      // * end of the row, as the bottom edge of a grid does.
+      lastPartExtra: Math.max(0, lastPartExtra),
+      endBelow: Math.max(0, -lastPartExtra),
+      // LEGACY(part-edges): movedWholeExtra, the room of the top signpost
+      // that a table moving whole does not have. It was given back only
+      // in the check after the plan (dropLastCutIfRowEndFits), so the
+      // first piece was planned for less room than its part has. It is
+      // now in startsPartHeight.
+    };
+  }
+
   _cutCurrentTableRow({ row, rowIndex, firstPartHeight, startsPartHeight, fullPageHeight, lastPartExtra = 0 }) {
     // * Cuts the row into pieces: the shared code cuts its cells
     // * (see paginationCutRowCells), and each piece becomes a row of its own.
@@ -940,34 +975,12 @@ export default class Table extends RowSplitter {
       return { newRows: [], isFirstPartEmptyInAnyTD: false, needsScalingInFullPage: false };
     }
     const shells = this._getRowShellHeights(row);
-    // * Each next piece starts a part with the space under the THEAD.
-    const headSpacer = this._getHeadSpacerOfRow(row, shells);
 
     const cut = this._node.paginationCutRowCells({
       cells,
       shells,
       parentForSplit: row,
-      room: {
-        first: firstPartHeight,
-        // * A part that starts with the whole row: its cells keep their top
-        // * padding, which the slicer takes from the room of the first piece
-        // * itself, so the part has no space under the THEAD.
-        startsPart: startsPartHeight,
-        goesOn: fullPageHeight - (headSpacer?.room || 0),
-        // * The part where the last row ends is the last part: it has no
-        // * signpost below it, and it draws the bottom frame of the table
-        // * (lastPartExtra is the signpost less the frame). When the signpost
-        // * is taller, the part has more room. When the frame is taller, or
-        // * the signposts are off, it has less: the frame stands below the
-        // * end of the row, as the bottom edge of a grid does.
-        lastPartExtra: Math.max(0, lastPartExtra),
-        endBelow: Math.max(0, -lastPartExtra),
-        // LEGACY(part-edges): movedWholeExtra, the room of the top signpost
-        // that a table moving whole does not have. It was given back only
-        // in the check after the plan (dropLastCutIfRowEndFits), so the
-        // first piece was planned for less room than its part has. It is
-        // now in startsPartHeight.
-      },
+      room: this._getRoomOfRowCut({ row, shells, firstPartHeight, startsPartHeight, fullPageHeight, lastPartExtra }),
       debug: this._debug,
     });
 
@@ -1052,6 +1065,23 @@ export default class Table extends RowSplitter {
       return result;
     }
 
+    // * A no-break row is not cut either: the user asked to keep it whole.
+    // * It moves to the next page as one block, and when it is taller than
+    // * a page, its cells are reduced to fit there, as a no-break cell is
+    // * (see _isRowNoBreak).
+    if (this._isRowNoBreak(row)) {
+      return this._forwardOverflowFallback({
+        rowIndex,
+        row,
+        availableRowHeight: tailWindowHeight,
+        fullPageHeight,
+        splitStartRowIndexes,
+        reasonTail: 'No-break row: move to next page',
+        reasonFull: 'No-break row: scaled TDs to full page',
+        branch: 'noBreak',
+      });
+    }
+
     // * The usual case: try to cut the row.
     if (!this._node.isSlice(row)) {
       return this._resolveSplittableRow({ evaluation, splitStartRowIndexes, extraCapacity });
@@ -1071,7 +1101,7 @@ export default class Table extends RowSplitter {
     });
   }
 
-  _resolveSplittableRow({ evaluation, splitStartRowIndexes, extraCapacity }) {
+  _resolveSplittableRow({ evaluation, splitStartRowIndexes, extraCapacity, checkNoHanging = true }) {
     // * A row that can be cut: compute the room for its first piece, cut the
     // * row, then act on the result (see _applyRowSplitResult).
     const { rowIndex, row } = evaluation;
@@ -1123,6 +1153,26 @@ export default class Table extends RowSplitter {
       'full part height': fullPageHeight,
     });
 
+    // * The room of the cut below, also for the question whether the row
+    // * starts in the window (see _fitRowStart).
+    const lastPartExtra = this._getLastPartExtraForRow(evaluation, extraCapacity);
+
+    // * A row after no-hanging rows is placed before any slicing
+    // * (see _placeRowAfterNoHangingRows in rowSplitter.js).
+    const placedIndex = checkNoHanging
+      ? this._placeRowAfterNoHangingRows({
+        evaluation,
+        firstPieceRoom,
+        splitStartRowIndexes,
+        budget,
+        rowRoom: { startsPartHeight, fullPageHeight, lastPartExtra },
+      })
+      : null;
+    if (placedIndex != null) {
+      this.logGroupEnd(`🔳 Try to split the ROW ${rowIndex} (from ${this._currentRows.length})`);
+      return placedIndex;
+    }
+
     // * The room of each piece of the row is the room of its part. The first
     // * piece ends at a cut, so it gets the window without the bottom frame
     // * of the table (firstPieceRoom above). The next pieces get the room of
@@ -1138,7 +1188,7 @@ export default class Table extends RowSplitter {
       firstPartHeight: budget.firstPartHeight,
       startsPartHeight,
       fullPageHeight,
-      lastPartExtra: this._getLastPartExtraForRow(evaluation, extraCapacity),
+      lastPartExtra,
       // LEGACY(part-edges): movedWholeExtra: rowIndex === 0 ? this._getExtraRoomOfPartThatMovesWhole() : 0,
     });
 
@@ -1157,6 +1207,77 @@ export default class Table extends RowSplitter {
 
     this.logGroupEnd(`🔳 Try to split the ROW ${rowIndex} (from ${this._currentRows.length})`);
     return updatedIndex;
+  }
+
+  // ===== No-hanging rows =====
+
+  // * The hooks of the no-hanging rows (see _placeRowAfterNoHangingRows in
+  // * rowSplitter.js). A row of a table is a TR.
+  _getCellsOfRow(row) {
+    return [...this._DOM.getChildren(row)];
+  }
+
+  _getIssueElementOfRow(row) {
+    return row;
+  }
+
+  _isRowNoHanging(row) {
+    // * A TR is no-hanging when it is marked itself, or when any of its cells
+    // * is. The structure of a table is fixed: a TR is always one row, and
+    // * the CSS of the page cannot lay out its cells in another way. All the
+    // * cells of a TR stand side by side, so for each of them the TR is the
+    // * parent that stands above and below it on the page. The rule looks
+    // * at the places of the blocks on the page, as the search of a page
+    // * start does, not at the tree of the HTML. So a mark on any cell is
+    // * a mark on the row.
+    // * A grid is different: its CSS decides where the cells go, and a row
+    // * is no-hanging only when all its cells are (see _isRowNoHanging in
+    // * grid.js).
+    return Boolean(row)
+      && (this._node.isNoHanging(row)
+        || this._getCellsOfRow(row).some(cell => this._node.isNoHanging(cell)));
+  }
+
+  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, rowRoom } = {}) {
+    // * Asks the slicer whether the first piece of the row fits in a window
+    // * of the given height, without cutting the row, as _fitRowStart in
+    // * grid.js does (see there for the details).
+    // * When the row starts in the window, the planned reductions are
+    // * applied, also of the blocks in the next pieces of the row, and the
+    // * row is then cut in the same window. So the plan here takes the room
+    // * of all the pieces from the same place as the cut (_getRoomOfRowCut,
+    // * with rowRoom from _resolveSplittableRow): the reductions it applies
+    // * are the ones the cut would plan.
+    // * Returns { startsInWindow, fitsWhole }.
+    const { row } = evaluation;
+    const shells = this._getRowShellHeights(row);
+    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
+      this._getCellsOfRow(row),
+      shells,
+      this._getRoomOfRowCut({ row, shells, firstPartHeight: windowHeight, ...rowRoom }),
+      row,
+      { minReductionRatio, isBestWindow },
+    ) || {};
+    // LEGACY(no-hanging-probe-room): only the rooms of the first piece and of
+    // a part that starts with the row, so the blocks in the next pieces were
+    // reduced for other rooms than the cut planned.
+    // const startsPartHeight = evaluation.rowIndex === 0 ? this._getRoomOfPartThatMovesWhole() : this._currentFullPartHeight;
+    // ... { first: windowHeight, startsPart: startsPartHeight } ...
+    const startsInWindow = isFirstPartEmptyInAnyCell === false;
+    if (startsInWindow) {
+      this._node.applyCellReductions(reductions);
+      this._recordBlockReductions(row, reductions);
+    }
+    const fitsWhole = Boolean(isFirstPartReduced) && Boolean(this._node.paginationBuildRowEvaluationContext({
+      rows: this._currentRows,
+      rowIndex: evaluation.rowIndex,
+      table: this._currentElement,
+      splitBottom: this._currentSplitBottom,
+    })?.fitsCurrentWindow);
+    return {
+      startsInWindow,
+      fitsWhole,
+    };
   }
 
   // ===== 📐 Metrics =====
@@ -1222,6 +1343,17 @@ export default class Table extends RowSplitter {
       index = groupEnd + 1;
     }
     this._currentTableSpanGroupStarts = groupStarts;
+  }
+
+  _isRowNoBreak(row) {
+    // * A TR that the user does not allow to split (data-no-break-selectors).
+    // * A TR is always one row of the table, so the mark is read on the TR
+    // * itself. A row with a no-break cell is kept whole by the slicer: the
+    // * cell is one block that it cannot cut (see isNotBreakable in
+    // * getSplitChildren), so the row moves or is reduced with it.
+    // * A grid row has no element of its own, and a mark on its cells works
+    // * as for a table cell.
+    return this._node.isNoBreak(row);
   }
 
   _isRowInSpanGroup(row) {
@@ -1674,10 +1806,11 @@ export default class Table extends RowSplitter {
       return false;
     }
     this._currentTableTfootReduceHereTriedRows.add(row);
-    // * Rows with ROWSPAN are not reduced here, as in the rest of the split.
+    // * Rows with ROWSPAN and no-break rows are not reduced here, as in the
+    // * rest of the split.
     // * A row that already starts its part has no better place to go.
     const partStart = this._getPartStartOfRow(rowIndex, splitStartRowIndexes, this._currentMovedWhole ? 0 : -1);
-    if (this._rowHasSpan(row) || this._isRowInSpanGroup(row) || rowIndex === partStart) {
+    if (this._rowHasSpan(row) || this._isRowInSpanGroup(row) || this._isRowNoBreak(row) || rowIndex === partStart) {
       return false;
     }
     const table = this._currentElement;

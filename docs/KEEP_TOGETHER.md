@@ -1,0 +1,99 @@
+# Content that stays together
+
+A user can ask the library to keep content together across a page break
+with two signals:
+
+- `data-no-hanging-selectors`: the element must not stay alone at the
+  bottom of a page. It introduces what follows it, such as a heading or
+  the label of a field, and must not be separated from it. The headings
+  H1-H6 are no-hanging by default.
+- `data-no-break-selectors`: the element must not be cut between pages.
+  It moves to the next page whole, and it is reduced only when it is
+  taller than a page (see [MEDIA_POLICY.md](MEDIA_POLICY.md), the type
+  `protected`).
+
+This note says how the two signals work in the flow of the page and in the
+rows of tables and grids, and why.
+
+## No-hanging in the flow of the page
+
+"Must not be the last element on a page" is only the means: the purpose is
+to keep the element with the content after it. When the rule cannot be
+kept in full, it is broken as close to its purpose as possible. If a chain
+of no-hanging elements cannot go to the next page whole with the content
+after it, the break goes above the last element of the chain: the one that
+introduces the content stays with it.
+
+An element that ends its parent (its last child, through several levels)
+passes the mark to the outermost such parent, so that the parent is not
+left at the end of a page either.
+
+A page break asked by the user does not take the no-hanging rule into
+account (see [PAGE_BREAKS.md](PAGE_BREAKS.md)).
+
+## No-hanging rows of tables and grids
+
+A row that does not fit on the page and whose row above is no-hanging is
+placed by the same steps in a table and in a grid:
+
+1. The start of the row fits on the page: the row is cut as usual, and the
+   no-hanging row is not separated from it.
+2. Otherwise the chain of no-hanging rows above it moves to the next page
+   with the row.
+3. When the chain cannot move whole (the table or the grid already starts
+   at the top of the page, so on the next page it would meet the same
+   situation), the chain breaks above its last row, which goes on with
+   the row it introduces.
+4. When a single no-hanging row starts the page and the row after it does
+   not fit under it even with the usual reduction, an image or another
+   block that cannot be cut at the start of that row is reduced more than
+   usual, with a warning. If that does
+   not help, the no-hanging row may stay alone, with a warning.
+
+When the first row of a table or a grid is no-hanging and the row after
+it moves on, the whole table or grid moves to the next page, if it starts
+below the top of its page.
+
+What makes a row no-hanging is different in a table and in a grid.
+
+**A table.** A TR is no-hanging when it is marked itself, or when any of
+its cells is. The structure of a table is fixed: a TR is always one row,
+and the CSS of the page cannot lay out its cells in another way. All the
+cells of a TR stand side by side, so for each of them the TR is the block
+above and below it on the page. The rule looks at the places of the
+blocks on the page, not at the tree of the HTML, so a mark on any cell is
+a mark on its row.
+
+**A grid.** A row of a grid is not an element: it is a set of items that
+the CSS of the page puts side by side, and another style can lay out the
+same markup in another way. A row is no-hanging only when all its items
+are. For example, a table-like view (as in StrictDoc) turns a block that
+was a whole line into a label, a key next to its field in the same row.
+The mark of the key still asks to keep it with what follows, and what
+follows is its field, in the same row. If one marked item made the whole
+row no-hanging, the row with the field would be kept with the next row,
+which the author did not ask for. The library does not control the CSS,
+so it does not guess which item is the key: a marked item next to an empty
+one does not make the row no-hanging either.
+
+Tests: `test/end2end/2000_splitters/2170_table_no_hanging`,
+`test/end2end/2000_splitters/2270_grid_no_hanging`.
+Code: `_placeRowAfterNoHangingRows` in `src/node/elements/rowSplitter.js`,
+`_isRowNoHanging` in `table.js` and `grid.js`.
+
+## No-break rows of tables and grids
+
+**A cell** of a table or an item of a grid with the no-break mark is one
+block that the row cannot be cut through, so the row is kept whole with
+it: it moves to the next page, and it is reduced only when it is taller
+than a page.
+
+**A TR** with the no-break mark is kept whole in the same way, as the rows
+of a ROWSPAN group are. It is not cut for the TFOOT either: when the TFOOT
+does not fit under it, the row moves to the next page with the TFOOT.
+
+**A row of a grid** has no element of its own to mark. The mark on its
+items works as for a table cell.
+
+Tests: `test/end2end/2000_splitters/2175_table_no_break`.
+Code: `_isRowNoBreak` in `src/node/elements/table.js`.

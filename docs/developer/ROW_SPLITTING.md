@@ -29,7 +29,8 @@ Done:
   points as if the blocks were already reduced, by measuring the cell with
   a first window larger by the planned reduction. The caller applies the
   reductions when it decides to cut the row (`paginationCutRowCells`), or
-  when the grid decides that a row starts on this page (`_fitGridRowStart`).
+  when a table or a grid decides that a row starts on this page
+  (`_fitRowStart`).
   Before, a grid row that was only asked where it could start had its block
   reduced for a full page, and then reduced again where it ended up.
 - The decision whether a block that cannot be split is reduced into the
@@ -49,7 +50,7 @@ Still mixed:
 - Measuring a cell asks it for its children (`getSplitChildren`). For a
   nested table or `pre` this cuts it, so a row measured for one window and
   then moved to a larger one keeps nested pieces cut for the smaller window
-  (see the comment on `_fitGridRowStart` in `grid.js`).
+  (see the comment on `_fitRowStart` in `grid.js`).
 - When a reduction makes the whole table fit, the table has no way to say
   so. The page layout measured the table before, saw that it does not fit,
   and has to measure it again when splitting returns no parts

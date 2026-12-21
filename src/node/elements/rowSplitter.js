@@ -1,6 +1,7 @@
 import * as Logging from '../../utils/logging.js';
 import * as Paginator from './structuredElementPaginator.js';
 import { DECISION } from '../../journal/decisions.js';
+import { LAYOUT_ISSUE } from '../../journal/layoutIssues.js';
 import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
 import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 import { runSteps, runStepsWithPauses } from '../../utils/steps.js';
@@ -585,6 +586,183 @@ export default class RowSplitter {
     return room + this._getExtraBottomRoomOfRow(rowIndex);
   }
 
+  // ===== No-hanging rows =====
+
+  // * A no-hanging row (for example, a field label or a heading) introduces
+  // * the content after it and must not be separated from that content.
+  // * See the no-hanging note in pages.js for the meaning of the rule.
+  // * The same for tables and grids. What makes a row no-hanging differs
+  // * (_isRowNoHanging): a TR or any of its cells in a table, all the cells
+  // * of the row in a grid. The other hooks of the element: _fitRowStart,
+  // * _getCellsOfRow, _getIssueElementOfRow.
+  // *
+  // * Called for a row that does not fit in the current window.
+  // * When the row right before it is no-hanging and on the same page,
+  // * this decides where the row goes, in this order:
+  // * 1. The first piece of the row fits in the current window:
+  // *    the row is sliced as usual, and nothing is separated.
+  // *    The slicer may reduce the element the row starts with to make it fit,
+  // *    if it is an atomic element, such as an image (see getAtomicType),
+  // *    and the rules of its type allow it, as in the main flow
+  // *    (see canReduceBlockIntoSpace).
+  // *    The slicer is asked only when the window has room for the least
+  // *    piece of the row (two lines of text in a grid, _minGridRowContentLines;
+  // *    _getMinRowHeight in a table). A smaller window is too little for any
+  // *    content: the row goes on, and nothing is reduced into it, not even
+  // *    an image.
+  // * 2. The no-hanging rows can move: the whole chain of them moves
+  // *    to the next page, and the split loop measures the chain and the row
+  // *    again in the new window. There the chain starts the window,
+  // *    so this method runs again for the row and goes on with step 1 or 3.
+  // * 3. The chain cannot stay whole with the row: break it above its last
+  // *    no-hanging row. The rows above stay on this page, and the last
+  // *    no-hanging row, the one that introduces the row, goes to the next page
+  // *    with it. The split loop measures them again there, with step 1 or 4.
+  // *    This needs at least one row above the last no-hanging row in this part.
+  // *    When half of a page or more is left under the chain, step 1 has already
+  // *    reduced the image into that space, so the break happens only with less
+  // *    than half of a page under the chain. Then the space left under the rows
+  // *    above is less than half of a page plus the last no-hanging row that moves.
+  // * 4. One no-hanging row starts the window, and the row does not fit under it
+  // *    even with the usual reduction. This happens with a tall no-hanging row.
+  // *    Keeping the row with the no-hanging row is worth more than the size
+  // *    of what is reduced, so the slicer reduces the atomic element the row
+  // *    starts with beyond the usual limit, with a warning.
+  // *    If this does not help, or the row starts with text, the row is sliced
+  // *    as usual and moves to the next page, with a warning. The no-hanging
+  // *    row stays where it was.
+  // *
+  // * A row with a block that must keep its size (isNoScaleBlock) moves on
+  // * with only the last no-hanging row before it (see findNoScalePageStart
+  // * for the same rule in the main flow): the block is not reduced in step 1
+  // * unless the window is already the largest it can get, step 2 is
+  // * skipped, and the chain breaks in step 3. Under a no-hanging row that
+  // * starts the window (step 4), the block is reduced to fit: moving on
+  // * would give it no more room.
+  // *
+  // * When the no-hanging rows have moved (step 2 or 3) and the row then
+  // * moves alone anyway (the last case of step 4), the moved rows form
+  // * a part of their own. The page layout places grid parts by their size,
+  // * and this part still fits where it was, so it stays there.
+  // * The result is the same as if the rows had not moved.
+  // * TODO(no-hanging-table): a part of a table has signposts, which the
+  // * rows had no room for where they were. Not checked yet.
+  // *
+  // * The decision is made before slicing, because slices are sized
+  // * for the window they are cut for. If the rows moved after slicing,
+  // * the first slice would carry their height on top of a full page,
+  // * overflow, and the overflow handler would cut the no-hanging rows off again.
+  // *
+  // * Returns the index for the split loop to continue from,
+  // * or null when the row is sliced as usual.
+  // * rowRoom: what the element needs to plan the row in _fitRowStart with
+  // * the same room as its cut (a table gives it, a grid builds it itself).
+  _placeRowAfterNoHangingRows({ evaluation, firstPieceRoom, splitStartRowIndexes, budget, rowRoom }) {
+    const { rowIndex, row } = evaluation;
+    const rows = this._currentRows;
+    const currentPartStart = this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0);
+    const previousRowIsOnThisPage = rowIndex - 1 >= currentPartStart;
+    if (!previousRowIsOnThisPage || !this._isRowNoHanging(rows?.[rowIndex - 1])) {
+      return null;
+    }
+
+    // * The window has room for the least piece of the row
+    // * (insufficientRemainingWindow is not set), see step 1.
+    const canAskSlicer = !budget.insufficientRemainingWindow;
+
+    // * 1. The row starts on this page.
+    const rowStart = canAskSlicer ? this._fitRowStart(evaluation, firstPieceRoom, { rowRoom }) : null;
+    if (rowStart?.startsInWindow) {
+      return rowStart.fitsWhole ? rowIndex - 1 : null;
+    }
+
+    const keepsSize = this._getCellsOfRow(row).some(cell => this._node.isNoScaleBlock(cell));
+
+    // * 2. Move the no-hanging rows with the row.
+    const pageStartIndex = keepsSize ? null : this._findNoHangingPageStart(rowIndex, splitStartRowIndexes);
+    if (pageStartIndex != null) {
+      this._registerPageStartAt(pageStartIndex, splitStartRowIndexes, 'No-hanging rows move to the next page with the row after them');
+      return pageStartIndex - 1;
+    }
+
+    // * 3. Break above the last no-hanging row.
+    const lastNoHangingIndex = rowIndex - 1;
+    if (lastNoHangingIndex > currentPartStart) {
+      this._registerPageStartAt(lastNoHangingIndex, splitStartRowIndexes, 'Break above the last no-hanging row');
+      return lastNoHangingIndex - 1;
+    }
+
+    // * 4. One no-hanging row starts the window.
+    const reducedRowStart = canAskSlicer
+      ? this._fitRowStart(evaluation, firstPieceRoom, { minReductionRatio: 0, isBestWindow: true, rowRoom })
+      : null;
+    if (reducedRowStart?.startsInWindow) {
+      this._record(DECISION.rowReducedBeyondLimitAfterNoHanging, { row, level: 'warning' });
+      // * The layout issue writes the warning to the console too.
+      this._node._context?.layoutIssues.report({
+        kind: LAYOUT_ISSUE.rowReducedBeyondLimitAfterNoHanging,
+        message: `A ${this._elementKind} row after a no-hanging row was reduced beyond the usual limit, so that the no-hanging row does not stay alone on a page.`,
+        element: this._getIssueElementOfRow(row),
+      });
+      // * The loop measures the row again when it fits whole now;
+      // * otherwise its first piece fits, and the row is sliced as usual.
+      return reducedRowStart.fitsWhole ? rowIndex - 1 : null;
+    }
+    // * This happens only when the no-hanging rows take almost the whole
+    // * page: under them there is no room even for the start of the row
+    // * after them. Then nothing better can be done here.
+    this._record(DECISION.noHangingRowMayStayAlone, { row: rows[rowIndex - 1], level: 'warning' });
+    this._node._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.noHangingRowMayStayAlone,
+      message: `A no-hanging ${this._elementKind} row may stay alone on a page: the row after it does not fit under it even reduced.`,
+      element: this._getIssueElementOfRow(rows[rowIndex - 1]),
+    });
+    return null;
+  }
+
+  _findNoHangingPageStart(rowIndex, splitStartRowIndexes) {
+    const rows = this._currentRows;
+    if (!Array.isArray(rows) || !(rowIndex > 0)) {
+      return null;
+    }
+
+    // * The part that ends on this page must keep at least one row.
+    // * The first part may become empty only while the element (the table or
+    // * the grid) sits in the short window at the end of a page: then the
+    // * whole element moves to the next page.
+    // * The first window is shorter than a full page only when the element
+    // * starts below the top of a page.
+    // * An element that already starts at the top of a page must stay there.
+    // * Moved to the next page, it would meet the same situation at the top
+    // * of that page and move again and again. This happens, for example,
+    // * when a chain of no-hanging rows fills almost a whole page
+    // * and leaves no space for even the start of the next row.
+    // * The no-hanging rows then stay where they are.
+    // * After the whole element moves once, the window is a full page,
+    // * so it cannot move a second time.
+    const lastPageStart = splitStartRowIndexes.at(-1);
+    const canMoveWholeElement = lastPageStart == null
+      && !this._currentMovedWhole
+      && this._currentSplitBottom < this._currentFullPartHeight;
+    const lowestStart = lastPageStart != null
+      ? lastPageStart + 1
+      : (canMoveWholeElement ? 0 : 1);
+
+    let start = rowIndex;
+    while (start > lowestStart && this._isRowNoHanging(rows[start - 1])) {
+      start -= 1;
+    }
+
+    if (start === rowIndex) {
+      return null;
+    }
+    // * Every row of the part is no-hanging, so there is no better place for the break.
+    if (start > 0 && this._isRowNoHanging(rows[start - 1])) {
+      return null;
+    }
+    return start;
+  }
+
   // ===== Overflow / Scaling =====
 
   /**
@@ -596,6 +774,7 @@ export default class RowSplitter {
    * 🤖 Geometry: preserves detailed diagnostics per branch while reusing one wiring path.
    * 🤖 Branch legend:
    * 🤖   - 'rowspan'        → table rows with ROWSPAN cells, which are not cut.
+   *   - 'noBreak'        → table rows that the user does not allow to split.
    * 🤖   - 'alreadySliced'  → rows that already carry slice markers but still overflow the window.
    * 🤖   - 'splitFailure'   → a fresh row failed to produce slices (the cut returned no pieces).
    * 🤖   - 'metricsMissing' → a grid row whose cells give no line height to plan a cut.

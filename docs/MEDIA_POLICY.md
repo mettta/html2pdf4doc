@@ -46,7 +46,10 @@ decides how the element is placed (`getAtomicType` in
 - `protected`: an element that the user does not allow to cut
   (`data-no-break-selectors`). The library does not look inside it, so it
   does not know what the element holds, and it places the element like an
-  image;
+  image. A cell of a table or of a grid with this mark keeps its row whole:
+  the row moves on with it, and it is reduced only when it is taller than
+  a page. A TR with this mark is kept whole in the same way; a row of
+  a grid has no element of its own (see [KEEP_TOGETHER.md](KEEP_TOGETHER.md));
 - `unimplemented`: an element that the library knows but has no way to cut
   yet: a formula, a short table inside a table cell, an element of a form,
   an inline-block. Its text must stay readable, so it is never reduced into
@@ -359,7 +362,8 @@ takes the kind of block, with its parameters (`_blockReductionParams` in
 
 Where a block that must keep its size moves to is found by
 `findNoScalePageStart` in the main flow, and by the steps for rows after
-no-hanging rows in the grid splitter (`src/node/elements/grid.js`).
+no-hanging rows in the table and grid splitters
+(`src/node/elements/rowSplitter.js`, see [KEEP_TOGETHER.md](KEEP_TOGETHER.md)).
 
 Some reductions are not decided by the policy:
 

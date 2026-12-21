@@ -158,8 +158,8 @@ export default class Pages {
   // * the last one, which introduces the content, stays with that content.
   // * A break higher in the chain is also allowed when needed.
   // * The main flow does this in findBetterPageStart (node/modules/pagebreaks.js),
-  // * and the grid splitter does it for no-hanging grid rows
-  // * in _placeRowAfterNoHangingRows (node/elements/grid.js).
+  // * and the table and grid splitters do it for no-hanging rows
+  // * in _placeRowAfterNoHangingRows (node/elements/rowSplitter.js).
   // *
   // * Each matching element gets the noHanging mark. If the element ends
   // * its parent (it is the last child, possibly through several levels),

@@ -30,11 +30,12 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * The same, but the part could not be reduced: the signpost does not fit
   // * on the page of the part.
   bottomSignpostDoesNotFit: 'bottomSignpostDoesNotFit',
-  // * Grids: the row after a no-hanging row, such as a title, is reduced
-  // * beyond the usual limit, so that the no-hanging row does not stay alone
-  // * at the bottom of its page (see _placeRowAfterNoHangingRows in grid.js).
+  // * Tables and grids: the row after a no-hanging row, such as a title, is
+  // * reduced beyond the usual limit, so that the no-hanging row does not stay
+  // * alone at the bottom of its page (see _placeRowAfterNoHangingRows in
+  // * rowSplitter.js).
   rowReducedBeyondLimitAfterNoHanging: 'rowReducedBeyondLimitAfterNoHanging',
-  // * Grids: the row after a no-hanging row does not fit under it even
+  // * Tables and grids: the row after a no-hanging row does not fit under it even
   // * reduced: the no-hanging row may stay alone at the bottom of its page.
   noHangingRowMayStayAlone: 'noHangingRowMayStayAlone',
   // * Grids: the layout of the grid is not supported yet, so the grid is not

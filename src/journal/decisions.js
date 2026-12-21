@@ -52,8 +52,9 @@ export const DECISION = Object.freeze({
   // * is reduced as one block.
   tfootAccident: 'tfootAccident',
 
-  // * Grids: rows that must not be left at the bottom of a page, such as
-  // * a title or a field label (see _placeRowAfterNoHangingRows in grid.js).
+  // * Tables and grids: rows that must not be left at the bottom of a page,
+  // * such as a title or a field label (see _placeRowAfterNoHangingRows in
+  // * rowSplitter.js).
 
   // * The row after a no-hanging row is reduced beyond the usual limit, so
   // * that the no-hanging row does not stay alone on its page.

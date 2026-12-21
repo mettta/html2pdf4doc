@@ -388,9 +388,13 @@ are added by default.
 - An element that moves to the next page with such a chain gets less room
   in its first part: the room under the chain (`firstFullPageHeight`, passed
   from pages.js to the split of a table or grid).
-- In a grid, `_placeRowAfterNoHangingRows` (grid.js) handles rows of such
-  elements; its steps are described in the comment above it. A grid row
-  counts as no-hanging only when all its cells are.
+- In a table and in a grid, `_placeRowAfterNoHangingRows` (rowSplitter.js)
+  handles rows of such elements; its steps are described in the comment
+  above it. A TR counts as no-hanging when it is marked itself or when any
+  of its cells is: the structure of a table is fixed, and the cells of a TR
+  stand side by side. A grid row counts as no-hanging only when all its
+  cells are: the CSS of the page decides where the cells of a grid go
+  (see `_isRowNoHanging` in table.js and grid.js).
 
 ## Media and blocks that are not cut
 

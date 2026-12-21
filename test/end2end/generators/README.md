@@ -89,6 +89,10 @@ usage line at the top of such a generator describes it.
 | gen_table_grid_cell_inline_end.py | 2000_splitters/2330_table_grid_cell_inline_end |
 | gen_grid_span_rows.py | 2000_splitters/2260_grid_span_rows |
 | gen_table_base.py | 2000_splitters/2100_table_base |
+| gen_table_no_hanging.py | 2000_splitters/2170_table_no_hanging |
+| gen_table_no_break.py | 2000_splitters/2175_table_no_break |
+| gen_table_grid_nested_split.py | 2000_splitters/2370_table_grid_nested_split |
+| gen_table_grid_page_break_in_row.py | 2000_splitters/2375_table_grid_page_break_in_row |
 | gen_table_row_last_cut.py | 2000_splitters/2150_table_row_pieces_same_page (case_04, case_05; the other cases are written by hand) |
 | gen_inline_svg.py | 5000_media/5009_inline_svg |
 | gen_media_recognition.py | 5000_media/5010_media_recognition |
