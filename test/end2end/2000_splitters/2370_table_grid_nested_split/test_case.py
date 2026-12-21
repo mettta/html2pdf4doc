@@ -27,6 +27,10 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #   the rule of a table inside a table cell: a short one is kept whole and
 #   placed like an image, a long one is replaced with a note. On the build
 #   before that, the layout stopped with an error.
+#   Case 12: a grid that is kept whole (a layout that is not split yet) does
+#   not split its inner grids, so a long inner grid keeps its content and
+#   gets no note. It fails on the build where the inner grids were handled
+#   before the check of the layout of the outer grid.
 #   Case 11: a nested table is split only for the plan of its row that is
 #   used. On the build where it was split while the row was planned, it
 #   stood in two parts on one page.
@@ -145,3 +149,16 @@ class Test(BaseCase):
         count = self.execute_script(
             'return document.querySelectorAll(\'html2pdf4doc-content-flow [data-testid="nested"]\').length')
         assert count == 1, count
+
+
+    def test_12(self):
+        # * The outer grid is kept whole (named areas): its long inner grid
+        # * is not replaced with the note, it stays in the reduced grid.
+        self.helper.open_case(path_to_this_test_file_folder, '12')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_absent(NOTE)
+        self.helper.assert_element_on_the_page(tid('g40'), 1)
+        self.helper.assert_element_on_the_page(tid('closer'), 2)
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
+        assert [i for i in issues if i['kind'] == 'unsupportedGridLayout' and i['testId'] == 'grid'], issues

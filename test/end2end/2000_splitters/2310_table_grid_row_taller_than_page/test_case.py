@@ -41,6 +41,19 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="cell-a"]', 1)
         self.helper.assert_elements_order('//*[@data-testid="cell-c"]', closer)
 
+    def test_table_reduced_under_first_row(self):
+        # * A row taller than a page that does not start its part: the room
+        # * under the short first row of the first part is not smaller than
+        # * the room of a new part, so the row is reduced where it stands.
+        # * The case is described in its fixture.
+        self.helper.open_case(path_to_this_test_file_folder, 'table_reduced_under_first_row')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="row-1"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="row-2"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="row-3"]', 1)
+        self.helper.assert_element_on_the_page(closer, 2)
+
     def check_kept_row(self, case):
         # * The row stays and goes past the bottom of its page: the layout
         # * finishes, with all the content in order.

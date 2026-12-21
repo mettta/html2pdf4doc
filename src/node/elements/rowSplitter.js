@@ -651,13 +651,18 @@ export default class RowSplitter {
       return rowIndex - 1;
     }
     if (action === ROW_OVERFLOW_ACTION.reduceRowAndMove) {
-      // * The row is reduced only when its window is already the room of
-      // * a part that starts a page (see decideRowOverflow): the row starts
-      // * its part, and moving it gives it no more room. So the problematic
-      // * cells are reduced to that room, and the row is checked again in
-      // * the same window (rowIndex - 1). The rows after it follow it as
-      // * usual: a TFOOT that does not fit under it is kept with it
-      // * (see _keepTfootWithLastRow in table.js).
+      // * The row is reduced only when its window is not smaller than the
+      // * room of a part that starts a page (see decideRowOverflow): moving
+      // * the row to a new part gives it no more room. Usually the row starts
+      // * its part. It may also stand under other rows: the first part of
+      // * a table at the top of a page has no signpost above it, so under
+      // * a first row shorter than a signpost there is still as much room
+      // * as in a new part (test 2310 table_reduced_under_first_row).
+      // * In both cases the problematic cells are reduced to the room of
+      // * a new part, and the row is checked again in the same window
+      // * (rowIndex - 1). The rows after it follow it as usual: a TFOOT that
+      // * does not fit under it is kept with it (see _keepTfootWithLastRow
+      // * in table.js).
       // 🤖 Shrink only overflowing cells so the row fits the window.
       this._scaleProblematicCellsToHeight(row, fullPageHeight);
       // LEGACY(reduce-in-place): a part was registered at the row. As the row

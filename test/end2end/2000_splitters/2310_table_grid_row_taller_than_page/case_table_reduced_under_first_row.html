@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Table: a row taller than a page, reduced under a short first row</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    table { width: 100%; border-collapse: collapse; }
+    td { border: 1px solid #006; padding: 0; line-height: 18px; }
+  </style>
+</head>
+<body>
+  <!--
+    A row that does not fit and cannot be cut is moved to a new part, or,
+    when its window is not smaller than the room of a new part, reduced to
+    that room where it stands: moving it gives it no more room.
+    Usually such a row starts its part. Here it does not: the table starts
+    at the top of page 1, and its first part has no signpost above it, so
+    the window of the first part is a signpost (24px) taller than the room
+    of a new part. Row 1 is one line (about 19px), shorter than a signpost,
+    so the room under it is still not smaller than the room of a new part.
+    Row 2 holds a block that cannot be cut and is not an image, so that the
+    slicer does not reduce it: one word under a top padding of 560px,
+    taller than a page.
+    Expected: row 2 is reduced on page 1, under row 1, and row 3 follows it
+    there; the closer on page 2; nothing past the bottom of a page.
+    Before, row 2 moved to page 2 and was reduced there to the same size,
+    and row 1 was left alone on page 1.
+  -->
+  <table data-testid="table">
+    <tbody>
+      <tr><td data-testid="row-1">Row 1</td><td>Value 1</td></tr>
+      <tr><td data-testid="row-2">Block</td><td data-testid="block"><div style="padding-top: 560px; background: #9bd">Word</div></td></tr>
+      <tr><td data-testid="row-3">Row 3</td><td>Value 3</td></tr>
+    </tbody>
+  </table>
+  <div data-testid="closer">Closer</div>
+</body>
+
+</html>

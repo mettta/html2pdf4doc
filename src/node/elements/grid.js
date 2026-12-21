@@ -70,10 +70,10 @@ export default class Grid extends RowSplitter {
 
     this._debug._ && console.group('%c split Grid Node', 'background:#00FFFF', gridNode);
 
-    // * A grid inside this grid is not split: it is kept whole, or replaced
-    // * with a note when it is long (see handleNestedGrids). This is done
-    // * before anything is measured, as a note changes the heights.
-    this._node.handleNestedGrids(gridNode, { fullPageHeight });
+    // LEGACY(nested-grid-order): the grids inside were handled here, before
+    // the checks below that keep this grid whole. A long inner grid was
+    // replaced with a note, and then the outer grid was kept whole anyway.
+    // this._node.handleNestedGrids(gridNode, { fullPageHeight });
 
     // * The hidden cells that keep the numbers of the rows of a part are not
     // * cells (see _keepNumbersInParts).
@@ -220,6 +220,17 @@ export default class Grid extends RowSplitter {
       this._debug._ && console.groupEnd();
       return [];
     }
+
+    // * A grid inside this grid is not split: it is kept whole, or replaced
+    // * with a note when it is long (see handleNestedGrids). The note exists
+    // * because this splitter does not split a grid inside the one it splits.
+    // * So it is done only now, when this grid is known to be split: a grid
+    // * kept whole above keeps its inner grids as they are, with their
+    // * content. And it is done before the heights are measured below, as
+    // * a note changes them. The cells were grouped into rows above, before
+    // * the notes: a note changes the height of a row, not the cells that
+    // * make it.
+    this._node.handleNestedGrids(gridNode, { fullPageHeight });
 
     // * A grid with cells that span several rows or columns is split as any
     // * other grid. A cell that spans rows reaches below the band of the row

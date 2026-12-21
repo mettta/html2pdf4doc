@@ -84,9 +84,10 @@ def nested_grid(rows, indent=6):
     return f'{pad}<div class="inner" data-testid="nested">{cells}</div>'
 
 
-def grid(content, cell_style=''):
+def grid(content, cell_style='', grid_style=''):
     style = f' style="{cell_style}"' if cell_style else ''
-    return f'''  <div class="grid" data-testid="grid">
+    outer_style = f' style="{grid_style}"' if grid_style else ''
+    return f'''  <div class="grid" data-testid="grid"{outer_style}>
     <div>Key</div>
     <div data-testid="cell"{style}>
 {content}
@@ -293,6 +294,20 @@ CASES = {
     Before, the table was cut for the 150px of page 1 while the row was
     planned there, and on page 2 it stood in two parts, with the signposts
     between them in the middle of the page.'''),
+    '12': dict(
+        title='Long grid in a cell of a grid that is kept whole: not replaced with a note',
+        body=grid(lines(1, 10) + '\n' + nested_grid(40),
+                  grid_style="grid-template-areas: 'key cell'"),
+        comment='''
+    The grid of case 08 with named areas (grid-template-areas), a layout
+    that is not split yet: the outer grid is laid out as one block, reduced
+    to fit the page, and the user is told (a layout issue). Then nothing
+    splits the inner grid, and the reason for the note is gone: the inner
+    grid stays as it is, with its content, inside the reduced outer grid.
+    Expected: no note, the inner grid is in the document, the outer grid is
+    whole on page 1, and a layout issue about the outer grid.
+    Before, the inner grid was replaced with the note first, and the outer
+    grid was kept whole after that.'''),
 }
 
 if __name__ == '__main__':
