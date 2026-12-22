@@ -604,7 +604,7 @@ export function findLastChildParent(element, rootElement) {
  * of the page, not a break of a structure of several columns: a row is cut
  * in all its columns at once, and a break in one column has no place in the
  * others, while breaks in several columns may not match. So the meaning of
- * the signal is lost in a row, and a cut of a row that agrees with all the
+ * the break is lost in a row, and a cut of a row that agrees with all the
  * breaks of its columns would need too much complexity.
  * See docs/UNSUPPORTED.md.
  *

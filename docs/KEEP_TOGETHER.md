@@ -1,7 +1,7 @@
 # Content that stays together
 
 A user can ask the library to keep content together across a page break
-with two signals:
+with two selectors:
 
 - `data-no-hanging-selectors`: the element must not stay alone at the
   bottom of a page. It introduces what follows it, such as a heading or
@@ -12,7 +12,7 @@ with two signals:
   taller than a page (see [MEDIA_POLICY.md](MEDIA_POLICY.md), the type
   `protected`).
 
-This note says how the two signals work in the flow of the page and in the
+This note says how the two selectors work in the flow of the page and in the
 rows of tables and grids, and why.
 
 ## No-hanging in the flow of the page

@@ -104,7 +104,7 @@ not followed either.
 Why: a forced page break is a break of the flow of the page, not a break of
 a structure of several columns. A row is cut in all its columns at once, and
 a break in one column has no place in the others, while the breaks in
-several columns may not match. So the meaning of the signal is lost in a row,
+several columns may not match. So the meaning of the break is lost in a row,
 and a cut of a row that agrees with all the breaks of its columns would need
 too much complexity.
 

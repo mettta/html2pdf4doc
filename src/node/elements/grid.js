@@ -816,7 +816,7 @@ export default class Grid extends RowSplitter {
     // * its field, in the same row. If one marked cell made the whole row
     // * no-hanging, the whole row with the field would be kept with the next
     // * row, which the author did not ask for. Only when all the items of
-    // * the row are marked, the row as a whole carries the signal.
+    // * the row are marked, the row as a whole is no-hanging.
     // * (An empty cell next to a marked one is not an exception: the library
     // * does not control the CSS, so it does not guess which cell is the key.)
     return Array.isArray(row)

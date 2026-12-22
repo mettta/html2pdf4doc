@@ -12,7 +12,7 @@ from them later. They are of two kinds:
   Examples: [MEDIA_POLICY.md](MEDIA_POLICY.md),
   [PAGE_BREAKS.md](PAGE_BREAKS.md) for the page breaks a user asks for,
   [KEEP_TOGETHER.md](KEEP_TOGETHER.md) for the no-hanging and no-break
-  signals, [LAYOUT_ISSUES.md](LAYOUT_ISSUES.md) for the problems of the
+  selectors, [LAYOUT_ISSUES.md](LAYOUT_ISSUES.md) for the problems of the
   layout the user is told about, and
   [UNSUPPORTED.md](UNSUPPORTED.md) for the cases that are not supported
   yet.
