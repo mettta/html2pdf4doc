@@ -12,6 +12,9 @@ BLOCK = '//*[@data-testid="block"]'
 # * placed whole is found once in the laid out document.
 BLOCK_PARTS = '//html2pdf4doc-content-flow//*[@data-testid="block"]'
 AFTER = '//*[@data-testid="after"]'
+# * A cell set taller than a page is told to the user as a layout issue, and
+# * recorded in the journal of decisions as a warning (see releaseTallCells).
+TALL_CELL_ISSUE = 'cellHeightReleased'
 TALL_CELL_WARNING = 'is set taller than a page'
 
 
@@ -38,18 +41,17 @@ class Test(BaseCase):
         assert len(self.find_elements(BLOCK_PARTS, by=By.XPATH)) == 1, 'the block is cut into parts'
 
     def open_case_with_logs(self, n):
-        # * The usual way to open a case reads the console logs to check
-        # * for errors, and reading them clears them. This one leaves them
-        # * for assert_tall_cell_warning, which checks the errors too.
-        self.open(case_url(path_to_this_test_file_folder, n))
-        self.wait_for_ready_state_complete()
-        self.assert_no_404_errors()
+        # * The cell is checked by its record (see assert_tall_cell_warning),
+        # * not by the console: the usual way to open a case is enough.
+        self.helper.open_case(path_to_this_test_file_folder, n)
+        # LEGACY(issue-with-record): the case was opened without reading the
+        # console logs, which the check of the warning read:
+        # self.open(case_url(path_to_this_test_file_folder, n))
+        # self.wait_for_ready_state_complete()
+        # self.assert_no_404_errors()
 
     def assert_tall_cell_warning(self):
-        logs = self.helper.get_all_console_logs()
-        assert not [log for log in logs if log['level'] == 'SEVERE'], logs
-        assert [log for log in logs if TALL_CELL_WARNING in log['message']], \
-            'no warning about the tall cell'
+        self.helper.assert_layout_issue_recorded(TALL_CELL_ISSUE, text=TALL_CELL_WARNING)
 
     def test_01(self):
         self.helper.open_case(path_to_this_test_file_folder, '01')

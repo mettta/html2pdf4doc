@@ -151,6 +151,28 @@ export default class RowSplitter {
     });
   }
 
+  _reportIssue({ kind, message, row = null, element = null, reason = null, values = {}, decision = kind, ...rest }) {
+    // * A problem of the layout of the current element: the user gets it as
+    // * a layout issue, and the journal of decisions gets it as a warning
+    // * about the row, with the reason and the values (see
+    // * LayoutIssues.report). The element of the issue is the row (its first
+    // * cell in a grid), unless another one is given.
+    this._node._context?.layoutIssues.report({
+      kind,
+      message,
+      element: element || (row ? this._getIssueElementOfRow(row) : this._currentElement),
+      ...rest,
+      record: this._currentElement ? {
+        owner: this._currentElement,
+        ownerKind: this._elementKind,
+        target: row ? this._rowLabel(row) : null,
+        decision,
+        reason,
+        values,
+      } : {},
+    });
+  }
+
   _recordRowCut(row, pieces) {
     // * Each piece of a cut row gets the label of the row with its number,
     // * "row-N/K", and the cut is written to the journal.
@@ -697,12 +719,12 @@ export default class RowSplitter {
       ? this._fitRowStart(evaluation, firstPieceRoom, { minReductionRatio: 0, isBestWindow: true, rowRoom })
       : null;
     if (reducedRowStart?.startsInWindow) {
-      this._record(DECISION.rowReducedBeyondLimitAfterNoHanging, { row, level: 'warning' });
-      // * The layout issue writes the warning to the console too.
-      this._node._context?.layoutIssues.report({
+      // LEGACY(issue-with-record): the journal got its own record:
+      // this._record(DECISION.rowReducedBeyondLimitAfterNoHanging, { row, level: 'warning' });
+      this._reportIssue({
         kind: LAYOUT_ISSUE.rowReducedBeyondLimitAfterNoHanging,
         message: `A ${this._elementKind} row after a no-hanging row was reduced beyond the usual limit, so that the no-hanging row does not stay alone on a page.`,
-        element: this._getIssueElementOfRow(row),
+        row,
       });
       // * The loop measures the row again when it fits whole now;
       // * otherwise its first piece fits, and the row is sliced as usual.
@@ -711,11 +733,12 @@ export default class RowSplitter {
     // * This happens only when the no-hanging rows take almost the whole
     // * page: under them there is no room even for the start of the row
     // * after them. Then nothing better can be done here.
-    this._record(DECISION.noHangingRowMayStayAlone, { row: rows[rowIndex - 1], level: 'warning' });
-    this._node._context?.layoutIssues.report({
+    // LEGACY(issue-with-record): the journal got its own record:
+    // this._record(DECISION.noHangingRowMayStayAlone, { row: rows[rowIndex - 1], level: 'warning' });
+    this._reportIssue({
       kind: LAYOUT_ISSUE.noHangingRowMayStayAlone,
       message: `A no-hanging ${this._elementKind} row may stay alone on a page: the row after it does not fit under it even reduced.`,
-      element: this._getIssueElementOfRow(rows[rowIndex - 1]),
+      row: rows[rowIndex - 1],
     });
     return null;
   }
@@ -850,6 +873,22 @@ export default class RowSplitter {
       // be left alone.
       // this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonFull);
       return rowIndex - 1;
+    }
+    // * The row was reduced to the room of a page and still does not fit in
+    // * it (keepRow): its content cannot be reduced, for example a cell with
+    // * a set height. It stays where it is and goes past the bottom of its
+    // * page. This is a problem of the HTML, and the user is told what it is:
+    // * the validator finds the overflow of the page, and the two issues
+    // * become one (see CAUSES_OF_OVERFLOW in layoutIssues.js).
+    // * Without a row (a guard of decideRowSplitFailure) there is nothing to
+    // * tell about the HTML.
+    if (action === ROW_OVERFLOW_ACTION.keepRow && row) {
+      this._reportIssue({
+        kind: LAYOUT_ISSUE.rowTallerThanPageKept,
+        message: `A ${this._elementKind} row is taller than a page and could not be reduced to fit it, so it goes past the bottom of the page.`,
+        row,
+        values: { availableRowHeight, fullPageHeight },
+      });
     }
     return rowIndex;
   }

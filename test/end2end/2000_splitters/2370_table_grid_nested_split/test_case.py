@@ -101,6 +101,7 @@ class Test(BaseCase):
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
         assert [i for i in issues if i['kind'] == 'unsupportedCellLayout' and i['testId'] == 'nested'], issues
+        self.helper.assert_layout_issue_recorded('unsupportedCellLayout', count=1)
 
     def test_05(self):
         # * A table that is a grid item, taller than a page: whole on page 2,
@@ -128,6 +129,9 @@ class Test(BaseCase):
         self.helper.assert_element_absent(tid('nested'))
         self.helper.assert_element_has_text(NOTE, 'A long grid inside a grid is not supported yet.')
         self.helper.assert_element_on_the_page(NOTE, 1)
+        # * The user is told on the page of the note, and the journal has it.
+        self.helper.assert_layout_issue_recorded('unsupportedElementReplaced', count=1)
+        assert [i['page'] for i in self.helper.get_layout_issues() if i['kind'] == 'unsupportedElementReplaced'] == [1]
 
     def test_08(self):
         # * A long grid in a grid cell: replaced with the note.
@@ -172,6 +176,7 @@ class Test(BaseCase):
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
         assert [i for i in issues if i['kind'] == 'unsupportedGridLayout' and i['testId'] == 'grid'], issues
+        self.helper.assert_layout_issue_recorded('unsupportedGridLayout', count=1)
 
     def test_13(self):
         # * The table moves whole with the row to page 2, under the top

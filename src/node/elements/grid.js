@@ -474,10 +474,13 @@ export default class Grid extends RowSplitter {
    */
   _keepGridWhole(gridNode, reason) {
     this._node.markProtected(gridNode);
+    // * The split of this grid has not started, so the journal gets the
+    // * grid as the owner here (see LayoutIssues.report).
     this._node._context?.layoutIssues.report({
       kind: LAYOUT_ISSUE.unsupportedGridLayout,
       message: `The layout of this grid is not supported yet (${reason}). The grid is laid out as one block and reduced to fit the page if needed.`,
       element: gridNode,
+      record: { owner: gridNode, ownerKind: this._elementKind, detail: reason, values: { reason } },
     });
   }
 

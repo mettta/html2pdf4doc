@@ -55,11 +55,19 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(closer, 2)
 
     def check_kept_row(self, case):
-        # * The row stays and goes past the bottom of its page: the layout
-        # * finishes, with all the content in order.
+        # * The row stays and goes past the bottom of its page: the user gets
+        # * the overflow of that page with its cause, once; the journal has
+        # * the cause and the overflow as warnings.
         self.helper.open_case(path_to_this_test_file_folder, case)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_elements_order('//*[@data-testid="row-2"]', '//*[@data-testid="row-3"]')
+        self.helper.assert_layout_issue_recorded('rowTallerThanPageKept', text='taller than a page')
+        overflows = [i for i in self.helper.get_layout_issues()
+                     if [c for c in i['causes'] if c['kind'] == 'rowTallerThanPageKept']]
+        assert len(overflows) == 1 and overflows[0]['kind'] == 'pageOverflow', self.helper.get_layout_issues()
+        assert len(overflows[0]['causes']) == 1, overflows
+        assert not [i for i in self.helper.get_layout_issues() if i['kind'] == 'rowTallerThanPageKept'], \
+            'the cause is told inside the overflow of its page, not on its own'
 
     def test_table_padding_taller_than_page(self):
         self.check_kept_row('table_padding_taller_than_page')

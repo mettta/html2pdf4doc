@@ -237,6 +237,7 @@ class Test(BaseCase):
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
         assert [i for i in issues if i['kind'] == 'unsupportedGridLayout' and i['testId'] == 'grid'], issues
+        self.helper.assert_layout_issue_recorded('unsupportedGridLayout', count=1)
 
     def test_F2(self):
         # The cells flow by columns.

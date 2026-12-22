@@ -1,6 +1,7 @@
 import RowSplitter from './rowSplitter.js';
 import * as PartsRecorder from '../modules/parts.recorder.js';
 import { DECISION, REASON } from '../../journal/decisions.js';
+import { LAYOUT_ISSUE } from '../../journal/layoutIssues.js';
 
 // TODO(table): Unsupported features planned later
 // - colSpan/rowSpan splitting across pages (complex layout heuristics)
@@ -563,14 +564,18 @@ export default class Table extends RowSplitter {
 
     const accidentReason = this._getTfootAccidentReason({ lastRow, tfootSpan, newPartRoom });
     const isAccident = Boolean(accidentReason);
-    if (isAccident) {
-      this._record(DECISION.tfootAccident, {
-        row: lastRow,
-        reason: accidentReason,
-        level: 'warning',
-        values: { tfootSpan, newPartRoom },
-      });
-    }
+    // * The values of the accident, for the journal (see _reportTfootAccident).
+    const accidentValues = { tfootSpan, newPartRoom };
+    // LEGACY(issue-with-record): the accident was written to the journal here,
+    // where it is found, and to the console where it is started:
+    // if (isAccident) {
+    //   this._record(DECISION.tfootAccident, {
+    //     row: lastRow,
+    //     reason: accidentReason,
+    //     level: 'warning',
+    //     values: { tfootSpan, newPartRoom },
+    //   });
+    // }
 
     // * 1 and 2: the row is not moved, so they are tried first.
     // * In an accident, a cut helps when the row has other rows above it on
@@ -591,7 +596,7 @@ export default class Table extends RowSplitter {
       if (cutIndex !== null) {
         // * The piece of the row that goes with the TFOOT starts the last part.
         this._currentTableTfootAccident = isAccident;
-        isAccident && this._warnTfootAccident(accidentReason);
+        isAccident && this._reportTfootAccident({ reason: accidentReason, row: lastRow, values: accidentValues });
         return cutIndex;
       }
       if (!isAccident && this._reduceLastRowForTfoot({ lastRow, rowTop, roomWithTfoot })) {
@@ -618,7 +623,7 @@ export default class Table extends RowSplitter {
     }
 
     if (isAccident) {
-      return this._startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes, reason: accidentReason });
+      return this._startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes, reason: accidentReason, values: accidentValues });
     }
 
     // * 3 and 4.
@@ -712,17 +717,14 @@ export default class Table extends RowSplitter {
     if (this._currentTableTfootScaledRows.has(lastRow)) {
       // * The row is reduced, and the TFOOT still does not fit under it:
       // * its content could not be reduced enough. This is an accident too.
-      this._record(DECISION.tfootAccident, {
-        row: lastRow,
-        reason: REASON.rowCannotBeReducedEnough,
-        level: 'warning',
-        values: { room },
-      });
+      // LEGACY(issue-with-record): this._record(DECISION.tfootAccident, { row: lastRow,
+      //   reason: REASON.rowCannotBeReducedEnough, level: 'warning', values: { room } });
       return this._startTfootAccident({
         lastRowIndex,
         isBestWindow: true,
         splitStartRowIndexes,
         reason: REASON.rowCannotBeReducedEnough,
+        values: { room },
       });
     }
     this._currentTableTfootScaledRows.add(lastRow);
@@ -828,7 +830,7 @@ export default class Table extends RowSplitter {
     return true;
   }
 
-  _startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes, reason }) {
+  _startTfootAccident({ lastRowIndex, isBestWindow, splitStartRowIndexes, reason, values = {} }) {
     // * Step 5, the accident: the last row and the TFOOT take a page of their
     // * own as one block. The row starts the last part, unless it already
     // * starts a part on a new page. If it is row 0, the table moves there whole.
@@ -838,16 +840,18 @@ export default class Table extends RowSplitter {
     // * Returns the index to continue from.
     // * The row is not measured again as a usual row (see _moveLastRowForTfoot).
     this._currentTableTfootAccident = true;
-    this._warnTfootAccident(reason);
+    this._reportTfootAccident({ reason, row: this._currentRows[lastRowIndex], values });
     if (!isBestWindow) {
       this._registerPageStartAt(lastRowIndex, splitStartRowIndexes, 'TFOOT accident: the last row and the TFOOT take a page of their own');
     }
     return lastRowIndex;
   }
 
-  _warnTfootAccident(reason) {
-    // TODO: record the accident in the journal of the split decisions.
-    // * The warning says why the TFOOT does not fit with the last row (see
+  _reportTfootAccident({ reason, row, values }) {
+    // * The accident is a problem of the layout: the user gets it as a layout
+    // * issue, and the journal as a warning about the last row, with the
+    // * reason and the values (see _reportIssue).
+    // * The message says why the TFOOT does not fit with the last row (see
     // * _getTfootAccidentReason), so that the user knows what to change.
     const why = {
       [REASON.tfootTallerThanPart]: 'The footer of a table (TFOOT) is taller than a page, '
@@ -857,12 +861,19 @@ export default class Table extends RowSplitter {
       [REASON.rowCannotBeReducedEnough]: 'The last row of a table cannot be reduced enough '
         + 'to keep the footer (TFOOT) under it on one page.',
     }[reason] || 'The footer of a table (TFOOT) cannot stay on one page with the last rows of the table.';
-    console.warn(
-      `[HTML2PDF4DOC] ${why} `
-      + 'We made the last part of the table smaller to fit on the page. Check out how it looks! '
-      + 'It might make sense to fix this with styles, or to make the footer or the last row lower.',
-      this._currentElement,
-    );
+    this._reportIssue({
+      kind: LAYOUT_ISSUE.tfootAccident,
+      decision: DECISION.tfootAccident,
+      message: `${why} `
+        + 'We made the last part of the table smaller to fit on the page. Check out how it looks! '
+        + 'It might make sense to fix this with styles, or to make the footer or the last row lower.',
+      row,
+      element: this._currentElement,
+      reason,
+      values,
+    });
+    // LEGACY(issue-with-record): the warning went to the console only:
+    // console.warn(`[HTML2PDF4DOC] ${why} ` + 'We made the last part ...', this._currentElement);
   }
   // LEGACY(tfoot-accident-reason): one text for every accident.
   // '[HTML2PDF4DOC] The footer of a table (TFOOT) is so tall that it leaves no room for the rows on a page. '
@@ -1399,12 +1410,20 @@ export default class Table extends RowSplitter {
     const blockStart = Math.max(partStart, 0);
     if (this._currentTableBlockParts.has(blockStart)) return;
     this._currentTableBlockParts.add(blockStart);
-    this._record(DECISION.spanGroupReducedAsBlock, {
+    // LEGACY(issue-with-record): a record in the journal and a warning in the
+    // console, each on its own (_warnSpanGroupBlock):
+    // this._record(DECISION.spanGroupReducedAsBlock, { row: rows[blockStart],
+    //   reason: REASON.spanGroupTallerThanPart, level: 'warning' });
+    // this._warnSpanGroupBlock();
+    this._reportIssue({
+      kind: LAYOUT_ISSUE.spanGroupReducedAsBlock,
+      decision: DECISION.spanGroupReducedAsBlock,
+      message: 'A group of table rows joined by a cell with ROWSPAN is taller than a page. '
+        + 'We made it smaller to fit on the page. Check out how it looks! '
+        + 'It might make sense to fix this with styles or split the group.',
       row: rows[blockStart],
       reason: REASON.spanGroupTallerThanPart,
-      level: 'warning',
     });
-    this._warnSpanGroupBlock();
     const next = groupEnd + 1;
     const isTableEnd = next >= rows.length
       || (next === rows.length - 1 && this._DOM.getElementTagName(rows[next]) === 'TFOOT');
@@ -1417,6 +1436,7 @@ export default class Table extends RowSplitter {
     this._startPartAt(next, splitStartRowIndexes, 'after a ROWSPAN group that is reduced as one block');
   }
 
+  // LEGACY(issue-with-record): no longer called, see _startSpanGroupBlock.
   _warnSpanGroupBlock() {
     // TODO: record the reduced group in the journal of the split decisions.
     console.warn(

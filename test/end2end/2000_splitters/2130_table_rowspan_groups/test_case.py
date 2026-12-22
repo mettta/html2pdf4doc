@@ -6,6 +6,10 @@ from test.end2end.helpers.helper import Helper, case_url
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
+# * A ROWSPAN group taller than a page is told to the user as a layout issue,
+# * and recorded in the journal of decisions as a warning (see
+# * _startSpanGroupBlock in table.js).
+GROUP_ISSUE = 'spanGroupReducedAsBlock'
 GROUP_WARNING = 'A group of table rows joined by a cell with ROWSPAN is taller than a page'
 
 
@@ -112,15 +116,14 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('foot'), 2)
 
     def open_case_with_logs(self, n):
-        # * The usual way to open a case reads the console logs to check
-        # * for errors, and reading them clears them. This one leaves them
-        # * for the check of the warning, which checks the errors too.
-        self.open(case_url(path_to_this_test_file_folder, n))
-        self.wait_for_ready_state_complete()
-        self.assert_no_404_errors()
+        # * The group is checked by its record (see assert_group_warning),
+        # * not by the console: the usual way to open a case is enough.
+        self.helper.open_case(path_to_this_test_file_folder, n)
+        # LEGACY(issue-with-record): the case was opened without reading the
+        # console logs, which the check of the warning read:
+        # self.open(case_url(path_to_this_test_file_folder, n))
+        # self.wait_for_ready_state_complete()
+        # self.assert_no_404_errors()
 
     def assert_group_warning(self):
-        logs = self.helper.get_all_console_logs()
-        assert not [log for log in logs if log['level'] == 'SEVERE'], logs
-        assert [log for log in logs if GROUP_WARNING in log['message']], \
-            'no warning about the tall ROWSPAN group'
+        self.helper.assert_layout_issue_recorded(GROUP_ISSUE, text=GROUP_WARNING, reason='spanGroupTallerThanPart')

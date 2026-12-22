@@ -219,6 +219,53 @@ class Helper:
         self.test_case.assert_attribute(_root_, 'success')
 
     #
+    # Layout issues and the journal of decisions
+    #
+    def get_layout_issues(self) -> List[Dict]:
+        """The layout issues the user gets (HTML2PDF4DOC.getLayoutIssues),
+        without their elements, which are not plain data. A cause of an
+        overflow is inside the issue of the overflow, in `causes`."""
+        return self.test_case.execute_script(
+            'return HTML2PDF4DOC.getLayoutIssues().map(({ element, causes, ...issue }) =>'
+            ' ({ ...issue, causes: (causes || []).map(({ element, ...cause }) => cause) }))')
+
+    def get_journal_warnings(self, decision: str) -> List[Dict]:
+        """The warnings of the journal of decisions with this decision."""
+        records = self.test_case.execute_script('return HTML2PDF4DOC.getJournal()')['records']
+        return [r for r in records if r['decision'] == decision and r['level'] == 'warning']
+
+    def assert_layout_issue_recorded(self, kind: str, *, decision: str = None, reason: str = None,
+                                     text: str = None, count: int = None) -> None:
+        """A problem of the layout is told to the user and recorded: the user
+        gets a layout issue of this kind (on its own, or as a cause of an
+        overflow of its page), and the journal of decisions has it as
+        a warning (decision: the kind, unless the code names another one).
+        reason: the reason in the journal; text: a part of the message the
+        user reads; count: how many such issues. The console is not checked:
+        which issues go there is still to be decided."""
+        issues = self.get_layout_issues()
+        found = [i for i in issues if i['kind'] == kind]
+        found += [c for i in issues for c in i['causes'] if c['kind'] == kind]
+        assert found, f'no layout issue {kind}: {issues}'
+        if text is not None:
+            assert [i for i in found if text in i['message']], f'no layout issue {kind} with the text: {text}: {found}'
+        warnings = self.get_journal_warnings(decision or kind)
+        assert warnings, f'no warning {decision or kind} in the journal'
+        if reason is not None:
+            assert [r for r in warnings if r['reason'] == reason], f'no warning with the reason {reason}: {warnings}'
+        if count is not None:
+            assert len(found) == count, f'{len(found)} layout issues {kind}, expected {count}: {found}'
+            assert len(warnings) == count, f'{len(warnings)} warnings {decision or kind}, expected {count}: {warnings}'
+
+    def assert_no_layout_issue(self, kind: str, *, decision: str = None) -> None:
+        """No layout issue of this kind, and no such warning in the journal."""
+        issues = self.get_layout_issues()
+        found = [i for i in issues if i['kind'] == kind]
+        found += [c for i in issues for c in i['causes'] if c['kind'] == kind]
+        assert not found, f'unexpected layout issue {kind}: {found}'
+        assert not self.get_journal_warnings(decision or kind), f'unexpected warning {decision or kind} in the journal'
+
+    #
     # Console logs
     #
     def get_all_console_logs(self) -> List[Dict[str, str]]:

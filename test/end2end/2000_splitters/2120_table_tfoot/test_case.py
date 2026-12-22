@@ -7,13 +7,15 @@ from test.end2end.helpers.helper import Helper, case_url
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 
-# * The warning of a TFOOT accident says why the TFOOT does not fit with the
-# * last row (see _getTfootAccidentReason in table.js): the TFOOT alone is
-# * taller than a page, or the TFOOT and the smallest piece of the last row
-# * do not fit together. Each case checks the reason it has.
-TFOOT_WARNING = 'The footer of a table (TFOOT)'
-TFOOT_TALLER_THAN_PAGE = 'The footer of a table (TFOOT) is taller than a page'
-TFOOT_AND_ROW_PIECE = 'The footer of a table (TFOOT) and the smallest piece of the last row do not fit'
+# * A TFOOT accident is told to the user as a layout issue, and recorded in
+# * the journal of decisions as a warning with its reason (see
+# * _reportTfootAccident in table.js): the TFOOT alone is taller than a page,
+# * or the TFOOT and the smallest piece of the last row do not fit together.
+# * The message says the reason too. Each case checks the reason it has.
+TFOOT_ACCIDENT = 'tfootAccident'
+TFOOT_TALLER_THAN_PAGE = ('tfootTallerThanPart', 'The footer of a table (TFOOT) is taller than a page')
+TFOOT_AND_ROW_PIECE = ('tfootAndRowPieceDoNotFit',
+                       'The footer of a table (TFOOT) and the smallest piece of the last row do not fit')
 
 
 def tid(name):
@@ -322,22 +324,20 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('foot'), 3)
 
     def open_case_with_logs(self, n):
-        # * The usual way to open a case reads the console logs to check
-        # * for errors, and reading them clears them. This one leaves them
-        # * for the checks of the warning, which check the errors too.
-        self.open(case_url(path_to_this_test_file_folder, n))
-        self.wait_for_ready_state_complete()
-        self.assert_no_404_errors()
+        # * The accident is checked by its record (see assert_tfoot_warning),
+        # * not by the console: the usual way to open a case is enough.
+        self.helper.open_case(path_to_this_test_file_folder, n)
+        # LEGACY(issue-with-record): the case was opened without reading the
+        # console logs, which the check of the warning read:
+        # self.open(case_url(path_to_this_test_file_folder, n))
+        # self.wait_for_ready_state_complete()
+        # self.assert_no_404_errors()
 
     def assert_tfoot_warning(self, reason):
-        # * reason: the start of the text of the warning for the reason of the
-        # * accident in this case.
-        logs = self.helper.get_all_console_logs()
-        assert not [log for log in logs if log['level'] == 'SEVERE'], logs
-        assert [log for log in logs if reason in log['message']], \
-            f'no warning about the TFOOT accident with the reason: {reason}'
+        # * reason: the reason of the accident in this case and the start of
+        # * the text the user reads about it.
+        code, text = reason
+        self.helper.assert_layout_issue_recorded(TFOOT_ACCIDENT, reason=code, text=text)
 
     def assert_no_tfoot_warning(self):
-        logs = self.helper.get_all_console_logs()
-        assert not [log for log in logs if log['level'] == 'SEVERE'], logs
-        assert not [log for log in logs if TFOOT_WARNING in log['message']], logs
+        self.helper.assert_no_layout_issue(TFOOT_ACCIDENT)

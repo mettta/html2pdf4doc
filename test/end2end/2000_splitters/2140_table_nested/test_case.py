@@ -63,6 +63,8 @@ class Test(BaseCase):
         self.helper.assert_document_has_pages(2)
         self.helper.assert_element_absent(INNER)
         self.helper.assert_element_has_text(NOTE, 'A long table inside a table cell is not supported yet.')
+        # * The user is told, and the journal has it.
+        self.helper.assert_layout_issue_recorded('unsupportedElementReplaced', count=1)
         # 1 ----------------------------------
         self.helper.assert_element_on_the_page(NOTE, 1)
         # 2 ----------------------------------

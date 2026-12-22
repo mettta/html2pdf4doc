@@ -5,6 +5,10 @@
 //
 // The values are the names themselves, so that a record reads by itself,
 // in the console or in a file, without this dictionary.
+//
+// A layout issue (see layoutIssues.js) is a record too, a warning: its
+// decision is the kind of the issue (LAYOUT_ISSUE), unless the code that
+// reports it names a decision from here, as for the TFOOT accident.
 
 export const DECISION = Object.freeze({
   // * Tables and grids: a row.

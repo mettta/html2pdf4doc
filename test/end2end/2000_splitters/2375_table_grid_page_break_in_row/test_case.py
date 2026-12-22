@@ -41,6 +41,8 @@ class Test(BaseCase):
         assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
         ignored = [i for i in issues if i['kind'] == 'pageBreakInRowIgnored']
         assert len(ignored) == count, issues
+        # * Each issue is a warning in the journal of decisions too.
+        assert len(self.helper.get_journal_warnings('pageBreakInRowIgnored')) == count
 
     def test_01(self):
         # * The table fits: it stays whole on page 1.
