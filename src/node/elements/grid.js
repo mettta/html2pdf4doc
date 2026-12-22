@@ -45,9 +45,11 @@ export default class Grid extends RowSplitter {
 
     // Flow outline (the same as for simple tables):
     // 1. Collect the grid cells and group them into grid rows. The rows of
-    //    a cell that spans several rows are one grid row. A grid with empty
-    //    grid rows between its cells is not split: no parts are returned,
-    //    and the page layout places the grid as a whole.
+    //    a cell that spans several rows are one grid row. A grid whose
+    //    layout the split does not support (see _scanGridLayout), or with
+    //    empty row tracks between its cells, is not split: no parts are
+    //    returned, and the page layout places the grid as one block (see
+    //    _keepGridWhole).
     // 2. Measure the space: what is left on this page, and a full page.
     // 3. Walk the grid rows and register a new part where the next grid row
     //    does not fit. A grid row that does not fit is cut by the content of
@@ -82,10 +84,14 @@ export default class Grid extends RowSplitter {
     this._node.lockNodesWidths(gridCells);
 
     const nodeComputedStyle = computedStyle ? computedStyle : this._getComputedStyleCached(gridNode);
-    // * Use this._node.setInitStyle:
-    // * In some layouts grid stays `position: static`; force a relative context so
-    // * offset-based getters work (otherwise offsets are taken from body and rows
-    // * start looking like a single chunk).
+    // * Use this._node.setInitStyle: the grid gets `position: relative` and
+    // * `vertical-align: top` for the time of the split, and its own values
+    // * back at the end. The measurements do not need an offset parent: the
+    // * positions of the cells are measured from the grid with
+    // * getBoundingClientRect (see getTop). What these styles are still
+    // * needed for is not known; the tests found no case that depends on
+    // * them.
+    // TODO(grid-init-style): decide whether the grid still needs these styles.
 
     if (!gridCells.length) {
       this._node.setInitStyle (false, gridNode, nodeComputedStyle);
@@ -179,9 +185,8 @@ export default class Grid extends RowSplitter {
         }
       }
 
-      // ** Detect spans and collect row-start indices.
-      // ** If row-starts jump beyond known current rows (implicit tracks/gaps),
-      // ** or any cell spans rows/columns, skip splitting this grid.
+      // ** Find the spans (for the log) and collect the row lines the cells
+      // ** name, to find empty row tracks between the cells below.
       const rowEnd = cellStyle.gridRowEnd || '';
       const colEnd = cellStyle.gridColumnEnd || '';
       hasRowSpan = hasRowSpan || rowEnd.includes('span');
@@ -263,11 +268,11 @@ export default class Grid extends RowSplitter {
     // * bottom of its last row to the bottom of the grid (the bottom padding
     // * and border). The bounds of a row include the margins of its cells
     // * (see _getRowBounds).
-    // * This replaces an empty copy of the grid inserted to measure it
-    // * (getEmptyNodeHeightByProbe): its height was rounded to a whole pixel,
-    // * held the margins of the grid, which a part does not have at a cut,
-    // * and was taken from the first window too, where the rows already
-    // * stand below the top of the grid.
+    // * These are positions of the rows in the grid, not the height of an
+    // * empty copy of the grid: such a height is rounded to a whole pixel,
+    // * and it holds the margins of the grid, which a part does not have at
+    // * a cut. In the first window the rows already stand below the top of
+    // * the grid, so nothing of the top is taken from it.
     // * The grid has these edges only where it starts and where it ends.
     // * At a cut, a part loses them (see markSliceCuts below), and gets
     // * the row gap instead when the cut is between rows (see
@@ -460,8 +465,6 @@ export default class Grid extends RowSplitter {
     return [firstPart, ...nextPartsOnPages];
   }
 
-  // LEGACY(grid-span): not called; it kept a grid with spans unsplit (see
-  // the spans in _splitSteps).
   /**
    * A grid whose layout is not supported yet is not split. Until it is,
    * it is laid out as one block: it is marked so (protected), and the page
@@ -484,6 +487,8 @@ export default class Grid extends RowSplitter {
     });
   }
 
+  // LEGACY(grid-span): not called; it kept a grid with spans unsplit (see
+  // the spans in _splitSteps).
   _fallbackMoveGridToNextPage({ gridNode, nodeComputedStyle }) {
     // 🤖 Span-heavy or otherwise unsupported layout: keep the grid intact and reset state.
     this._node.setInitStyle(false, gridNode, nodeComputedStyle);
@@ -648,9 +653,9 @@ export default class Grid extends RowSplitter {
   }
 
   _resolveGridOverflowingRow({ evaluation, splitStartRowIndexes }) {
-    // * A grid with row spans is not split at all (see _scanGridLayout),
-    // * so a row here never spans other rows: it is either cut, or, when it
-    // * is already a piece of a cut row, moved or scaled.
+    // * The rows of a cell that spans rows are one grid row (see the bands
+    // * in _splitSteps), so a part never starts inside a span. A row is cut,
+    // * or, when it is already a piece of a cut row, moved or reduced.
     if (!this._isGridRowSlice(evaluation.row)) {
       return this._resolveGridSplittableRow({ evaluation, splitStartRowIndexes });
     }
@@ -753,13 +758,12 @@ export default class Grid extends RowSplitter {
   // * If the row does not start in the window, nothing is reduced: the row
   // * goes elsewhere, and is measured again there.
   // * Returns { startsInWindow, fitsWhole }.
-  // * The slicer may also split nested content (tables, PRE) while it measures.
-  // * Usually the window measured here is the one the row is then sliced for.
-  // * The exception is steps 2 and 3 of _placeRowAfterNoHangingRows: the row is
-  // * measured for the current window, then moves and is sliced for a larger one,
-  // * so nested content may keep pieces sized for the smaller window.
-  // * The slicer works the same way when it measures a row twice
-  // * after finding an empty first piece.
+  // * The question does not split a table or a grid inside a cell: the
+  // * slicer plans it as a list of its rows, and it is split only when the
+  // * row is cut (see nestedSplit in getSplitPoints). So a row that is
+  // * asked here and then moves, as in steps 2 and 3 of
+  // * _placeRowAfterNoHangingRows, is cut for its new window with nothing
+  // * left from the question.
   _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow } = {}) {
     const { row, rowIndex, cellStyles } = evaluation;
     const shells = this._getGridShellHeights(row, cellStyles);

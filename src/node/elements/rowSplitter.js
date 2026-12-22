@@ -657,8 +657,8 @@ export default class RowSplitter {
   // *    This needs at least one row above the last no-hanging row in this part.
   // *    When half of a page or more is left under the chain, step 1 has already
   // *    reduced the image into that space, so the break happens only with less
-  // *    than half of a page under the chain. Then the space left under the rows
-  // *    above is less than half of a page plus the last no-hanging row that moves.
+  // *    than half of a page under the chain. The space left empty on this page
+  // *    is then that space and the height of the no-hanging row that moves.
   // * 4. One no-hanging row starts the window, and the row does not fit under it
   // *    even with the usual reduction. This happens with a tall no-hanging row.
   // *    Keeping the row with the no-hanging row is worth more than the size
@@ -764,19 +764,16 @@ export default class RowSplitter {
     }
 
     // * The part that ends on this page must keep at least one row.
-    // * The first part may become empty only while the element (the table or
-    // * the grid) sits in the short window at the end of a page: then the
-    // * whole element moves to the next page.
-    // * The first window is shorter than a full page only when the element
-    // * starts below the top of a page.
-    // * An element that already starts at the top of a page must stay there.
-    // * Moved to the next page, it would meet the same situation at the top
-    // * of that page and move again and again. This happens, for example,
-    // * when a chain of no-hanging rows fills almost a whole page
-    // * and leaves no space for even the start of the next row.
-    // * The no-hanging rows then stay where they are.
-    // * After the whole element moves once, the window is a full page,
-    // * so it cannot move a second time.
+    // * The one exception is the first part of an element that starts below
+    // * the top of a page (its window is shorter than a full page): the
+    // * chain may take all its rows, and the whole element moves to the
+    // * next page.
+    // * An element at the top of a page stays there, and so does an element
+    // * that has moved whole once. Moved again, it would meet the same rows
+    // * at the top of the next page and move again and again. This happens,
+    // * for example, when a chain of no-hanging rows fills almost a whole
+    // * page and leaves no room even for the start of the next row. The
+    // * no-hanging rows then stay where they are.
     const lastPageStart = splitStartRowIndexes.at(-1);
     const canMoveWholeElement = lastPageStart == null
       && !this._currentMovedWhole
@@ -808,13 +805,19 @@ export default class RowSplitter {
    * The row moves to the next page, or its problematic cells are reduced to
    * the room of a full page and then it moves, or it is left where it is.
    *
-   * 🤖 Geometry: preserves detailed diagnostics per branch while reusing one wiring path.
-   * 🤖 Branch legend:
-   * 🤖   - 'rowspan'        → table rows with ROWSPAN cells, which are not cut.
-   *   - 'noBreak'        → table rows that the user does not allow to split.
-   * 🤖   - 'alreadySliced'  → rows that already carry slice markers but still overflow the window.
-   * 🤖   - 'splitFailure'   → a fresh row failed to produce slices (the cut returned no pieces).
-   * 🤖   - 'metricsMissing' → a grid row whose cells give no line height to plan a cut.
+   * The branch says why the row is not cut. All branches follow the same
+   * rule (decideRowOverflow; for 'splitFailure', decideRowSplitFailure adds
+   * a guard for a missing row). The branch names the case in the debug
+   * log, and the table acts on 'splitFailure' before the shared rule (see
+   * _forwardOverflowFallback in table.js):
+   * - 'rowspan': a table row in a group of rows joined by ROWSPAN, which
+   *   is not cut;
+   * - 'noBreak': a table row that the user does not allow to split;
+   * - 'alreadySliced': a piece of a row that is already cut, and still
+   *   does not fit in the window of its own part;
+   * - 'splitFailure': the cut of the row gave no pieces;
+   * - 'metricsMissing': a grid row whose cells give no line height to plan
+   *   a cut with.
    *
    * @param {Object} params
    * @param {number} params.rowIndex
@@ -879,7 +882,7 @@ export default class RowSplitter {
       // * (rowIndex - 1). The rows after it follow it as usual: a TFOOT that
       // * does not fit under it is kept with it (see _keepTfootWithLastRow
       // * in table.js).
-      // 🤖 Shrink only overflowing cells so the row fits the window.
+      // * Only the cells that go past the room are reduced.
       this._scaleProblematicCellsToHeight(row, fullPageHeight);
       // LEGACY(reduce-in-place): a part was registered at the row. As the row
       // already starts its part, the start went to the row after it, and
@@ -917,15 +920,24 @@ export default class RowSplitter {
     needsScalingInFullPage,
     splitStartRowIndexes,
   }) {
-    // Decide where freshly generated slices should live: keep first slice in the current
-    // tail window (possibly trimming to the remaining height) or escalate the whole row
-    // to a full-page window (see decideRowSlicesPlacement).
-    // Returns the updated rowIndex (usually decremented to re-check).
+    // * The row is cut, and its pieces stand in its place. The first piece
+    // * stays at the bottom of the current window only when the slicer
+    // * planned it for that window and it has content in every cell; then
+    // * the second piece starts the next part. Otherwise the first piece
+    // * starts the next part (see decideRowSlicesPlacement), in one of two
+    // * cases:
+    // * - the window had less room than the least piece of the row
+    // *   (insufficientRemainingWindow), so the slicer planned the first
+    // *   piece for the room of a new part;
+    // * - the first piece is empty in some cell: that cell starts with
+    // *   a block that does not fit in the window.
+    // * Returns the index for the split loop to continue from.
     const { rowIndex } = evaluation;
     const firstSlice = newRows[0];
 
     if (!firstSlice) {
-      // Defensive fallback: if we somehow lost the first slice, move the row to next page.
+      // * A guard: the cut always gives a first piece. Without it, the row
+      // * moves to the next part, where it is measured again.
       this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Row split produced empty first slice');
       return rowIndex - 1;
     }
@@ -955,7 +967,9 @@ export default class RowSplitter {
       // * on with the second piece, which starts the next part.
       return rowIndex;
     } else {
-      // * Escalate to full-page window and scale the first slice if slicer reported it.
+      // * The first piece starts the next part (see the two cases above).
+      // * When the slicer found a block taller than the room of a new part
+      // * (needsScalingInFullPage), the first piece is reduced to that room.
       if (needsScalingInFullPage) {
         const fullPageHeight = this._getFullRoomForRow(rowIndex);
         this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');

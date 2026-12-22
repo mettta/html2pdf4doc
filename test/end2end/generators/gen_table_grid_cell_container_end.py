@@ -1,5 +1,5 @@
 """End2end cases for the bottom edge of a container under its last child,
-in a cut table row (1a0c72b1).
+in a cut table row.
 When the slicer finds that the last child of a block fits in a part, the
 bottom padding and border of the block are right below that child, in the
 same part. They are counted also when the block is followed by more

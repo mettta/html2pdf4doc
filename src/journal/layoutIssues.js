@@ -13,7 +13,7 @@
 // Each issue is also written to the console with console.warn when it is
 // found, in every mode, so that it is seen without a listener.
 // TODO(layout-issues-system): which issues go to the console, and in which
-// mode, is to be decided for the whole library (claude/todo_layout_issues_system.md).
+// mode, is to be decided for the whole library.
 //
 // Each issue is also a warning in the journal of decisions (see
 // decisionJournal.js), so that the journal has the whole picture: the code

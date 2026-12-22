@@ -1,5 +1,4 @@
-"""End2end cases for the bottom of an inline element in a cut table row
-(6e4ff613).
+"""End2end cases for the bottom of an inline element in a cut table row.
 The slicer measures where the content after an inline element starts: the
 bottom of its line, or the bottom of its box when the box goes below the
 line, as with a bottom padding. The bottom margin of an inline element

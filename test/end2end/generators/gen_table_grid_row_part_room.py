@@ -98,7 +98,7 @@ def lines(first, last, indent=6):
 CASES = {}
 
 # * 01: the last cut of the last row is taken away when the end of the row
-# * fits in the last part, which has no bottom signpost (405fedbf).
+# * fits in the last part, which has no bottom signpost.
 CASES['01'] = dict(
     title='The end of the last row fits in the last part',
     p_margin='0',
@@ -123,7 +123,7 @@ CASES['01'] = dict(
 ''')
 
 # * 02: a piece of a cut row starts a part of its own; it is not put in the
-# * part before it by the few pixels the cut takes away (88c2607f).
+# * part before it by the few pixels the cut takes away.
 CASES['02'] = dict(
     title='A piece that does not fit uncut starts a part of its own',
     p_margin='8px 0',
@@ -160,7 +160,7 @@ CASES['02'] = dict(
 ''')
 
 # * 03: in a grid, a piece of a cut row starts a part of its own, on a new
-# * page (e6aca404, and the page break before a grid part, afafed3d).
+# * page, after a page break.
 CASES['03'] = dict(
     title='A piece of a grid row starts a part of its own on a new page',
     p_margin='16px 0',
@@ -202,7 +202,7 @@ CASES['03'] = dict(
 ''')
 
 # * 04: a table that moves to the next page whole has no signpost above
-# * its first part either (f7e97d04).
+# * its first part either.
 CASES['04'] = dict(
     title='A table that moves whole has the room of both signposts',
     p_margin='0',
@@ -225,7 +225,7 @@ CASES['04'] = dict(
 ''')
 
 # * 05: the row before the TFOOT gets the room the bottom signpost leaves
-# * above the TFOOT (97bb08a7, and the split loop the same, bb72ffba).
+# * above the TFOOT, in the plan of its cut and in the split loop.
 CASES['05'] = dict(
     title='The row before a TFOOT gets the room above the TFOOT',
     p_margin='0',
@@ -256,7 +256,7 @@ CASES['05'] = dict(
 ''')
 
 # * 06: a table row fits its window by its own bottom; the border-spacing
-# * below it is counted once (e4694810).
+# * below it is counted once.
 CASES['06'] = dict(
     title='A row fits by its bottom with border-spacing below it',
     p_margin='0',

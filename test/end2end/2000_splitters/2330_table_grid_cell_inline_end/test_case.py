@@ -23,7 +23,7 @@ class Test(BaseCase):
         #   The box of an inline element depends on the font, so the pusher
         #   is in the middle of the range where the result shows.
         #   Case 01 fails on the build before the slicer measured the bottom
-        #   of an inline element this way (6e4ff613).
+        #   of an inline element this way.
         #   Case 02 is case 01 in a grid row.
         #   The cases are made by test/end2end/generators/gen_table_grid_cell_inline_end.py.
 

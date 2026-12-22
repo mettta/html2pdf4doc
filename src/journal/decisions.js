@@ -22,7 +22,10 @@ export const DECISION = Object.freeze({
   // * of rows (as "row-N/1", "row-N/2" and so on).
   rowCut: 'rowCut',
   // * A piece of a cut row fits in the same part as the piece before it,
-  // * and is joined to it (see _joinPieceToPrevious in table.js).
+  // * and is joined to it.
+  // LEGACY(row-pieces-plan): recorded only by _joinPieceToPrevious in
+  // table.js, which is not called: each piece of a cut row starts a part
+  // of its own.
   rowPieceJoined: 'rowPieceJoined',
   // * The content of the row is reduced to a height.
   rowReduced: 'rowReduced',

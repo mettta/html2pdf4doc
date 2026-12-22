@@ -207,7 +207,7 @@ export function replaceUnreducedElement({ element, place, height }) {
   this._DOM.setStyles(place, { height: 'auto' });
   // TODO(layout-issues-system): a media element of any place, not only of
   // tables and grids; to report through layoutIssues with the rest of the
-  // media (see claude/todo_layout_issues_system.md).
+  // media.
   console.warn(`[HTML2PDF4DOC] ${UNREDUCED_MESSAGE} The element is replaced with a note.`, element);
   return note;
 }

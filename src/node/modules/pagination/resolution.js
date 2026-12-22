@@ -217,7 +217,8 @@ export function decideRowSlicesPlacement({
   isFirstPartEmptyInAnyTD,
   pageBottom,
 }) {
-  // * Decide whether the first slice can remain in the current tail window or must escalate to a full-page window.
+  // * Decide whether the first piece of a cut row stays at the bottom of the
+  // * current window, or the row moves to the next part whole.
   const placement = this.evaluateRowSplitPlacement({
     usedRemainingWindow: !insufficientRemainingWindow,
     isFirstPartEmpty: isFirstPartEmptyInAnyTD,
@@ -229,17 +230,16 @@ export function decideRowSlicesPlacement({
 
   // * When the first piece stays on the current page, the element reduces it
   // * to the room left if it goes past the bottom of the window (see
-  // * _placeRowPieces in rowSplitter.js; added in "node/Table: Ensure the
-  // * first slice fits the current page window (before registration)",
-  // * 2025-09-07). The piece is measured exactly, as the window is: the
-  // * check is exceedsWindow, with no allowance (epsilon 0).
-  // * The slicer plans the first piece to fit that room, so this is a safety
-  // * net for a piece that comes out taller than planned. It was seen in the
-  // * StrictDoc documents: a piece of a block of code (PRE) kept the white
-  // * space from after the end of the code, one more line in a PRE (see
-  // * cloneAndCleanOutsideRange). With that fixed, it does not happen in the
-  // * tests or in the StrictDoc documents. When it does, the journal shows
-  // * it: a rowReduced record for the first piece of a row ("row-N/1").
+  // * _placeRowPieces in rowSplitter.js). The piece is measured exactly, as
+  // * the window is: the check is exceedsWindow, with no allowance
+  // * (epsilon 0).
+  // * The slicer plans the first piece to fit that room, but the piece is
+  // * then made from copies of the content, and its real height may differ
+  // * from the plan, for example in a block of code (PRE), where the white
+  // * space at the edge of a piece may take one more line. So the piece is
+  // * measured after it is made, and a piece that goes past the window is
+  // * reduced. When this happens, the journal shows it: a rowReduced record
+  // * for the first piece of a row ("row-N/1").
   // TODO: CASE IN /table.html in the 1st slice (empty space vs ???)
   return {
     placeOnCurrentPage: placement.placeOnCurrentPage,

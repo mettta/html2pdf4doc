@@ -1,4 +1,4 @@
-"""End2end cases for the edge below a cut grid row (5e5be5d3).
+"""End2end cases for the edge below a cut grid row.
 A part of a grid that ends inside a row has nothing below it: the cells
 are open there and no row gap is drawn. Only the part where the row ends
 has an edge below the row (the row gap, or the bottom edge of the grid).

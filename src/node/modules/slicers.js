@@ -189,8 +189,7 @@ export function getSplitPoints({
   // * (1)
   // * The cell is not made positioned: getTop measures the positions as
   // * differences of getBoundingClientRect, which do not depend on the
-  // * offset parent (see setMeasurementAlignment). When the positions were
-  // * sums of offsetTop, the cell had to be the offset parent of its content.
+  // * offset parent (see setMeasurementAlignment).
   // * (2)
   // * We need to take row tops from top to bottom, so we need a vertical alignment.
   // * (3)
@@ -252,9 +251,9 @@ export function getSplitPoints({
   // contentTop is measured, not read from the styles: a cell takes half of
   // a collapsed border, and the border that wins may be another one.
   //
-  // The note below was written when the positions were sums of offsetTop,
-  // which count from inside the border of the cell, and only the padding
-  // was taken off:
+  // LEGACY(exact-positions): the note below is about the getters that summed
+  // offsetTop, which counts from inside the border of the cell, so only the
+  // padding was taken off. It is kept for those getters:
   //
   // The available height (firstPartHeight / fullPageHeight) for TD content
   // is already calculated without TD's padding-top.
@@ -1741,10 +1740,10 @@ function planMiddleBlockReduction({ element, rootNode, floater, partTop, fullPag
  * The chain stops below rootNode: the bottom of rootNode is the bottom of
  * the row, not of its content.
  *
- * It replaces a climb that stopped at a parent with a next sibling, before
- * the parent: then the padding and border of that parent were not counted
- * under its last child, and a part could end lower than its room (see
- * findContainerEndingWithLegacy).
+ * The chain must hold every parent that the element ends. A parent left
+ * out would leave its bottom padding and border uncounted under the
+ * element, and the part could end lower than its room
+ * (findContainerEndingWithLegacy is the climb that stops too early).
  *
  * @this {Node}
  */

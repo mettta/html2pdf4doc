@@ -20,8 +20,8 @@ class Test(BaseCase):
         #   The heights are set by the fixtures (a THEAD of 20px, lines of
         #   20px, cells with a top padding of 10px).
         #   Case 04 is case 01 with a caption above the THEAD.
-        #   Cases 01, 02 and 04 fail on the build before the space was added
-        #   (80d9d3df). Case 03 is the other side of case 01, and it is laid
+        #   Cases 01, 02 and 04 fail on the build before the space was added.
+        #   Case 03 is the other side of case 01, and it is laid
         #   out the same on that build: a table without a THEAD gets no
         #   space.
         #   Cases 05 and 06 check the other side: a row that moves to a new

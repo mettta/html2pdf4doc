@@ -1,4 +1,4 @@
-"""End2end cases for the row gap of a grid where it is cut (183450b0).
+"""End2end cases for the row gap of a grid where it is cut.
 A grid cut between rows shows its row-gap on both sides of the cut: as
 padding at the bottom of the part before the cut and at the top of the
 part after it. A grid cut inside a row shows nothing there. The room of a

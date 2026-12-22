@@ -1,5 +1,5 @@
 """End2end cases for the space under the THEAD of a part of a table that
-starts with a piece of a cut row (80d9d3df).
+starts with a piece of a cut row.
 A cut takes away the top padding of the cells of the piece, so the part
 gives it back as an empty row at the end of its THEAD: the piece starts
 under the THEAD as the row does at its start.

@@ -23,8 +23,8 @@ class Test(BaseCase):
         #   The heights are set by the fixtures (lines of 20px, a box with a
         #   bottom edge of 24px), and the pushers put the end of the box at
         #   the end of the room of the part, and 1px past it.
-        #   Case 02 fails on the build before the slicer counted that edge
-        #   (1a0c72b1). Case 01 is the other side of case 02, and it is laid
+        #   Case 02 fails on the build before the slicer counted that edge.
+        #   Case 01 is the other side of case 02, and it is laid
         #   out the same on that build: it keeps the edge from being counted
         #   with more than it is.
         #   Cases 03 and 04 are cases 01 and 02 in a grid row. Cases 05 and
