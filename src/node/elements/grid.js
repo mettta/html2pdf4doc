@@ -1443,7 +1443,46 @@ export default class Grid extends RowSplitter {
       return { safe: false, reason: 'named grid lines detected' };
     }
 
+    if (this._hasRowsOfSetHeights(_node)) {
+      // TODO(grid-row-tracks): give each part only the row tracks of its
+      // rows, and reduce as one block a part whose row is taller than a
+      // page (see docs/UNSUPPORTED.md).
+      return { safe: false, reason: 'row tracks set by grid-template-rows' };
+    }
+
     return { safe: true };
+  }
+
+  /**
+   * Whether the grid sets the heights of its rows (grid-template-rows).
+   * Such a grid is not split yet (see _scanGridLayout).
+   *
+   * Why: each part of a grid is a copy of it with the same styles, so each
+   * part would get all these row tracks. A grid of 20 rows of 40px would
+   * give parts of 800px, and they would go past the bottom of their pages.
+   * A cell across such tracks is not helped by its reduction either: the
+   * tracks keep their height.
+   *
+   * How: the value is read as the styles set it (getSetStyleValue), not as
+   * the layout made it. The layout gives every track in pixels, also the
+   * rows the grid makes for its cells, so a grid without a template of
+   * rows looks the same there. The set value is "none" for such a grid, and
+   * "auto" for a row sized by its content; lengths such as em or vh come in
+   * pixels. A row takes room of its own when its size has a length in
+   * pixels or percents, also as the least size of minmax(). A size in fr
+   * is not counted: in a grid without a set height it works as auto.
+   *
+   * Where: the check is one of the checks of the layout before the split
+   * (_scanGridLayout). It runs only for a grid that is split, that is a
+   * grid taller than the room it has; a lower grid is placed whole, and
+   * its rows do no harm. It reads the styles only, with no layout.
+   * Not checked here: a grid inside a cell of a table or a grid is kept
+   * whole or replaced with a note (see unsupported.js), and a grid that
+   * holds only an image is laid out as the image (see getAtomicType).
+   */
+  _hasRowsOfSetHeights(gridNode) {
+    const rows = this._node.getSetStyleValue(gridNode, 'grid-template-rows');
+    return (rows.match(/\d*\.?\d+(px|%)/g) || []).some(size => parseFloat(size) > 0);
   }
 
 }

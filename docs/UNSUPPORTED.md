@@ -119,8 +119,9 @@ its cells. Some layouts cannot be split this way yet: a grid with an empty
 row track between its cells (no cell stands in it), and the layouts that
 the check of the grid finds unsafe (`_scanGridLayout` in grid.js): cells
 that flow by columns or fill the holes of the grid (`grid-auto-flow:
-column` or `dense`), named areas (`grid-template-areas`), named lines, and
-subgrid. Such a grid is not split. It is laid out as one block: it moves to the next page,
+column` or `dense`), named areas (`grid-template-areas`), named lines,
+subgrid, and rows with set heights (`grid-template-rows`). Such a grid is
+not split. It is laid out as one block: it moves to the next page,
 or it is reduced to fit the page, as an image is. A tall grid may become
 small, but nothing of it goes past the bottom of a page. The user is told
 about it in the layout issues, on the page of the grid
@@ -129,7 +130,24 @@ about it in the layout issues, on the page of the grid
 When a grid with an empty row track is split, the empty track will be
 split as an empty row.
 
-Tests: `test/end2end/2000_splitters/2200_grid_base`, cases F1-F5.
+Rows with set heights. Each part of a split grid is a copy of the grid
+with the same styles, so each part would get all the row tracks of the
+grid: a grid of 20 rows of 40px would give parts of 800px, past the bottom
+of their pages. A cell across such tracks is not helped by its reduction
+either: the tracks keep their height. The check reads the value of
+`grid-template-rows` as the styles set it, not as the layout made it (the
+layout gives every track in pixels, also the rows made for the cells). A
+row has a set height when its size has a length in pixels or percents,
+also as the least size of `minmax()`. Rows of `auto` and `fr` are sized by
+their content in a grid without a set height, and such a grid is split as
+usual.
+To split such a grid later: give each part only the tracks of its own
+rows (its template of rows made from the heights of those tracks), and
+reduce as one block a part whose row is taller than a page. The part is
+reduced, not the cell: the tracks get smaller together with the part, and
+the heights the user set are not removed.
+
+Tests: `test/end2end/2000_splitters/2200_grid_base`, cases F1-F6.
 
 ## An element that cannot be reduced
 

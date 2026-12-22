@@ -544,6 +544,8 @@ UNSUPPORTED_LAYOUTS = {
            'the grid has named areas (grid-template-areas)'),
     'F5': ('grid-template-columns: [start] 1fr [middle] 1fr 1fr [end]',
            'the columns have named lines'),
+    'F6': (f'grid-template-rows: repeat(20, {ROW}px)',
+           'the rows have set heights (grid-template-rows), and each part would copy all of them'),
 }
 
 for _name, (_rule, _what) in UNSUPPORTED_LAYOUTS.items():

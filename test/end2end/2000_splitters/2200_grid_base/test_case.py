@@ -254,3 +254,9 @@ class Test(BaseCase):
     def test_F5(self):
         # The columns have named lines.
         self.check_unsupported_layout('F5')
+
+    def test_F6(self):
+        # The rows have set heights (grid-template-rows). Each part is a copy
+        # of the grid and would get all its tracks: parts of the whole height
+        # of the grid, past the bottom of their pages.
+        self.check_unsupported_layout('F6')
