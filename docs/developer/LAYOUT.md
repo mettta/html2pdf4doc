@@ -333,9 +333,10 @@ a part: the browser counts them, and they take no room. Their number keeps
 the number of the row up to a period of 12 rows (styles that count by 2,
 3, 4, 6 or 12 work), and a row that had siblings before or after it keeps
 at least one there. The hidden elements have the `numberKeeper` mark and
-are not rows: a part may be split again (the first part of an element
-that moves to the next page with its title), and then they are put again
-by the same rule.
+are not rows: a part may be split again, and then they are put again by
+the same rule. This happens to the first part of an element that moves to
+the next page whole: it stays where the element stood, and the pages lay
+it out there again.
 
 A grid is read as a table in a document, so a cut grid keeps the look of
 a table. Where a grid is cut:

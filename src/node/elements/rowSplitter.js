@@ -447,11 +447,11 @@ export default class RowSplitter {
    * that count by 2, 3, 4, 6 or 12 work), 12 rows of a grid. A row that had
    * siblings before it, or after it, keeps at least one, so that
    * `:first-child` and `:last-child` stay as in the element.
-   * A part may be split again, as the first part of an element that moves
-   * to the next page with the title above it. Its hidden elements are not
-   * rows (see getTableEntries and the cells of a grid), and they are counted
-   * in the places of its rows (see _rememberPlaces), so they are put again
-   * by the same rule.
+   * A part may be split again: the first part of an element that moves to
+   * the next page whole stays where the element stood, and the pages lay it
+   * out there again. Its hidden elements are not rows (see getTableEntries
+   * and the cells of a grid), and they are counted in the places of its
+   * rows (see _rememberPlaces), so they are put again by the same rule.
    *
    * @param {Object} params
    * @param {{ container: HTMLElement, first: HTMLElement, last: HTMLElement }[]} params.parts
