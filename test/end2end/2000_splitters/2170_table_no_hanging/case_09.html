@@ -10,7 +10,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Too little room under a chain of marked TRs: nothing is reduced into it</title>
+  <title>Little room under a chain of marked TRs: a row of an image fits there whole, reduced</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -62,15 +62,15 @@
   <!--
     The table starts at the top of page 1. Rows 1-22 are no-hanging
     (440px), then row 23 with a block of 44px that the slicer may reduce as
-    an image. Under row 22 there are 500 - 440 - 24 = 36px (less the
-    signpost below the part): less than the least piece of a row, two lines
-    of 20px. The block would fit there reduced to 82%, within the usual
-    limit of a reduction, but nothing is reduced into such a small room:
-    the chain breaks above its last row, and row 22 goes to page 2 with
-    row 23 (the table starts at the top of a page, so the whole chain
-    cannot move).
-    Expected: row 21 on page 1; row 22 and the block of row 23 on page 2;
-    the block keeps its height of 44px.
+    an image, and nothing else but its label. Under row 22 there are
+    500 - 440 - 24 = 36px (less the signpost below the part): less than the
+    least piece of a row, two lines of 20px, so the row is not cut there.
+    But the whole row fits there with the block reduced to 82%, within the
+    usual limit of a reduction: nothing is torn off the row, so it stays.
+    Expected: rows 21 and 22 and the block of row 23 on page 1, the block
+    reduced.
+    Case 13 is the other side: the block is followed by text, the row would
+    have to be cut, and nothing is reduced into such a small room.
     Grid case: 2270_grid_no_hanging case 14.
   -->
   <table class="table" data-testid="table">

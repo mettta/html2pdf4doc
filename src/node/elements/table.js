@@ -1157,6 +1157,14 @@ export default class Table extends RowSplitter {
     // * starts in the window (see _fitRowStart).
     const lastPartExtra = this._getLastPartExtraForRow(evaluation, extraCapacity);
 
+    // * A row that fits whole in a room smaller than its least piece stays
+    // * there (see _fitRowWholeIntoSmallRoom): it is measured again.
+    if (budget.insufficientRemainingWindow
+      && this._fitRowWholeIntoSmallRoom(evaluation, { startsPartHeight, fullPageHeight, lastPartExtra })) {
+      this.logGroupEnd(`🔳 Try to split the ROW ${rowIndex} (from ${this._currentRows.length})`);
+      return rowIndex - 1;
+    }
+
     // * A row after no-hanging rows is placed before any slicing
     // * (see _placeRowAfterNoHangingRows in rowSplitter.js).
     const placedIndex = checkNoHanging
@@ -1239,7 +1247,7 @@ export default class Table extends RowSplitter {
         || this._getCellsOfRow(row).some(cell => this._node.isNoHanging(cell)));
   }
 
-  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, rowRoom, planOnly } = {}) {
+  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, rowRoom, planOnly, wholeOnly } = {}) {
     // * Asks the slicer whether the first piece of the row fits in a window
     // * of the given height, without cutting the row, as _fitRowStart in
     // * grid.js does (see there for the details).
@@ -1253,7 +1261,7 @@ export default class Table extends RowSplitter {
     // * Returns { startsInWindow, fitsWhole }.
     const { row } = evaluation;
     const shells = this._getRowShellHeights(row);
-    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
+    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions, splitPointsPerCell } = this._node.getSplitPointsPerCells(
       this._getCellsOfRow(row),
       shells,
       this._getRoomOfRowCut({ row, shells, firstPartHeight: windowHeight, ...rowRoom }),
@@ -1270,6 +1278,13 @@ export default class Table extends RowSplitter {
     // * _rowStartsUnderMovedNoHangingRow): nothing is reduced.
     if (planOnly) {
       return { startsInWindow, fitsWhole: false };
+    }
+    // * With wholeOnly, the row is taken only when it fits in the window
+    // * whole, with no cut (see _fitRowWholeIntoSmallRoom); otherwise
+    // * nothing is reduced.
+    const hasCut = Boolean(splitPointsPerCell?.some(points => points?.length));
+    if (wholeOnly && (!startsInWindow || hasCut)) {
+      return { startsInWindow: false, fitsWhole: false };
     }
     if (startsInWindow) {
       this._applyFirstPieceReductions(row, reductions);

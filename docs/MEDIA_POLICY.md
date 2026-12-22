@@ -275,8 +275,14 @@ Tests: `test/end2end/2000_splitters/2345_table_grid_row_middle_block` and
 In a table cell, the atomic elements are the same as in the main flow
 (`getAtomicType`). Such an element is not split, even if it has children.
 When the space left on a page is less than two lines of text, a table or
-grid row moves to the next page, and nothing is reduced into that space,
-not even an image.
+grid row is not cut there: its first piece would be a small part torn off
+the row, read as cut off too early, even when the content of the cell
+would allow it (a one-line paragraph before more text). Nothing is
+reduced into that space for such a piece, not even an image. A row that
+fits in that space whole is not torn, and it stays: for example a row of
+an image that fits there reduced by the rules above
+(`_fitRowWholeIntoSmallRoom`; tests 2170_table_no_hanging cases 09 and
+13, 2270_grid_no_hanging cases 14 and 18).
 
 ## What users can change
 

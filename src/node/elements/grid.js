@@ -712,6 +712,13 @@ export default class Grid extends RowSplitter {
       debug: this._debug,
     });
 
+    // * A row that fits whole in a room smaller than its least piece stays
+    // * there (see _fitRowWholeIntoSmallRoom): it is measured again.
+    if (budget.insufficientRemainingWindow && this._fitRowWholeIntoSmallRoom(evaluation)) {
+      this.logGroupEnd('[grid.split] cut a row that does not fit');
+      return rowIndex - 1;
+    }
+
     // * A row after no-hanging rows is placed before any slicing.
     const placedIndex = this._placeRowAfterNoHangingRows({
       evaluation,
@@ -765,10 +772,10 @@ export default class Grid extends RowSplitter {
   // * asked here and then moves, as in steps 2 and 3 of
   // * _placeRowAfterNoHangingRows, is cut for its new window with nothing
   // * left from the question.
-  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, planOnly } = {}) {
+  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, planOnly, wholeOnly } = {}) {
     const { row, rowIndex, cellStyles } = evaluation;
     const shells = this._getGridShellHeights(row, cellStyles);
-    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
+    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions, splitPointsPerCell } = this._node.getSplitPointsPerCells(
       row,
       shells,
       this._getRoomOfRow(rowIndex, windowHeight),
@@ -780,6 +787,13 @@ export default class Grid extends RowSplitter {
     // * _rowStartsUnderMovedNoHangingRow): nothing is reduced.
     if (planOnly) {
       return { startsInWindow, fitsWhole: false };
+    }
+    // * With wholeOnly, the row is taken only when it fits in the window
+    // * whole, with no cut (see _fitRowWholeIntoSmallRoom); otherwise
+    // * nothing is reduced.
+    const hasCut = Boolean(splitPointsPerCell?.some(points => points?.length));
+    if (wholeOnly && (!startsInWindow || hasCut)) {
+      return { startsInWindow: false, fitsWhole: false };
     }
     if (startsInWindow) {
       this._applyFirstPieceReductions(row, reductions);

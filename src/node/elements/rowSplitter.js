@@ -622,6 +622,30 @@ export default class RowSplitter {
     return room + this._getExtraBottomRoomOfRow(rowIndex);
   }
 
+  // ===== A row in a small room =====
+
+  /**
+   * When the room left is less than the least piece of the row (two lines
+   * in each cell, see paginationCalculateRowSplitBudget), the row is not
+   * cut there: such a piece would be a small part torn off the row, and it
+   * would read as a part cut off too early. This rule is for a piece of
+   * the row only. A row that fits in the room whole is not torn: for
+   * example a row of an image that fits there reduced by the rules of
+   * media (see canReduceBlockIntoSpace). Such a row stays in the room.
+   * The slicer is asked for a plan of the whole row in its window (the room
+   * up to the bottom of the part, with the edge the part has below the
+   * row, tailWindowHeight). The plan is taken only when it has no cut; then
+   * the reductions of the plan are applied, and the row is measured again.
+   * Otherwise nothing is changed, and the row moves on as before.
+   * Asked only for a room smaller than the least piece of the row, that is
+   * at most once for a row at the bottom of a page.
+   *
+   * @returns {boolean} true when the row now fits in the room whole
+   */
+  _fitRowWholeIntoSmallRoom(evaluation, rowRoom) {
+    return this._fitRowStart(evaluation, evaluation.tailWindowHeight, { rowRoom, wholeOnly: true }).fitsWhole;
+  }
+
   // ===== No-hanging rows =====
 
   // * A no-hanging row (for example, a field label or a heading) introduces
@@ -643,9 +667,10 @@ export default class RowSplitter {
   // *    (see canReduceBlockIntoSpace).
   // *    The slicer is asked only when the window has room for the least
   // *    piece of the row (two lines of text in a grid, _minGridRowContentLines;
-  // *    _getMinRowHeight in a table). A smaller window is too little for any
-  // *    content: the row goes on, and nothing is reduced into it, not even
-  // *    an image.
+  // *    _getMinRowHeight in a table). A smaller window is too little for
+  // *    a piece of the row: nothing is cut or reduced into it, not even an
+  // *    image. Only a row that fits there whole stays, and it is placed
+  // *    before this rule is asked (see _fitRowWholeIntoSmallRoom).
   // * 2. The no-hanging rows can move: the whole chain of them moves
   // *    to the next page, and the split loop measures the chain and the row
   // *    again in the new window. There the chain starts the window,

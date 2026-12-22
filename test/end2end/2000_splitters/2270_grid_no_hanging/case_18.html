@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A row of an image fits whole under no-hanging grid rows, reduced within the usual limit</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Mirrors the StrictDoc "simple" requirement view:
+   * a one-column grid where labels and fields are separate rows.
+   * Labels are no-hanging: they must not end a page.
+   */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 8px 16px;
+  }
+
+  .title {
+    font-weight: bold;
+  }
+
+  .label {
+    padding-top: 14px;
+    padding-bottom: 0;
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  .field p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The grid starts at the top of page 1.
+    Case 14 with a title of 63px instead of 81px; nothing else differs.
+    The title is 18px lower, so everything under it is 18px higher: the
+    chain of no-hanging rows (the title and twelve labels) leaves the row of
+    the field 44px, with the padding of its cell (8px above and 8px below),
+    and the image 28px. This is less than two lines of text with the
+    padding (56px), so the row is not cut there. But the field is only an
+    image of 30px, and the whole row fits there with the image reduced to
+    26px (87%), within the usual limit (more than 80%). Nothing is torn off
+    the row, so it stays under the chain.
+    The title is set in the range of heights that show this (61px to 64px):
+    with 60px the image fits as it is; with 65px it would get 24px, which
+    is 80% and not more, so it moves as in case 14.
+    Expected: label 12 and the image on page 1, the image reduced.
+  -->
+  <div class="grid" data-testid="grid-under-test">
+    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 63px">Requirement title</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-1">LABEL 1:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-2">LABEL 2:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-3">LABEL 3:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-4">LABEL 4:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-5">LABEL 5:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-6">LABEL 6:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-7">LABEL 7:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-8">LABEL 8:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-9">LABEL 9:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-10">LABEL 10:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-11">LABEL 11:</div>
+    <div class="label html2pdf4doc-no-hanging" data-testid="label-12">LABEL 12:</div>
+    <div class="field" data-testid="field-image">
+      <div data-testid="like_image" filler="blue" style="width: 300px; height: 30px"></div>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

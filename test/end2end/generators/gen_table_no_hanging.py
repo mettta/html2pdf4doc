@@ -157,21 +157,21 @@ CASES = {
     Expected: lines 1-12 of row 12 on page 1, the rest on page 2, the block
     reduced to the 316px left under line 20.'''),
     '09': dict(
-        title='Too little room under a chain of marked TRs: nothing is reduced into it',
+        title='Little room under a chain of marked TRs: a row of an image fits there whole, reduced',
         body=table([row(i, tr_cls='nh') for i in range(1, 23)]
                    + [row(23, block('image', 44), 'Image row'), row(24)]),
         comment='''
     The table starts at the top of page 1. Rows 1-22 are no-hanging
     (440px), then row 23 with a block of 44px that the slicer may reduce as
-    an image. Under row 22 there are 500 - 440 - 24 = 36px (less the
-    signpost below the part): less than the least piece of a row, two lines
-    of 20px. The block would fit there reduced to 82%, within the usual
-    limit of a reduction, but nothing is reduced into such a small room:
-    the chain breaks above its last row, and row 22 goes to page 2 with
-    row 23 (the table starts at the top of a page, so the whole chain
-    cannot move).
-    Expected: row 21 on page 1; row 22 and the block of row 23 on page 2;
-    the block keeps its height of 44px.
+    an image, and nothing else but its label. Under row 22 there are
+    500 - 440 - 24 = 36px (less the signpost below the part): less than the
+    least piece of a row, two lines of 20px, so the row is not cut there.
+    But the whole row fits there with the block reduced to 82%, within the
+    usual limit of a reduction: nothing is torn off the row, so it stays.
+    Expected: rows 21 and 22 and the block of row 23 on page 1, the block
+    reduced.
+    Case 13 is the other side: the block is followed by text, the row would
+    have to be cut, and nothing is reduced into such a small room.
     Grid case: 2270_grid_no_hanging case 14.'''),
     '10': dict(
         title='Tall marked first row: the image after it is reduced beyond the usual limit',
@@ -221,6 +221,21 @@ CASES = {
     is warned that the no-hanging row may stay alone.
     Expected: rows 1-3 on page 1; line 1 of row 4 on page 2; 2 pages;
     a layout issue noHangingRowMayStayAlone on page 1.'''),
+    '13': dict(
+        title='Too little room under a chain of marked TRs for a piece of a row: nothing is reduced into it',
+        body=table([row(i, tr_cls='nh') for i in range(1, 23)]
+                   + [row(23, block('image', 44) + lines(1, 6), 'Image row'), row(24)]),
+        comment='''
+    Case 09, where the block of 44px in row 23 is followed by lines 1-6 of
+    20px. Under row 22 there are 36px, less than the least piece of a row
+    (two lines of 20px). The row does not fit there whole, so it would have
+    to be cut, and its first piece would be a small part torn off the row.
+    The block would fit there reduced to 82%, within the usual limit, but
+    nothing is reduced into such a small room: the chain breaks above its
+    last row, and row 22 goes to page 2 with row 23 (the table starts at
+    the top of a page, so the whole chain cannot move).
+    Expected: row 21 on page 1; row 22 and the block of row 23 on page 2;
+    the block keeps its height of 44px.'''),
 }
 
 if __name__ == '__main__':
