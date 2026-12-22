@@ -65,6 +65,12 @@ def lines(first, last):
 TAIL_ROW = lines(1, 20) + '<div data-testid="tail-box" style="height: 330px; background: #9bd"></div>'
 
 
+def block(name, h):
+    """An empty block with a set height: the slicer cannot cut it and may
+    reduce it as an image (an artificial element)."""
+    return f'<div data-testid="{name}" style="height: {h}px; background: #9bd"></div>'
+
+
 def table(rows, pusher=0):
     push = (f'  <div data-testid="pusher" filler style="height: {pusher}px"></div>\n'
             if pusher else '')
@@ -150,6 +156,55 @@ CASES = {
     have.
     Expected: lines 1-12 of row 12 on page 1, the rest on page 2, the block
     reduced to the 316px left under line 20.'''),
+    '09': dict(
+        title='Too little room under a chain of marked TRs: nothing is reduced into it',
+        body=table([row(i, tr_cls='nh') for i in range(1, 23)]
+                   + [row(23, block('image', 44), 'Image row'), row(24)]),
+        comment='''
+    The table starts at the top of page 1. Rows 1-22 are no-hanging
+    (440px), then row 23 with a block of 44px that the slicer may reduce as
+    an image. Under row 22 there are 500 - 440 - 24 = 36px (less the
+    signpost below the part): less than the least piece of a row, two lines
+    of 20px. The block would fit there reduced to 82%, within the usual
+    limit of a reduction, but nothing is reduced into such a small room:
+    the chain breaks above its last row, and row 22 goes to page 2 with
+    row 23 (the table starts at the top of a page, so the whole chain
+    cannot move).
+    Expected: row 21 on page 1; row 22 and the block of row 23 on page 2;
+    the block keeps its height of 44px.
+    Grid case: 2270_grid_no_hanging case 14.'''),
+    '10': dict(
+        title='Tall marked first row: the image after it is reduced beyond the usual limit',
+        body=table([row(1, block('title', 300), 'Title row', tr_cls='nh'),
+                    row(2, block('image', 300), 'Image row')] + plain(3, 4)),
+        comment='''
+    The table starts at the top of page 1. Row 1 is no-hanging and holds a
+    block of 300px (a tall title). Row 2 holds a block of 300px that the
+    slicer may reduce as an image. Under row 1 there are 500 - 300 - 24 =
+    176px: the image fits there only reduced to 59%, below the usual limit
+    of a reduction, and less than half of the page is left. There is no row
+    above the no-hanging row to break at, and moving the table would give
+    the same room on page 2. Keeping the row with the no-hanging row is
+    worth more: the image is reduced beyond the usual limit and stays under
+    it, with a warning to the user.
+    Expected: rows 1 and 2 on page 1, the image reduced; a layout issue
+    rowReducedBeyondLimitAfterNoHanging on page 1.
+    Grid case: 2270_grid_no_hanging case 15.'''),
+    '11': dict(
+        title='Tall marked first row and text after it: the text moves alone',
+        body=table([row(1, block('title', 450), 'Title row', tr_cls='nh'),
+                    row(2, lines(1, 10), 'Text row')] + plain(3, 4)),
+        comment='''
+    The table starts at the top of page 1. Row 1 is no-hanging and holds a
+    block of 450px (a very tall title). Row 2 holds lines 1-10 of 20px.
+    Under row 1 there are 500 - 450 - 24 = 26px, less than two lines, and
+    text is not reduced. There is no row above the no-hanging row to break
+    at, and moving both would give the same room on page 2. Nothing better
+    can be done: row 2 moves to page 2 alone, and the user is warned that
+    the no-hanging row may stay alone.
+    Expected: row 1 on page 1; line 1 of row 2 on page 2; a layout issue
+    noHangingRowMayStayAlone on page 1.
+    Grid case: 2270_grid_no_hanging case 16.'''),
 }
 
 if __name__ == '__main__':
