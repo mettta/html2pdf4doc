@@ -324,6 +324,9 @@ export default class Grid extends RowSplitter {
     currentRows.forEach((row, index) => this._currentRowLabels.set(row, `row-${index + 1}`));
     this._rememberPlaces(currentRows.flat());
     this._currentGridShellCache = new WeakMap();
+    // * A row set taller than the room of a part gets a lower set height
+    // * (see _fitSetHeightsToParts in rowSplitter.js).
+    this._fitSetHeightsToParts();
 
     // ** If there are enough rows for the split to be readable,
     // ** and the gridNode is not too big (because of the content),

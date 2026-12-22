@@ -64,10 +64,14 @@
 <body>
   <!--
     A table cell 700px tall by a stylesheet, with an image of 300px. A cell
-    is a part of a table and cannot be placed on its own, and such a height
-    means nothing on a printed page.
-    Expected: the height of the cell is removed, and the row with the image
-    stays on page 1 at the size of its content.
+    is a part of a table and cannot be reduced on its own, and no part can
+    hold this height. The set height is reduced to half of the room of
+    a part (about 250px). The image is taller than that, so it holds the
+    row by itself: a set height of a cell is only its least height. The
+    table is not an image: the cell with a set height on the way to the
+    image is laid out by the table, and the image is not reduced.
+    Expected: the table stays on page 1 at the height of the image, which
+    keeps its size of 300px; the user is told about the cell.
   -->
   <div data-testid="pusher" filler style="height: 100px"></div>
   <table data-testid="block"><tr><td class="tall"><img data-testid="image" src="../assets/star600.png" width="300" height="300" alt="star"></td></tr></table>

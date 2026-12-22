@@ -43,6 +43,10 @@ import { runSteps, runStepsWithPauses } from '../../utils/steps.js';
  *   below the row, when the part ends at this row (0 by default). It may be
  *   less than 0: then the edge below this row takes more.
  */
+// * The message for an element whose set height is reduced to the room of
+// * a part (see _fitSetHeightsToParts).
+const SET_HEIGHT_REDUCED_MESSAGE = 'The set height of a cell of a table or a grid is more than a printed page can hold. The height is reduced so that the cell fits on the page, or removed when the content of the row is taller than the page.';
+
 export default class RowSplitter {
   /**
    * @param {Object} params
@@ -620,6 +624,111 @@ export default class RowSplitter {
       ? this._getRoomOfPartThatMovesWhole()
       : this._currentFullPartHeight + this._getExtraTopRoomOfPartAt(rowIndex);
     return room + this._getExtraBottomRoomOfRow(rowIndex);
+  }
+
+  // ===== Set heights taller than a part =====
+
+  /**
+   * Fits the set heights of the rows to the room of the parts, before the
+   * split. A row, or a cell of it, may have a set height (a height, a
+   * minimum height or the attribute height) that makes the row taller than
+   * the most room it can get: the room of a part that starts with it
+   * (see _getMostRoomOfRow). Such a row cannot be placed as it is: it would
+   * be reduced or go past the bottom of its page. So the set height is
+   * reduced: the row gets a share of that room (_setHeightPartShare, half
+   * of it). A whole part would leave the row alone on its page, with the
+   * rows around it pushed away; a share keeps it tall, as its author made
+   * it, and lets the rows around it stand on the same page. A row set this
+   * tall for its design, with no content, keeps its look and does not
+   * vanish. The share is a plain constant, so that no layout has to be
+   * computed for it.
+   * This is safe for the content: a set height of a cell is only its least
+   * height, and content that is taller than the new height makes the row
+   * taller by itself; then the row is cut by its content, as any other.
+   * Such a row, held by its content above the room of a part, loses its
+   * set heights instead: each piece of a cut row is a copy of the row with
+   * the same styles, and a set height would hold every piece at that
+   * height, also the last, short one. Which of the two holds the row is
+   * found by trying: the set heights are reduced first, and a row that is
+   * still taller than its room is held by its content.
+   * The user is told about each element whose height is changed.
+   * The rows are read first and written after, and the rows that are
+   * changed are measured once more, so the layout is made twice at most.
+   */
+  _fitSetHeightsToParts() {
+    const rows = this._currentRows || [];
+    const changes = [];
+    rows.forEach((row, index) => {
+      const elements = this._getSetHeightElementsOfRow(row)
+        .filter(element => this._node.hasSetHeightValue(element));
+      if (!elements.length) return;
+      const room = this._getMostRoomOfRow(index);
+      const { top, bottom } = this._getRowBounds(row, this._currentElement);
+      if (!(bottom - top > room)) return;
+      // * The row gets a share of the room (see above).
+      const excess = bottom - top - room * this._node._setHeightPartShare;
+      changes.push({
+        row,
+        room,
+        elements: elements.map(element => ({
+          element,
+          height: Math.max(0, (parseFloat(this._DOM.getComputedStyle(element).height) || 0) - excess),
+        })),
+      });
+    });
+    if (!changes.length) return;
+    changes.forEach(({ elements }) => elements.forEach(({ element, height }) => {
+      this._DOM.removeAttribute(element, '[height]');
+      this._DOM.setStyles(element, {
+        'height': [`${height}px`, 'important'],
+        'min-height': ['0', 'important'],
+      });
+    }));
+    // * A row still taller than its room is held by its content: its set
+    // * heights are removed (see above).
+    const heldByContent = changes.filter(({ row, room }) => {
+      const { top, bottom } = this._getRowBounds(row, this._currentElement);
+      return bottom - top > room + 0.5;
+    });
+    heldByContent.forEach(({ elements }) => elements.forEach(({ element }) => {
+      this._DOM.setStyles(element, {
+        'height': ['auto', 'important'],
+        'min-height': ['auto', 'important'],
+      });
+    }));
+    changes.forEach(({ elements }) => elements.forEach(({ element }) => {
+      this._node._context?.layoutIssues.report({
+        kind: LAYOUT_ISSUE.cellHeightReleased,
+        message: SET_HEIGHT_REDUCED_MESSAGE,
+        element,
+      });
+    }));
+    this._debug._ && console.log('set heights fitted to the parts', { changes, heldByContent });
+  }
+
+  /**
+   * The most room a row can get: the room of a part that starts with it on
+   * a page, with the edges of that part above and below the row. Row 0
+   * starts the part of the element that moves to the next page whole.
+   * The last row of the element ends the last part, which may have more or
+   * less room (see _getExtraRoomOfLastPartForRow).
+   */
+  _getMostRoomOfRow(index) {
+    const room = index === 0
+      ? this._getRoomOfPartThatMovesWhole()
+      : this._currentPageFullPartHeight + this._getExtraTopRoomOfPartAt(index);
+    return room + this._getExtraBottomRoomOfRow(index) + this._getExtraRoomOfLastPartForRow(index);
+  }
+
+  // * Hooks of the element for the set heights: the elements of a row that
+  // * may have a set height, and the room the last part gives the row more
+  // * than a part with both edges (none by default).
+  _getSetHeightElementsOfRow(row) {
+    return this._getCellsOfRow(row);
+  }
+
+  _getExtraRoomOfLastPartForRow(index) {
+    return 0;
   }
 
   // ===== A row in a small room =====

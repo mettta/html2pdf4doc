@@ -55,6 +55,12 @@ def empty_row(h):
     return f'      <tr><td data-testid="empty-row" style="height:{h}px">Empty</td><td></td></tr>'
 
 
+def padded_row(padding):
+    # * A row whose height is held by the top padding of its cell: there is
+    # * nothing in it to reduce, and it has no set height.
+    return f'      <tr><td data-testid="empty-row" style="padding-top:{padding}px">Empty</td><td></td></tr>'
+
+
 def rowspan_rows(n, span_on_last):
     # * Text rows 1..n; a cell with rowspan=2 either in the last row
     # * (it has no row below it in the TBODY) or in the row before it.
@@ -156,12 +162,17 @@ cases = {
     on page 2: it takes page 2 with the TFOOT, and they are reduced together.
     Expected: 2 pages; line 4 on page 1; line 5 and the TFOOT on page 2.''',
      table(20, last=text_row(10), foot=tfoot_lines(25))),
-    '12': ('A last row that cannot be reduced under a tall TFOOT', '''
+    '12': ('A last row with a set height that does not fit with a tall TFOOT', '''
     24 rows (page 1), then an empty row with a set height of 300px, then
-    a TFOOT of 11 lines of text. The row starts page 2, the TFOOT does not
-    fit under it, and the row has no content to reduce. This ends as an
-    accident: the row and the TFOOT are reduced together as one block.
-    Expected: 2 pages; the row and the TFOOT on page 2.''',
+    a TFOOT of 11 lines of text. The row is lower than a page, but with the
+    TFOOT it is taller than any part: it can never be placed as it is. Its
+    set height is reduced to half of the room the row has in the last part
+    (see _fitSetHeightsToParts in rowSplitter.js), and the user is told.
+    Nothing is reduced by a transform, and there is no accident.
+    Case 26 is the other side: the height of the row is held by a block,
+    not by a set height, and it ends as an accident.
+    Expected: 2 pages; the row, about 130px, and the TFOOT on page 2, the
+    TFOOT at its own size.''',
      table(24, last=empty_row(300), foot=tfoot_lines(11))),
     '13': ('A table of one row low on the page, with a caption and a TFOOT of two rows', '''
     A block of 250px, then a table with a caption, one row with an image of
@@ -275,6 +286,15 @@ cases = {
     TFOOT and is reduced there to the room the TFOOT leaves.
     Expected: 3 pages; row 32 on page 2; the block and the TFOOT on page 3.''',
      table(32, last=block_row(420))),
+    '26': ('A last row that cannot be reduced under a tall TFOOT', '''
+    24 rows (page 1), then a row whose height is held by the top padding of
+    its cell (300px), then a TFOOT of 11 lines of text. The row starts
+    page 2, the TFOOT does not fit under it, and there is nothing to reduce
+    in the row: the padding of a cell is not reduced with its content, and
+    it is not a set height. This ends as an accident: the row and the TFOOT
+    are reduced together as one block.
+    Expected: 2 pages; the row and the TFOOT on page 2.''',
+     table(24, last=padded_row(300), foot=tfoot_lines(11))),
 }
 
 for name, (title, comment, body, *extra) in cases.items():

@@ -196,26 +196,73 @@ CASES = {
                          f'<div class="block" data-testid="block">{lines(4)}</div></td></tr></table>\n'),
     '12': ('Table cell with a set height taller than a page', '''
     A table cell 700px tall by a stylesheet, with an image of 300px. A cell
-    is a part of a table and cannot be placed on its own, and such a height
-    means nothing on a printed page.
-    Expected: the height of the cell is removed, and the row with the image
-    stays on page 1 at the size of its content.''',
+    is a part of a table and cannot be reduced on its own, and no part can
+    hold this height. The set height is reduced to half of the room of
+    a part (about 250px). The image is taller than that, so it holds the
+    row by itself: a set height of a cell is only its least height. The
+    table is not an image: the cell with a set height on the way to the
+    image is laid out by the table, and the image is not reduced.
+    Expected: the table stays on page 1 at the height of the image, which
+    keeps its size of 300px; the user is told about the cell.''',
            TABLE_CSS + '\n  td.tall {\n    height: 700px;\n  }',
            pusher(100) + '  <table data-testid="block"><tr><td class="tall">'
                          '<img data-testid="image" src="../assets/star600.png" width="300" height="300" alt="star"></td></tr></table>\n'),
     '13': ('Table cell with a height attribute taller than a page', '''
     The same cell with the height set by the old attribute height="700".
-    Expected: the height of the cell is removed, and the row with the image
-    stays on page 1 at the size of its content.''',
+    Expected: the same as case 12.''',
            TABLE_CSS,
            pusher(100) + '  <table data-testid="block"><tr><td height="700">'
                          '<img data-testid="image" src="../assets/star600.png" width="300" height="300" alt="star"></td></tr></table>\n'),
     '14': ('Grid item with a set height taller than a page', '''
     An item of a grid, 700px tall by a stylesheet, with five lines of text.
-    Expected: the height of the item is removed, and the grid stays on
-    page 1 at the size of its content.''',
+    No part can hold this height: it is reduced to half of the room of
+    a part (250px), which is more than the text needs.
+    Expected: the grid stays on page 1, the item 250px tall; the user is
+    told about the item.''',
            '\n  .grid {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n  }\n\n  .grid > .tall {\n    height: 700px;\n  }',
            pusher(100) + f'  <div class="grid" data-testid="block"><div class="tall" data-testid="item">{lines(5)}</div><div>Second item.</div></div>\n'),
+    '24': ('Table row in the middle with a cell set taller than a page', '''
+    A table of rows of one line, where row 3 has a cell 700px tall by
+    a stylesheet with one word. No part can hold the row: the room of
+    a part that starts with it, with the signposts above and below, is
+    452px. Its set height is reduced to half of that room, so the row stays
+    tall and the rows around it stand on the same page.
+    Expected: all rows on page 1, row 3 about 226px tall.''',
+           TABLE_CSS + '\n  td.tall {\n    height: 700px;\n  }',
+           '  <table data-testid="block">' + ''.join(
+               f'<tr><td data-testid="r{i}">Row {i}</td><td' + (' class="tall"' if i == 3 else '') + f'>Value {i}</td></tr>'
+               for i in range(1, 7)) + '</table>\n'),
+    '25': ('Empty table row made for the design, set taller than a page', '''
+    Row 3 is a TR 700px tall by a stylesheet, with empty cells and
+    a background: a part of the design, with no content. Without its set
+    height it would vanish. Its height is reduced to half of the room of
+    a part instead, so it keeps its look.
+    Expected: all rows on page 1, row 3 about 226px tall.''',
+           TABLE_CSS + '\n  tr.design {\n    height: 700px;\n    background: #fde;\n  }',
+           '  <table data-testid="block">' + ''.join(
+               (f'<tr class="design" data-testid="r{i}"><td></td><td></td></tr>' if i == 3
+                else f'<tr><td data-testid="r{i}">Row {i}</td><td>Value {i}</td></tr>')
+               for i in range(1, 7)) + '</table>\n'),
+    '26': ('Table cell set taller than a page with content taller still', '''
+    Row 3 has a cell 700px tall by a stylesheet with 40 lines of 20px
+    (800px): the content is taller than the set height. The set height is
+    reduced to the room of a part, but the content holds the row by itself,
+    and the row is cut by its content, as any other row.
+    Expected: line 1 of row 3 on page 1, line 40 on page 3; nothing past
+    the bottom of a page.''',
+           TABLE_CSS + '\n  td.tall {\n    height: 700px;\n  }',
+           '  <table data-testid="block">' + ''.join(
+               (f'<tr><td data-testid="r{i}">Row {i}</td><td class="tall">'
+                + ''.join(f'<p data-testid="line-{k}">Line {k}</p>' for k in range(1, 41)) + '</td></tr>') if i == 3
+               else f'<tr><td data-testid="r{i}">Row {i}</td><td>Value {i}</td></tr>'
+               for i in range(1, 7)) + '</table>\n'),
+    '27': ('Table cell with a minimum height taller than a page', '''
+    Case 24 with min-height: 700px on the cell instead of height.
+    Expected: the same as case 24.''',
+           TABLE_CSS + '\n  td.tall {\n    min-height: 700px;\n    height: 700px;\n  }',
+           '  <table data-testid="block">' + ''.join(
+               f'<tr><td data-testid="r{i}">Row {i}</td><td' + (' class="tall"' if i == 3 else '') + f'>Value {i}</td></tr>'
+               for i in range(1, 7)) + '</table>\n'),
     '21': ('Image in a wrapper with a set height taller than a page', '''
     A block holds a wrapper 700px tall by a stylesheet, taller than a page,
     and the wrapper holds an image of 400px. The block itself has no set

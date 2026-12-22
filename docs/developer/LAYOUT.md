@@ -452,6 +452,16 @@ The full rules, with the reasons, are in
 
 ## Tables: rules for the parts
 
+The room of a part. When the code or a text says that something fits on
+a page, the page means the room of a part: the height of the content of
+a page less all the shells the part has there. For a table these are the
+signposts above and below the part, the CAPTION and the THEAD that each
+part repeats, the frame of the table, and the TFOOT in the last part; for
+a grid, its row gaps and its edges. The splitters compute this room
+(`_currentPageFullPartHeight`, `_getRoomOfPartThatMovesWhole`,
+`_getMostRoomOfRow` in rowSplitter.js), and every rule that compares
+a height with a page compares it with this room, not with the page.
+
 - TFOOT is counted once, as the last row, and is never left alone in a
   part. When it does not fit under the last row, the layout tries in order:
   cut the last row so that a small piece goes with TFOOT, reduce a block of

@@ -80,6 +80,12 @@ export default class Node {
     // * rooms of two places for a block that is reduced in both. The two are
     // * set apart, so each can be changed by itself.
     this._reduceAnywayHereMinRoomShare = 0.75;
+    // * The share of the room of a part that a row gets when its set height
+    // * is more than that room (see _fitSetHeightsToParts in rowSplitter.js).
+    // * A whole part would leave such a row alone on its page; half of it
+    // * keeps the row tall, as its author made it, and leaves room for the
+    // * rows around it. Content that is taller holds the row by itself.
+    this._setHeightPartShare = 0.5;
     // * How an atomic element (a block that is placed whole, see
     // * getAtomicType) is reduced to stay in the space left on a page,
     // * for each type (see canReduceBlockIntoSpace and docs/MEDIA_POLICY.md):

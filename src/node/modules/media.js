@@ -259,6 +259,12 @@ export function getAtomicType(element) {
     return 'sized';
   }
   const replaced = this.resolveReplacedElement(element, { prefer: 'first' });
+  // * An image in a cell of a table or a grid with a set height is laid out
+  // * by the table or the grid, which fits that height to the page (see
+  // * holdsSetCellAroundMedia).
+  if (replaced && this.holdsSetCellAroundMedia(element, replaced)) {
+    return null;
+  }
   // * A block around an image is a sized block too when a wrapper on the
   // * way from the block to the image holds its own height (see
   // * holdsHeightAroundMedia).
@@ -339,6 +345,48 @@ export function isFormulaWrapper(element) {
 export function holdsHeightAroundMedia(element, media) {
   for (let current = media.parentElement; current; current = current.parentElement) {
     if (this.hasSetHeight(current) || this.hasRowsOfSetHeights(current)) {
+      return true;
+    }
+    if (current === element) {
+      break;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether an element has a height that the styles or the attribute height
+ * set: a height or a minimum height with a length that is not zero, or the
+ * attribute. It does not tell whether the element stands at that height
+ * (see hasSetHeight for a block).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasSetHeightValue(element) {
+  return this._DOM.hasAttribute(element, 'height')
+    || ['height', 'min-height'].some(property => /[1-9]/.test(this.getStyleValue(element, property)));
+}
+
+/**
+ * Whether a cell of a table or a grid with a set height (see
+ * hasSetHeightValue) stands on the way from a block to its image. A cell
+ * gets no set height of its own as a block (see hasSetHeight), but its
+ * table or grid keeps the row at that height. Such a block is not an
+ * image: the table or the grid lays it out, and fits the set height to the
+ * room of a part (see _fitSetHeightsToParts in rowSplitter.js). As an
+ * image, only the image would be reduced, and the cell would keep its
+ * height around it.
+ *
+ * @this {Node}
+ * @param {Element} element - the block
+ * @param {Element} media - its image (see resolveReplacedElement)
+ * @returns {boolean}
+ */
+export function holdsSetCellAroundMedia(element, media) {
+  for (let current = media.parentElement; current; current = current.parentElement) {
+    if (this.isStructureCell(current) && this.hasSetHeightValue(current)) {
       return true;
     }
     if (current === element) {

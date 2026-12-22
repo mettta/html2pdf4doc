@@ -164,18 +164,42 @@ A block is media, or a box, when:
   set for it, so it is a box (see above).
 - A row or a cell of a table, or an item of a grid, is a part of
   a structure, not a block of its own: a set height does not make it a box
-  or a sized block. A cell set taller than a page cannot be placed: a row
-  is cut by the content of its cells, and a set height keeps a cell tall on
-  every page. Such a height means nothing on a printed page, so it is
-  removed before the layout, with a warning in the browser console, and
-  the content of the cell is laid out as usual (done: `releaseTallCells`).
-  This is the only case where the set height is removed. The library does
+  or a sized block. A row whose set height (of the row or of a cell: a
+  height, a minimum height or the attribute height) is more than the room
+  of a part cannot be placed as it is. Here and everywhere, the room of
+  a part is the page less all the shells a part has: the signposts, the
+  THEAD and the CAPTION it repeats, the frame of the table, the TFOOT for
+  the last row. The splitter of the table or the grid, which knows that
+  room exactly, changes such a height before the split, and the user is
+  told (done: `_fitSetHeightsToParts` in rowSplitter.js, tests in
+  `5013_sized` cases 12-14 and 24-27, `2120_table_tfoot` case 12):
+  - when the set height holds the row, it is reduced to a share of the
+    room of a part (`_setHeightPartShare`, half of it). A whole part would
+    leave the row alone on its page; half keeps the row tall, as its
+    author made it, and lets the rows around it stand on the same page.
+    A row made tall for the design, even with no content, keeps its look
+    and does not vanish. The share is a constant, so no layout is computed
+    for it. This is safe for the content: a set height of a cell is only
+    its least height, and content taller than the new height holds the
+    row by itself;
+  - when the content holds the row and is taller than the room, the set
+    height is removed: the row is cut by its content, and its pieces, which
+    are copies of the row with its styles, must not each keep that height.
+  The last row of a table counts with the TFOOT, which always goes with it:
+  a row lower than a page may be taller than any part together with the
+  TFOOT. An image in a cell with a set height is laid out by the table or
+  the grid, not as an image, so that the cell does not keep its height
+  around a reduced image (`holdsSetCellAroundMedia`). A structure that no
+  splitter handles, such as an element with the display of a table cell
+  outside a table, still loses a set height taller than a page before the
+  layout (`releaseTallCells`).
+  These are the only cases where a set height is changed. The library does
   not know what the author meant by the styles and the structure of the
   document, so it keeps them wherever the layout has another way out, and
-  changes them only when there is none. A cell with a set height that fits
-  on a page keeps it: when its row has to be smaller, for example to keep
-  a TFOOT with it, the row and what must go with it are reduced as a whole,
-  as a block, not by taking the height away from the cell.
+  changes them only when there is none. A row whose set height fits in
+  a part keeps it: when it has to be smaller where it stands, the row and
+  what must go with it are reduced as a whole, as a block, not by taking
+  the height away from the cell.
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not

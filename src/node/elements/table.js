@@ -223,6 +223,9 @@ export default class Table extends RowSplitter {
     // TODO test more complex tables
 
     this._prepareCurrentTableForSplitting();
+    // * A row set taller than the room of a part gets a lower set height
+    // * (see _fitSetHeightsToParts in rowSplitter.js).
+    this._fitSetHeightsToParts();
 
     // * A group of rows joined by ROWSPAN is not cut (see
     // * _collectCurrentTableSpanGroups); a row with COLSPAN is cut as usual.
@@ -1786,6 +1789,26 @@ export default class Table extends RowSplitter {
       this._currentTableTfootScaledRows?.size ?? 0,
       this._currentTableTfootReduceHereTriedRows?.size ?? 0,
     ];
+  }
+
+  // * The elements of a TR that may have a set height: the TR and its cells.
+  // * The TFOOT keeps its own rules (see _keepTfootWithLastRow).
+  _getSetHeightElementsOfRow(row) {
+    if (this._DOM.getElementTagName(row) === 'TFOOT') return [];
+    return [row, ...this._getCellsOfRow(row)];
+  }
+
+  // * The last part of a table has no signpost below it, and it ends with
+  // * the TFOOT: the last row of the TBODY gets the room of the signpost back
+  // * and gives the room of the TFOOT and of the frame below it.
+  _getExtraRoomOfLastPartForRow(index) {
+    const rows = this._currentRows || [];
+    const tfoot = this._DOM.getElementTagName(rows.at(-1)) === 'TFOOT' ? rows.at(-1) : null;
+    const lastBodyIndex = rows.length - (tfoot ? 2 : 1);
+    if (index !== lastBodyIndex) return 0;
+    if (!tfoot) return this._signpostHeight;
+    const tfootSpan = this._node.getBottom(tfoot, this._currentElement) - this._node.getBottom(rows[index], this._currentElement);
+    return this._signpostHeight - tfootSpan + this._getExtraBottomRoomOfRow(rows.length - 1);
   }
 
   _getExtraRoomOfPartThatMovesWhole() {
