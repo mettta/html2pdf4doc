@@ -258,7 +258,15 @@ export function getAtomicType(element) {
   if (!this.isNoHanging(element) && !this.isProtected(element) && this.isSizedBlock(element)) {
     return 'sized';
   }
-  if (this.resolveReplacedElement(element, { prefer: 'first' }) || this.isMediaWithCaption(element)) {
+  const replaced = this.resolveReplacedElement(element, { prefer: 'first' });
+  // * A block around an image is a sized block too when a wrapper on the
+  // * way from the block to the image holds its own height (see
+  // * holdsHeightAroundMedia).
+  if (replaced && !this.isNoHanging(element) && !this.isProtected(element)
+    && this.holdsHeightAroundMedia(element, replaced)) {
+    return 'sized';
+  }
+  if (replaced || this.isMediaWithCaption(element)) {
     return 'media';
   }
   if (this.isEmptyBox(element)) {
@@ -308,6 +316,61 @@ export function isFormulaWrapper(element) {
   }
   const children = this.getFlowChildren(element);
   return children.length === 1 && this.isFormula(children[0]);
+}
+
+/**
+ * Whether a wrapper on the way from a block to its image holds its own
+ * height: a set height (see hasSetHeight), or the rows of a grid with set
+ * heights (see hasRowsOfSetHeights). The block itself counts too.
+ *
+ * An image is placed by reducing the image itself, and the wrappers around
+ * it are expected to follow it. A wrapper that holds its height does not:
+ * it keeps its height around the reduced image, and it can run past the
+ * bottom of the page. So such a block is laid out as a block with a set
+ * height (sized): placed whole and reduced as a whole, with the wrapper in
+ * it. The cells of a table or a grid do not get a set height of their own
+ * (see hasSetHeight), but the rows of a grid around a cell do.
+ *
+ * @this {Node}
+ * @param {Element} element - the block
+ * @param {Element} media - its image (see resolveReplacedElement)
+ * @returns {boolean}
+ */
+export function holdsHeightAroundMedia(element, media) {
+  for (let current = media.parentElement; current; current = current.parentElement) {
+    if (this.hasSetHeight(current) || this.hasRowsOfSetHeights(current)) {
+      return true;
+    }
+    if (current === element) {
+      break;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether a grid sets the heights of its rows (grid-template-rows): its
+ * row tracks keep their height, whatever the cells hold.
+ *
+ * The value is read as the styles set it (getSetStyleValue), not as the
+ * layout made it: the layout gives every track in pixels, also the rows the
+ * grid makes for its cells. The set value is "none" for a grid without a
+ * template of rows and "auto" for a row sized by its content; lengths such
+ * as em come in pixels. A row has a set height when its size has a length
+ * in pixels, also as the least size of minmax(). Percents and fr are not
+ * counted: in a grid without a set height they work as auto, as a height
+ * in percents of a block says nothing about print (see hasSetHeight).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasRowsOfSetHeights(element) {
+  if (!this.isGrid(element)) {
+    return false;
+  }
+  const rows = this.getSetStyleValue(element, 'grid-template-rows');
+  return (rows.match(/\d*\.?\d+px/g) || []).some(size => parseFloat(size) > 0);
 }
 
 /**

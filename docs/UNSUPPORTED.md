@@ -137,10 +137,10 @@ of their pages. A cell across such tracks is not helped by its reduction
 either: the tracks keep their height. The check reads the value of
 `grid-template-rows` as the styles set it, not as the layout made it (the
 layout gives every track in pixels, also the rows made for the cells). A
-row has a set height when its size has a length in pixels or percents,
-also as the least size of `minmax()`. Rows of `auto` and `fr` are sized by
-their content in a grid without a set height, and such a grid is split as
-usual.
+row has a set height when its size has a length in pixels (em and other
+units of length come in pixels), also as the least size of `minmax()`.
+Rows of `auto`, `fr` and percents are sized by their content in a grid
+without a set height, and such a grid is split as usual.
 To split such a grid later: give each part only the tracks of its own
 rows (its template of rows made from the heights of those tracks), and
 reduce as one block a part whose row is taller than a page. The part is

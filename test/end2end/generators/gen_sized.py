@@ -216,6 +216,39 @@ CASES = {
     page 1 at the size of its content.''',
            '\n  .grid {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n  }\n\n  .grid > .tall {\n    height: 700px;\n  }',
            pusher(100) + f'  <div class="grid" data-testid="block"><div class="tall" data-testid="item">{lines(5)}</div><div>Second item.</div></div>\n'),
+    '21': ('Image in a wrapper with a set height taller than a page', '''
+    A block holds a wrapper 700px tall by a stylesheet, taller than a page,
+    and the wrapper holds an image of 400px. The block itself has no set
+    height. Reduced as an image, only the image would get smaller, and the
+    wrapper would keep its 700px around it, past the bottom of the page.
+    A wrapper on the way to the image holds its height, so the block is
+    laid out as a sized block: placed whole and reduced as a whole.
+    Expected: the block moves to page 2 and is reduced as a whole to fit
+    the page; nothing goes past the bottom of a page.''',
+           '\n  .wrapper {\n    height: 700px;\n  }',
+           pusher(100) + f'  <div class="block" data-testid="block"><div class="wrapper">{IMG}</div></div>\n'),
+    '22': ('Image across the rows of a grid with set heights', '''
+    A block holds a grid of 7 rows of 100px (grid-template-rows), with one
+    cell across all of them, and the cell holds an image of 400px. The
+    rows keep their 700px whatever the cell holds: reduced as an image,
+    only the image would get smaller. The grid is a wrapper that holds its
+    height, so the block is laid out as a sized block.
+    Expected: the block moves to page 2 and is reduced as a whole to fit
+    the page; nothing goes past the bottom of a page.''',
+           '\n  .rows {\n    display: grid;\n    grid-template-rows: repeat(7, 100px);\n  }\n\n  .rows > div {\n    grid-row: 1 / -1;\n  }',
+           pusher(100) + f'  <div class="block" data-testid="block"><div class="rows"><div>{IMG}</div></div></div>\n'),
+    '23': ('Image in a wrapper with a set height is not reduced into the space left', '''
+    A block holds a wrapper 360px tall by a stylesheet, and the wrapper
+    holds an image of 300px. 320px are left on page 1. An image alone would
+    be reduced into that space (it keeps more than 80% of its height), but
+    the wrapper would keep its 360px around it and go past the bottom of
+    the page. The block is a sized block: it is not reduced into the space
+    left.
+    Expected: the block moves to page 2 and keeps its size.''',
+           '\n  .wrapper {\n    height: 360px;\n  }',
+           pusher(180) + '  <div class="block" data-testid="block"><div class="wrapper">'
+           '<svg data-testid="chart" width="300" height="300" viewBox="0 0 10 10">'
+           '<rect width="10" height="10" fill="lightblue"/></svg></div></div>\n'),
 }
 
 os.makedirs(OUT, exist_ok=True)

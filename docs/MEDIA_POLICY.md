@@ -112,6 +112,15 @@ A block is media, or a box, when:
   is, when its content is lower; a block whose content is taller than its
   minimum height is laid out by its content. Tables and grids are cut
   by their own rules.
+  A block around an image is a sized block too when a wrapper on the way
+  from the block to the image holds its own height: a set height, as
+  above, or the rows of a grid with set heights (`grid-template-rows` in
+  pixels, for example a cell across rows of 100px). An image is placed by
+  reducing the image itself, and the wrappers around it are expected to
+  follow it; such a wrapper does not, it keeps its height around the
+  reduced image and runs past the bottom of the page. So the block is
+  placed whole and reduced as a whole, with the wrapper in it (done:
+  `holdsHeightAroundMedia`, tests in `5013_sized`, cases 21-23).
   The height from a stylesheet is read with `computedStyleMap()`; a browser
   without it (Firefox) checks only the `style` attribute.
   A height or a minimum height in units of the screen or of a container

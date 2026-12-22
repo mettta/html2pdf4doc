@@ -204,3 +204,32 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(1)
         self.helper.assert_element_height_between(tid('item'), 130, 150)
+
+    def test_21(self):
+        # * A wrapper with a set height taller than a page around an image:
+        # * the block is a sized block, moved and reduced as a whole.
+        self.helper.open_case(path_to_this_test_file_folder, '21')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 490, 500)
+        self.helper.assert_element_on_the_page(AFTER, 3)
+
+    def test_22(self):
+        # * The rows of a grid with set heights around an image: the grid is
+        # * a wrapper that holds its height, so the block is a sized block.
+        self.helper.open_case(path_to_this_test_file_folder, '22')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 490, 500)
+        self.helper.assert_element_on_the_page(AFTER, 3)
+
+    def test_23(self):
+        # * A wrapper with a set height lower than a page around an image:
+        # * the block is not reduced into the space left, it moves whole.
+        self.helper.open_case(path_to_this_test_file_folder, '23')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 359, 361)
