@@ -273,11 +273,16 @@ export function getAtomicType(element) {
     return 'protected';
   }
   const tag = this._DOM.getElementTagName(element);
-  // * A table of the document that the library keeps whole;
-  // * not a part of a cut table (see the cutPiece mark).
-  if (tag === 'TABLE' && this.isNoBreak(element)) {
+  // * A table or a grid of the document that the library keeps whole, such
+  // * as a short table in a table cell or a short grid in a grid
+  // * (see unsupported.js); not a part of a cut table (see the cutPiece mark).
+  if (this.isNoBreak(element) && (tag === 'TABLE' || this.isGrid(element))) {
     return 'unimplemented';
   }
+  // LEGACY(nested-grid): only a table.
+  // if (tag === 'TABLE' && this.isNoBreak(element)) {
+  //   return 'unimplemented';
+  // }
   if (FORM_TAGS.has(tag)) {
     return 'unimplemented';
   }
@@ -569,6 +574,43 @@ export function getReducedPart(block, blockHeight = this._DOM.getElementOffsetHe
     return whole;
   }
   const height = this._DOM.getElementOffsetHeight(box);
+  if (!(height > 0) || height > blockHeight) {
+    return whole;
+  }
+  return { target: box, height, fixed: blockHeight - height, isImage: true };
+}
+
+/**
+ * The part of an atomic block that is reduced when the block must get
+ * lower, as getReducedPart finds it, with the heights measured exactly
+ * (see getHeight).
+ *
+ * It replaces getReducedPart in the code that measures exactly: the
+ * reduction of a block is planned from its height and from how far it goes
+ * past the bottom of a part, and that distance is measured exactly. With
+ * a height rounded to a whole pixel, the planned height is up to half
+ * a pixel off, and the block may end below the part.
+ * The heights are those of the boxes as they are printed: a block that is
+ * already reduced gives its reduced height (see fitElementWithinHeightExactly
+ * for how it is reduced again).
+ *
+ * @this {Node}
+ * @param {Element} block - an atomic element (see getAtomicType)
+ * @param {number} [blockHeight] - the height of the block on the page, if
+ *   it is measured with the space after it
+ * @returns {{ target: Element, height: number, fixed: number, isImage: boolean }}
+ */
+export function getReducedPartExact(block, blockHeight = this.getHeight(block)) {
+  const whole = { target: block, height: blockHeight, fixed: 0, isImage: false };
+  if (this.getAtomicType(block) !== 'media') {
+    return whole;
+  }
+  const media = this.resolveReplacedElement(block, { prefer: 'first' }) || getCaptionedMedia.call(this, block);
+  const box = media && this.getMediaBox(media);
+  if (!box) {
+    return whole;
+  }
+  const height = this.getHeight(box);
   if (!(height > 0) || height > blockHeight) {
     return whole;
   }

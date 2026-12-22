@@ -88,6 +88,15 @@ export function markWidthLocked(element) {
 }
 
 /**
+ * Marks a hidden element that keeps the numbers of rows (see the
+ * numberKeeper mark).
+ * @this {Node}
+ */
+export function markNumberKeeper(element) {
+  this.setMark(element, 'numberKeeper');
+}
+
+/**
  * Marks a piece made by cutting an element (see the cutPiece mark).
  * @this {Node}
  */
@@ -156,9 +165,15 @@ export function markBottomCut(element) {
 }
 
 /**
+ * Marks the cut edges of the parts of an element: the top edge of every
+ * part but the first, and the bottom edge of every part but the last.
+ * A part loses its margin there (top-cut, bottom-cut). With `clean`, it
+ * also loses its padding and border there (clean cuts): the part is drawn
+ * open where the element goes on (see markSliceCutsInRows).
+ *
  * @this {Node}
  */
-export function markSliceCuts(slices) {
+export function markSliceCuts(slices, { clean = false } = {}) {
   if (!slices || !slices.length) {
     // There is no slices
     _isDebug(this) && console.log('%c[markSliceCuts] Slices were not passed. Doing nothing.', 'color:red');
@@ -179,18 +194,29 @@ export function markSliceCuts(slices) {
     if (exceptFirst) {
       // * normalize top cut
       _isDebug(this) && console.log('[markSliceCuts] slice 🖍️ ⊥', slice);
-      this.markTopCut(slice);
+      clean ? this.markCleanTopCut(slice) : this.markTopCut(slice);
     }
 
     if (exceptLast) {
       // * normalize bottom cut
       _isDebug(this) && console.log('[markSliceCuts] slice 🖍️ ⊤', slice);
-      this.markBottomCut(slice);
+      clean ? this.markCleanBottomCut(slice) : this.markBottomCut(slice);
     }
   }
 }
 
 /**
+ * Marks the cut edges of the pieces of a cut row (a TR, or the cells of
+ * a grid row).
+ *
+ * A row and its cells go on across the cut: the content in them is cut
+ * there, and they are the same row and cells on the next page. So their
+ * edge at the cut is not their edge, and their margin, padding and border
+ * are taken away there (clean cut), as for a block that is cut inside a
+ * cell (see normalizeContentCuts). A TR has no padding, but with collapsed
+ * borders its border would draw a line at the cut. The slicer plans the
+ * parts of the row without them (see getSplitPointsPerCells).
+ *
  * @this {Node}
  */
 export function markSliceCutsInRows(rows) {
@@ -233,11 +259,11 @@ export function markSliceCutsInRows(rows) {
       // * normalize top cut
       if (rowWrapper) {
         _isDebug(this) && console.log('[markSliceCutsInRows] rowWrapper ⊥', rowWrapper);
-        this.markTopCut(rowWrapper);
+        this.markCleanTopCut(rowWrapper);
       }
       cellWrappers.forEach(cell => {
         _isDebug(this) && console.log('[markSliceCutsInRows] cell 🖍️ ⊥', cell);
-        this.markTopCut(cell);
+        this.markCleanTopCut(cell);
       });
     }
 
@@ -245,11 +271,11 @@ export function markSliceCutsInRows(rows) {
       // * normalize bottom cut
       if (rowWrapper) {
         _isDebug(this) && console.log('[markSliceCutsInRows] rowWrapper ⊤', rowWrapper);
-        this.markBottomCut(rowWrapper);
+        this.markCleanBottomCut(rowWrapper);
       }
       cellWrappers.forEach(cell => {
         _isDebug(this) && console.log('[markSliceCutsInRows] cell 🖍️ ⊤', cell);
-        this.markBottomCut(cell);
+        this.markCleanBottomCut(cell);
       });
     }
   }

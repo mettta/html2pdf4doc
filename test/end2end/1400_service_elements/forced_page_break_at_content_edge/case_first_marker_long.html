@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Forced page break marker at the start of a long document: a blank page on purpose</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <style>
+    h2, p { margin: 0; line-height: 20px; font-size: 16px; }
+  </style>
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <!--
+    A marker put by hand at the very start of the document, then "First"
+    and 30 lines (620px): the document is longer than a page, so the page
+    layout goes through its elements one by one.
+    Expected: page 1 is empty, "First" on page 2, three pages.
+  -->
+  <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>
+  <p data-testid="first">First</p>
+  <p>Line 1</p>
+  <p>Line 2</p>
+  <p>Line 3</p>
+  <p>Line 4</p>
+  <p>Line 5</p>
+  <p>Line 6</p>
+  <p>Line 7</p>
+  <p>Line 8</p>
+  <p>Line 9</p>
+  <p>Line 10</p>
+  <p>Line 11</p>
+  <p>Line 12</p>
+  <p>Line 13</p>
+  <p>Line 14</p>
+  <p>Line 15</p>
+  <p>Line 16</p>
+  <p>Line 17</p>
+  <p>Line 18</p>
+  <p>Line 19</p>
+  <p>Line 20</p>
+  <p>Line 21</p>
+  <p>Line 22</p>
+  <p>Line 23</p>
+  <p>Line 24</p>
+  <p>Line 25</p>
+  <p>Line 26</p>
+  <p>Line 27</p>
+  <p>Line 28</p>
+  <p>Line 29</p>
+  <p>Line 30</p>
+</body>
+
+</html>

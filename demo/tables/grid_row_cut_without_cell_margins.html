@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Grid row cut across pages, cells without margins</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 4px;
+      border: 3px solid var(--demo-line);
+      padding: 6px;
+      background: #dcecfa;
+    }
+
+    .demo-grid > * {
+      border: 1px solid var(--demo-line);
+      padding: 4px 8px;
+      background: #fff;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Tables and grids</p>
+    <h1>Grid row cut across pages, cells without margins</h1>
+    <p class="demo-essence">A grid of three short rows and one long row; the cells have no margins.</p>
+    <h2>Expected</h2>
+    <p>The short rows have one line of text and are not cut: row 3 does not fit at the end of page 1 and moves to page 2 whole, so page 1 ends between two rows. The long row (row 4) is cut between the lines of its text, one part per page. A paragraph is cut so that at least two of its lines stay on each page, so the space under a part is less than two lines. The grid has a border of 3px and a padding of 6px, it is light blue, and its cells are white. The paragraphs of the long cell are numbered, so it is seen where the cell goes on; it starts with bold words. This case is for comparison with the next one, where the cells have margins.</p>
+    <p>Where the grid is cut, it goes on to the next page, so it is open there: the grid and the cells of the cut long row have no border and no padding on the cut side. Where a part ends between two rows (page 1), the rows above the cut are whole and keep their borders.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2240_grid_cell_margins</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 390px"></div>
+    <div class="demo-grid"><div>Label 1</div><div><p>A short row.</p></div><div>Label 2</div><div><p>A short row.</p></div><div>Label 3</div><div><p>A short row.</p></div><div>Label 4</div><div><p><b>Start of the cell.</b> 1. A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all. Text is different from pictures.</p><p>2. When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty. Both choices have a cost, and the rules of the library weigh them. The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description.</p><p>3. A small reduction is hardly seen by the reader, while an empty part of a page is seen at once. That is why a block that keeps most of its size is reduced and stays, and a block that would have to lose much of its size moves on and keeps it. Some blocks are wider than a page, such as a wide image or a frame made for a large screen.</p><p>4. Text is different from pictures. A reader expects all the text of a document to have the same size, and small text is hard to read. So the layout never makes text smaller to fit it in the space left on a page: text moves to the next page instead. Tables are cut between their rows, and a row is cut by the content of its cells.</p><p>5. The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description. Such a block is meant to be seen as one piece, so the layout keeps it whole and does not cut it between pages. The library lays out any HTML, not only the markup made for it.</p><p>6. Some blocks are wider than a page, such as a wide image or a frame made for a large screen. They are reduced to the width of the page in any case, keeping their proportions, so that nothing goes past the right edge of the paper. A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own.</p><p>7. Tables are cut between their rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page, so a block behaves the same inside and outside a table. When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty.</p></div></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 390px"></div>
+    <div class="demo-grid"><div>Label 1</div><div><p>A short row.</p></div><div>Label 2</div><div><p>A short row.</p></div><div>Label 3</div><div><p>A short row.</p></div><div>Label 4</div><div><p><b>Start of the cell.</b> 1. A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all. Text is different from pictures.</p><p>2. When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty. Both choices have a cost, and the rules of the library weigh them. The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description.</p><p>3. A small reduction is hardly seen by the reader, while an empty part of a page is seen at once. That is why a block that keeps most of its size is reduced and stays, and a block that would have to lose much of its size moves on and keeps it. Some blocks are wider than a page, such as a wide image or a frame made for a large screen.</p><p>4. Text is different from pictures. A reader expects all the text of a document to have the same size, and small text is hard to read. So the layout never makes text smaller to fit it in the space left on a page: text moves to the next page instead. Tables are cut between their rows, and a row is cut by the content of its cells.</p><p>5. The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description. Such a block is meant to be seen as one piece, so the layout keeps it whole and does not cut it between pages. The library lays out any HTML, not only the markup made for it.</p><p>6. Some blocks are wider than a page, such as a wide image or a frame made for a large screen. They are reduced to the width of the page in any case, keeping their proportions, so that nothing goes past the right edge of the paper. A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own.</p><p>7. Tables are cut between their rows, and a row is cut by the content of its cells. Each cell decides on its own blocks by the same rules as the main flow of the page, so a block behaves the same inside and outside a table. When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty.</p></div></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

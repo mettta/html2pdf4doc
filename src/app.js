@@ -18,6 +18,7 @@ import { forceLayoutParticipation } from './utils/forceLayoutParticipation.js';
 import { createMutationQueue } from './mutations/queue.js';
 import { waitForProgrammaticRenderReady } from './renderReady.js';
 import RunContext from './runContext.js';
+import StageTimes from './journal/stageTimes.js';
 
 const CONSOLE_CSS_LABEL = `color:Gray;border:1px solid;`
 
@@ -55,6 +56,10 @@ export default class App {
   async _render() {
     console.time("[HTML2PDF4DOC] Total time");
     const startTime = performance.now();
+    // * The time of each stage (see journal/stageTimes.js). It is created
+    // * here, before the context of the run: the first stages wait for the
+    // * page before the context exists.
+    const stageTimes = new StageTimes();
 
     forceLayoutParticipation();
 
@@ -66,6 +71,7 @@ export default class App {
 
     // * ⏰ window.addEventListener("DOMContentLoaded")
 
+    stageTimes.start('waitForDocument');
     this.debugMode && console.time("⏱️ await DOMContentLoaded time");
     if (document.readyState === "loading") {
       await new Promise(resolve => {
@@ -78,6 +84,7 @@ export default class App {
       this.debugMode && console.log("🕰️ EVENT: DOMContentLoaded (event fired before init)");
     }
     this.debugMode && console.timeEnd("⏱️ await DOMContentLoaded time");
+    stageTimes.end('waitForDocument');
 
     this.debugMode && console.time("⏱️ create Preloader time");
     const preloader = new Preloader(this.params);
@@ -140,6 +147,7 @@ export default class App {
       config: this.config,
       DOM,
       selector: this.selector,
+      stageTimes,
     });
     this.onRunContext?.(this.context);
 
@@ -156,6 +164,7 @@ export default class App {
 
     // * ⏰ window.addEventListener("load")
 
+    stageTimes.start('waitForLoad');
     this.debugMode && console.time("⏱️ await window load time");
     if (document.readyState !== "complete") {
       await new Promise(resolve => {
@@ -168,8 +177,10 @@ export default class App {
       this.debugMode && console.log("🕰️ EVENT: window load (event fired before init)");
     }
     this.debugMode && console.timeEnd("⏱️ await window load time");
+    stageTimes.end('waitForLoad');
 
     // Wait for page-side async renderers before measuring final DOM dimensions.
+    stageTimes.start('renderReady');
     this.debugMode && console.time("⏱️ await renderReady time");
     await waitForProgrammaticRenderReady({
       config: this.config,
@@ -177,9 +188,11 @@ export default class App {
       renderReady: this.config.renderReady,
     });
     this.debugMode && console.timeEnd("⏱️ await renderReady time");
+    stageTimes.end('renderReady');
 
     // * prepare layout (DOM manipulation)
 
+    stageTimes.start('layout');
     this.debugMode && console.time("⏱️ Layout time");
     this.debugMode && console.groupCollapsed('%c Layout ', CONSOLE_CSS_LABEL);
     const layout = new Layout({
@@ -192,6 +205,7 @@ export default class App {
     this.context.layout = layout;
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Layout time");
+    stageTimes.end('layout');
     if (!layout.success) {
       this.debugMode && console.error('Failed to create layout.\n\nWe have to interrupt the process of creating PDF preview.');
       this.statusPanel.showFailure('The layout could not start: its elements could not be added to the page. See the console for details.');
@@ -201,15 +215,18 @@ export default class App {
     }
 
     // * ensure fonts and external resources are ready for stable layout
+    stageTimes.start('preprocess');
     this.debugMode && console.time("⏱️ Preprocess time");
     this.debugMode && console.groupCollapsed('%c Preprocess ', CONSOLE_CSS_LABEL);
     this.statusPanel.showStage('Loading the resources of the page');
     const resourceIssues = await new Preprocess(this.config, DOM).run();
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Preprocess time");
+    stageTimes.end('preprocess');
 
     // * calculate and prepare 'paper'
     this.debugMode && console.info('%c calculate Paper params ', CONSOLE_CSS_LABEL);
+    stageTimes.start('paper');
     this.debugMode && console.time("⏱️ Paper time");
     const paper = new Paper({
       config: this.config,
@@ -219,6 +236,7 @@ export default class App {
       layout: layout,
     });
     this.debugMode && console.timeEnd("⏱️ Paper time");
+    stageTimes.end('paper');
     this.context.paper = paper;
     if (!paper || !paper.bodyHeight || !paper.bodyWidth) {
       this.debugMode && console.error('Failed to create paper calculations.\n\nWe have to interrupt the process of creating PDF preview.');
@@ -230,6 +248,7 @@ export default class App {
 
     // * calculate pages (DOM manipulation)
 
+    stageTimes.start('pages');
     this.debugMode && console.time("⏱️ Pages time");
     this.debugMode && console.group('%c Pages ', CONSOLE_CSS_LABEL); // Collapsed
     // Defer selected DOM writes from pagination and apply them in Preview stage.
@@ -247,9 +266,11 @@ export default class App {
     this.context.pages = pages;
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Pages time");
+    stageTimes.end('pages');
 
     // * render preview (DOM manipulation)
 
+    stageTimes.start('preview');
     this.debugMode && console.time("⏱️ Preview time");
     this.debugMode && console.groupCollapsed('%c Preview ', CONSOLE_CSS_LABEL);
     const previewValidations = await new Preview({
@@ -264,9 +285,11 @@ export default class App {
     }).create();
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Preview time");
+    stageTimes.end('preview');
 
     // * render TOC page numbers
 
+    stageTimes.start('toc');
     this.debugMode && console.time("⏱️ Toc time");
     new Toc({
       config: this.config,
@@ -276,9 +299,11 @@ export default class App {
       layout: layout,
     }).render();
     this.debugMode && console.timeEnd("⏱️ Toc time");
+    stageTimes.end('toc');
 
     // * perform validations
 
+    stageTimes.start('validator');
     this.debugMode && console.time("⏱️ Validator time");
     // * Force a layout pass before validation by scrolling and waiting 2 frames
     // * so deferred rendering effects show up in measurements (if not neutralized).
@@ -302,6 +327,7 @@ export default class App {
       previewValidations,
     }).init();
     this.debugMode && console.timeEnd("⏱️ Validator time");
+    stageTimes.end('validator');
 
     // * Send the layout issues (see journal/layoutIssues.js) now that the
     // * pages are known, before the root gets the success attribute: a user
@@ -327,6 +353,7 @@ export default class App {
     });
 
     console.info(`[HTML2PDF4DOC] Page count:`, pages.length);
+    this.debugMode && console.info(`[HTML2PDF4DOC] Stage times: ${stageTimes}`);
     console.timeEnd("[HTML2PDF4DOC] Total time");
   }
 }

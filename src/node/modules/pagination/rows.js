@@ -42,7 +42,8 @@ export function evaluateRowSplitPlacement({
   // hasRemainingWindowSpace — true when we are operating in a tail window and the first slice is not empty;
   // only then the fragment may stay on the current page.
   const hasRemainingWindowSpace = usedRemainingWindow && !isFirstPartEmpty;
-  // exceedsWindow — diagnostic flag: first slice bottom exceeds pageBottom + epsilon.
+  // exceedsWindow: the first slice bottom exceeds pageBottom + epsilon, so the slice
+  // is reduced if it stays on the current page (see _placeRowPieces in rowSplitter.js).
   const exceedsWindow = firstSliceBottom > pageBottom + epsilon;
   return {
     placeOnCurrentPage: hasRemainingWindowSpace,

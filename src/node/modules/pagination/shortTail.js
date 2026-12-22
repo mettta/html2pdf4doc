@@ -39,6 +39,11 @@ export function calculateFinalPartReclaimedHeight({ signpostHeight = 0, tfootHei
 
  * 🤖 Geometry: keeps the final chunk compact by moving TD content back and dropping the empty tail slice wrapper.
  */
+// LEGACY(row-pieces-plan): not called. The plan of the cut of the last row
+// decides what fits in the last part, before the row is cut
+// (see planLastPartOfRow in slicers.js). This function joined the
+// last piece to the one before it after the cut, by the height of the
+// pieces without the edges the cut took away.
 export function absorbShortTrailingSliceIfFits({ slices, extraCapacity = 0, ownerLabel = 'table', debug }) {
   if (!Array.isArray(slices) || slices.length < 2) {
     debug && debug._ && console.warn(`[${ownerLabel}.shortTail] Expected at least two slices to evaluate tail absorption, got:`, slices?.length);
@@ -54,7 +59,8 @@ export function absorbShortTrailingSliceIfFits({ slices, extraCapacity = 0, owne
     debug && debug._ && console.warn(`[${ownerLabel}.shortTail] Missing DOM facade on Node instance.`);
     return;
   }
-  const tailHeight = domFacade.getElementOffsetHeight(tailSlice) || 0;
+  // * Exact, as the reclaimed height it is compared with (see getHeight).
+  const tailHeight = this.getHeight(tailSlice) || 0;
   const reservedCapacity = Number.isFinite(extraCapacity) ? extraCapacity : 0;
   if (tailHeight <= reservedCapacity) {
     debug && debug._ && console.log('🫟 Short tail absorbed last slice', { ownerLabel, tailHeight, reservedCapacity });

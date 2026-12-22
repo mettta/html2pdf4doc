@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A very tall no-hanging title before text</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Mirrors the StrictDoc "simple" requirement view:
+   * a one-column grid where labels and fields are separate rows.
+   * Labels are no-hanging: they must not end a page.
+   */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 8px 16px;
+  }
+
+  .title {
+    font-weight: bold;
+  }
+
+  .label {
+    padding-top: 14px;
+    padding-bottom: 0;
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  .field p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The grid starts at the top of page 1.
+    A very tall no-hanging title (450px) leaves less than two lines of text
+    under it, and the field after it starts with text. The text cannot
+    start under the title, there is nothing to break above the title, and
+    moving both would leave the same situation on page 2. Text cannot be
+    reduced. So the field moves to page 2 alone, and the title stays alone
+    at the bottom of page 1, with a warning in the console and in the
+    journal of decisions, and a layout issue: the script below collects
+    the html2pdf4doc:layout-issue events.
+    Case 15 is the same with an image in the field, which is reduced to
+    stay under the title.
+    Expected: the title on page 1, the text of the field on page 2.
+  -->
+  <div class="grid" data-testid="grid-under-test">
+    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 450px">Requirement title</div>
+    <div class="field" data-testid="field-statement">
+      <p data-testid="chunk-1">Chunk 1. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-2">Chunk 2. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-3">Chunk 3. Lorem ipsum dolor sit amet.</p>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+  <script>
+    window.layoutIssueEvents = [];
+    document.addEventListener('html2pdf4doc:layout-issue', (event) => {
+      window.layoutIssueEvents.push(event.detail);
+    });
+  </script>
+
+</body>
+
+</html>

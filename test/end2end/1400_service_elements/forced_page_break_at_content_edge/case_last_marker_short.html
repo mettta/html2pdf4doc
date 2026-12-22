@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Forced page break marker at the end of a short document: a blank page on purpose</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <style>
+    h2, p { margin: 0; line-height: 20px; font-size: 16px; }
+  </style>
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <!--
+    A marker put by hand at the very end of the document: the last element
+    of the last section. The document is shorter than a page. A marker put
+    by hand is a request for a break at its place, also at the end.
+    Expected: "Last" on page 1, page 2 is empty.
+  -->
+  <p data-testid="first">First</p>
+  <section>
+    <p data-testid="last">Last</p>
+    <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>
+  </section>
+</body>
+
+</html>

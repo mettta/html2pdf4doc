@@ -1,6 +1,7 @@
 import * as Logging from '../../utils/logging.js';
 import * as Paginator from './structuredElementPaginator.js';
 import { DECISION } from '../../journal/decisions.js';
+import { LAYOUT_ISSUE } from '../../journal/layoutIssues.js';
 import { ROW_OVERFLOW_ACTION } from '../modules/pagination/overflow.js';
 import { ROW_SPLIT_OUTCOME } from '../modules/pagination/resolution.js';
 import { runSteps, runStepsWithPauses } from '../../utils/steps.js';
@@ -35,6 +36,12 @@ import { runSteps, runStepsWithPauses } from '../../utils/steps.js';
  * - _getExtraRoomOfPartThatMovesWhole(): the room the first part gets on top
  *   of _currentFullPartHeight when the element moves to the next page whole
  *   (0 by default).
+ * - _getExtraTopRoomOfPartAt(rowIndex): the room a part that starts at the
+ *   row gets on top of _currentFullPartHeight, because its top edge takes
+ *   less than the edge the room was counted with (0 by default).
+ * - _getExtraBottomRoomOfRow(rowIndex): the same for the edge of the part
+ *   below the row, when the part ends at this row (0 by default). It may be
+ *   less than 0: then the edge below this row takes more.
  */
 export default class RowSplitter {
   /**
@@ -67,6 +74,11 @@ export default class RowSplitter {
    * @returns {Element[]} the parts, or [] when the element is not split
    */
   split(...params) {
+    // * Only the slicer calls this: it cuts the content of a cell or an
+    // * element that is being split, and the element split here stands
+    // * inside it (see getSplitChildren). Its parts are placed on pages by
+    // * the element they stand in (see _putEachPartOnNewPage).
+    this._splitIsNested = true;
     return runSteps(this._splitSteps(...params));
   }
 
@@ -78,6 +90,7 @@ export default class RowSplitter {
    * @returns {Promise<Element[]>}
    */
   splitWithPauses(...params) {
+    this._splitIsNested = false;
     return runStepsWithPauses(this._splitSteps(...params), this._node._context?.progress);
   }
 
@@ -98,6 +111,9 @@ export default class RowSplitter {
     // * Nothing of the element stays on the current page: it moves to the
     // * next page whole.
     this._currentMovedWhole = undefined;
+    // * The bottoms a row was measured at in each window
+    // * (see _checkRowProgress).
+    this._currentRowMeasures = undefined;
     // * The room of a part that starts a page: for a part after another part,
     // * and for the element that moves to the next page whole
     // * (see _currentFullPartHeight).
@@ -106,6 +122,11 @@ export default class RowSplitter {
     // * The labels of the rows in the journal of decisions: "row-N" for the
     // * N-th row, "row-N/K" for the K-th piece of a cut row.
     this._currentRowLabels = undefined;
+    // * The row each piece of a cut row comes from (see _applyRowSplitResult).
+    this._currentPieceSources = undefined;
+    // * The place of each element of a row among its siblings, before the
+    // * split (see _keepNumbersInParts).
+    this._currentPlaces = undefined;
   }
 
   // ===== Journal of decisions =====
@@ -130,6 +151,28 @@ export default class RowSplitter {
     });
   }
 
+  _reportIssue({ kind, message, row = null, element = null, reason = null, values = {}, decision = kind, ...rest }) {
+    // * A problem of the layout of the current element: the user gets it as
+    // * a layout issue, and the journal of decisions gets it as a warning
+    // * about the row, with the reason and the values (see
+    // * LayoutIssues.report). The element of the issue is the row (its first
+    // * cell in a grid), unless another one is given.
+    this._node._context?.layoutIssues.report({
+      kind,
+      message,
+      element: element || (row ? this._getIssueElementOfRow(row) : this._currentElement),
+      ...rest,
+      record: this._currentElement ? {
+        owner: this._currentElement,
+        ownerKind: this._elementKind,
+        target: row ? this._rowLabel(row) : null,
+        decision,
+        reason,
+        values,
+      } : {},
+    });
+  }
+
   _recordRowCut(row, pieces) {
     // * Each piece of a cut row gets the label of the row with its number,
     // * "row-N/K", and the cut is written to the journal.
@@ -138,6 +181,20 @@ export default class RowSplitter {
       label && this._currentRowLabels.set(piece, `${label}/${index + 1}`);
     });
     this._record(DECISION.rowCut, { row, values: { pieces: pieces.length } });
+  }
+
+  _applyFirstPieceReductions(row, reductions) {
+    // * The question whether a row starts in a window (_fitRowStart) applies
+    // * only the reductions of the blocks of the first piece (inFirstPart):
+    // * the ones at the start of the first part, and the ones that end it.
+    // * The row is cut in the same window after the question, and the cut
+    // * plans the next pieces itself. A plan of the question may place the
+    // * next pieces otherwise than the cut, for example by the rows of
+    // * a nested table, which it counts as blocks: a reduction of a block
+    // * there would be made for a part the cut does not have.
+    const firstPiece = (reductions || []).filter(reduction => reduction.inFirstPart === true);
+    this._node.applyCellReductions(firstPiece);
+    this._recordBlockReductions(row, firstPiece);
   }
 
   _recordBlockReductions(row, reductions) {
@@ -211,6 +268,243 @@ export default class RowSplitter {
   }
 
   /**
+   * The start of the part that holds a row, or fallback when the row is in
+   * the first part (see getPartStartOfRow).
+   */
+  _getPartStartOfRow(rowIndex, splitStartRowIndexes, fallback) {
+    return Paginator.getPartStartOfRow({ rowIndex, starts: splitStartRowIndexes, fallback });
+  }
+
+  /**
+   * Each piece of a cut row starts a part of its own. The plan of the cut
+   * puts each piece in its own part, and it already knows which content
+   * fits together; in a table, also in the last part, which has more room
+   * (see planLastPartOfRow in slicers.js). A piece is measured with the edges the
+   * cut gave it: without the padding, border and margins on the cut sides
+   * (see markSliceCutsInRows). Two pieces measured so are smaller together
+   * than the content they come from, so a check of a piece against the
+   * window of the piece before it could put them in one part where they do
+   * not fit uncut.
+   * Returns true when a part is started at the piece; the piece is then
+   * checked in the window of that part.
+   */
+  _startPartAtPieceOfCutRow(rowIndex, splitStartRowIndexes) {
+    if (!this._isRowContinuedFromAbove(rowIndex)) {
+      return false;
+    }
+    if (this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0) === rowIndex) {
+      return false;
+    }
+    this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'A piece of a cut row starts a part of its own');
+    return true;
+  }
+
+  /**
+   * Stops the split when it measures a row again with nothing changed, so
+   * that it cannot go round forever.
+   * The split loop goes back to a row that it has measured already, to
+   * measure it again: after a new part is started, after the row is cut,
+   * after the row is reduced, after a step that is tried once per row is
+   * used up. Each of these changes something the measurement depends on.
+   * A new part moves the bottom of the window and adds a start, a cut
+   * changes the list of rows, a used step changes the state of the split
+   * (see _getSplitStepsState). These form the key of a measurement, with
+   * the index of the row. A reduction changes none of them, only the row
+   * itself, and the table may reduce a row more than once in one window
+   * (to keep the TFOOT with it, for example): so with the same key the row
+   * may be measured again when its bottom is not one it was measured at
+   * before. A measurement that repeats an earlier one gives the same
+   * result and leads to the same step, so the loop would go round forever:
+   * it is an error in the split, and it is reported with what the row was
+   * measured at.
+   *
+   * @param {Object} evaluation - the measurement of the row, with rowIndex
+   *   and rowBottom
+   */
+  _checkRowProgress(evaluation) {
+    const { rowIndex, rowBottom } = evaluation;
+    // * The full-page attempt of the row is a step taken once for it: its
+    // * cells are reduced to the room of a page, and when that does not make
+    // * the row lower (a padding, a set height), the row is measured again,
+    // * and then it is kept where it is (keepRow, see decideRowOverflow).
+    const key = [
+      rowIndex,
+      this._currentRows.length,
+      this._currentSplitBottom,
+      this._currentSplitStarts?.length ?? 0,
+      ...this._getSplitStepsState(),
+      this._node.hasRowFullPageAttempt(this._currentRows[rowIndex]),
+    ].join('|');
+    // LEGACY(loop-guard-full-page): without the full-page attempt in the key,
+    // the measurement after the attempt stopped the layout with an error
+    // before the row could be kept.
+    this._currentRowMeasures ||= new Map();
+    const bottoms = this._currentRowMeasures.get(key);
+    if (!bottoms) {
+      this._currentRowMeasures.set(key, [rowBottom]);
+      return;
+    }
+    // * The row was reduced since it was measured: its bottom is new.
+    if (!bottoms.includes(rowBottom)) {
+      bottoms.push(rowBottom);
+      return;
+    }
+    const diagnostic = {
+      element: this._elementKind,
+      row: this._currentRows[rowIndex],
+      rowIndex,
+      rows: this._currentRows.length,
+      splitBottom: this._currentSplitBottom,
+      splitStarts: [...(this._currentSplitStarts || [])],
+      steps: this._getSplitStepsState(),
+      rowBottoms: [...bottoms, rowBottom],
+    };
+    this._assert && console.assert(
+      false,
+      `[${this._elementKind}.split] A row is measured again with nothing changed`,
+      diagnostic
+    );
+    const { row, ...numbers } = diagnostic;
+    throw new Error(`[${this._elementKind}.split] A row is measured again with nothing changed: ${JSON.stringify(numbers)}`);
+  }
+
+  /**
+   * The steps of the split that are taken once and change what happens
+   * when a row is measured again (see _checkRowProgress). The element moves
+   * to the next page whole once. A subclass adds its own steps.
+   *
+   * @returns {Array} values that change when such a step is taken
+   */
+  _getSplitStepsState() {
+    return [Boolean(this._currentMovedWhole)];
+  }
+
+  // ===== The pages of the parts =====
+
+  /**
+   * Puts a forced page break before each part, and returns the parts with
+   * the breaks before them, in order, for the pages to place.
+   * The split chooses the page of each part: a part ends where the next
+   * row or piece of a row no longer fits on its page. The pages only place
+   * the parts; they do not choose again. The break says so: an element in
+   * the flow goes to the next page only when it does not fit on this one,
+   * and a part would be checked again by that rule.
+   * Checking again would be wrong: the shape of a part is made for its
+   * page. The cut takes away the padding, border and margins on the cut
+   * side, because the piece starts a page there. Such a piece is smaller
+   * than the content it comes from, and it could fit under the part before
+   * it only because of that, though the content does not fit there uncut.
+   * Errors of the split are not mended here: each piece is checked in the
+   * window of its own part as the split goes on, and the Validator reports
+   * a page whose content does not fit on its sheet.
+   * Tables and grids put their parts on pages only here. A part may come
+   * with elements that belong to its page, such as the signposts of a
+   * table part (see _addSignpostsToParts in table.js): the break goes
+   * before all of them.
+   *
+   * @param {Array<HTMLElement|HTMLElement[]>} parts - the parts after the
+   *   first one, each an element or the elements of its page in order
+   * @returns {HTMLElement[]}
+   */
+  _putEachPartOnNewPage(parts) {
+    // * An element split inside another one, such as a table in a grid
+    // * cell (see split), gets no page breaks: the element it stands in is
+    // * cut too, and each piece of it starts a part of its own on a new
+    // * page. A break of the inner element at the start of such a piece
+    // * would start one more page, and leave the page before it empty.
+    if (this._splitIsNested) {
+      return parts.flat();
+    }
+    return parts.flatMap(part => [this._node.createForcedPageBreak(), ...[part].flat()]);
+  }
+
+  // ===== Numbers of the rows in the parts =====
+
+  /**
+   * Remembers the place of each element among its siblings before the
+   * split: its number (index) and the number of its siblings (count).
+   */
+  _rememberPlaces(elements) {
+    this._currentPlaces ||= new WeakMap();
+    const parents = new Set(elements.map(element => element?.parentElement).filter(Boolean));
+    parents.forEach(parent => {
+      const children = [...parent.children];
+      children.forEach((child, index) => this._currentPlaces.set(child, { index, count: children.length }));
+    });
+  }
+
+  /**
+   * Keeps the numbers of the rows among their siblings in the parts, so that
+   * the styles that count them work as in the element: a table in two
+   * colors by `tr:nth-child(odd)`, a grid by `:nth-child(4n+1)`, a row by
+   * `:first-child` or `:last-child`. A part is a new element, and its first
+   * row would be counted from 1 there; a row that was not the last one
+   * would be the last child of its part.
+   * Hidden elements (display: none) are put before the first row of a part
+   * and after its last row: the browser counts them among the siblings,
+   * and they take no room, so nothing is measured again. Their number keeps
+   * the number of the row up to a period: 12 rows of a table (the styles
+   * that count by 2, 3, 4, 6 or 12 work), 12 rows of a grid. A row that had
+   * siblings before it, or after it, keeps at least one, so that
+   * `:first-child` and `:last-child` stay as in the element.
+   * A part may be split again, as the first part of an element that moves
+   * to the next page with the title above it. Its hidden elements are not
+   * rows (see getTableEntries and the cells of a grid), and they are counted
+   * in the places of its rows (see _rememberPlaces), so they are put again
+   * by the same rule.
+   *
+   * @param {Object} params
+   * @param {{ container: HTMLElement, first: HTMLElement, last: HTMLElement }[]} params.parts
+   *   each part: the element the rows are in, the first and the last element
+   *   of its rows as they were before the split (for a piece of a cut row,
+   *   the row it comes from; for a grid, the first and the last cell)
+   * @param {number} params.period - the number of elements of the period
+   * @param {Function} params.createHidden - makes one hidden element
+   */
+  _keepNumbersInParts({ parts, period, createHidden }) {
+    const count = n => (n > 0 ? (n % period || period) : 0);
+    const create = () => {
+      const element = createHidden();
+      this._DOM.setStyles(element, { display: ['none', 'important'] });
+      this._node.markNumberKeeper(element);
+      return element;
+    };
+    parts.forEach(({ container, first, last }) => {
+      const firstPlace = this._currentPlaces?.get(first);
+      const lastPlace = this._currentPlaces?.get(last);
+      [...container.children]
+        .filter(child => this._node.isNumberKeeper(child))
+        .forEach(child => this._DOM.removeNode(child));
+      const before = firstPlace ? count(firstPlace.index) : 0;
+      const after = lastPlace ? count(lastPlace.count - 1 - lastPlace.index) : 0;
+      if (before) {
+        const anchor = container.firstElementChild;
+        const hidden = Array.from({ length: before }, create);
+        anchor ? this._DOM.insertBefore(anchor, ...hidden) : this._DOM.insertAtEnd(container, ...hidden);
+      }
+      if (after) {
+        this._DOM.insertAtEnd(container, ...Array.from({ length: after }, create));
+      }
+    });
+  }
+
+  // * The row a piece of a cut row comes from, or the row itself.
+  _getSourceRow(row) {
+    return this._currentPieceSources?.get(row) ?? row;
+  }
+
+  /**
+   * The row is a piece of a cut row, and the row before it is a piece of
+   * the same row: the content of the row goes on from that piece.
+   */
+  _isRowContinuedFromAbove(rowIndex) {
+    const piece = this._currentRows?.[rowIndex];
+    const previous = this._currentRows?.[rowIndex - 1];
+    const source = piece && this._currentPieceSources?.get(piece);
+    return Boolean(source && previous && this._currentPieceSources.get(previous) === source);
+  }
+
+  /**
    * Registers the start of a new part at a given row index and immediately
    * advances the split bottom to the window of that part.
    * Keeps splitStartRowIndexes strictly increasing; ignores invalid and
@@ -248,7 +542,12 @@ export default class RowSplitter {
       );
       return start;
     }
-    this._updateSplitBottom(rows[start], start === 0 ? `${reason} (index=0)` : reason);
+    this._updateSplitBottom(
+      this._getRowTop(rows[start], this._currentElement)
+        + this._currentFullPartHeight
+        + this._getExtraTopRoomOfPartAt(start),
+      start === 0 ? `${reason} (index=0)` : reason,
+    );
     return start;
   }
 
@@ -285,6 +584,14 @@ export default class RowSplitter {
     return 0;
   }
 
+  _getExtraTopRoomOfPartAt(rowIndex) {
+    return 0;
+  }
+
+  _getExtraBottomRoomOfRow(rowIndex) {
+    return 0;
+  }
+
   /**
    * The room of the first part of the element when it moves to the next
    * page whole: the room under the elements that move with it, and the
@@ -304,12 +611,190 @@ export default class RowSplitter {
    * its room is the window of that part. Measured as a part after another
    * part, it would get the room of a whole page, which is more than there
    * is under the elements that moved with it.
+   * The edges of the part above and below the row may take less or more
+   * than the room was counted with (see _getExtraTopRoomOfPartAt and
+   * _getExtraBottomRoomOfRow).
    */
   _getFullRoomForRow(rowIndex) {
-    if (rowIndex === 0 && this._currentMovedWhole && !this._currentSplitStarts?.length) {
-      return this._getRoomOfPartThatMovesWhole();
+    const room = rowIndex === 0 && this._currentMovedWhole && !this._currentSplitStarts?.length
+      ? this._getRoomOfPartThatMovesWhole()
+      : this._currentFullPartHeight + this._getExtraTopRoomOfPartAt(rowIndex);
+    return room + this._getExtraBottomRoomOfRow(rowIndex);
+  }
+
+  // ===== No-hanging rows =====
+
+  // * A no-hanging row (for example, a field label or a heading) introduces
+  // * the content after it and must not be separated from that content.
+  // * See the no-hanging note in pages.js for the meaning of the rule.
+  // * The same for tables and grids. What makes a row no-hanging differs
+  // * (_isRowNoHanging): a TR or any of its cells in a table, all the cells
+  // * of the row in a grid. The other hooks of the element: _fitRowStart,
+  // * _getCellsOfRow, _getIssueElementOfRow.
+  // *
+  // * Called for a row that does not fit in the current window.
+  // * When the row right before it is no-hanging and on the same page,
+  // * this decides where the row goes, in this order:
+  // * 1. The first piece of the row fits in the current window:
+  // *    the row is sliced as usual, and nothing is separated.
+  // *    The slicer may reduce the element the row starts with to make it fit,
+  // *    if it is an atomic element, such as an image (see getAtomicType),
+  // *    and the rules of its type allow it, as in the main flow
+  // *    (see canReduceBlockIntoSpace).
+  // *    The slicer is asked only when the window has room for the least
+  // *    piece of the row (two lines of text in a grid, _minGridRowContentLines;
+  // *    _getMinRowHeight in a table). A smaller window is too little for any
+  // *    content: the row goes on, and nothing is reduced into it, not even
+  // *    an image.
+  // * 2. The no-hanging rows can move: the whole chain of them moves
+  // *    to the next page, and the split loop measures the chain and the row
+  // *    again in the new window. There the chain starts the window,
+  // *    so this method runs again for the row and goes on with step 1 or 3.
+  // * 3. The chain cannot stay whole with the row: break it above its last
+  // *    no-hanging row. The rows above stay on this page, and the last
+  // *    no-hanging row, the one that introduces the row, goes to the next page
+  // *    with it. The split loop measures them again there, with step 1 or 4.
+  // *    This needs at least one row above the last no-hanging row in this part.
+  // *    When half of a page or more is left under the chain, step 1 has already
+  // *    reduced the image into that space, so the break happens only with less
+  // *    than half of a page under the chain. The space left empty on this page
+  // *    is then that space and the height of the no-hanging row that moves.
+  // * 4. One no-hanging row starts the window, and the row does not fit under it
+  // *    even with the usual reduction. This happens with a tall no-hanging row.
+  // *    Keeping the row with the no-hanging row is worth more than the size
+  // *    of what is reduced, so the slicer reduces the atomic element the row
+  // *    starts with beyond the usual limit, with a warning.
+  // *    If this does not help, or the row starts with text, the row is sliced
+  // *    as usual and moves to the next page, with a warning. The no-hanging
+  // *    row stays where it was.
+  // *
+  // * A row with a block that must keep its size (isNoScaleBlock) moves on
+  // * with only the last no-hanging row before it (see findNoScalePageStart
+  // * for the same rule in the main flow): the block is not reduced in step 1
+  // * unless the window is already the largest it can get, step 2 is
+  // * skipped, and the chain breaks in step 3. Under a no-hanging row that
+  // * starts the window (step 4), the block is reduced to fit: moving on
+  // * would give it no more room.
+  // *
+  // * When the no-hanging rows have moved (step 2 or 3) and the row then
+  // * moves alone anyway (the last case of step 4), the moved rows form
+  // * a part of their own. The page layout places grid parts by their size,
+  // * and this part still fits where it was, so it stays there.
+  // * The result is the same as if the rows had not moved.
+  // * TODO(no-hanging-table): a part of a table has signposts, which the
+  // * rows had no room for where they were. Not checked yet.
+  // *
+  // * The decision is made before slicing, because slices are sized
+  // * for the window they are cut for. If the rows moved after slicing,
+  // * the first slice would carry their height on top of a full page,
+  // * overflow, and the overflow handler would cut the no-hanging rows off again.
+  // *
+  // * Returns the index for the split loop to continue from,
+  // * or null when the row is sliced as usual.
+  // * rowRoom: what the element needs to plan the row in _fitRowStart with
+  // * the same room as its cut (a table gives it, a grid builds it itself).
+  _placeRowAfterNoHangingRows({ evaluation, firstPieceRoom, splitStartRowIndexes, budget, rowRoom }) {
+    const { rowIndex, row } = evaluation;
+    const rows = this._currentRows;
+    const currentPartStart = this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0);
+    const previousRowIsOnThisPage = rowIndex - 1 >= currentPartStart;
+    if (!previousRowIsOnThisPage || !this._isRowNoHanging(rows?.[rowIndex - 1])) {
+      return null;
     }
-    return this._currentFullPartHeight;
+
+    // * The window has room for the least piece of the row
+    // * (insufficientRemainingWindow is not set), see step 1.
+    const canAskSlicer = !budget.insufficientRemainingWindow;
+
+    // * 1. The row starts on this page.
+    const rowStart = canAskSlicer ? this._fitRowStart(evaluation, firstPieceRoom, { rowRoom }) : null;
+    if (rowStart?.startsInWindow) {
+      return rowStart.fitsWhole ? rowIndex - 1 : null;
+    }
+
+    const keepsSize = this._getCellsOfRow(row).some(cell => this._node.isNoScaleBlock(cell));
+
+    // * 2. Move the no-hanging rows with the row.
+    const pageStartIndex = keepsSize ? null : this._findNoHangingPageStart(rowIndex, splitStartRowIndexes);
+    if (pageStartIndex != null) {
+      this._registerPageStartAt(pageStartIndex, splitStartRowIndexes, 'No-hanging rows move to the next page with the row after them');
+      return pageStartIndex - 1;
+    }
+
+    // * 3. Break above the last no-hanging row.
+    const lastNoHangingIndex = rowIndex - 1;
+    if (lastNoHangingIndex > currentPartStart) {
+      this._registerPageStartAt(lastNoHangingIndex, splitStartRowIndexes, 'Break above the last no-hanging row');
+      return lastNoHangingIndex - 1;
+    }
+
+    // * 4. One no-hanging row starts the window.
+    const reducedRowStart = canAskSlicer
+      ? this._fitRowStart(evaluation, firstPieceRoom, { minReductionRatio: 0, isBestWindow: true, rowRoom })
+      : null;
+    if (reducedRowStart?.startsInWindow) {
+      // LEGACY(issue-with-record): the journal got its own record:
+      // this._record(DECISION.rowReducedBeyondLimitAfterNoHanging, { row, level: 'warning' });
+      this._reportIssue({
+        kind: LAYOUT_ISSUE.rowReducedBeyondLimitAfterNoHanging,
+        message: `A ${this._elementKind} row after a no-hanging row was reduced beyond the usual limit, so that the no-hanging row does not stay alone on a page.`,
+        row,
+      });
+      // * The loop measures the row again when it fits whole now;
+      // * otherwise its first piece fits, and the row is sliced as usual.
+      return reducedRowStart.fitsWhole ? rowIndex - 1 : null;
+    }
+    // * This happens only when the no-hanging rows take almost the whole
+    // * page: under them there is no room even for the start of the row
+    // * after them. Then nothing better can be done here.
+    // LEGACY(issue-with-record): the journal got its own record:
+    // this._record(DECISION.noHangingRowMayStayAlone, { row: rows[rowIndex - 1], level: 'warning' });
+    this._reportIssue({
+      kind: LAYOUT_ISSUE.noHangingRowMayStayAlone,
+      message: `A no-hanging ${this._elementKind} row may stay alone on a page: the row after it does not fit under it even reduced.`,
+      row: rows[rowIndex - 1],
+    });
+    return null;
+  }
+
+  _findNoHangingPageStart(rowIndex, splitStartRowIndexes) {
+    const rows = this._currentRows;
+    if (!Array.isArray(rows) || !(rowIndex > 0)) {
+      return null;
+    }
+
+    // * The part that ends on this page must keep at least one row.
+    // * The one exception is the first part of an element that starts below
+    // * the top of a page (its window is shorter than a full page): the
+    // * chain may take all its rows, and the whole element moves to the
+    // * next page.
+    // * An element at the top of a page stays there, and so does an element
+    // * that has moved whole once. Moved again, it would meet the same rows
+    // * at the top of the next page and move again and again. This happens,
+    // * for example, when a chain of no-hanging rows fills almost a whole
+    // * page and leaves no room even for the start of the next row. The
+    // * no-hanging rows then stay where they are.
+    const lastPageStart = splitStartRowIndexes.at(-1);
+    const canMoveWholeElement = lastPageStart == null
+      && !this._currentMovedWhole
+      && this._currentSplitBottom < this._currentFullPartHeight;
+    const lowestStart = lastPageStart != null
+      ? lastPageStart + 1
+      : (canMoveWholeElement ? 0 : 1);
+
+    let start = rowIndex;
+    while (start > lowestStart && this._isRowNoHanging(rows[start - 1])) {
+      start -= 1;
+    }
+
+    if (start === rowIndex) {
+      return null;
+    }
+    // * Every row of the part is no-hanging, so there is no better place for the break.
+    if (start > 0 && this._isRowNoHanging(rows[start - 1])) {
+      return null;
+    }
+    return start;
   }
 
   // ===== Overflow / Scaling =====
@@ -320,12 +805,19 @@ export default class RowSplitter {
    * The row moves to the next page, or its problematic cells are reduced to
    * the room of a full page and then it moves, or it is left where it is.
    *
-   * 🤖 Geometry: preserves detailed diagnostics per branch while reusing one wiring path.
-   * 🤖 Branch legend:
-   * 🤖   - 'rowspan'        → table rows with ROWSPAN cells, which are not cut.
-   * 🤖   - 'alreadySliced'  → rows that already carry slice markers but still overflow the window.
-   * 🤖   - 'splitFailure'   → a fresh row failed to produce slices (the cut returned no pieces).
-   * 🤖   - 'metricsMissing' → a grid row whose cells give no line height to plan a cut.
+   * The branch says why the row is not cut. All branches follow the same
+   * rule (decideRowOverflow; for 'splitFailure', decideRowSplitFailure adds
+   * a guard for a missing row). The branch names the case in the debug
+   * log, and the table acts on 'splitFailure' before the shared rule (see
+   * _forwardOverflowFallback in table.js):
+   * - 'rowspan': a table row in a group of rows joined by ROWSPAN, which
+   *   is not cut;
+   * - 'noBreak': a table row that the user does not allow to split;
+   * - 'alreadySliced': a piece of a row that is already cut, and still
+   *   does not fit in the window of its own part;
+   * - 'splitFailure': the cut of the row gave no pieces;
+   * - 'metricsMissing': a grid row whose cells give no line height to plan
+   *   a cut with.
    *
    * @param {Object} params
    * @param {number} params.rowIndex
@@ -378,12 +870,42 @@ export default class RowSplitter {
       return rowIndex - 1;
     }
     if (action === ROW_OVERFLOW_ACTION.reduceRowAndMove) {
-      // * Reduce the problematic cells to the room of a full page, then
-      // * register/update splitBottom, and reevaluate the row (rowIndex - 1).
-      // 🤖 Shrink only overflowing cells so the row fits the window.
+      // * The row is reduced only when its window is not smaller than the
+      // * room of a part that starts a page (see decideRowOverflow): moving
+      // * the row to a new part gives it no more room. Usually the row starts
+      // * its part. It may also stand under other rows: the first part of
+      // * a table at the top of a page has no signpost above it, so under
+      // * a first row shorter than a signpost there is still as much room
+      // * as in a new part (test 2310 table_reduced_under_first_row).
+      // * In both cases the problematic cells are reduced to the room of
+      // * a new part, and the row is checked again in the same window
+      // * (rowIndex - 1). The rows after it follow it as usual: a TFOOT that
+      // * does not fit under it is kept with it (see _keepTfootWithLastRow
+      // * in table.js).
+      // * Only the cells that go past the room are reduced.
       this._scaleProblematicCellsToHeight(row, fullPageHeight);
-      this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonFull);
+      // LEGACY(reduce-in-place): a part was registered at the row. As the row
+      // already starts its part, the start went to the row after it, and
+      // that row started a new part, even when it was a TFOOT that must not
+      // be left alone.
+      // this._registerPageStartAt(rowIndex, splitStartRowIndexes, reasonFull);
       return rowIndex - 1;
+    }
+    // * The row was reduced to the room of a page and still does not fit in
+    // * it (keepRow): its content cannot be reduced, for example a cell with
+    // * a set height. It stays where it is and goes past the bottom of its
+    // * page. This is a problem of the HTML, and the user is told what it is:
+    // * the validator finds the overflow of the page, and the two issues
+    // * become one (see CAUSES_OF_OVERFLOW in layoutIssues.js).
+    // * Without a row (a guard of decideRowSplitFailure) there is nothing to
+    // * tell about the HTML.
+    if (action === ROW_OVERFLOW_ACTION.keepRow && row) {
+      this._reportIssue({
+        kind: LAYOUT_ISSUE.rowTallerThanPageKept,
+        message: `A ${this._elementKind} row is taller than a page and could not be reduced to fit it, so it goes past the bottom of the page.`,
+        row,
+        values: { availableRowHeight, fullPageHeight },
+      });
     }
     return rowIndex;
   }
@@ -398,15 +920,24 @@ export default class RowSplitter {
     needsScalingInFullPage,
     splitStartRowIndexes,
   }) {
-    // Decide where freshly generated slices should live: keep first slice in the current
-    // tail window (possibly trimming to the remaining height) or escalate the whole row
-    // to a full-page window (see decideRowSlicesPlacement).
-    // Returns the updated rowIndex (usually decremented to re-check).
+    // * The row is cut, and its pieces stand in its place. The first piece
+    // * stays at the bottom of the current window only when the slicer
+    // * planned it for that window and it has content in every cell; then
+    // * the second piece starts the next part. Otherwise the first piece
+    // * starts the next part (see decideRowSlicesPlacement), in one of two
+    // * cases:
+    // * - the window had less room than the least piece of the row
+    // *   (insufficientRemainingWindow), so the slicer planned the first
+    // *   piece for the room of a new part;
+    // * - the first piece is empty in some cell: that cell starts with
+    // *   a block that does not fit in the window.
+    // * Returns the index for the split loop to continue from.
     const { rowIndex } = evaluation;
     const firstSlice = newRows[0];
 
     if (!firstSlice) {
-      // Defensive fallback: if we somehow lost the first slice, move the row to next page.
+      // * A guard: the cut always gives a first piece. Without it, the row
+      // * moves to the next part, where it is measured again.
       this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Row split produced empty first slice');
       return rowIndex - 1;
     }
@@ -417,18 +948,28 @@ export default class RowSplitter {
       firstSliceBottom,
       insufficientRemainingWindow,
       isFirstPartEmptyInAnyTD,
-      pageBottom: this._currentSplitBottom,
+      // * The part ends inside the row, below its first piece.
+      pageBottom: this._currentSplitBottom + this._getExtraBottomRoomOfRow(rowIndex),
     });
 
     if (placement.placeOnCurrentPage) {
-      // * Scale only the first slice to fit the remaining page space.
-      if (placement.remainingWindowSpace > 0) {
+      // * Scale only the first slice to fit the remaining page space, when it
+      // * goes past the bottom of the window. The decision is taken from the
+      // * exact bounds of the piece, as every row is checked against its
+      // * window (see paginationBuildRowEvaluationContext); the reduction of
+      // * the cells is asked only to reduce.
+      if (placement.exceedsWindow && placement.remainingWindowSpace > 0) {
         this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
         this._scaleProblematicCellsToHeight(firstSlice, placement.remainingWindowSpace);
       }
       this._registerPageStartAt(rowIndex + 1, splitStartRowIndexes, 'Row split — next slice starts new page');
+      // * The first piece is placed: it is not checked again. The split goes
+      // * on with the second piece, which starts the next part.
+      return rowIndex;
     } else {
-      // * Escalate to full-page window and scale the first slice if slicer reported it.
+      // * The first piece starts the next part (see the two cases above).
+      // * When the slicer found a block taller than the room of a new part
+      // * (needsScalingInFullPage), the first piece is reduced to that room.
       if (needsScalingInFullPage) {
         const fullPageHeight = this._getFullRoomForRow(rowIndex);
         this._debug._ && console.log('⚖️ scaleProblematicCellsToHeight');
@@ -438,7 +979,8 @@ export default class RowSplitter {
       this._registerPageStartAt(rowIndex, splitStartRowIndexes, 'Empty first part — move row to next page');
     }
 
-    // * Roll back index to re-check from the newly updated splitBottom context.
+    // * The first piece moves to the next part: it is checked again, in the
+    // * window of that part.
     return rowIndex - 1;
   }
 
@@ -467,6 +1009,8 @@ export default class RowSplitter {
     if (outcome === ROW_SPLIT_OUTCOME.cut) {
       const { newRows } = splitResult;
       this._replaceRowWithPieces({ evaluation, newRows, extraCapacity });
+      this._currentPieceSources ||= new WeakMap();
+      newRows.forEach(piece => this._currentPieceSources.set(piece, row));
       return this._placeRowPieces({
         evaluation,
         newRows,

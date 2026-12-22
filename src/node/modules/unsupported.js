@@ -1,6 +1,7 @@
 // 🚧 unsupported cases
 
 import { debugFor } from '../utils/debugFor.js';
+import { LAYOUT_ISSUE } from '../../journal/layoutIssues.js';
 const _isDebug = debugFor('unsupported');
 
 // * Cases that the library cannot lay out on pages yet.
@@ -68,10 +69,62 @@ export function replaceUnsupportedElements(root, { fullPageHeight }) {
       this._DOM.insertBefore(element, note);
       this._DOM.removeNode(element);
       notes.push(note);
-      console.warn(`[HTML2PDF4DOC] ${message} The element is replaced with a note.`, element);
+      reportReplacedElement.call(this, note, message);
+      // LEGACY(issue-with-record): console.warn(`[HTML2PDF4DOC] ${message} The element is replaced with a note.`, element);
     });
   });
   _isDebug(this) && notes.length && console.log('replaced unsupported elements', notes);
+  return notes;
+}
+
+const NESTED_GRID_MESSAGE = 'A long grid inside a grid is not supported yet.';
+
+/**
+ * Handles the grids inside a grid, before the outer grid is split.
+ *
+ * A grid inside a cell of another grid, at any depth (for example in
+ * a table in a cell), is not split: the outer grid is split with the same
+ * splitter object, and the state of a split is kept in that object, so
+ * splitting the inner grid would break the outer split. This is the rule
+ * of a table inside a table cell (see UNSUPPORTED_CASES above), and it is
+ * applied in the same way: an inner grid that fits on a page, if needed
+ * reduced no more than its text stays readable, is kept as a block that
+ * cannot be split (like an image, it moves to the next page or is reduced
+ * to fit, see getAtomicType); a longer one is replaced with a note.
+ * A grid has no selector, it is found by its style, so the grids are looked
+ * for only inside a grid that is split, not in the whole document.
+ * A grid that is itself an item of the outer grid is a cell: it is handled
+ * by the cut of its row (see isSplitIntoParts), not here.
+ *
+ * @this {Node}
+ * @param {Element} grid - the outer grid
+ * @param {Object} context
+ * @param {number} context.fullPageHeight - the height of the content of a page
+ * @returns {Element[]} the notes that were inserted
+ */
+export function handleNestedGrids(grid, { fullPageHeight }) {
+  const notes = [];
+  const handled = [];
+  [...this._DOM.getAll('*', grid)].forEach(element => {
+    if (this._DOM.getParentNode(element) === grid) return;
+    if (handled.some(outer => outer.contains(element))) return;
+    // * Any grid: the grid splitter starts a new split for it, even when it
+    // * then keeps it whole (see isGrid).
+    if (!this.isGrid(element)) return;
+    handled.push(element);
+    const height = this._DOM.getElementOffsetHeight(element);
+    if (height * this._readableTableScale <= fullPageHeight) {
+      this.markNoBreak(element);
+      return;
+    }
+    const note = this.createUnsupportedNote(NESTED_GRID_MESSAGE);
+    this._DOM.insertBefore(element, note);
+    this._DOM.removeNode(element);
+    notes.push(note);
+    reportReplacedElement.call(this, note, NESTED_GRID_MESSAGE);
+    // LEGACY(issue-with-record): console.warn(`[HTML2PDF4DOC] ${NESTED_GRID_MESSAGE} The element is replaced with a note.`, element);
+  });
+  _isDebug(this) && notes.length && console.log('replaced nested grids', notes);
   return notes;
 }
 
@@ -111,7 +164,14 @@ export function releaseTallCells(root, { fullPageHeight }) {
       'height': ['auto', 'important'],
       'min-height': ['auto', 'important'],
     });
-    console.warn(`[HTML2PDF4DOC] ${TALL_CELL_MESSAGE}`, cell);
+    // * A problem of the HTML: the user is told, and the journal has it (see
+    // * LayoutIssues.report).
+    this._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.cellHeightReleased,
+      message: TALL_CELL_MESSAGE,
+      element: cell,
+    });
+    // LEGACY(issue-with-record): console.warn(`[HTML2PDF4DOC] ${TALL_CELL_MESSAGE}`, cell);
   });
   _isDebug(this) && cells.length && console.log('released tall cells', cells);
   return cells;
@@ -145,8 +205,28 @@ export function replaceUnreducedElement({ element, place, height }) {
   this._DOM.insertBefore(element, note);
   this._DOM.removeNode(element);
   this._DOM.setStyles(place, { height: 'auto' });
+  // TODO(layout-issues-system): a media element of any place, not only of
+  // tables and grids; to report through layoutIssues with the rest of the
+  // media.
   console.warn(`[HTML2PDF4DOC] ${UNREDUCED_MESSAGE} The element is replaced with a note.`, element);
   return note;
+}
+
+/**
+ * Tells the user that an element of an unsupported case is replaced with
+ * a note, and writes it to the journal (see LayoutIssues.report). The note
+ * is the element of the issue: the element itself is no longer in the page.
+ *
+ * @this {Node}
+ * @param {Element} note
+ * @param {string} message
+ */
+function reportReplacedElement(note, message) {
+  this._context?.layoutIssues.report({
+    kind: LAYOUT_ISSUE.unsupportedElementReplaced,
+    message: `${message} The element is replaced with a note.`,
+    element: note,
+  });
 }
 
 /**

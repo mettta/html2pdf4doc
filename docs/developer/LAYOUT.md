@@ -61,6 +61,15 @@ spacers, does not work for tables and is not used.
    Links to the original element, such as the start of a page, then stay
    correct.
 
+   Each part of a table or grid after the first one comes after a forced
+   page break (`_putEachPartOnNewPage`, and `_extendTableSlices` for a
+   table with signposts). The split plans each part for a page of its own,
+   but the main flow moves an element to the next page only when it does
+   not fit. A piece of a cut row is smaller than the content it comes from:
+   the cut takes away its padding, border and margins on the cut side. So
+   without the break, the piece could stand under the part before it, on
+   the same page, though the content does not fit there uncut.
+
 ## Where a row is cut
 
 A row of a table or grid is cut at the same place in all its columns. The
@@ -70,6 +79,61 @@ Then the first piece is empty in all columns, and `getSplitPointsPerCells`
 makes a second pass for a full page. If a cell still has only `[null]`
 after that, the row needs to be reduced to fit a full page
 (`needsScalingInFullPage`).
+
+When the slicer checks whether the last child of an element fits in a part,
+it checks the bottom of the highest ancestor that ends with that child
+(`findContainerEndingWith`): the bottom padding and border of these
+ancestors are right below the child, in the same part. Where the content of
+the cell ends there, the bottom margin and the height below the content of
+the cell are counted too. Where something follows the ancestor, its bottom
+margin is not counted: a part that ends with it does not keep the margin.
+
+### A table or a grid inside a cell
+
+A table or a grid in a cell (a nested element) is split by its own
+splitter, and that splitter writes the page: it makes the parts of the
+element, cuts its rows and reduces its blocks. The plan of a row is made
+many times (the two passes, the plans of the cells that end before the row
+and of the last part, the questions of a grid about where its row could
+start), and most plans are not used. A part made for a plan that is not used
+stays on the page, cut for a window the element does not get.
+
+Decision: the plan does not split a nested element. It walks the rows of
+the element as blocks that are not split, which is enough to decide which
+pass is used and where the element starts. Only when the row is really cut
+and a nested element was met, the chosen pass is planned once more with the
+element split for real, and the next plans of that row place its parts as
+blocks. The cost is one more plan, only for the rows with a nested element.
+The plan with rows as blocks is not exact: it does not count the THEAD and
+the signposts of the next parts of a table, and a nested row taller than its
+part cannot start it. One question is planned exactly, because the choice
+of the pass depends on it: whether a nested table starts in the current
+part. A table keeps its first row in a part only with the signpost below
+the part. When the two do not fit, the splitter of the table cuts the first
+row if its smallest piece (two lines in each cell) and the signpost fit,
+and otherwise moves the table to the next part: the plan asks the same
+(`planNestedTableStart` in slicers.js). A table of one row is still planned
+as a block: its long row does not start in the rest of a page. Otherwise the plan could find
+that the table starts in the rest of a page while its splitter moves it:
+the row would then go to a new page after the nested elements of its other
+cells were already split for the rest of the page.
+When the real split still moves a table that starts its cell (the plan
+does not count the bottom border of the table, for example), the row starts a part on
+a new page, and the parts are placed there as blocks. They fit: a nested
+element that starts its cell and moves whole gets the room of a part that
+starts with the row, with the top padding of the cell above it
+(`startsPartHeight` in `getSplitPoints`).
+
+Not taken: undoing the split of the element between the plans (the split
+also cuts rows and reduces blocks, so undoing it is as hard as the split
+itself), and keeping a nested element whole while the row is planned (a row
+that starts with a nested table could then never start in the rest of
+a page).
+
+Code: `getSplitPointsPerCells` and `nestedSplit` in `getSplitPoints`
+(slicers.js). What is not split at all (a table in a table, a grid in
+a grid, a cell that is itself a table or a grid) is in
+[../UNSUPPORTED.md](../UNSUPPORTED.md).
 
 ## Paragraphs
 
@@ -225,6 +289,88 @@ split point lose their padding and border on that side (`cleanTopCut`,
 `cleanBottomCut`). Other elements at the edge lose only their margin
 (`topCut`, `bottomCut`). The CSS for these marks is in `src/style.js`.
 
+Only the edges at a cut are taken away. A margin that the browser draws
+inside a parent that is not cut there stays, by decision: for example, the
+bottom margin of the last paragraph of a closed cell. The background of
+the parent may show in it, and the layout does not change what the
+browser draws inside a closed element. A piece that starts a page lost
+its top margin for that reason, so it must start a page: it is not put
+under the part before it, even when it would fit there (see the page
+break before each part in "Three levels"; tested in 2300_table_grid_row_part_room,
+cases 03 and 07).
+
+The pieces of a cut table row or grid row follow the same rule: the TR and
+the cells go on across the cut, so their cut sides lose the margin, the
+padding and the border (`markSliceCutsInRows`). The slicer plans the parts
+of the row without them: a cell keeps the height above its content only
+where the row starts, and the height below its content only where its
+content ends (`getSplitPointsPerCells`). The tables of the parts of a
+cut table and the grids of the parts of a cut grid go on across a cut as
+well, and lose their padding and border there too (`markSliceCuts` with
+`clean`). The window of a table part is measured on the original table, so
+a part may end a little higher on its page, by the border and padding of
+the table. The parts of a PRE are drawn as closed boxes: they lose only
+their margin at a cut (`markSliceCuts`).
+
+A table part that starts with a piece of a cut row gives that piece the
+top padding of its cells back as space under the THEAD: an empty row at
+the end of the THEAD of the part, with no border and no background
+(`_getHeadSpacerOfRow` and `_addHeadSpacer` in table.js). Without it, the
+text of the piece would stand right under the line of the THEAD. In the
+separate border model the space is never less than the vertical
+border-spacing. A table without a THEAD gets no space. The room of such a
+part is smaller by the space (`_getExtraTopRoomOfPartAt`), and the slicer
+plans the next pieces of the row for that room.
+
+The rows of a table or a grid keep their numbers among their siblings in
+the parts (`_keepNumbersInParts` in rowSplitter.js). A part is a new
+element, so without this its first row would be counted from 1, and the
+styles that count rows, such as a table in two colors by
+`tr:nth-child(odd)` or `:last-child`, would change from part to part, and
+the pieces of one cut row could get different colors. Hidden elements
+(`display: none`) are put before the first row and after the last row of
+a part: the browser counts them, and they take no room. Their number keeps
+the number of the row up to a period of 12 rows (styles that count by 2,
+3, 4, 6 or 12 work), and a row that had siblings before or after it keeps
+at least one there. The hidden elements have the `numberKeeper` mark and
+are not rows: a part may be split again (the first part of an element
+that moves to the next page with its title), and then they are put again
+by the same rule.
+
+A grid is read as a table in a document, so a cut grid keeps the look of
+a table. Where a grid is cut:
+- the grid loses its border and padding on the cut side;
+- a cut between rows shows the row gap on both sides of the cut: at the
+  bottom of the part before it and at the top of the part after it. The
+  cells there keep their own padding and border. The background of the grid
+  shows through the gap, as between the rows of the grid, so the reader sees
+  where the grid structure ends and starts again;
+- a cut inside a row shows no gap: the cells are open there, without their
+  padding and border on the cut side, and reach the edge of the part. So
+  the reader sees that the row goes on.
+A row gap of 0 adds nothing. In a table, the `border-spacing` below the last
+row of a part stays at any cut, also inside a row: a table part keeps its
+shell.
+
+The room of a grid part is counted with these edges (`_splitSteps`,
+`_getExtraTopRoomOfPartAt` and `_getExtraBottomRoomOfRow` in grid.js): the
+row gap on a cut side, nothing above a piece that goes on from the part
+before, and the edges of the grid only where the grid starts and ends.
+The pieces of a cut grid row are planned for the room of a part that ends
+inside the row, with nothing below it. The edge below the row (the row gap,
+or the bottom edge of the grid after its last row) is given only to the
+part where the row ends, which is known when all the cells are planned:
+each cell is planned with the edge below its content, so that a block
+reduced to let the row fit whole leaves room for it, and a cell that ends
+before the last part of the row is planned again without it
+(`planCellsThatEndBeforeTheRow` in `getSplitPointsPerCells`). The order
+matters: planned without the edge and checked after, a block at the end of
+a cell would be reduced to the room without the edge, and the row would
+then not fit whole with the edge below it. The
+pieces where the row goes on get the room of a whole page
+(`nextPartsHeight`), and a part that starts with the row gets the room
+under the row gap above it.
+
 The bottom margin of the last element of the document is always removed
 (`_findLastFlowElement` in pages.js): it separates the content from
 nothing, and it could push the end of the content past the bottom of the
@@ -258,9 +404,13 @@ are added by default.
 - An element that moves to the next page with such a chain gets less room
   in its first part: the room under the chain (`firstFullPageHeight`, passed
   from pages.js to the split of a table or grid).
-- In a grid, `_placeRowAfterNoHangingRows` (grid.js) handles rows of such
-  elements; its steps are described in the comment above it. A grid row
-  counts as no-hanging only when all its cells are.
+- In a table and in a grid, `_placeRowAfterNoHangingRows` (rowSplitter.js)
+  handles rows of such elements; its steps are described in the comment
+  above it. A TR counts as no-hanging when it is marked itself or when any
+  of its cells is: the structure of a table is fixed, and the cells of a TR
+  stand side by side. A grid row counts as no-hanging only when all its
+  cells are: the CSS of the page decides where the cells of a grid go
+  (see `_isRowNoHanging` in table.js and grid.js).
 
 ## Media and blocks that are not cut
 
@@ -315,6 +465,34 @@ The full rules, with the reasons, are in
 - `data-split-label-height` set to 0, false or an empty value turns the
   signposts off.
 
+## Grids: spans and row lines
+
+- The cells of a grid are collected into grid rows by their places: a new
+  grid row starts with a cell below the band of the current one. A cell
+  that spans several rows reaches below the band of the row it starts in,
+  so the band grows and the cells of the tracks it spans join the same grid
+  row. The rows of a span then stay together in one part, as the rows of a
+  ROWSPAN group do in a table, and the spanning cell is not cut between
+  parts. A cell that spans columns stays in its row. So a grid with spans
+  is split as any other grid, however the span is written (`_splitSteps` in
+  grid.js, tests in 2260_grid_span_rows).
+- A cell placed above the top of the current grid row (a column of cells
+  beside rows that come before it in the document, or cells out of the
+  order of the document) starts a grid row of its own, in the order of the
+  document. The parts then follow the document, not the screen. Such grids
+  are examples in not_implemented_cases/600_grid.
+- A cell that names its row line (`grid-row: 5`, `5 / span 2`) keeps it
+  when it moves to a part, and a part is a grid of its own. So the lines of
+  the cells of a part are counted again from the first track of the part
+  (`_placeCellsInPartTracks`).
+- A known limit: when a row with cells that name their row lines is cut
+  into pieces, the pieces are put into the grid to be measured, and they
+  all take the same line. The measurements are then wrong, and the parts
+  may go past their pages. Cells without named lines are cut correctly.
+- A grid whose cells name tracks beyond the tracks its rows take (empty
+  tracks between the cells), or with dense auto flow, template areas or
+  named lines, is not split.
+
 ## The run, the journal and the reports
 
 - `src/runContext.js` holds one object per run, with the config, the DOM
@@ -362,9 +540,16 @@ The full rules, with the reasons, are in
   length. A probe works the other way: it inserts a temporary element,
   reads its position or size, and removes it, so every probe costs a new
   layout. Probes are used in `getLineHeight`, `getBottomWithMargin`,
-  `getEmptyNodeHeightByProbe`, `getTableRowHeight` and
-  `getTableRowShellHeightByTD` (`src/node/modules/getters.js`), and the
+  `getEmptyNodeHeightByProbe`, `getContentTop` and
+  `getTableRowShellHeights` (`src/node/modules/getters.js`), and the
   division of a paragraph into lines works in the same way.
+  A table is laid out as a whole, so in a long table each layout is slow.
+  `getTableRowShellHeights` puts all its probes into a row at once, and
+  measures the shells of the cells, where their content starts and the
+  smallest height of the row in one layout; the table and the slicer take
+  all three from it. A row that is cut costs two layouts of the table:
+  this one, and the one after the cut is written, when the lines of the
+  next paragraph are read.
 - The library turns off `contain` and `content-visibility` for all
   elements of the content flow (`src/utils/forceLayoutParticipation.js`),
   so that the document cannot make the browser skip the layout of parts
@@ -375,15 +560,25 @@ The full rules, with the reasons, are in
   lines whose height is a fraction of a pixel, such as 19.6px, and the
   last line of a page could end about a pixel below it. Reading a box costs
   about as much as reading `offsetTop`. The root is required.
-- Heights in the code of the rows of tables and grids still come from
-  `offsetHeight` and from probes, in whole pixels, and are compared there
-  with exact positions. In two grid cases this makes the first piece of a
-  row a fraction of a pixel too tall, and it is reduced once more, by less
-  than a pixel. Moving these heights to exact values must be done for the
-  whole code of the rows at once, with the journal of decisions checked
-  case by case: changing single reads made tables with a TFOOT go wrong.
-  A collapsed border can add half a pixel to a row, and some windows keep
-  1px in reserve for this.
+- Heights in the code of the rows of tables and grids are exact too, so
+  that they can be added to and compared with the positions: `getHeight`
+  reads the same box as `getTop`. A block is reduced by its exact height,
+  counted without its own transform (`fitElementWithinHeightExactly`), and
+  a block that is already reduced is reduced again in its own wrapper.
+  The main flow of the pages still uses `offsetHeight` there
+  (`fitElementWithinHeight`, `getReducedPart`).
+- In a cell, positions are counted from the top of its content, and what
+  the cell takes besides its content (its shell) is measured, not read
+  from the styles (`getTableRowShellHeights`, `getContentTop`). With
+  collapsed borders a cell takes half of the border that wins on each of
+  its edges, which may be the border of a cell next to it, of the row or
+  of the table; the styles give only the border of the cell itself, and
+  `clientTop` rounds the share to a whole pixel. The shells of grid cells
+  are read from the styles: grid items do not share borders.
+- The room of a part of a table is measured in the table itself: from its
+  top to the top of the first row, and from the bottom of the last row to
+  its bottom. No window keeps a pixel in reserve, and the signposts are
+  drawn at the height reserved for them.
 
 ## Other notes and their state
 

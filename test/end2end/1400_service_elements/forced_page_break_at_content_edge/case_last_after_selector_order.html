@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>After selectors on the last element, which is not the last match in the list</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <style>
+    h2, p { margin: 0; line-height: 20px; font-size: 16px; }
+  </style>
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-page-break-after-selectors='.end-a .end-b'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <!--
+    Two "after" selectors: .end-a and .end-b. The last element of the
+    document matches .end-a, and the first one matches .end-b. The matches
+    are listed by selector, so the last element is not the last one in the
+    list. A break after the last element would only leave the last page
+    empty, so it is dropped, wherever the element is in the list.
+    Expected: "First" on page 1, "Last" on page 2, two pages.
+  -->
+  <p data-testid="first" class="end-b">First</p>
+  <p data-testid="last" class="end-a">Last</p>
+</body>
+
+</html>

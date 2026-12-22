@@ -33,7 +33,14 @@ describe('decideRowSlicesPlacement', () => {
     const placement = decideRowSlicesPlacement.call(node, {
       firstSliceTop: 300, firstSliceBottom: 450, insufficientRemainingWindow: false, isFirstPartEmptyInAnyTD: false, pageBottom: 480,
     });
-    expect(placement).to.deep.equal({ placeOnCurrentPage: true, remainingWindowSpace: 180 });
+    expect(placement).to.deep.equal({ placeOnCurrentPage: true, remainingWindowSpace: 180, exceedsWindow: false });
+  });
+
+  it('tells when the first piece goes past the bottom of its window', () => {
+    const placement = decideRowSlicesPlacement.call(node, {
+      firstSliceTop: 300, firstSliceBottom: 500, insufficientRemainingWindow: false, isFirstPartEmptyInAnyTD: false, pageBottom: 480,
+    });
+    expect(placement).to.deep.equal({ placeOnCurrentPage: true, remainingWindowSpace: 180, exceedsWindow: true });
   });
 
   it('moves the row when the room left was too small for a first piece', () => {

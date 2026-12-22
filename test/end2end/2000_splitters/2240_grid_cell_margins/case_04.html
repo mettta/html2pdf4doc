@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid cells with margins: a cell that is reduced whole</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+  /* The grid is gray and its cells are white, so that the margins of the
+     cells are seen: they are the gray bands above and below the cells. */
+  .grid {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 0 8px;
+    background: #ccc;
+  }
+  .grid > * {
+    margin: 20px 0;
+    padding: 4px;
+    border: 1px solid #66a;
+    background: #fff;
+  }
+  .tall-line {
+    line-height: 480px;
+  }
+</style>
+<body>
+<!--
+    A grid of one row (gray), with two cells (white). The second cell holds
+    one line of text with a line height of 480px: the slicer cannot cut it,
+    and it is not an image, so the content of the cell is reduced as a whole
+    to the room of a page. The cells have margins of 20px above and below
+    (the gray bands), and the row with them is 30px taller than the 500px of
+    a page: less than the 40px of the margins. If the margins were not
+    counted, the content would seem to fit, it would not be reduced, and
+    the grid would go past the bottom of page 2.
+    Expected: the row is reduced and fills page 2; no part goes past the
+    bottom of a page; the paragraph after the grid is on page 3.
+-->
+  <div style="height: 100px; background: #eee;"></div>
+  <div class="grid" data-testid="grid-under-test">
+    <div data-testid="label">Label</div><div><div class="tall-line" data-testid="tall-line">x</div></div>
+  </div>
+  <p data-testid="after">The paragraph after the grid.</p>
+</body>
+</html>

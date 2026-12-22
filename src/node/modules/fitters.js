@@ -45,8 +45,9 @@ export function fitElementWithinBoundaries({ element, height, width, vspace, hsp
  * split the content of an inline-block, so the scaled element prints whole.
  * Nothing is clipped: content that goes past the edges of the element is
  * drawn as the browser draws it.
- * The element sits in the line of the inline-block: its top margin stays
- * inside the wrapper and does not collapse with the margin before it.
+ * The element sits in the line of the inline-block, where its margins
+ * would not collapse with the margins around it: the spaces above and below
+ * the element are kept by the wrapper instead (see wrapReducedElement).
  * The wrapper is as wide as the parent of the element, so the element keeps
  * its place across the line, and it is scaled from the point that keeps its
  * alignment there (see getHorizontalAlignment): an image in the center of
@@ -69,17 +70,7 @@ export function fitElementWithinHeight(element, targetHeight) {
 
   const scale = targetHeight / actualHeight;
 
-  element.style.transformOrigin = `${this.getHorizontalAlignment(element) * 100}% 0`;
-  element.style.transform = `scale(${scale})`;
-
-  // const scaler = this.create('div');
-  const scaler = this.createNeutral();
-  scaler.style.display = 'inline-block';
-  scaler.style.verticalAlign = 'top';
-  scaler.style.width = '100%';
-  scaler.style.height = targetHeight + 'px';
-
-  this._DOM.wrap(element, scaler);
+  const scaler = this.wrapReducedElement(element, { scale, height: targetHeight });
   this.replaceUnreducedElement({ element, place: scaler, height: targetHeight });
 
   _isDebug(this) && console.warn(
@@ -90,6 +81,228 @@ export function fitElementWithinHeight(element, targetHeight) {
   );
   return scaler;
 }
+
+/**
+ * Reduces an element in the drawing with transform: scale, and puts it in
+ * a wrapper of its reduced height, which holds its place in the layout.
+ * Returns the wrapper. All the code that reduces an element in a wrapper
+ * uses it: fitElementWithinHeight, fitElementWithinHeightExactly, and the
+ * placement of a block in the main flow (_placeWholeBlock in pages.js).
+ *
+ * A transform changes only the drawing, so the wrapper is what the layout
+ * sees: an inline-block of the reduced height, as wide as the parent of
+ * the element (see fitElementWithinHeight for why an inline-block). The
+ * element is scaled from its top, and from the point across its width that
+ * keeps its alignment in its parent (see getHorizontalAlignment).
+ * Around the wrapper, the layout must stay as it was around the element:
+ * the content before it and after it is placed by the same spaces, and only
+ * the height of the element changes. The margins of the element would stay
+ * inside the wrapper, where they do not collapse with the margins around
+ * the wrapper, so they are moved to the wrapper (see
+ * keepSpaceAboveReducedElement and keepSpaceBelowReducedElement). The
+ * spaces are measured before the element is changed.
+ *
+ * @this {Node}
+ * @param {Element} element - the element to reduce, not wrapped yet
+ * @param {{ scale: number, height: number }} options - the scale of the
+ *   element, and the height of the wrapper
+ * @returns {HTMLElement} the wrapper
+ */
+export function wrapReducedElement(element, { scale, height }) {
+  const topBefore = this._DOM.getElementBCR(element).top;
+  const spaceBelow = getSpaceBelow.call(this, element);
+
+  element.style.transformOrigin = `${this.getHorizontalAlignment(element) * 100}% 0`;
+  element.style.transform = `scale(${scale})`;
+
+  const scaler = this.createNeutral();
+  scaler.style.display = 'inline-block';
+  scaler.style.verticalAlign = 'top';
+  scaler.style.width = '100%';
+  scaler.style.height = height + 'px';
+
+  this._DOM.wrap(element, scaler);
+  this.keepSpaceAboveReducedElement(element, scaler, topBefore);
+  this.keepSpaceBelowReducedElement(element, scaler, spaceBelow);
+  return scaler;
+}
+
+// LEGACY(reduced-wrapper): not called; replaced by wrapReducedElement.
+// fitElementWithinHeight, fitElementWithinHeightExactly and _placeWholeBlock
+// in pages.js each built the wrapper this way. The bottom margin of the
+// element stayed inside the wrapper, so the space below the element was
+// lost: the content after it moved up by that margin more than planned.
+function wrapReducedElementLegacy(element, { scale, height }) {
+  const topBefore = this._DOM.getElementBCR(element).top;
+
+  element.style.transformOrigin = `${this.getHorizontalAlignment(element) * 100}% 0`;
+  element.style.transform = `scale(${scale})`;
+
+  const scaler = this.createNeutral();
+  scaler.style.display = 'inline-block';
+  scaler.style.verticalAlign = 'top';
+  scaler.style.width = '100%';
+  scaler.style.height = height + 'px';
+
+  this._DOM.wrap(element, scaler);
+  this.keepSpaceAboveReducedElement(element, scaler, topBefore);
+  return scaler;
+}
+
+/**
+ * The space between the bottom of an element and what comes after it, in
+ * px: the top of its next sibling, or, for the last child, the place where
+ * the next content would start.
+ * The place after the last child is found with a test block put after it.
+ * The test block establishes its own formatting context (flow-root), so
+ * that the margins do not collapse through it, though it is empty: its top
+ * is below the bottom margin of the element.
+ * A next sibling with no box of its own (display: contents, or not
+ * displayed) has no top, and is measured as the last child is.
+ *
+ * @this {Node}
+ * @param {Element} element - the element, or its wrapper
+ * @returns {number}
+ */
+function getSpaceBelow(element) {
+  const bottom = this._DOM.getElementBCR(element).bottom;
+  const next = this._DOM.getRightNeighbor(element);
+  if (next && next.getClientRects().length) {
+    return this._DOM.getElementBCR(next).top - bottom;
+  }
+  const test = this.createNeutralBlock();
+  test.style.display = 'flow-root';
+  this._DOM.insertAfter(element, test);
+  const top = this._DOM.getElementBCR(test).top;
+  this._DOM.removeNode(test);
+  return top - bottom;
+}
+
+/**
+ * Keeps the space below a reduced element as it was before the element
+ * was put in its wrapper (see wrapReducedElement).
+ * The bottom margin of the element would stay inside the wrapper, below
+ * the element, where it takes no room: the wrapper has a set height. Then
+ * the content after the wrapper would stand closer to the element than it
+ * did, by that margin. The code that plans a reduction expects the content
+ * after the element to move up only by the height the element loses (see
+ * getSplitPointsPerCells), and the row or the page would end higher than
+ * planned.
+ * So the element has no bottom margin in the wrapper, and the wrapper gets
+ * a bottom margin that puts what follows as far from it as it was from the
+ * element. That margin is measured, not taken from the styles: the space
+ * below the element was the margins that collapsed there, with the top
+ * margin of the next element too, and the margins of an inline-block do not
+ * collapse.
+ *
+ * @this {Node}
+ * @param {Element} element - the reduced element, in its wrapper
+ * @param {HTMLElement} scaler - the wrapper
+ * @param {number} spaceBefore - the space below the element before it was
+ *   wrapped (see getSpaceBelow)
+ */
+export function keepSpaceBelowReducedElement(element, scaler, spaceBefore) {
+  this._DOM.setStyles(element, { marginBottom: '0px' });
+  const lost = spaceBefore - getSpaceBelow.call(this, scaler);
+  if (lost > 0) {
+    this._DOM.setStyles(scaler, { marginBottom: lost + 'px' });
+  }
+}
+
+/**
+ * Keeps the space above a reduced element as it was before the element
+ * was put in its wrapper (see fitElementWithinHeight).
+ * The wrapper is an inline-block of the reduced height, and the element is
+ * scaled to that height. The top margin of the element would stay inside
+ * the wrapper, above the element, where it does not collapse with the
+ * margin of the element before it. Then the element is drawn lower than
+ * the wrapper by that margin: past the room it was reduced into, and over
+ * the element after the wrapper. The space above it is also larger when
+ * the element before it has a bottom margin too.
+ * So the element has no top margin in the wrapper, and the wrapper gets a
+ * top margin that puts its top where the top of the element was. That
+ * margin is measured, not taken from the styles: the space above the
+ * element was the margins that collapsed there, by rules that depend on
+ * the elements around it, and the bottom margin of the element before it
+ * stays above the wrapper.
+ *
+ * @this {Node}
+ * @param {Element} element - the reduced element, in its wrapper
+ * @param {HTMLElement} scaler - the wrapper
+ * @param {number} topBefore - the top of the element before it was
+ *   wrapped, in the coordinates of the viewport
+ */
+export function keepSpaceAboveReducedElement(element, scaler, topBefore) {
+  this._DOM.setStyles(element, { marginTop: '0px' });
+  const lost = topBefore - this._DOM.getElementBCR(scaler).top;
+  if (lost > 0) {
+    this._DOM.setStyles(scaler, { marginTop: lost + 'px' });
+  }
+}
+
+/**
+ * Reduces an element to the given height, as fitElementWithinHeight does,
+ * with the height of the element measured exactly.
+ *
+ * It replaces fitElementWithinHeight in the code that measures exactly
+ * (see getHeight). fitElementWithinHeight reads offsetHeight, which is
+ * rounded to a whole pixel: an element 300.4px high and a target of 300px
+ * look equal, and the element is left 0.4px too high; an element reduced
+ * into a window of 291.5px measures 292px afterwards and seems not to fit.
+ *
+ * The scale is counted from the height of the element without its own
+ * transform (see getUntransformedHeight). The new transform replaces the
+ * one the element has, so for an element that is already reduced, a scale
+ * counted from its reduced height would be wrong.
+ *
+ * An element that this function has already reduced is reduced again in
+ * its wrapper: the scale and the height of the wrapper change. A new
+ * wrapper would be put inside the old one, which keeps the old height in
+ * the layout, so the row or the page would not get any lower. This happens
+ * when a cell is planned again after a reduction, for example when an image
+ * reduced while the cut of a row is planned is reduced once more so that
+ * the TFOOT fits under the row.
+ *
+ * @this {Node}
+ */
+export function fitElementWithinHeightExactly(element, targetHeight) {
+  const actualHeight = this.getUntransformedHeight(element);
+
+  if (actualHeight <= targetHeight) return null;
+
+  const scale = targetHeight / actualHeight;
+
+  const place = reducedElementPlaces.get(element);
+  if (place && this._DOM.getParentNode(element) === place) {
+    if (this.getHeight(place) <= targetHeight) return null;
+    element.style.transform = `scale(${scale})`;
+    place.style.height = targetHeight + 'px';
+    this.replaceUnreducedElement({ element, place, height: targetHeight });
+    _isDebug(this) && console.warn(
+      `%c Scaled element again to fit target height: ${targetHeight}px`,
+      'color:orange; font-weight:bold;',
+      `scale: ${scale}`,
+      element
+    );
+    return place;
+  }
+
+  const scaler = this.wrapReducedElement(element, { scale, height: targetHeight });
+  reducedElementPlaces.set(element, scaler);
+  this.replaceUnreducedElement({ element, place: scaler, height: targetHeight });
+
+  _isDebug(this) && console.warn(
+    `%c Scaled element to fit target height: ${targetHeight}px`,
+    'color:orange; font-weight:bold;',
+    `scale: ${scale}`,
+    element
+  );
+  return scaler;
+}
+
+// * The wrapper that holds the place of an element in the layout, for each
+// * element reduced by fitElementWithinHeightExactly.
+const reducedElementPlaces = new WeakMap();
 
 /**
  * Tells where an element stands across the content box of its parent,
@@ -166,10 +379,11 @@ export function scaleElementDownInPlace(element, reduceBy) {
  * where shellHeight is the structural contribution of the cell (padding,
  * borders, alignment), measured by the caller. If a cell’s content exceeds
  * its budget, the content is wrapped in a neutral block (if not already)
- * and visually scaled to fit using fitElementWithinHeight.
+ * and visually scaled to fit using fitElementWithinHeightExactly.
  *
  * Reuses a neutral wrapper (single neutral child) or wraps all children.
- * Measures via getContentHeightByProbe; scales with fitElementWithinHeight.
+ * Measures exactly (getHeight, or getContentHeightByProbe without shells);
+ * scales with fitElementWithinHeightExactly.
  * Returns true if any cell was scaled. Layout‑agnostic (table/grid).
  *
  * @this {Node}
@@ -200,12 +414,22 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
       if (contentWrapper.style.display === 'block') {
         contentWrapper.style.display = 'flow-root';
       }
-      contentH = this._DOM.getElementOffsetHeight(contentWrapper) || 0;
+      // * The heights are exact (see getHeight): the target comes from windows
+      // * measured exactly, and a rounded height would seem larger or smaller.
+      contentH = this.getHeight(contentWrapper) || 0;
     } else if (shellsOpt) {
       // When caller provides shell heights (grid path), infer content height from
       // the current box instead of probing cloned nodes: offsetHeight already
       // includes padding/borders and stays valid during pagination clones.
-      const cellOuterHeight = this._DOM.getElementOffsetHeight(cell) || 0;
+      // * The shell of a grid cell includes its margins (see
+      // * _computeGridCellShellHeights in grid.js), and the box of the cell
+      // * does not, so the margins are added to the box here. Without them,
+      // * the content would seem lower than it is by the margins, and a cell
+      // * whose content is too tall by less than its margins would not be
+      // * reduced: the part of the grid would go past the bottom of the page.
+      // * The margins of a table cell do not apply, though the styles give
+      // * them, and the shells of a table row hold none.
+      const cellOuterHeight = (this.getHeight(cell) || 0) + getCellMargins.call(this, cell);
       contentH = Math.max(0, cellOuterHeight - shellH);
     } else {
       contentH = this.getContentHeightByProbe(cell);
@@ -229,9 +453,9 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
       if (contentWrapper.style.display === 'block') {
         contentWrapper.style.display = 'flow-root';
       }
-      contentH = this._DOM.getElementOffsetHeight(contentWrapper) || contentH;
+      contentH = this.getHeight(contentWrapper) || contentH;
       if (contentH > target) {
-        this.fitElementWithinHeight(contentWrapper, target);
+        this.fitElementWithinHeightExactly(contentWrapper, target);
         scaled = true;
         _isDebug(this) && console.warn('💢 scaleCellsToHeight: resized cell content', { cell, target });
       }
@@ -239,6 +463,15 @@ export function scaleCellsToHeight(cells, totalRowHeight, shellsOpt) {
   }
 
   return scaled;
+}
+
+// * The vertical margins of a cell that take room in its row: those of
+// * a grid item; a table cell has none (see scaleCellsToHeight). Only
+// * positive margins count, as in the shells of grid cells.
+function getCellMargins(cell) {
+  const style = this._DOM.getComputedStyle(cell);
+  if (style.display === 'table-cell') return 0;
+  return Math.max(0, parseFloat(style.marginTop) || 0) + Math.max(0, parseFloat(style.marginBottom) || 0);
 }
 
 /**

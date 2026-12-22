@@ -5,6 +5,10 @@
 //
 // The values are the names themselves, so that a record reads by itself,
 // in the console or in a file, without this dictionary.
+//
+// A layout issue (see layoutIssues.js) is a record too, a warning: its
+// decision is the kind of the issue (LAYOUT_ISSUE), unless the code that
+// reports it names a decision from here, as for the TFOOT accident.
 
 export const DECISION = Object.freeze({
   // * Tables and grids: a row.
@@ -17,6 +21,12 @@ export const DECISION = Object.freeze({
   // * The row is cut into pieces; the pieces take its place in the list
   // * of rows (as "row-N/1", "row-N/2" and so on).
   rowCut: 'rowCut',
+  // * A piece of a cut row fits in the same part as the piece before it,
+  // * and is joined to it.
+  // LEGACY(row-pieces-plan): recorded only by _joinPieceToPrevious in
+  // table.js, which is not called: each piece of a cut row starts a part
+  // of its own.
+  rowPieceJoined: 'rowPieceJoined',
   // * The content of the row is reduced to a height.
   rowReduced: 'rowReduced',
   // * A block in the row that cannot be cut, such as an image, is reduced
@@ -49,8 +59,9 @@ export const DECISION = Object.freeze({
   // * is reduced as one block.
   tfootAccident: 'tfootAccident',
 
-  // * Grids: rows that must not be left at the bottom of a page, such as
-  // * a title or a field label (see _placeRowAfterNoHangingRows in grid.js).
+  // * Tables and grids: rows that must not be left at the bottom of a page,
+  // * such as a title or a field label (see _placeRowAfterNoHangingRows in
+  // * rowSplitter.js).
 
   // * The row after a no-hanging row is reduced beyond the usual limit, so
   // * that the no-hanging row does not stay alone on its page.
@@ -76,8 +87,11 @@ export const REASON = Object.freeze({
   tfootDoesNotFitUnderLastRow: 'tfootDoesNotFitUnderLastRow',
   // * The row and the TFOOT do not fit together even in a new part.
   rowAndTfootDoNotFitInNewPart: 'rowAndTfootDoNotFitInNewPart',
-  // * The TFOOT, with a row of the minimal height, is taller than a new part.
+  // * The TFOOT alone is as tall as a new part, or taller.
   tfootTallerThanPart: 'tfootTallerThanPart',
+  // * The TFOOT and the smallest piece of the last row do not fit in a new
+  // * part together: the TFOOT, the row, or both are too tall.
+  tfootAndRowPieceDoNotFit: 'tfootAndRowPieceDoNotFit',
   // * The content of the row cannot be reduced enough.
   rowCannotBeReducedEnough: 'rowCannotBeReducedEnough',
   // * The row and the TFOOT do not fit together in a new part either, so the

@@ -26,6 +26,19 @@ const _isDebug = debugFor('pagination');
 const rowsWithFullPageAttempt = new WeakSet();
 
 /**
+ * Whether the row already had its full-page attempt: its cells were reduced
+ * to the room of a page (see decideRowOverflow). The attempt is a step taken
+ * once for a row, and after it the row is measured again: the split loop
+ * counts it in the state of its steps (see _checkRowProgress).
+ *
+ * @param {Element|Element[]} row
+ * @returns {boolean}
+ */
+export function hasRowFullPageAttempt(row) {
+  return row !== null && typeof row === 'object' && rowsWithFullPageAttempt.has(row);
+}
+
+/**
  * 🤖 Shrink only the content of those cells that cause the overflow, using caller-supplied fitters.
  * 🤖 Geometry: keeps the root/row shell and other cells untouched
  *    while scaling problematic cells content

@@ -182,6 +182,25 @@ export function getFlowLastChild(element) {
 }
 
 /**
+ * Whether the element is split by a splitter that makes parts of it next to
+ * it: a table, a table-like element or a grid (see getSplitChildren). Its
+ * parts are new elements in its parent, not its children.
+ * Inside a cell of a cut row this works: the parts stay in the cell. But
+ * when the cell itself is such an element, for example a table that is an
+ * item of a grid, its parts would go into the row, out of the cell the
+ * slicer cuts. So the slicer does not split such a cell (see splitCell in
+ * getSplitPointsPerCells).
+ *
+ * @this {Node}
+ */
+export function isSplitIntoParts(node, nodeComputedStyle = this._DOM.getComputedStyle(node)) {
+  return this.isTableNode(node, nodeComputedStyle)
+    || this.isTableLikeNode(node, nodeComputedStyle)
+    || this.isGrid(node, nodeComputedStyle);
+  // LEGACY(any-grid): || this.isGridAutoFlowRow(node, nodeComputedStyle);
+}
+
+/**
  * Returns pagination-ready fragments for a given DOM element.
  *
  * @relation(PAGINATION-2, scope=function)
@@ -277,7 +296,9 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { 
     let prepared_children = this.getPreparedChildren(node);
     children = _stripZeroHeightFlexChildren.call(this, prepared_children);
 
-  } else if (this.isGridAutoFlowRow(node, nodeComputedStyle)) {
+  // LEGACY(any-grid): only a grid whose cells flow by rows went to the grid
+  // splitter: } else if (this.isGridAutoFlowRow(node, nodeComputedStyle)) {
+  } else if (this.isGrid(node, nodeComputedStyle)) {
     // ** If it is a grid element.
     // ????? Process only some modifications of grids!
     // ***** There's an inline grid check here, too.

@@ -116,6 +116,7 @@ const SELECTOR = {
   flagFigure: '[html2pdf4doc-flag-figure]',
   flagSlice: '[html2pdf4doc-flag-slice]',
   flagCutPiece: '[html2pdf4doc-flag-cut-piece]',
+  flagNumberKeeper: '[html2pdf4doc-flag-number-keeper]',
   flagWidthLocked: '[html2pdf4doc-flag-width-locked]',
   flagBottomSignpost: '[html2pdf4doc-flag-bottom-signpost]',
 

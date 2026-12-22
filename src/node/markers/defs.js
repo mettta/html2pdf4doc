@@ -31,6 +31,9 @@ export const MARK_DEFS = {
   // * row, a wrapper of a part. It is not a block of its own (see getAtomicType).
   cutPiece: { kind: 'runtime', selectorKey: 'flagCutPiece' },
   bottomSignpost: { kind: 'runtime', selectorKey: 'flagBottomSignpost' },
+  // * A hidden element that keeps the numbers of the rows of a part among
+  // * their siblings (see _keepNumbersInParts). It is not a row.
+  numberKeeper: { kind: 'runtime', selectorKey: 'flagNumberKeeper' },
   split: { kind: 'runtime', selectorKey: 'split' },
   // ✴️ debug-only
   // * DOM attributes are written only when markupDebugMode is enabled.

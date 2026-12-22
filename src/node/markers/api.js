@@ -34,9 +34,16 @@ export function hasMark(element, key) {
 /**
  * @this {Node}
  */
-export function clearMark(element, key, options) {
+export function clearMark(element, key, options = {}) {
+  // * The attribute or class of the mark is found the same way as in
+  // * setMark: without it, the mark would leave the DOM as it is.
+  const markConfig = this._getMarkAttributeConfig?.(key);
   const forceAttribute = this._isStyleMark?.(key);
-  const mergedOptions = forceAttribute ? { ...options, forceAttribute: true } : options;
+  const mergedOptions = {
+    ...markConfig,
+    ...(forceAttribute ? { forceAttribute: true } : {}),
+    ...options,
+  };
   this._marks.clear(element, key, mergedOptions);
   this._unregisterMark?.(element, key);
 }

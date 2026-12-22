@@ -158,8 +158,8 @@ export default class Pages {
   // * the last one, which introduces the content, stays with that content.
   // * A break higher in the chain is also allowed when needed.
   // * The main flow does this in findBetterPageStart (node/modules/pagebreaks.js),
-  // * and the grid splitter does it for no-hanging grid rows
-  // * in _placeRowAfterNoHangingRows (node/elements/grid.js).
+  // * and the table and grid splitters do it for no-hanging rows
+  // * in _placeRowAfterNoHangingRows (node/elements/rowSplitter.js).
   // *
   // * Each matching element gets the noHanging mark. If the element ends
   // * its parent (it is the last child, possibly through several levels),
@@ -322,12 +322,8 @@ export default class Pages {
     // ** The matches are grouped by selector, not in document order,
     // ** and nested matches can share the same first-child parent.
     // ** So check every element, not only the first one in the list.
-    const startsContent = (inspectedElement) => {
-      const inspectedElementMaxFChParent = this._node.findFirstChildParent(inspectedElement,this._contentFlow) || inspectedElement;
-      return this._node.isAfterContentFlowStart(inspectedElementMaxFChParent);
-    };
     for (let i = pageStarters.length - 1; i >= 0; i -= 1) {
-      if (startsContent(pageStarters[i])) {
+      if (this._startsContent(pageStarters[i])) {
         pageStarters.splice(i, 1);
       }
     }
@@ -335,21 +331,30 @@ export default class Pages {
     // ** we do not process it further for page breaks.
     // ** This ensures that page breaks are only made where they have not already been made for other reasons.
     // *** And consider that the last element is actually a service element ContentFlowEnd.
-    if (pageEnders.length) {
-      const inspectedElement = pageEnders.at(-1);
-      const inspectedElementMaxLastChParent = this._node.findLastChildParent(inspectedElement,this._contentFlow) || inspectedElement;
-      // * Skip SCRIPT, TEMPLATE, display:none and other non-flow elements
-      // * after the inspected element, as isAfterContentFlowStart() does at the start.
-      const isInspectedElementEndsContent = this._node.isBeforeContentFlowEnd(inspectedElementMaxLastChParent);
-      if (isInspectedElementEndsContent) {
-        pageEnders.pop()
-      };
+    // ** As for the starters, the matches are grouped by selector, so the
+    // ** element that ends the content may be anywhere in the list.
+    // ** So check every element, not only the last one in the list.
+    for (let i = pageEnders.length - 1; i >= 0; i -= 1) {
+      if (this._endsContent(pageEnders[i])) {
+        pageEnders.splice(i, 1);
+      }
     }
+    // LEGACY(page-break-edges): only the last match in the list was checked.
+    // if (pageEnders.length) {
+    //   const inspectedElement = pageEnders.at(-1);
+    //   if (this._endsContent(inspectedElement)) {
+    //     pageEnders.pop()
+    //   };
+    // }
 
     // * find all relevant elements and insert forced page break markers before them.
     pageStarters.length && pageStarters.forEach(element => {
       const candidate = this._node.findBetterForcedPageStarter(element, this._contentFlow);
       this.strictAssert(candidate, 'findBetterForcedPageStarter should return an element. Returns:', candidate);
+      // * A break inside a row of a table or a grid is not followed. The
+      // * candidate climbs out of the row when the element starts it: then the
+      // * break goes before the table or the grid.
+      if (this._isPageBreakInRow(candidate, element)) return;
       // * Nested matches climb to the same candidate: insert only one break.
       if (this._hasForcedPageBreakBefore(candidate)) return;
       this._DOM.insertBefore(candidate, this._node.createForcedPageBreak());
@@ -362,6 +367,14 @@ export default class Pages {
       if(!this._node.isForcedPageBreak(element)) {
         const candidate = this._node.findBetterForcedPageStarter(element, this._contentFlow);
         this.strictAssert(candidate, 'findBetterForcedPageStarter should return an element. Returns:', candidate);
+        // * A break inside a row of a table or a grid is not followed.
+        if (this._isPageBreakInRow(candidate, element)) return;
+        // * A selector match at the start of the content is dropped, as for
+        // * the "before" selectors: a break there would leave the first page
+        // * empty. A selector says where chapters start, and the first one
+        // * starts the document anyway. A marker put there by hand is a request
+        // * for an empty page, and it is left as it is.
+        if (this._startsContent(element)) return;
         // * A "before" selector may already have inserted a break here.
         if (!this._hasForcedPageBreakBefore(candidate)) {
           this._DOM.insertBefore(candidate, this._node.createForcedPageBreak());
@@ -374,9 +387,12 @@ export default class Pages {
     // * find all relevant elements and insert forced page break markers after them.
     pageEnders.length && pageEnders.forEach(element => {
       const lastChildParent = this._node.findLastChildParent(element, this._contentFlow)
+      const matched = element;
       if (lastChildParent) {
         element = lastChildParent;
       }
+      // * A break inside a row of a table or a grid is not followed.
+      if (this._isPageBreakInRow(element, matched)) return;
       // If there are AFTER and BEFORE breaks - insert only one.
       // * Non-flow elements between them do not count.
       if (!this._node.isForcedPageBreak(this._node.getFlowRightNeighbor(element, 'pageEnders'))) {
@@ -384,6 +400,40 @@ export default class Pages {
         this._debug._ && console.log('📄⤴️ pageEnders • inserted after', {element});
       } // else pass
     });
+  }
+
+  _isPageBreakInRow(place, element) {
+    // * A page break asked by the user for an element inside a row of a table
+    // * or a grid is not followed (see isInsideTableOrGridRow): the user is told.
+    if (!this._node.isInsideTableOrGridRow(place, this._contentFlow)) {
+      return false;
+    }
+    this._node._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.pageBreakInRowIgnored,
+      message: 'A page break inside a row of a table or a grid is not followed: a row is cut in all its columns at once.',
+      element,
+    });
+    return true;
+  }
+
+  // * Whether the element starts the content: it is the first element of the
+  // * content flow, or the first child of nested first children of it.
+  // * The content flow starts with the service element ContentFlowStart, so
+  // * the check looks for it right before the element.
+  _startsContent(element) {
+    const firstChildParent = this._node.findFirstChildParent(element, this._contentFlow) || element;
+    return this._node.isAfterContentFlowStart(firstChildParent);
+  }
+
+  // * Whether the element ends the content: it is the last element of the
+  // * content flow, or the last child of nested last children of it.
+  // * The content flow ends with the service element ContentFlowEnd, so
+  // * the check looks for it right after the element.
+  _endsContent(element) {
+    const lastChildParent = this._node.findLastChildParent(element, this._contentFlow) || element;
+    // * Skip SCRIPT, TEMPLATE, display:none and other non-flow elements
+    // * after the inspected element, as isAfterContentFlowStart() does at the start.
+    return this._node.isBeforeContentFlowEnd(lastChildParent);
   }
 
   _hasForcedPageBreakBefore(element) {
@@ -411,9 +461,12 @@ export default class Pages {
   }
 
   _resolveForcedPBInsideContentFlow() {
-    this._node.findAllForcedPageBreakInside(this._contentFlow).forEach(
-      element => this._registerPageStart({ element, context: 'All Forced Page Break Inside _contentFlow' })
-    );
+    this._node.findAllForcedPageBreakInside(this._contentFlow)
+      // * A break inside a row of a table or a grid is not followed.
+      .filter(element => !this._isPageBreakInRow(element, element))
+      .forEach(
+        element => this._registerPageStart({ element, context: 'All Forced Page Break Inside _contentFlow' })
+      );
   }
 
   async _calculatePageStarts() {
@@ -508,11 +561,21 @@ export default class Pages {
   _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop }) {
 
     const availableSpace = this.pages.at(-1).pageBottom - currentElementTop;
+    // * With the space below the block, for the log, and for
+    // * applyScaleWithWrapperLegacy.
     const currentElementContextualHeight = nextElementTop - currentElementTop;
+    // * The height of the block, without the space below it. A reduced
+    // * block ends its page: on this page, the next element starts a new
+    // * page, and on the next page, the block is reduced to the room of the
+    // * page. The space below a block at the end of a page takes no room, as
+    // * for any element there (see the fit of an element by its own bottom
+    // * in _parseNode), so it is not reduced with the block. The wrapper
+    // * keeps that space below it (see wrapReducedElement).
+    const currentElementHeight = this._DOM.getElementOffsetHeight(currentElement);
 
     // * The part that is reduced: the block itself, or only its image
     // * (see getReducedPart). The rest of the block keeps its height.
-    const part = this._node.getReducedPart(currentElement, currentElementContextualHeight);
+    const part = this._node.getReducedPart(currentElement, currentElementHeight);
     const isWhole = !part.isImage;
     // * The images of the same figure above the block on this page.
     const above = this._node.getAtomicType(currentElement) === 'media'
@@ -530,12 +593,36 @@ export default class Pages {
       '\n🥁 pageBottom', this.pages.at(-1).pageBottom,
       '\n🥁 availableSpace', availableSpace,
       '\n🥁 currentElementContextualHeight', currentElementContextualHeight,
+      '\n🥁 currentElementHeight', currentElementHeight,
       '\n🥁 availableSpaceFactor', availableSpaceFactor,
     );
 
     this.strictAssert(availableSpaceFactor < 1);
 
+    // * transform affects only the drawing: the element is wrapped, so that
+    // * the layout gets its reduced height (see wrapReducedElement).
+    // * Returns the note that replaced the element, if its place did not
+    // * get smaller (see replaceUnreducedElement).
     const applyScaleWithWrapper = (scale) => {
+      const scaledHeight = Math.max(0, Math.trunc(currentElementHeight * scale));
+      let place = this._DOM.getParentNode(currentElement);
+      if (place && this._node.isNeutral(place)) {
+        this._DOM.setStyles(currentElement, {
+          'transform': `scale(${scale})`,
+          'transform-origin': `${this._node.getHorizontalAlignment(currentElement) * 100}% 0`,
+        });
+        this._DOM.setStyles(place, { height: `${scaledHeight}px` });
+      } else {
+        place = this._node.wrapReducedElement(currentElement, { scale, height: scaledHeight });
+      }
+      return this._node.replaceUnreducedElement({ element: currentElement, place, height: scaledHeight });
+    };
+    // LEGACY(reduced-wrapper): not called; replaced by applyScaleWithWrapper
+    // above. It was a copy of the wrapper of fitElementWithinHeight (see
+    // wrapReducedElementLegacy in fitters.js), and it scaled the block with
+    // the space below it (currentElementContextualHeight).
+    const applyScaleWithWrapperLegacy = (scale) => {
+      const topBefore = this._DOM.getElementBCR(currentElement).top;
       // * Scaled from the point that keeps its alignment in its parent
       // * (see getHorizontalAlignment).
       this._DOM.setStyles(currentElement, {
@@ -559,6 +646,9 @@ export default class Pages {
           height: `${scaledHeight}px`,
         });
         this._DOM.wrap(currentElement, place);
+        // * The wrapper keeps the space above the element, which its top
+        // * margin no longer gives inside the wrapper.
+        this._node.keepSpaceAboveReducedElement(currentElement, place, topBefore);
       }
       return this._node.replaceUnreducedElement({ element: currentElement, place, height: scaledHeight });
     };
@@ -631,7 +721,7 @@ export default class Pages {
     if (!(nextPageFactor > 0) && !isWhole) {
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
       note = applyScaleWithWrapper(Math.min(
-        roomOnNextPage / currentElementContextualHeight,
+        roomOnNextPage / currentElementHeight,
         this._referenceWidth / this._DOM.getElementBCR(currentElement).width,
       ));
     } else if (nextPageFactor < 1) {
@@ -1187,15 +1277,21 @@ export default class Pages {
 
       // ** Check for page break markers inside.
       // ** If there are - register new page starts.
-      this._node.findAllForcedPageBreakInside(currentElement).forEach(
-        element => {
-          this._node.markProcessed(element, 'node is ForcedPageBreak (inside a node that fits)');
-          this._registerPageStart({ element, context: 'All Forced Page Break Inside currentElement' });
-        }
-      );
+      // * A break inside a row of a table or a grid is not followed
+      // * (see isInsideTableOrGridRow).
+      this._node.findAllForcedPageBreakInside(currentElement)
+        .filter(element => !this._isPageBreakInRow(element, element))
+        .forEach(
+          element => {
+            this._node.markProcessed(element, 'node is ForcedPageBreak (inside a node that fits)');
+            this._registerPageStart({ element, context: 'All Forced Page Break Inside currentElement' });
+          }
+        );
       // TODO: это может быть внутри таблицы или другого элемента,
       // который мы не хотим / не можем разбить обычным образом!
       // Нужно проверять currentElement
+      // * Rows of tables and grids are checked above (isInsideTableOrGridRow).
+      // * Other elements that are not cut in the usual way are still to check.
 
       // * ... then continue.
 
@@ -1603,6 +1699,18 @@ export default class Pages {
             arrayTopParent,
             arrayBottomParent,
           });
+          return;
+        }
+
+        // * An element that cannot be split after all, such as a grid whose
+        // * layout is not supported yet (see _keepGridWhole in grid.js), is
+        // * placed as a block that cannot be split: it moves or is reduced
+        // * to fit, as an image is.
+        if (this._node.getAtomicType(currentElement) && nextElementTop >= currentElementBottom) {
+          this._debug._parseNode && console.log('🥁 the element is not split; it is placed like an image', currentElement);
+          this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
+          this._debug._parseNode && console.log(`%c END _parseNode [•••]`, CONSOLE_CSS_END_LABEL, { currentElement });
+          this._debug._parseNode && console.groupEnd();
           return;
         }
 

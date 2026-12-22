@@ -23,7 +23,7 @@ class Test(BaseCase):
         #   (helpers/pdf.py): a block with a solid color must be drawn on one
         #   page only, every image must be drawn once, and the number of
         #   printed pages must be the number of pages of the layout.
-        #   The cases are made by claude/cases/gen_print.py.
+        #   The cases are made by test/end2end/generators/gen_print.py.
 
     def open_and_lay_out(self, case):
         self.helper.open_case(path_to_this_test_file_folder, case)

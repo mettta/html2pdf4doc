@@ -95,6 +95,63 @@ export function isVerticalDrop(first, second) {
 }
 
 /**
+ * Aligns the content of a cell to the top while the slicer measures it, and
+ * takes the alignment back after (on = false).
+ *
+ * The slicer counts the positions in a cell from the top of its content, and
+ * a cell aligned to the middle or the bottom would move its content down by
+ * the free space of the row. Only the alignment is set. The cell is not made
+ * positioned: the positions are differences of getBoundingClientRect, which
+ * do not depend on the offset parent, and a positioned cell would only move
+ * the absolutely positioned elements in it, which the slicer does not
+ * measure. This replaces setInitStyle in the slicer.
+ *
+ * @this {Node}
+ */
+export function setMeasurementAlignment(on, rootNode, rootComputedStyle) {
+  const INIT_ALI_SELECTOR = '[init-vertical-align]';
+  const UTILITY_ALI = 'top';
+  if (on) {
+    const style = rootComputedStyle || this._DOM.getComputedStyle(rootNode);
+    if (style.verticalAlign !== UTILITY_ALI) {
+      setUtilityStyle.call(this, rootNode, 'vertical-align', UTILITY_ALI, INIT_ALI_SELECTOR);
+    }
+    return;
+  }
+  restoreStyle.call(this, rootNode, 'vertical-align', INIT_ALI_SELECTOR);
+}
+
+// * Sets a style property of the element for the time of a measurement,
+// * and keeps the value the element had in its style attribute (empty when
+// * it had none, with its !important) in the given attribute, so that
+// * restoreStyle puts back exactly that. Only the style attribute is
+// * changed, so putting it back as it was gives the element its own value
+// * again, wherever it comes from: the styles of the document, an attribute
+// * of the tag (such as valign) or the style attribute. Writing the value
+// * read from the computed style instead would leave it in the style
+// * attribute, where the element did not have it.
+function setUtilityStyle(element, property, value, attribute) {
+  const saved = element.style.getPropertyValue(property);
+  const priority = element.style.getPropertyPriority(property);
+  this._DOM.setAttribute(element, attribute, priority ? `${saved} !${priority}` : saved);
+  this._DOM.setStyles(element, { [property]: value });
+}
+
+function restoreStyle(element, property, attribute) {
+  const saved = this._DOM.getAttribute(element, attribute);
+  if (saved == null) {
+    return;
+  }
+  const [value, priority = ''] = saved.split(' !');
+  this._DOM.setStyles(element, { [property]: [value, priority] });
+  this._DOM.removeAttribute(element, attribute);
+}
+
+/**
+ * TODO(cell-position): the slicer uses setMeasurementAlignment, which does
+ * not make the cell positioned. The grid still uses this function for its
+ * container (see split in grid.js).
+ *
  * @this {Node}
  */
 export function setInitStyle(on, rootNode, rootComputedStyle) {
@@ -113,30 +170,16 @@ export function setInitStyle(on, rootNode, rootComputedStyle) {
   if (on) {
     // set
     if (initPositionValue != UTILITY_POS) {
-      this._DOM.setStyles(rootNode, { 'position': UTILITY_POS });
-      this._DOM.setAttribute(rootNode, INIT_POS_SELECTOR, initPositionValue);
+      setUtilityStyle.call(this, rootNode, 'position', UTILITY_POS, INIT_POS_SELECTOR);
     }
     if (initVerticalAlignValue != UTILITY_ALI) {
-      this._DOM.setStyles(rootNode, { 'vertical-align': UTILITY_ALI });
-      this._DOM.setAttribute(rootNode, INIT_ALI_SELECTOR, initVerticalAlignValue);
+      setUtilityStyle.call(this, rootNode, 'vertical-align', UTILITY_ALI, INIT_ALI_SELECTOR);
     }
   } else {
     // back
-    // * We need to return exactly the value (backPosition & backVerticalAlign),
-    // * not just delete the utility value (like { position: '' }),
-    // * because we don't store the data, where exactly the init value was taken from,
-    // * and maybe it's not in CSS and it's not inherited -
-    // * and it's overwritten in the tag attributes.
-    const backPosition = this._DOM.getAttribute(rootNode, INIT_POS_SELECTOR);
-    const backVerticalAlign = this._DOM.getAttribute(rootNode, INIT_ALI_SELECTOR);
-    if (backPosition) {
-      this._DOM.setStyles(rootNode, { position: backPosition });
-      this._DOM.removeAttribute(rootNode, INIT_POS_SELECTOR);
-    }
-    if (backVerticalAlign) {
-      this._DOM.setStyles(rootNode, { 'vertical-align': backVerticalAlign });
-      this._DOM.removeAttribute(rootNode, INIT_ALI_SELECTOR);
-    }
+    // * The style attribute gets back exactly what it had (see setUtilityStyle).
+    restoreStyle.call(this, rootNode, 'position', INIT_POS_SELECTOR);
+    restoreStyle.call(this, rootNode, 'vertical-align', INIT_ALI_SELECTOR);
   }
 }
 

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Forced selector on the first element of a short document</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <style>
+    h2, p { margin: 0; line-height: 20px; font-size: 16px; }
+  </style>
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-forced-page-break-selectors='.new-page'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <!--
+    The forced selector .new-page matches the heading at the very start of
+    the document (the first element of the first section) and the line
+    "Next". The document is shorter than a page (lines of 20px, 500px for
+    the content of a page).
+    Expected: no break at the start, so no empty first page: the section on
+    page 1, "Next" on page 2.
+  -->
+  <section data-testid="first">
+    <h2 class="new-page">Title</h2>
+    <p>Body</p>
+  </section>
+  <p data-testid="next" class="new-page">Next</p>
+</body>
+
+</html>

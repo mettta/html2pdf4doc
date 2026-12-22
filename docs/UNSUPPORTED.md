@@ -43,14 +43,93 @@ overwrites the state of the outer one, and the outer split fails.
 To support longer nested tables, the splitter must keep the state of each
 split separately.
 
-The same splitting of a nested table already works in a grid: a table
-inside a grid cell is split into parts across pages, because a grid is
-split by another object. A grid inside a table is supported too.
+A table inside a grid cell does not have this reason: a grid is split by
+another object, so the table is the only table being split, and it is
+split with the grid row it stands in (case 06 of 2140_table_nested).
+
+A grid inside a table cell is split with the table row it stands in, in
+the same way (case 02 of 2370_table_grid_nested_split).
 
 The note that the reader sees only says that the case is not supported
 yet; the reason above is for the developers.
 
-Tests: `test/end2end/2000_splitters/2085_table_nested`.
+Tests: `test/end2end/2000_splitters/2140_table_nested`.
+
+## A long grid inside a grid
+
+A grid inside a cell of another grid, at any depth (for example in a table
+in a grid cell), is not split, for the same reason as a table in a table
+cell: all grids are split by one object, which keeps the state of the
+current split. The same rule applies: a short inner grid is kept whole and
+placed like an image, and a longer one is replaced with the note "A long
+grid inside a grid is not supported yet." A grid is found by its style,
+not by a selector, so the inner grids are looked for only when the outer
+grid is split (`handleNestedGrids` in unsupported.js).
+
+Tests: `test/end2end/2000_splitters/2370_table_grid_nested_split`, cases 08-10.
+
+## A cell that is itself a table or a grid
+
+An item of a grid may be a table or a grid itself, not a block that holds
+one. Such a cell is not split. When the row of the grid is cut, it is cut
+by its other cells, and this cell is laid out as one block: it stays whole
+in the first piece of the row when it fits there, otherwise the row starts
+a new part, and the cell is reduced to fit the page if it is still taller.
+Unlike an image, it is not reduced into the rest of the page it starts on.
+The user is told about it in the layout issues (`unsupportedCellLayout`).
+
+Why it is not split: a table or a grid is split by a splitter that makes
+its parts next to it, in its parent. For an element inside a cell this
+works, as the parts stay in the cell. When the cell itself is split this
+way, its parts go into the row, out of the cell that the cut of the row
+works with, and the cut fails. To split such a cell, the cut of a row has
+to take the parts of the cell as its pieces.
+
+Tests: `test/end2end/2000_splitters/2370_table_grid_nested_split`, cases 05-07.
+
+## A page break inside a row of a table or a grid
+
+A forced page break, or a page break asked before or after an element
+(`data-forced-page-break-selectors`, `data-page-break-before-selectors`,
+`data-page-break-after-selectors`), is not followed inside a row of a table
+or a grid: in a cell of a table or in an item of a grid. The row is laid
+out as if the break were not there, and the user is told about it in the
+layout issues (`pageBreakInRowIgnored`). A break before the first element
+of a table or a grid is the break before the whole element: it is not
+inside a row, and it is followed. A break before the first element of
+a row that is not the first, or after the last element of a row that is
+not the last, falls between two rows inside the table or the grid: it is
+not followed either.
+
+Why: a forced page break is a break of the flow of the page, not a break of
+a structure of several columns. A row is cut in all its columns at once, and
+a break in one column has no place in the others, while the breaks in
+several columns may not match. So the meaning of the break is lost in a row,
+and a cut of a row that agrees with all the breaks of its columns would need
+too much complexity.
+
+How the page breaks asked by the user are placed: [PAGE_BREAKS.md](PAGE_BREAKS.md).
+
+Tests: `test/end2end/2000_splitters/2375_table_grid_page_break_in_row`.
+
+## A grid whose layout is not supported
+
+A grid is split between its rows, and the rows are found by the places of
+its cells. Some layouts cannot be split this way yet: a grid with an empty
+row track between its cells (no cell stands in it), and the layouts that
+the check of the grid finds unsafe (`_scanGridLayout` in grid.js): cells
+that flow by columns or fill the holes of the grid (`grid-auto-flow:
+column` or `dense`), named areas (`grid-template-areas`), named lines, and
+subgrid. Such a grid is not split. It is laid out as one block: it moves to the next page,
+or it is reduced to fit the page, as an image is. A tall grid may become
+small, but nothing of it goes past the bottom of a page. The user is told
+about it in the layout issues, on the page of the grid
+(`unsupportedGridLayout`).
+
+When a grid with an empty row track is split, the empty track will be
+split as an empty row.
+
+Tests: `test/end2end/2000_splitters/2200_grid_base`, cases F1-F5.
 
 ## An element that cannot be reduced
 

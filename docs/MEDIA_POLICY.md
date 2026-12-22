@@ -17,7 +17,11 @@ element itself is not changed: the styles of a document may set the size
 of an image with `!important` or with a minimum height, and a new size
 would not take effect. The element is scaled from the point that keeps its
 alignment in its line, so an image in the center stays in the center
-(tests: `test/end2end/5000_media/5012_reduce_by_transform`). In an image
+(tests: `test/end2end/5000_media/5012_reduce_by_transform`). The wrapper
+keeps the space above the element as it was: the top margin of the element
+does not stay inside the wrapper, where it would push the drawn element
+below its room (`keepSpaceAboveReducedElement`; tests:
+`5017_reduced_block_margins`). In an image
 with its wrappers, or in a figure with its caption, only the image is
 reduced: the caption and the padding and borders of the wrappers keep
 their size, so the caption stays readable and the frames stay as the
@@ -42,7 +46,10 @@ decides how the element is placed (`getAtomicType` in
 - `protected`: an element that the user does not allow to cut
   (`data-no-break-selectors`). The library does not look inside it, so it
   does not know what the element holds, and it places the element like an
-  image;
+  image. A cell of a table or of a grid with this mark keeps its row whole:
+  the row moves on with it, and it is reduced only when it is taller than
+  a page. A TR with this mark is kept whole in the same way; a row of
+  a grid has no element of its own (see [KEEP_TOGETHER.md](KEEP_TOGETHER.md));
 - `unimplemented`: an element that the library knows but has no way to cut
   yet: a formula, a short table inside a table cell, an element of a form,
   an inline-block. Its text must stay readable, so it is never reduced into
@@ -153,12 +160,19 @@ A block is media, or a box, when:
   every page. Such a height means nothing on a printed page, so it is
   removed before the layout, with a warning in the browser console, and
   the content of the cell is laid out as usual (done: `releaseTallCells`).
+  This is the only case where the set height is removed. The library does
+  not know what the author meant by the styles and the structure of the
+  document, so it keeps them wherever the layout has another way out, and
+  changes them only when there is none. A cell with a set height that fits
+  on a page keeps it: when its row has to be smaller, for example to keep
+  a TFOOT with it, the row and what must go with it are reduced as a whole,
+  as a block, not by taking the height away from the cell.
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
 taken for media by mistake. Tests of the kinds that are done:
 `test/end2end/5000_media/5010_media_recognition`, and in table cells
-`test/end2end/2000_splitters/2091_row_block_types`.
+`test/end2end/2000_splitters/2365_table_grid_row_block_types`.
 
 Other content that is not cut:
 
@@ -246,8 +260,8 @@ paragraphs, is reduced by the same rule and then ends the part of the row,
 and the content after it starts the next part. A block at the end of a
 cell is reduced by the same rule too, and then the cell ends with it.
 Each cell decides on its own blocks.
-Tests: `test/end2end/2000_splitters/2088_row_middle_block` and
-`test/end2end/2000_splitters/2089_row_end_block`.
+Tests: `test/end2end/2000_splitters/2345_table_grid_row_middle_block` and
+`test/end2end/2000_splitters/2350_table_grid_row_end_block`.
 
 In a table cell, the atomic elements are the same as in the main flow
 (`getAtomicType`). Such an element is not split, even if it has children.
@@ -301,8 +315,8 @@ and 3 are done. The others are planned, and their names are not final.
 
    This works in the main flow of the page and in table and grid rows.
    Tests: `test/end2end/5000_media/5008_no_scale` and
-   `test/end2end/2000_splitters/2087_row_no_scale`, and cases 05 and 08
-   of `test/end2end/2000_splitters/2088_row_middle_block` for a block in
+   `test/end2end/2000_splitters/2355_table_grid_row_no_scale`, and cases 05 and 08
+   of `test/end2end/2000_splitters/2345_table_grid_row_middle_block` for a block in
    the middle of a cell.
 2. **Do not reduce any media.** One option that makes every media block
    follow the path of item 1, without listing selectors. Then every image
@@ -348,7 +362,8 @@ takes the kind of block, with its parameters (`_blockReductionParams` in
 
 Where a block that must keep its size moves to is found by
 `findNoScalePageStart` in the main flow, and by the steps for rows after
-no-hanging rows in the grid splitter (`src/node/elements/grid.js`).
+no-hanging rows in the table and grid splitters
+(`src/node/elements/rowSplitter.js`, see [KEEP_TOGETHER.md](KEEP_TOGETHER.md)).
 
 Some reductions are not decided by the policy:
 

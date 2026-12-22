@@ -468,7 +468,7 @@ case('protected', 'Block that the user does not allow to cut',
       'stays on page 1.'],
      pusher(150) + f'    <div class="demo-protected">{text(6)}</div>\n' + after(),
      config="\n    data-no-break-selectors='.demo-protected'",
-     tests=['test/end2end/2000_splitters/2091_row_block_types'])
+     tests=['test/end2end/2000_splitters/2365_table_grid_row_block_types'])
 
 case('formula', 'Formula on its own line',
      'A MathJax formula of 200px with 175px left on the page.',
@@ -520,7 +520,7 @@ case('less_than_two_lines', 'Less than two lines of text left',
      + f'    <table><tr><td>{img(30, 30)}</td><td>Text next to the image.</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+     tests=['test/end2end/2000_splitters/2270_grid_no_hanging'])
 
 case('image_in_the_middle_of_a_cell', 'Image in the middle of a table cell',
      'A cell holds a paragraph, an image and more paragraphs; the image does not fit under the first paragraph.',
@@ -533,7 +533,7 @@ case('image_in_the_middle_of_a_cell', 'Image in the middle of a table cell',
      + f'    <table><tr><td>{text(1)}{img(420, 420)}{text(2, 1)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2088_row_middle_block'])
+     tests=['test/end2end/2000_splitters/2345_table_grid_row_middle_block'])
 
 FRAME = 'style="padding: 12px; border: 4px solid #c60; background: #fff3e0"'
 
@@ -565,7 +565,7 @@ case('frame_at_the_end_of_a_part', 'Frame at the end of a part of a row',
      + f'    <table><tr><td>{text(1)}<div {FRAME}>{text(1, 4)}</div>{img(300, 300)}{text(1, 1)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2092_row_cut_edges'])
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
 
 case('card_in_a_cell', 'Card with a set height in a table cell',
      'A cell holds a paragraph and a card 200px tall; the card does not fit under the paragraph.',
@@ -604,6 +604,361 @@ case('tall_grid_item', 'Grid item set taller than a page',
            '    .demo-grid > .tall {\n      height: 700px;\n    }\n  </style>\n',
      tests=['test/end2end/5000_media/5013_sized'])
 
+GRID_CUT_STYLE = ('  <style>\n    .demo-grid {\n      display: grid;\n      grid-template-columns: 120px minmax(0, 1fr);\n'
+                  '      gap: 4px;\n      border: 3px solid var(--demo-line);\n      padding: 6px;\n'
+                  '      background: #dcecfa;\n    }\n\n    .demo-grid > * {\n'
+                  '      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n      background: #fff;\n    }\n{extra}  </style>\n')
+
+
+GRID_CUT_NOTE = ('Where the grid is cut, it goes on to the next page, so it is open '
+                 'there: the grid and the cells of the cut long row have no border '
+                 'and no padding on the cut side. Where a part ends between two rows '
+                 '(page 1), the rows above the cut are whole and keep their borders.')
+
+
+# * A long cell of a grid row: numbered paragraphs of 6 to 8 lines, so that
+# * it is seen where the cell goes on after a page; the first one starts
+# * with bold words.
+def grid_long_cell(paragraphs=14):
+    return ''.join(
+        f'<p>{"<b>Start of the cell.</b> " if i == 0 else ""}{i + 1}. {TEXT[i % len(TEXT)]} '
+        f'{TEXT[(i + 3) % len(TEXT)].split(". ")[0]}.</p>'
+        for i in range(paragraphs))
+
+
+# * A grid of three short rows and a row with a long cell. A short row has
+# * one line of text and is not cut. The space above the grid (pusher) is
+# * chosen so that page 1 holds two short rows: the third moves to page 2
+# * whole, so page 1 ends between two rows; the long row starts on page 2
+# * and is cut, so the next pages end inside it.
+def grid_rows_with_long_cell():
+    short = lambda n: f'<div>Label {n}</div><div><p>A short row.</p></div>'
+    return ('    <div class="demo-grid">'
+            + ''.join(short(n) for n in (1, 2, 3))
+            + f'<div>Label 4</div><div>{grid_long_cell(7)}</div>'
+            + '</div>\n')
+
+
+case('grid_row_cut_without_cell_margins', 'Grid row cut across pages, cells without margins',
+     'A grid of three short rows and one long row; the cells have no margins.',
+     'Each part of the row fills its page; the paragraphs are cut between their lines.',
+     ['The short rows have one line of text and are not cut: row 3 does not '
+      'fit at the end of page 1 and moves to page 2 whole, so page 1 ends '
+      'between two rows. The long row (row 4) is cut '
+      'between the lines of its text, one part per page. A paragraph is cut '
+      'so that at least two of its lines stay on each page, so the space '
+      'under a part is less than two lines. The grid has a border of 3px and '
+      'a padding of 6px, it is light blue, and its cells are white. The paragraphs of the long cell are numbered, so it is seen '
+      'where the cell goes on; it starts with bold words. This case is for '
+      'comparison with the next one, where the cells have margins.',
+      GRID_CUT_NOTE],
+     pusher(390)
+     + grid_rows_with_long_cell()
+     + after(),
+     style=GRID_CUT_STYLE.replace('{extra}', ''),
+     tests=['test/end2end/2000_splitters/2240_grid_cell_margins'])
+
+case('grid_row_cut_with_cell_margins', 'Grid row cut across pages, cells with margins',
+     'The same grid; the cells have a margin of 20px above and below.',
+     'The parts fill their pages as without margins; the margins are only above the start of the row and below its end.',
+     ['The margins of grid items do not collapse, so they belong to the row: '
+      'they are the blue bands above and below the white cells. The short '
+      'rows are not cut and keep their margins, also where page 1 ends '
+      'between rows 2 and 3. Where the long row is cut, the cut edges of its '
+      'parts have no margins, so the margins take no room there: the long '
+      'row has its margin above its start (the bold words) and below its '
+      'end only. So the parts of the long row fill their pages as in the '
+      'case without margins.',
+      GRID_CUT_NOTE],
+     pusher(320)
+     + grid_rows_with_long_cell()
+     + after(),
+     style=GRID_CUT_STYLE.replace('{extra}', '\n    .demo-grid > * {\n      margin: 20px 0;\n    }\n'),
+     tests=['test/end2end/2000_splitters/2240_grid_cell_margins'])
+
+TABLE_CUT_STYLE = ('  <style>\n    .demo-table {\n      width: 100%;\n      border-spacing: 4px;\n'
+                   '      background: #dcecfa;\n    }\n\n    .demo-table td {\n'
+                   '      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n      background: #fff;\n'
+                   '      vertical-align: top;\n    }\n\n    .demo-table td:first-child {\n      width: 120px;\n    }\n{extra}  </style>\n')
+
+
+# * The table of the same rows as grid_rows_with_long_cell.
+def table_rows_with_long_cell():
+    short = lambda n: f'<tr><td>Label {n}</td><td><p>A short row.</p></td></tr>'
+    return ('    <table class="demo-table"><tbody>'
+            + ''.join(short(n) for n in (1, 2, 3))
+            + f'<tr><td>Label 4</td><td>{grid_long_cell(7)}</td></tr>'
+            + '</tbody></table>\n')
+
+
+TABLE_CUT_NOTE = ('Where the long row is cut, its cells go on to the next page, so they '
+                  'are open there: they have no border and no padding on the cut side. '
+                  'The table of each part keeps its own borders.')
+
+case('table_row_cut_with_cell_margins', 'Table row cut across pages, cells with margins',
+     'The table of the grid cases; its cells have a margin of 20px above and below.',
+     'The margins have no effect: a table cell has no margins in CSS.',
+     ['CSS does not apply margins to table cells, so the margins of 20px '
+      'take no room, and the table looks as if the cells had no margins. '
+      'The space between the cells is the spacing of the table '
+      '(border-spacing), light blue here. Row 3 does not fit at the end of '
+      'page 1 and moves to page 2 whole. The long row (row 4) is cut '
+      'between the lines of its text, one part per page.',
+      TABLE_CUT_NOTE],
+     pusher(380)
+     + table_rows_with_long_cell()
+     + after(),
+     style=TABLE_CUT_STYLE.replace('{extra}', '\n    .demo-table td {\n      margin: 20px 0;\n    }\n'),
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
+
+case('table_row_cut_with_cell_padding', 'Table row cut across pages, cells with padding',
+     'The same table; the cells have a padding of 20px above and below instead of margins.',
+     'The long row has the padding only above its start and below its end, not at the cuts.',
+     ['The padding of 20px is above the start of the long row (the bold '
+      'words) and below its end only. Where the row is cut, the cells have '
+      'no padding, so the parts in the middle give all their room to the '
+      'text, as in the case with margins.',
+      TABLE_CUT_NOTE],
+     pusher(320)
+     + table_rows_with_long_cell()
+     + after(),
+     style=TABLE_CUT_STYLE.replace('{extra}', '\n    .demo-table td {\n      padding-top: 20px;\n      padding-bottom: 20px;\n    }\n'),
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
+
+# * The same table with a THEAD, and with borders on the table and on
+# * the cells.
+def table_rows_with_head():
+    return table_rows_with_long_cell().replace(
+        '<table class="demo-table"><tbody>',
+        '<table class="demo-table"><thead><tr><th>Label</th><th>Text</th></tr></thead><tbody>')
+
+
+ALL_BORDERS_STYLE = ('\n    .demo-table {\n      border: 3px solid var(--demo-line);\n      padding: 6px;\n    }\n\n'
+                     '    .demo-table th {\n      border: 1px solid var(--demo-line);\n      padding: 4px 8px;\n'
+                     '      background: #fff;\n      text-align: left;\n    }\n')
+
+case('table_row_cut_all_borders_separate', 'Table cut across pages, with all its borders',
+     'The table has a border of 3px and a padding of 6px; the cells have borders; the table has a THEAD.',
+     'Where the table is cut, the table and the cut cells are open: no border and no padding there.',
+     ['The borders are not collapsed (border-collapse: separate), so the '
+      'border and the padding of the table are seen apart from the cells. '
+      'Each part is a table of its own, with the THEAD. Where a part ends '
+      'or starts at a cut, the table has no border and no padding on that '
+      'side, and the cells of the cut long row are open there too. Where a '
+      'part ends between two rows (page 1), the rows above the cut are '
+      'whole and keep their borders.'],
+     pusher(320)
+     + table_rows_with_head()
+     + after(),
+     style=TABLE_CUT_STYLE.replace('{extra}', ALL_BORDERS_STYLE),
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
+
+case('table_row_cut_all_borders_collapsed', 'Table cut across pages, with all its borders collapsed',
+     'The same table with collapsed borders (border-collapse: collapse).',
+     'Where the table is cut, only the borders of the whole rows are drawn.',
+     ['With collapsed borders, the border of the table and the borders of '
+      'the cells are drawn as one line, and the padding of the table is not '
+      'used. Where a part ends between two rows (page 1), the line under '
+      'the last row is the border of its cells. Where the long row is cut, '
+      'its cells and the table are open, and there is no line. Above the '
+      'continued long row, the line is the border of the cells of the THEAD.'],
+     pusher(320)
+     + table_rows_with_head()
+     + after(),
+     style=TABLE_CUT_STYLE.replace('{extra}', ALL_BORDERS_STYLE + '\n    .demo-table {\n      border-collapse: collapse;\n    }\n'),
+     tests=['test/end2end/2000_splitters/2335_table_grid_row_cut_edges'])
+
+# * The styles cases: tables or grids of different styles one after another,
+# * to see how each style looks where it is cut. Each one has short rows of
+# * one line, which are never cut, and one long row, which is always cut:
+# * so a page ends between two short rows (a cut between rows) and inside
+# * the long row (a cut through a row). The next one starts on the page
+# * where the one before it ends. The number of short rows before the long
+# * row is chosen for each style, so that both kinds of cut happen.
+STYLES_TEXT = ('    <p class="demo-style-name">{n}. {name}</p>\n')
+
+
+def styled_table(n, name, cls, before, after_rows=4, head=False, foot=False, caption=''):
+    short = lambda i: f'<tr><td>Row {i}</td><td>A short row.</td></tr>'
+    head_html = '<thead><tr><th>Label</th><th>Text</th></tr></thead>' if head else ''
+    foot_html = '<tfoot><tr><td>Foot</td><td>The foot of the table.</td></tr></tfoot>' if foot else ''
+    caption_html = f'<caption>{caption}</caption>' if caption else ''
+    return (STYLES_TEXT.format(n=n, name=name)
+            + f'    <table class="{cls}">{caption_html}{head_html}<tbody>'
+            + ''.join(short(i) for i in range(1, before + 1))
+            + f'<tr><td>Row {before + 1}</td><td>{grid_long_cell(3)}</td></tr>'
+            + ''.join(short(i) for i in range(before + 2, before + 2 + after_rows))
+            + f'</tbody>{foot_html}</table>\n')
+
+
+def styled_grid(n, name, cls, before, after_rows=4, head=False):
+    short = lambda i: f'<div>Row {i}</div><div>A short row.</div>'
+    head_html = '<div class="head">Label</div><div class="head">Text</div>' if head else ''
+    return (STYLES_TEXT.format(n=n, name=name)
+            + f'    <div class="{cls}">{head_html}'
+            + ''.join(short(i) for i in range(1, before + 1))
+            + f'<div>Row {before + 1}</div><div>{grid_long_cell(3)}</div>'
+            + ''.join(short(i) for i in range(before + 2, before + 2 + after_rows))
+            + '</div>\n')
+
+
+# * (class, name, CSS, number of short rows before the long row, options)
+TABLE_STYLES = [
+    ('t-separate', 'Separate borders: border-spacing 4px, cells with a border of 1px, the table with a border of 3px and a padding of 6px',
+     '.t-separate { border-spacing: 4px; border: 3px solid var(--demo-line); padding: 6px; background: #dcecfa; }\n'
+     '.t-separate td, .t-separate th { border: 1px solid var(--demo-line); padding: 4px 8px; background: #fff; }',
+     5, dict(head=True)),
+    ('t-collapse', 'Collapsed borders of 1px, with a THEAD',
+     '.t-collapse { border-collapse: collapse; }\n'
+     '.t-collapse td, .t-collapse th { border: 1px solid var(--demo-line); padding: 4px 8px; }',
+     8, dict(head=True)),
+    ('t-thick', 'Collapsed borders of 4px, the top and bottom borders of the cells in other colors',
+     '.t-thick { border-collapse: collapse; }\n'
+     '.t-thick td { border: 4px solid #999; border-top-color: #c00; border-bottom-color: #00c; padding: 6px 8px; }',
+     9, dict()),
+    ('t-zebra', 'No borders, no spacing, rows in two colors (zebra)',
+     '.t-zebra { border-spacing: 0; }\n'
+     '.t-zebra td { padding: 6px 8px; }\n'
+     '.t-zebra tr:nth-child(odd) td { background: #eef3fb; }',
+     9, dict()),
+    ('t-wide-spacing', 'Separate borders: border-spacing 10px, a double border of 3px, a padding of 16px in the cells',
+     '.t-wide-spacing { border-spacing: 10px; background: #f3e8fb; }\n'
+     '.t-wide-spacing td { border: 3px double var(--demo-line); padding: 16px; background: #fff; }',
+     6, dict()),
+    ('t-head-foot', 'Collapsed dashed borders, with a THEAD and a TFOOT',
+     '.t-head-foot { border-collapse: collapse; }\n'
+     '.t-head-foot td, .t-head-foot th { border: 1px dashed var(--demo-line); padding: 4px 8px; }\n'
+     '.t-head-foot thead, .t-head-foot tfoot { background: #eee; }',
+     9, dict(head=True, foot=True)),
+    ('t-margins', 'No padding in the cells; the paragraphs in the cells have margins of 12px',
+     '.t-margins { border-collapse: collapse; }\n'
+     '.t-margins td { border: 1px solid var(--demo-line); padding: 0 8px; }\n'
+     '.t-margins td p { margin: 12px 0; }',
+     9, dict()),
+    ('t-lines', 'Only lines under the rows: a bottom border of 2px, a dotted border of 2px around the table, a caption',
+     '.t-lines { border-collapse: collapse; border: 2px dotted var(--demo-line); }\n'
+     '.t-lines td { border-bottom: 2px solid #999; padding: 6px 8px; }',
+     9, dict(caption='The caption of the table')),
+]
+
+TABLE_STYLES_CSS = ('  <style>\n    .demo-stage table {\n      width: 100%;\n      margin: 0;\n    }\n\n'
+                    '    .demo-stage td {\n      vertical-align: top;\n    }\n\n'
+                    '    .demo-stage td:first-child {\n      width: 90px;\n    }\n\n'
+                    '    .demo-style-name {\n      font-size: 13px;\n      color: var(--demo-muted);\n      margin: 12px 0 4px;\n    }\n\n'
+                    + ''.join(f'    {css}\n'.replace('\n', '\n    ').rstrip(' ') + '\n' for _, _, css, _, _ in TABLE_STYLES)
+                    + '  </style>\n')
+
+
+# * Without signposts the parts take more of a page, so the same tables are
+# * cut in other places: the numbers of short rows before the long row are
+# * chosen for that case apart.
+TABLE_STYLES_BEFORE_NO_SIGNPOSTS = [7, 10, 9, 15, 6, 9, 21, 6]
+
+
+def table_styles_body(befores=None):
+    return ''.join(styled_table(i + 1, name, cls, befores[i] if befores else before, **opts)
+                   for i, (cls, name, _, before, opts) in enumerate(TABLE_STYLES)) + after()
+
+
+TABLE_STYLES_EXPECTED = [
+    'Each table has short rows of one line and a long row of numbered '
+    'paragraphs. A page ends between two short rows (a cut between rows) '
+    'and inside the long row (a cut through a row). Each table starts on the '
+    'page where the one before it ends.',
+    'At a cut, the table goes on, so the table of each part is open there: '
+    'no border and no padding of the table on the cut side. At a cut between '
+    'rows, the cells of the rows are whole and keep their borders and '
+    'padding. At a cut through a row, the cells of the row are open: no '
+    'border and no padding on the cut side. The spacing of a table '
+    '(border-spacing) stays at both kinds of cut.',
+]
+
+case('table_styles_cut', 'Tables of different styles, cut',
+     'Eight tables of different borders, spacing, padding and margins, one after another; signposts on.',
+     'Each table is cut between rows and through a row; the cut sides are open.',
+     TABLE_STYLES_EXPECTED + [
+         'Each part that is not the last one ends with the signpost "(table '
+         'continues on the next page)", and each part that is not the first '
+         'one starts with the signpost "(table continued)". The THEAD is '
+         'repeated in each part.'],
+     table_styles_body(),
+     style=TABLE_STYLES_CSS)
+
+case('table_styles_cut_no_signposts', 'Tables of different styles, cut, without signposts',
+     'The same tables with the signposts turned off.',
+     'As with signposts; the parts have no signposts, so they take more of the page.',
+     TABLE_STYLES_EXPECTED + [
+         'The signposts are turned off (data-split-label-height is 0), so the '
+         'cut sides of the parts are seen without them.'],
+     table_styles_body(TABLE_STYLES_BEFORE_NO_SIGNPOSTS),
+     style=TABLE_STYLES_CSS,
+     config="\n    data-split-label-height='0'")
+
+GRID_STYLES = [
+    ('g-framed', 'Row gap 4px, a border of 3px and a padding of 6px around the grid, cells with a border of 1px',
+     '.g-framed { gap: 4px; border: 3px solid var(--demo-line); padding: 6px; background: #dcecfa; }\n'
+     '.g-framed > * { border: 1px solid var(--demo-line); padding: 4px 8px; background: #fff; }',
+     11, dict()),
+    ('g-no-gap', 'No gap, cells with a border of 1px (the borders of neighbors are drawn side by side)',
+     '.g-no-gap { gap: 0; }\n'
+     '.g-no-gap > * { border: 1px solid var(--demo-line); padding: 4px 8px; }',
+     17, dict()),
+    ('g-line-gap', 'Gap 1px on a dark background as the lines between the cells, no borders on the cells',
+     '.g-line-gap { gap: 1px; background: var(--demo-line); border: 1px solid var(--demo-line); }\n'
+     '.g-line-gap > * { padding: 4px 8px; background: #fff; }',
+     12, dict(head=True)),
+    ('g-wide-gap', 'Row gap 12px on a grey background, no borders on the cells',
+     '.g-wide-gap { gap: 12px; background: #e4e4e4; }\n'
+     '.g-wide-gap > * { padding: 6px 8px; background: #fff; }',
+     4, dict()),
+    ('g-margins', 'Row gap 10px and column gap 2px, a padding of 16px and a margin of 6px above and below the cells',
+     '.g-margins { row-gap: 10px; column-gap: 2px; background: #f3e8fb; }\n'
+     '.g-margins > * { padding: 16px; margin: 6px 0; background: #fff; border: 1px solid #999; }',
+     2, dict()),
+    ('g-lines', 'No gap, only a bottom border of 2px under the cells',
+     '.g-lines { gap: 0; }\n'
+     '.g-lines > * { border-bottom: 2px solid #999; padding: 6px 8px; }',
+     14, dict()),
+    ('g-dashed-head', 'Row gap 2px, a dashed border of 2px around the grid, a head row',
+     '.g-dashed-head { gap: 2px; border: 2px dashed var(--demo-line); background: #dcecfa; }\n'
+     '.g-dashed-head > * { padding: 4px 8px; background: #fff; }\n'
+     '.g-dashed-head > .head { font-weight: bold; background: #eee; }',
+     11, dict(head=True)),
+    ('g-zebra', 'No gap, no borders, rows in two colors (zebra by :nth-child(4n+1) and :nth-child(4n+2))',
+     '.g-zebra { gap: 0; }\n'
+     '.g-zebra > * { padding: 6px 8px; }\n'
+     '.g-zebra > :nth-child(4n+1), .g-zebra > :nth-child(4n+2) { background: #eef3fb; }',
+     12, dict()),
+    ('g-em-gap', 'Row gap 0.75em (in em, not px), cells with a border of 1px',
+     '.g-em-gap { gap: 0.75em; background: #dcecfa; }\n'
+     '.g-em-gap > * { border: 1px solid var(--demo-line); padding: 4px 8px; background: #fff; }',
+     8, dict()),
+]
+
+GRID_STYLES_CSS = ('  <style>\n    .demo-stage [class^="g-"] {\n      display: grid;\n'
+                   '      grid-template-columns: 90px minmax(0, 1fr);\n    }\n\n'
+                   '    .demo-style-name {\n      font-size: 13px;\n      color: var(--demo-muted);\n      margin: 12px 0 4px;\n    }\n\n'
+                   + ''.join(f'    {css}\n'.replace('\n', '\n    ').rstrip(' ') + '\n' for _, _, css, _, _ in GRID_STYLES)
+                   + '  </style>\n')
+
+case('grid_styles_cut', 'Grids of different styles, cut',
+     'Nine grids of different gaps, borders, padding and margins, one after another.',
+     'Each grid is cut between rows and through a row; a cut between rows shows the row gap.',
+     ['Each grid has short rows of one line and a long row of numbered '
+      'paragraphs. A page ends between two short rows (a cut between rows) '
+      'and inside the long row (a cut through a row). Each grid starts on the '
+      'page where the one before it ends. Grid parts have no signposts.',
+      'At a cut, the grid goes on, so the grid of each part is open there: no '
+      'border and no padding of the grid on the cut side. A cut between rows '
+      'shows the row gap on both sides, so the background of the grid is seen '
+      'there as between the rows, and the cells keep their borders and '
+      'padding. A cut through a row shows no gap: the cells are open, with no '
+      'border and no padding on the cut side, and reach the edge of the part. '
+      'A grid with no gap adds nothing at a cut.'],
+     ''.join(styled_grid(i + 1, name, cls, before, **opts)
+             for i, (cls, name, _, before, opts) in enumerate(GRID_STYLES)) + after(),
+     style=GRID_STYLES_CSS)
+
 case('field_under_labels', 'Field under labels that must not end a page',
      'A grid of a requirement: a title and labels that must not end a page, then a field of one line.',
      'The last label moves to page 2 with its field.',
@@ -623,7 +978,7 @@ case('field_under_labels', 'Field under labels that must not end a page',
            '      font-family: monospace;\n      font-size: 13px;\n    }\n\n'
            '    .demo-req .field p {\n      margin: 0;\n    }\n  </style>\n',
      config="\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'",
-     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+     tests=['test/end2end/2000_splitters/2270_grid_no_hanging'])
 
 case('nested_table', 'Table inside a table cell',
      'A short table and a long table, each inside a cell of another table.',
@@ -642,7 +997,7 @@ case('nested_table', 'Table inside a table cell',
      + '</table></td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2085_table_nested'])
+     tests=['test/end2end/2000_splitters/2140_table_nested'])
 
 
 case('block_at_the_start_of_a_row', 'Image at the start of a table row',
@@ -656,7 +1011,7 @@ case('block_at_the_start_of_a_row', 'Image at the start of a table row',
      + f'    <table><tr><td>Row 1</td></tr><tr><td>{img(265, 265)}{text(3)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/2000_splitters/2083_row_first_block'])
+     tests=['test/end2end/2000_splitters/2340_table_grid_row_first_block'])
 
 case('no_scale_in_a_row_reduced_here', 'Image that must keep its size, in a row, reduced here',
      'A table row starts with an image of 700px that must keep its size; it is taller than a page, and page 1 has most of a page left.',
@@ -670,7 +1025,7 @@ case('no_scale_in_a_row_reduced_here', 'Image that must keep its size, in a row,
      + after(),
      style=TABLE_STYLE,
      config="\n    data-no-scale-selectors='[data-keep]'",
-     tests=['test/end2end/2000_splitters/2087_row_no_scale'])
+     tests=['test/end2end/2000_splitters/2355_table_grid_row_no_scale'])
 
 case('no_scale_in_a_row_moves', 'Image that must keep its size, in a row, moves',
      'The same row, lower on page 1: the room left is less than 3/4 of the room on a new page.',
@@ -683,7 +1038,7 @@ case('no_scale_in_a_row_moves', 'Image that must keep its size, in a row, moves'
      + after(),
      style=TABLE_STYLE,
      config="\n    data-no-scale-selectors='[data-keep]'",
-     tests=['test/end2end/2000_splitters/2087_row_no_scale'])
+     tests=['test/end2end/2000_splitters/2355_table_grid_row_no_scale'])
 
 # * ------------------------------------------------------------------
 section('parts', 'Parts of tables', """A table taller than the space left is
@@ -721,7 +1076,7 @@ case('last_lines_go_with_the_footer', 'Last lines of a row go with the TFOOT',
       'with the TFOOT.'],
      pusher(150) + table(rows(3) + f'<tr><td>Text</td><td>{lines(10)}</td></tr>', foot=True) + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+     tests=['test/end2end/2000_splitters/2120_table_tfoot'])
 
 case('last_row_goes_with_the_footer', 'Last row goes with the TFOOT',
      'The rows of a table end low on page 1; the TFOOT of 100px does not fit under them, and the last row has one line.',
@@ -731,7 +1086,7 @@ case('last_row_goes_with_the_footer', 'Last row goes with the TFOOT',
       'page 2 with it.'],
      pusher(330) + table(rows(6), foot=True) + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+     tests=['test/end2end/2000_splitters/2120_table_tfoot'])
 
 case('image_reduced_for_the_footer', 'Image reduced to keep the TFOOT on the page',
      'The last row of a table holds an image of 380px; the row fits on page 1, but the TFOOT does not fit under it.',
@@ -741,7 +1096,7 @@ case('image_reduced_for_the_footer', 'Image reduced to keep the TFOOT on the pag
       'is reduced, and the whole table stays on page 1.'],
      table(rows(3) + f'<tr><td>Image</td><td>{img(380, 380)}</td></tr>', foot=True) + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2096_table_part_windows'])
+     tests=['test/end2end/2000_splitters/2120_table_tfoot'])
 
 case('rowspan_group_stays_together', 'Rows of a ROWSPAN group stay together',
      'A table of rows of 3 lines; a cell of row 8 spans rows 8 and 9, and page 1 has room up to row 8.',
@@ -757,7 +1112,7 @@ case('rowspan_group_stays_together', 'Rows of a ROWSPAN group stay together',
      + f'<tr><td>Row 10</td><td>{lines(3, "Row 10, line")}</td></tr>'
      + '</tbody></table>\n' + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2097_table_rowspan_groups'])
+     tests=['test/end2end/2000_splitters/2130_table_rowspan_groups'])
 
 case('table_moves_with_its_heading', 'Table moves with its heading',
      'A heading and a long table start at the bottom of page 1, with room for the heading only.',
@@ -768,7 +1123,7 @@ case('table_moves_with_its_heading', 'Table moves with its heading',
       'cut for that room, and nothing goes past the bottom of page 2.'],
      pusher(440) + '    <h2>A table under a heading</h2>\n' + table(rows(30)) + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2093_moves_with_title'])
+     tests=['test/end2end/2000_splitters/2400_block_moves_with_title'])
 
 case('row_taller_than_a_page', 'Row of text taller than a page',
      'A table row holds paragraphs of text taller than a page.',
@@ -778,7 +1133,7 @@ case('row_taller_than_a_page', 'Row of text taller than a page',
       'the table above and below it, and no line is cut through.'],
      pusher(100) + f'    <table><tbody><tr><td>{text(5)}</td><td>{text(3, 5)}</td></tr></tbody></table>\n' + after(),
      style=PARTS_STYLE,
-     tests=['test/end2end/2000_splitters/2084_row_parts_text'])
+     tests=['test/end2end/2000_splitters/2315_table_grid_row_text'])
 
 case('grid_cells_aligned_to_the_bottom', 'Grid with labels aligned to the bottom',
      'A grid of short labels and texts of 8 lines; each label is at the bottom of its text (align-items: end).',
@@ -796,7 +1151,7 @@ case('grid_cells_aligned_to_the_bottom', 'Grid with labels aligned to the bottom
            '      gap: 0 8px;\n      align-items: end;\n    }\n\n'
            '    .demo-labels .label {\n      background: var(--demo-protected);\n      line-height: 18px;\n    }\n\n'
            '    .demo-labels .text {\n      background: var(--demo-box);\n      line-height: 18px;\n    }\n  </style>\n',
-     tests=['test/end2end/2000_splitters/2094_grid_row_window'])
+     tests=['test/end2end/2000_splitters/2230_grid_row_window'])
 
 case('no_signposts', 'Table without signposts',
      'A long table, with the signposts turned off: data-split-label-height="0".',
@@ -807,8 +1162,8 @@ case('no_signposts', 'Table without signposts',
      pusher(200) + table(rows(45)) + after(),
      style=PARTS_STYLE,
      config="\n    data-split-label-height='0'",
-     tests=['test/end2end/2000_splitters/2096_table_part_windows',
-            'test/end2end/2000_splitters/2098_split_label_height'])
+     tests=['test/end2end/2000_splitters/2120_table_tfoot',
+            'test/end2end/2000_splitters/2100_table_base'])
 
 # * ------------------------------------------------------------------
 section('reports', 'Reports', """While the library works, a panel at the
@@ -836,7 +1191,7 @@ case('issue_in_the_panel', 'Issue shown in the status panel',
            '    .demo-req > * {\n      background: #fff;\n      padding: 8px 16px;\n    }\n\n'
            '    .demo-req .title {\n      font-weight: bold;\n    }\n  </style>\n',
      config="\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'",
-     tests=['test/end2end/2000_splitters/2062_grid_no_hanging'])
+     tests=['test/end2end/2000_splitters/2270_grid_no_hanging'])
 
 # * ------------------------------------------------------------------
 section('progress', 'Progress', """On a long document the layout takes
