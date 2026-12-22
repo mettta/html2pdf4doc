@@ -98,6 +98,12 @@ def grid(content, cell_style='', grid_style=''):
   <div data-testid="closer">Closer</div>'''
 
 
+def two_tables_part(tid):
+    """A table of 30 rows of 20px, without a THEAD."""
+    body = ''.join(f'<tr><td data-testid="{tid}{i}">{tid.upper()} row {i}</td></tr>' for i in range(1, 31))
+    return f'<table class="nested" data-testid="t{tid}"><tbody>{body}</tbody></table>'
+
+
 def two_tables(pusher, first='a', second='b'):
     """A pusher, then a grid row of two equal cells, each holding only
     a table of 30 rows of 20px: table a has no THEAD, table b has one.
@@ -124,6 +130,18 @@ def grid_with_span_note(pusher):
             f'    <div data-testid="span" style="grid-row: span 2">Spanning\n{nested_grid(40)}\n    </div>\n'
             f'    <div data-testid="v1">Value 1</div>\n    <div data-testid="v2">Value 2</div>\n'
             f'{rows}  </div>\n  <div data-testid="closer">Closer</div>')
+
+
+def table_with_tall_first_row(tid='n', first_row_cls=None, indent=6):
+    """A table of 10 rows: the first row holds lines 1-20 of 20px, the
+    others one line each. first_row_cls: a class of the first row."""
+    lines = ''.join(f'<p data-testid="l{i}">Line {i}</p>' for i in range(1, 21)) if tid == 'n' \
+        else ''.join(f'<p>Line {i}</p>' for i in range(1, 21))
+    cls = f' class="{first_row_cls}"' if first_row_cls else ''
+    rows = ''.join(f'<tr><td data-testid="{tid}{i}">Nested row {i}</td></tr>' for i in range(2, 11))
+    table_id = 'nested' if tid == 'n' else f't{tid}'
+    return (f'{" " * indent}<table class="nested" data-testid="{table_id}"><tbody>'
+            f'<tr{cls}><td data-testid="{tid}1">{lines}</td></tr>{rows}</tbody></table>')
 
 
 def outer_table(content):
@@ -406,12 +424,48 @@ CASES = {
     page 2; nothing past the bottom of a page.
     This is a guard of the order of the grouping and the notes: no build
     is known where it fails.'''),
+    '18': dict(
+        title='Table that starts a grid cell with a tall first row: it starts on the page with a piece of the row',
+        body=('  <div data-testid="pusher" filler style="height: 350px"></div>\n'
+              + grid(table_with_tall_first_row())),
+        comment='''
+    A pusher of 350px leaves 150px on page 1. The grid row holds a table
+    whose first row has lines 1-20 of 20px (400px). The row does not fit
+    in 150px, but its smallest piece, two lines, and the signpost below the
+    part do: the splitter of the table cuts the row and starts the table on
+    page 1. The plan of the outer row, which counts the rows of the table
+    as blocks, knows this too, so the outer row is not moved to page 2.
+    Expected: line 1 of the table on page 1, with the signpost of the part
+    below it; line 20 on page 2; nothing past the bottom of a page.
+    Before, the plan found that the first row does not fit, and the outer
+    row moved to page 2, with 150px left empty on page 1.'''),
+    '19': dict(
+        title='Two tables in one grid row, one with a tall no-break first row: both start on the next page',
+        script_attrs="\n    data-no-break-selectors='.keep'",
+        body=('  <div data-testid="pusher" filler style="height: 350px"></div>\n'
+              '  <div class="grid" data-testid="grid" style="grid-template-columns: 1fr 1fr">\n'
+              f'    <div>{two_tables_part("a")}</div>\n'
+              f'    <div>\n{table_with_tall_first_row("b", "keep")}\n    </div>\n'
+              '  </div>\n  <div data-testid="closer">Closer</div>'),
+        comment='''
+    A pusher of 350px leaves 150px on page 1. The grid row has two cells.
+    Table A has 30 rows of one line: it keeps rows and the signpost there.
+    Table B has the tall first row of case 18, marked no-break: its splitter
+    does not cut it, so table B moves whole, its cell has nothing on page 1,
+    and the row starts page 2. The plan of the outer row counts a piece of
+    a first row only when the splitter cuts it, so it knows this before
+    table A is split.
+    Expected: both tables start on page 2 with row 1, and the signposts are
+    at the bottom of page 2; nothing past the bottom of a page.
+    Before, the plan found a piece of the first row of table B on page 1, so
+    table A was split for page 1: its first part stood at the top of page 2
+    with its signpost under it, and the rest of it started on page 3.'''),
 }
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, c in CASES.items():
-        page = (head(GENERATOR, c['title'])
+        page = (head(GENERATOR, c['title'], c.get('script_attrs', ''))
                 + '<style>\n' + BODY_STYLE + '\n' + STYLE + '</style>\n\n'
                 + f'<body>\n  <!--{c["comment"]}\n  -->\n{c["body"]}\n</body>\n\n</html>\n')
         with open(os.path.join(OUT, f'case_{name}.html'), 'w') as f:

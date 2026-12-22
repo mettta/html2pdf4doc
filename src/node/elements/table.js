@@ -1253,12 +1253,13 @@ export default class Table extends RowSplitter {
     // * Asks the slicer whether the first piece of the row fits in a window
     // * of the given height, without cutting the row, as _fitRowStart in
     // * grid.js does (see there for the details).
-    // * When the row starts in the window, the planned reductions are
-    // * applied, also of the blocks in the next pieces of the row, and the
-    // * row is then cut in the same window. So the plan here takes the room
-    // * of all the pieces from the same place as the cut (_getRoomOfRowCut,
-    // * with rowRoom from _resolveSplittableRow): the reductions it applies
-    // * are the ones the cut would plan.
+    // * When the row starts in the window, the planned reductions of its
+    // * first piece are applied (see _applyFirstPieceReductions), and the row
+    // * is then cut in the same window. The plan here takes the room of all
+    // * the pieces from the same place as the cut (_getRoomOfRowCut, with
+    // * rowRoom from _resolveSplittableRow), so that its first piece is the
+    // * one the cut makes: the end of the first piece depends on the room of
+    // * the last part when the row ends there.
     // * Returns { startsInWindow, fitsWhole }.
     const { row } = evaluation;
     const shells = this._getRowShellHeights(row);
@@ -1276,8 +1277,11 @@ export default class Table extends RowSplitter {
     // ... { first: windowHeight, startsPart: startsPartHeight } ...
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
     if (startsInWindow) {
-      this._node.applyCellReductions(reductions);
-      this._recordBlockReductions(row, reductions);
+      this._applyFirstPieceReductions(row, reductions);
+      // LEGACY(probe-tail-reductions): all the planned reductions, also of the
+      // blocks in the next pieces of the row:
+      // this._node.applyCellReductions(reductions);
+      // this._recordBlockReductions(row, reductions);
     }
     const fitsWhole = Boolean(isFirstPartReduced) && Boolean(this._node.paginationBuildRowEvaluationContext({
       rows: this._currentRows,

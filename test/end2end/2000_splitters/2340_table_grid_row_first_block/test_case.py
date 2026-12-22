@@ -189,3 +189,36 @@ class Test(BaseCase):
         # 2 ----------------------------------
         self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
         self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
+
+    def test_13(self):
+        # * A grid row that holds only a block that cannot be split, before
+        # * a row taller than a page. The block does not fit on page 1 even
+        # * reduced by 20%, so its row moves to page 2 whole, not reduced.
+        # * The next row is cut, and the cut goes through its last paragraph:
+        # * the paragraph is split by lines between pages 3 and 4, and the
+        # * last part of the row holds only the rest of it.
+        self.helper.open_case(path_to_this_test_file_folder, '13')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(4)
+        self.helper.assert_elements_attribute_not_contains('data-testid', 'style', 'scale(')
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-4"]', 3)
+        # 4 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-4"]', 4, 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 4)
+
+    def test_14(self):
+        # * The same as case 13 in a table.
+        self.helper.open_case(path_to_this_test_file_folder, '14')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(4)
+        self.helper.assert_elements_attribute_not_contains('data-testid', 'style', 'scale(')
+        # 2 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 2)
+        # 3 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-4"]', 3)
+        # 4 ----------------------------------
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-4"]', 4, 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 4)

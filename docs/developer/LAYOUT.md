@@ -109,8 +109,11 @@ the signposts of the next parts of a table, and a nested row taller than its
 part cannot start it. One question is planned exactly, because the choice
 of the pass depends on it: whether a nested table starts in the current
 part. A table keeps its first row in a part only with the signpost below
-the part, so the plan moves the table to the next part when the two do not
-fit (`nestedTableMovesWhole` in slicers.js). Otherwise the plan could find
+the part. When the two do not fit, the splitter of the table cuts the first
+row if its smallest piece (two lines in each cell) and the signpost fit,
+and otherwise moves the table to the next part: the plan asks the same
+(`planNestedTableStart` in slicers.js). A table of one row is still planned
+as a block: its long row does not start in the rest of a page. Otherwise the plan could find
 that the table starts in the rest of a page while its splitter moves it:
 the row would then go to a new page after the nested elements of its other
 cells were already split for the rest of the page.

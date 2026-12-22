@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Grid row of one block that moves on, before a row cut in its last paragraph</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 4px 8px;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The second grid row holds only a block that cannot be split. It is
+    shorter than a page, but does not fit in the space left on page 1,
+    even reduced by 20%, and less than half of a page is left there.
+    The third row is taller than a page and ends with a long paragraph
+    of 25 lines (one line per <br>, so the height does not depend on
+    the width of the column).
+    Expected: the block row moves to page 2 whole and is not reduced;
+    the third row is cut, and the cut goes through its last paragraph,
+    which goes on to the next page.
+  -->
+  <div class="pusher" data-testid="pusher" filler style="height: 300px"></div>
+
+  <div class="grid" data-testid="grid-under-test">
+    <div>Row 1</div><div>Row 1</div>
+    <div>Row 2</div>
+    <div>
+      <div data-testid="like_image" filler="blue" style="width: 200px; height: 400px"></div>
+    </div>
+    <div>Row 3</div>
+    <div>
+      <p data-testid="chunk-1">Chunk 1. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-2">Chunk 2. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-3">Chunk 3. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-4">
+        Line 01 of chunk 4.<br>
+        Line 02 of chunk 4.<br>
+        Line 03 of chunk 4.<br>
+        Line 04 of chunk 4.<br>
+        Line 05 of chunk 4.<br>
+        Line 06 of chunk 4.<br>
+        Line 07 of chunk 4.<br>
+        Line 08 of chunk 4.<br>
+        Line 09 of chunk 4.<br>
+        Line 10 of chunk 4.<br>
+        Line 11 of chunk 4.<br>
+        Line 12 of chunk 4.<br>
+        Line 13 of chunk 4.<br>
+        Line 14 of chunk 4.<br>
+        Line 15 of chunk 4.<br>
+        Line 16 of chunk 4.<br>
+        Line 17 of chunk 4.<br>
+        Line 18 of chunk 4.<br>
+        Line 19 of chunk 4.<br>
+        Line 20 of chunk 4.<br>
+        Line 21 of chunk 4.<br>
+        Line 22 of chunk 4.<br>
+        Line 23 of chunk 4.<br>
+        Line 24 of chunk 4.<br>
+        Line 25 of chunk 4.
+      </p>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+
+</body>
+
+</html>

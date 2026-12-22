@@ -772,8 +772,11 @@ export default class Grid extends RowSplitter {
     ) || {};
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
     if (startsInWindow) {
-      this._node.applyCellReductions(reductions);
-      this._recordBlockReductions(row, reductions);
+      this._applyFirstPieceReductions(row, reductions);
+      // LEGACY(probe-tail-reductions): all the planned reductions, also of the
+      // blocks in the next pieces of the row:
+      // this._node.applyCellReductions(reductions);
+      // this._recordBlockReductions(row, reductions);
     }
     const fitsWhole = Boolean(isFirstPartReduced) && Boolean(this._buildGridRowEvaluation({
       rows: this._currentRows,

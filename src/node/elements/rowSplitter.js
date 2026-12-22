@@ -183,6 +183,20 @@ export default class RowSplitter {
     this._record(DECISION.rowCut, { row, values: { pieces: pieces.length } });
   }
 
+  _applyFirstPieceReductions(row, reductions) {
+    // * The question whether a row starts in a window (_fitRowStart) applies
+    // * only the reductions of the blocks of the first piece (inFirstPart):
+    // * the ones at the start of the first part, and the ones that end it.
+    // * The row is cut in the same window after the question, and the cut
+    // * plans the next pieces itself. A plan of the question may place the
+    // * next pieces otherwise than the cut, for example by the rows of
+    // * a nested table, which it counts as blocks: a reduction of a block
+    // * there would be made for a part the cut does not have.
+    const firstPiece = (reductions || []).filter(reduction => reduction.inFirstPart === true);
+    this._node.applyCellReductions(firstPiece);
+    this._recordBlockReductions(row, firstPiece);
+  }
+
   _recordBlockReductions(row, reductions) {
     // * The slicer may reduce a block that cannot be cut, such as an image,
     // * while it plans the cut of a row (see getSplitPointsPerCells). Each

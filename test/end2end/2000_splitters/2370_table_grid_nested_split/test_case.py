@@ -41,6 +41,14 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #   and 15 fail on the build where the plan did not count the signpost.
 #   Case 17 guards the order of the grouping of grid cells into rows and the
 #   notes that replace long inner grids: no build is known where it fails.
+#   Case 18: a table that starts a cell with a tall first row starts in the
+#   rest of the page with a piece of that row, as its splitter cuts it. It
+#   fails on the build where the plan moved the table whole whenever its
+#   first row did not fit.
+#   Case 19: the same with a no-break first row, which the splitter does not
+#   cut, next to another table: the row starts on the next page before the
+#   other table is split. It fails on the build where the plan counted
+#   a piece of any first row.
 #   Case 11: a nested table is split only for the plan of its row that is
 #   used. On the build where it was split while the row was planned, it
 #   stood in two parts on one page.
@@ -232,5 +240,30 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('v1'), 1)
         self.helper.assert_element_on_the_page(tid('v2'), 1)
         self.helper.assert_element_on_the_page(tid('k24'), 2)
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
+
+
+    def test_18(self):
+        # * The table starts on page 1 with a piece of its first row.
+        self.helper.open_case(path_to_this_test_file_folder, '18')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('l1'), 1)
+        self.helper.assert_element_on_the_page('//*[@html2pdf4doc-flag-bottom-signpost]', 1)
+        self.helper.assert_element_on_the_page(tid('l20'), 2)
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
+
+
+    def test_19(self):
+        # * Table B cannot start on page 1 (its first row is no-break): both
+        # * tables start on page 2, table A is not split for page 1.
+        self.helper.open_case(path_to_this_test_file_folder, '19')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('a1'), 2)
+        self.helper.assert_element_on_the_page(tid('b1'), 2)
+        # * Table A fills page 2: its first part is not the short one made for
+        # * page 1.
+        self.helper.assert_element_on_the_page(tid('a20'), 2)
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues

@@ -534,13 +534,29 @@ export function getSplitPoints({
     // * table starts here while its splitter then moves it: the row would go
     // * to a new page after the elements in the other cells were already
     // * split for this window.
-    if (nestedSplit?.planOnly && points.at(-1) !== currentElement
-      && nestedTableMovesWhole.call(this, currentElement, getNormalizedBottomWithMarginCached, floater)) {
+    // * When the first row does not fit with the signpost, but its smallest
+    // * piece does, the splitter of the table cuts the row and starts the
+    // * table here: the plan does the same, with the next part at the second
+    // * row (the rows are blocks in the plan, so it cannot cut the first one).
+    const nestedTableStart = nestedSplit?.planOnly && points.at(-1) !== currentElement
+      ? planNestedTableStart.call(this, currentElement, getNormalizedTopCached, getNormalizedBottomWithMarginCached, floater)
+      : null;
+    if (nestedTableStart?.movesWhole) {
       _isDebug(this) && console.log('[getSplitPoints] the nested table moves to the next part in the plan', currentElement);
       if (registerPoint(currentElement)) {
         return finalize();
       }
+    } else if (nestedTableStart?.nextPartAt) {
+      _isDebug(this) && console.log('[getSplitPoints] the nested table starts with a piece of its first row in the plan', currentElement);
+      registerPoint(nestedTableStart.nextPartAt);
     }
+    // LEGACY(nested-first-row-piece): the table moved whole whenever its first
+    // row and the signpost did not fit, also when the splitter could cut the
+    // row and start the table here:
+    // if (nestedSplit?.planOnly && points.at(-1) !== currentElement
+    //   && nestedTableMovesWhole.call(this, currentElement, getNormalizedBottomWithMarginCached, floater)) {
+    //   if (registerPoint(currentElement)) return finalize();
+    // }
 
     // * An element that starts rootNode and moves whole to its next part
     // * leaves the first part of rootNode empty, so rootNode starts a part on
@@ -878,10 +894,11 @@ export function getSplitPoints({
  * as blocks that are not split. This is enough to decide which pass is used
  * and where the element starts, but the parts it plans are not exact: the
  * THEAD and the signposts of the next parts of a table are not counted, and
- * a row of the element that is taller than its part cannot start it. The
- * signpost below the first part of a table is counted, since the choice of
- * the pass depends on whether the table starts in a part
- * (see nestedTableMovesWhole).
+ * a row of the element that is taller than its part cannot start it. Whether
+ * a table starts in a part is planned as its splitter decides it, since the
+ * choice of the pass depends on it: with the signpost below the first part,
+ * and with the smallest piece of a first row that does not fit whole (see
+ * planNestedTableStart).
  * Then, only when the row is cut (writesNested) and a nested element was
  * met, the pass that the plan chose is planned again with the element split,
  * once: its parts are made for the window of that pass, and the next plans
@@ -910,10 +927,11 @@ export function getSplitPoints({
  *    the first window: the blocks the first part starts with, or blocks in
  *    the middle of it. The whole row may fit there then, and then there are
  *    no split points.
- *  - reductions: { target, reducedHeight }[], the planned reductions of the
- *    pass whose split points are returned: of the blocks at the start of the
- *    first part (for the first window, or after the second pass for a full
- *    page) and of the blocks in the middle of a part.
+ *  - reductions: { target, reducedHeight, inFirstPart }[], the planned
+ *    reductions of the pass whose split points are returned: of the blocks
+ *    at the start of the first part (for the first window, or after the
+ *    second pass for a full page) and of the blocks in the middle of a part.
+ *    inFirstPart: the block is in the first piece of the row.
  *
  * @this {Node}
  * @param {Element[]} cells
@@ -1172,7 +1190,9 @@ export function getSplitPointsPerCells(
       _isDebug(this) && console.log('[•] first part blockers', { plans, canReduceAll, minReductionRatio });
       if (canReduceAll) {
         isReduced = true;
-        startReductions = plans.map(({ target, reducedHeight }) => ({ target, reducedHeight }));
+        // * A block the first part starts with is in the first piece of
+        // * the row (inFirstPart, as for a block that ends the first part).
+        startReductions = plans.map(({ target, reducedHeight }) => ({ target, reducedHeight, inFirstPart: true }));
         empty.forEach((ind, i) => {
           pass[ind] = splitCell(ind, rowFirstPartHeight, '•+', plans[i].overflow, endOfRowExtra, lastPart);
         });
@@ -1198,7 +1218,7 @@ export function getSplitPointsPerCells(
         cell: cells[ind],
       });
       if (plan) {
-        startReductions.push({ target: plan.target, reducedHeight: plan.reducedHeight });
+        startReductions.push({ target: plan.target, reducedHeight: plan.reducedHeight, inFirstPart: true });
         pass[ind] = splitCell(ind, rowFullPageHeight, '••+', plan.overflow, endOfRowExtra, lastPart);
       }
     });
@@ -1519,6 +1539,61 @@ export function moveSplitPointsToReductionWrappers(splitPointsPerCell, wrappers)
  * @param {number} floater - the bottom of the current part
  * @returns {boolean}
  */
+// * The smallest number of lines of a piece of a row of a table, as the
+// * splitter of the table counts it (_minPartLines in table.js).
+const NESTED_TABLE_MIN_PART_LINES = 2;
+
+/**
+ * How a nested table starts, in the plan of a row, in the part that ends at
+ * floater (see the plan of nested elements in getSplitPointsPerCells). A part
+ * of a table that does not end it has a signpost below it.
+ * - The first row and the signpost fit, or the whole table fits: null, the
+ *   rows are planned as blocks.
+ * - The first row does not fit with the signpost, but its smallest piece does
+ *   (the smallest number of lines in each cell, as the splitter of the table
+ *   cuts it): `{ nextPartAt }`, the second row. The splitter will cut the
+ *   first row and start the table here. Only a row the splitter cuts counts:
+ *   not a no-break row, not a row with ROWSPAN (see _isRowNoBreak and
+ *   _resolveOverflowingRow in table.js). A no-break cell is one block, so
+ *   the piece holds all of it.
+ * - Otherwise `{ movesWhole: true }`: the splitter moves the table whole to
+ *   the next part.
+ * A table of one row is planned as a block, as before (a long row of such
+ * a table does not start in the rest of a page).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {(element: Element) => number} getTop - the top of an element in
+ *   the coordinates of floater
+ * @param {(element: Element) => number} getBottom - the bottom, the same
+ * @param {number} floater - the bottom of the current part
+ * @returns {{ movesWhole?: boolean, nextPartAt?: Element } | null}
+ */
+function planNestedTableStart(element, getTop, getBottom, floater) {
+  if (this._DOM.getElementTagName(element) !== 'TABLE') return null;
+  if (this.isNotBreakable(element) || !this.isSplitIntoParts(element)) return null;
+  const signpostHeight = parseFloat(this._config?.splitLabelHeight) || 0;
+  if (!(signpostHeight > 0)) return null;
+  const rows = [...element.rows].filter(row => this._DOM.getElementTagName(row.parentElement) !== 'THEAD');
+  if (rows.length < 2) return null;
+  if (getBottom(rows[0]) + signpostHeight <= floater) return null;
+  const firstRow = rows[0];
+  const isCut = !this.isNotBreakable(firstRow)
+    && ![...firstRow.cells].some(cell => cell.rowSpan !== 1);
+  if (!isCut) return { movesWhole: true };
+  const rowTop = getTop(firstRow);
+  const minRowHeight = this.getTableRowShellHeights(firstRow, { minRowLines: NESTED_TABLE_MIN_PART_LINES }).minRowHeight;
+  const wholeCellsHeight = Math.max(0, ...[...firstRow.cells]
+    .filter(cell => this.isNotBreakable(cell))
+    .map(cell => getBottom(cell) - rowTop));
+  const pieceHeight = Math.max(minRowHeight, wholeCellsHeight);
+  if (Number.isFinite(pieceHeight) && rowTop + pieceHeight + signpostHeight <= floater) {
+    return { nextPartAt: rows[1] };
+  }
+  return { movesWhole: true };
+}
+
+// LEGACY(nested-first-row-piece): no longer called, see planNestedTableStart.
 function nestedTableMovesWhole(element, getBottom, floater) {
   if (this._DOM.getElementTagName(element) !== 'TABLE') return false;
   if (this.isNotBreakable(element) || !this.isSplitIntoParts(element)) return false;
