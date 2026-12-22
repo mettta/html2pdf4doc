@@ -30,10 +30,9 @@ class Test(BaseCase):
         #   Cases 03 and 04 are cases 01 and 02 in a grid row. Cases 05 and
         #   06 check the other side of the edge in a grid row: a box that is
         #   cut has no bottom edge at the cut, so its first piece holds lines
-        #   up to the end of the room (they come from 2060_grid, cases 20
-        #   and 22). They check the result, not one rule: on a build that
-        #   keeps the bottom padding of the cut box, the first piece still
-        #   keeps its height, so they pass there too.
+        #   up to the end of the room. They check the result, not one
+        #   rule: on a build that keeps the bottom padding of the cut box,
+        #   the first piece still keeps its height, so they pass there too.
         #   The cases are made by test/end2end/generators/gen_table_grid_cell_container_end.py.
 
     def assert_no_page_overflow(self):

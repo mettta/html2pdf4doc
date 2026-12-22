@@ -285,8 +285,7 @@ CASES['C5'] = dict(
     scrollbar for it, which makes the part taller than its room, so the
     parts of a grid do not scroll.
     Expected: r1-r12 on page 1, r13-r24 on page 2, r25-r30 on page 3, as in
-    case B1, and no part of the grid has a scrollbar.
-    It comes from 2060_grid, case 24.''',
+    case B1, and no part of the grid has a scrollbar.''',
     style=f'''
   .grid.scrolls {{
     overflow: auto;
@@ -320,8 +319,7 @@ CASES['C6'] = dict(
     set height would hold the padding and the border, and the cells would
     be {ROW - 2 * BOXED - 2 * BORDER}px tall.
     Expected: row r1 is {ROW}px tall, and the rows go as in case B1:
-    r1-r12 on page 1.
-    It comes from 2060_grid, case 26.''',
+    r1-r12 on page 1.''',
     style=f'''
   .grid > .boxed {{
     box-sizing: content-box;

@@ -69,9 +69,8 @@ BODY_STYLE = '''  body {
 '''
 
 # ==== The page of the tables split into parts ====================================
-# * Groups 2120_table_tfoot, 2130_table_rowspan_groups and
-# * 2098_split_label_height: tables with collapsed borders, rows of one
-# * line of 18px, and a TFOOT of 100px.
+# * Groups 2120_table_tfoot and 2130_table_rowspan_groups: tables with
+# * collapsed borders, rows of one line of 18px, and a TFOOT of 100px.
 
 TABLE_PARTS_STYLE = '''  table {
     width: 100%;

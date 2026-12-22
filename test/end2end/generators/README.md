@@ -60,7 +60,7 @@ usage line at the top of such a generator describes it.
 - The parts of the HTML that several generators share are in
   `common.py`: the head of every fixture with the mark that it is
   generated, the rule for the body, and the whole page of the groups that
-  are built on the same page (2096, 2097 and 2098; 2088 and 2092). A
+  are built on the same page (2120 and 2130; 2335 and 2345). A
   generator takes them from there by import, never from the source or the
   fixtures of another generator. After a change to `common.py`, run every
   generator that imports it and check `git diff`.
@@ -80,7 +80,6 @@ usage line at the top of such a generator describes it.
 | gen_grid_cell_margins.py | 2000_splitters/2240_grid_cell_margins |
 | gen_table_tfoot.py | 2000_splitters/2120_table_tfoot |
 | gen_table_rowspan_groups.py | 2000_splitters/2130_table_rowspan_groups |
-| gen_split_label_height.py | 2000_splitters/2098_split_label_height |
 | gen_table_grid_row_part_room.py | 2000_splitters/2300_table_grid_row_part_room |
 | gen_grid_row_gap_at_cut.py | 2000_splitters/2210_grid_row_gap_at_cut |
 | gen_grid_row_edge.py | 2000_splitters/2220_grid_row_edge |
