@@ -352,3 +352,18 @@ class Test(BaseCase):
         assert events == expected, events
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert issues == expected, issues
+
+    def test_17(self):
+        # * A very tall no-hanging title would stay alone on the next page
+        # * too: the text after it would not start under it there either.
+        # * Moving it gives nothing, so it stays on page 1 under the UID
+        # * field, the text goes to page 2 as usual, and the user is warned.
+        # * The build that moves the title gives 3 pages: the UID field
+        # * alone on page 1, the title alone on page 2, the text on page 3.
+        self.helper.open_case(path_to_this_test_file_folder, '17')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="uid"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        self.helper.assert_layout_issue_recorded('noHangingRowMayStayAlone', count=1)

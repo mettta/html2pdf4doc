@@ -23,6 +23,8 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #   and 11 fail on a build where the slicer is asked to fit the row in any
 #   room, case 10 on a build that does not reduce the image beyond the
 #   usual limit.
+#   Case 12 checks that a no-hanging row that would stay alone on the next
+#   page too does not move. It fails on a build that moves it.
 #   The cases are made by test/end2end/generators/gen_table_no_hanging.py.
 
 SUMMARIZE_ISSUE = "i => ({ kind: i.kind, testId: i.elementTestId, page: i.page })"
@@ -139,6 +141,20 @@ class Test(BaseCase):
         # * alone.
         self.helper.open_case(path_to_this_test_file_folder, '11')
         self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('title'), 1)
+        self.helper.assert_element_on_the_page(tid('p1'), 2)
+        self.helper.assert_layout_issue_recorded('noHangingRowMayStayAlone', count=1)
+        self.assert_no_overflow()
+
+    def test_12(self):
+        # * A tall no-hanging row would stay alone on the next page too: the
+        # * row after it would not start under it there either. Moving it
+        # * gives nothing, so it stays on page 1 with the rows above it, the
+        # * row after it goes to page 2 as usual, and the user is warned.
+        self.helper.open_case(path_to_this_test_file_folder, '12')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(tid('r2'), 1)
         self.helper.assert_element_on_the_page(tid('title'), 1)
         self.helper.assert_element_on_the_page(tid('p1'), 2)
         self.helper.assert_layout_issue_recorded('noHangingRowMayStayAlone', count=1)

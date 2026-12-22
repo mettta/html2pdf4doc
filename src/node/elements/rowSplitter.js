@@ -676,13 +676,16 @@ export default class RowSplitter {
   // * starts the window (step 4), the block is reduced to fit: moving on
   // * would give it no more room.
   // *
-  // * When the no-hanging rows have moved (step 2 or 3) and the row then
-  // * moves alone anyway (the last case of step 4), the moved rows form
-  // * a part of their own. The page layout places grid parts by their size,
-  // * and this part still fits where it was, so it stays there.
-  // * The result is the same as if the rows had not moved.
-  // * TODO(no-hanging-table): a part of a table has signposts, which the
-  // * rows had no room for where they were. Not checked yet.
+  // * Steps 2 and 3 move no-hanging rows to keep the last of them from
+  // * staying alone. Sometimes it would stay alone anyway: on the next page
+  // * the row after it would not start under it either, even with step 4
+  // * (see _rowStartsUnderMovedNoHangingRow). Then moving it gives nothing
+  // * and only costs room: the page it leaves would end with an empty space.
+  // * In this case the no-hanging rows do not move: they are laid out as
+  // * usual rows, the row after them goes on as usual, and the user is
+  // * warned that the no-hanging row may stay alone, as in the last case of
+  // * step 4. The usual layout may be the better one: the no-hanging row
+  // * stays on this page, where it fits.
   // *
   // * The decision is made before slicing, because slices are sized
   // * for the window they are cut for. If the rows moved after slicing,
@@ -693,7 +696,8 @@ export default class RowSplitter {
   // * or null when the row is sliced as usual.
   // * rowRoom: what the element needs to plan the row in _fitRowStart with
   // * the same room as its cut (a table gives it, a grid builds it itself).
-  _placeRowAfterNoHangingRows({ evaluation, firstPieceRoom, splitStartRowIndexes, budget, rowRoom }) {
+  // * minRowSpace: the least piece of the row (the same as for budget).
+  _placeRowAfterNoHangingRows({ evaluation, firstPieceRoom, splitStartRowIndexes, budget, rowRoom, minRowSpace }) {
     const { rowIndex, row } = evaluation;
     const rows = this._currentRows;
     const currentPartStart = this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0);
@@ -713,6 +717,13 @@ export default class RowSplitter {
     }
 
     const keepsSize = this._getCellsOfRow(row).some(cell => this._node.isNoScaleBlock(cell));
+
+    // * The last no-hanging row would stay alone on the next page too:
+    // * it does not move (see the note above).
+    if (!this._rowStartsUnderMovedNoHangingRow({ evaluation, firstPieceRoom, rowRoom, minRowSpace })) {
+      this._reportNoHangingRowMayStayAlone(rowIndex);
+      return null;
+    }
 
     // * 2. Move the no-hanging rows with the row.
     const pageStartIndex = keepsSize ? null : this._findNoHangingPageStart(rowIndex, splitStartRowIndexes);
@@ -747,14 +758,58 @@ export default class RowSplitter {
     // * This happens only when the no-hanging rows take almost the whole
     // * page: under them there is no room even for the start of the row
     // * after them. Then nothing better can be done here.
+    this._reportNoHangingRowMayStayAlone(rowIndex);
+    return null;
+  }
+
+  /**
+   * Whether moving can keep the last no-hanging row from staying alone:
+   * whether the row after it would start under it if the no-hanging row
+   * started a part on the next page. That is the most room the row can get
+   * under it, as step 3 gives it at last. The row is asked as in step 4,
+   * with any reduction of the element it starts with. Only the plan is
+   * asked: nothing is reduced.
+   * The window of the first piece of a row is the window of its part, from
+   * the top of the row, with the room the element adds for the edges there
+   * (firstPieceRoom). That room does not depend on where the window ends,
+   * so the window under the moved row is firstPieceRoom moved by the
+   * difference between the two ends of the window.
+   */
+  _rowStartsUnderMovedNoHangingRow({ evaluation, firstPieceRoom, rowRoom, minRowSpace }) {
+    const noHangingIndex = evaluation.rowIndex - 1;
+    const window = firstPieceRoom + this._getSplitBottomOfPartAt(noHangingIndex) - this._currentSplitBottom;
+    // * Less room than the least piece of the row: the slicer is not asked
+    // * (see step 1).
+    if (!(window >= minRowSpace)) {
+      return false;
+    }
+    return this._fitRowStart(evaluation, window, { minReductionRatio: 0, isBestWindow: true, rowRoom, planOnly: true })
+      .startsInWindow;
+  }
+
+  /**
+   * The bottom of the window of a part that would start at the row, as
+   * _startPartAt sets it. Row 0 starts the part of the element that moves
+   * whole, before any other part has started.
+   */
+  _getSplitBottomOfPartAt(index) {
+    const top = this._getRowTop(this._currentRows[index], this._currentElement);
+    if (index === 0 && !this._currentSplitStarts?.length) {
+      return top + this._getRoomOfPartThatMovesWhole();
+    }
+    return top + this._currentPageFullPartHeight + this._getExtraTopRoomOfPartAt(index);
+  }
+
+  // * The row after a no-hanging row does not start under it, here or on
+  // * the next page: the no-hanging row may stay alone on its page.
+  _reportNoHangingRowMayStayAlone(rowIndex) {
     // LEGACY(issue-with-record): the journal got its own record:
     // this._record(DECISION.noHangingRowMayStayAlone, { row: rows[rowIndex - 1], level: 'warning' });
     this._reportIssue({
       kind: LAYOUT_ISSUE.noHangingRowMayStayAlone,
       message: `A no-hanging ${this._elementKind} row may stay alone on a page: the row after it does not fit under it even reduced.`,
-      row: rows[rowIndex - 1],
+      row: this._currentRows[rowIndex - 1],
     });
-    return null;
   }
 
   _findNoHangingPageStart(rowIndex, splitStartRowIndexes) {

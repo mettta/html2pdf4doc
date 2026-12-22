@@ -50,6 +50,17 @@ placed by the same steps in a table and in a grid:
    usual, with a warning. If that does
    not help, the no-hanging row may stay alone, with a warning.
 
+Steps 2 and 3 move no-hanging rows only when this keeps the last of them
+from staying alone. Sometimes it would stay alone anyway: even at the top
+of the next page, the row after it would not start under it (step 4 would
+fail there). For example, a very tall title leaves less than two lines
+under it on any page. Then moving it gives nothing and costs room: the
+page it leaves would end with an empty space, and the document would take
+one more page. In this case the no-hanging rows do not move. They are laid
+out as usual rows, the row after them goes on as usual, and the user is
+warned that the no-hanging row may stay alone. The usual layout is often
+the better one: the no-hanging row stays on its page, where it fits.
+
 When the first row of a table or a grid is no-hanging and the row after
 it moves on, the whole table or grid moves to the next page, if it starts
 below the top of its page.

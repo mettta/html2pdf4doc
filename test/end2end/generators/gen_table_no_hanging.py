@@ -205,6 +205,22 @@ CASES = {
     Expected: row 1 on page 1; line 1 of row 2 on page 2; a layout issue
     noHangingRowMayStayAlone on page 1.
     Grid case: 2270_grid_no_hanging case 16.'''),
+    '12': dict(
+        title='A marked TR that would stay alone on the next page too: it does not move',
+        body=table(plain(1, 2) + [row(3, block('title', 430), 'Title row', tr_cls='nh'),
+                                  row(4, lines(1, 10), 'Text row')] + plain(5, 6)),
+        comment='''
+    Rows 1-2 (40px), then row 3, a no-hanging TR with a block of 430px
+    (a very tall title), then row 4 with lines 1-10 of 20px. Rows 1-3 fit
+    on page 1 (470px of 476px), and under row 3 there are 6px, too little
+    for the start of row 4. On page 2, under row 3, there would be
+    500 - 24 - 430 - 24 = 22px: less than two lines too. So row 3 would
+    stay alone on page 2 as well, and moving it gives nothing: it would
+    only leave page 1 almost empty and take one more page. Row 3 does not
+    move: it stays on page 1, row 4 goes to page 2 as usual, and the user
+    is warned that the no-hanging row may stay alone.
+    Expected: rows 1-3 on page 1; line 1 of row 4 on page 2; 2 pages;
+    a layout issue noHangingRowMayStayAlone on page 1.'''),
 }
 
 if __name__ == '__main__':

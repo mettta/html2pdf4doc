@@ -718,6 +718,7 @@ export default class Grid extends RowSplitter {
       firstPieceRoom: evaluation.firstPieceRoom,
       splitStartRowIndexes,
       budget,
+      minRowSpace: minMeaningfulRowSpace,
     });
     if (placedIndex != null) {
       this.logGroupEnd('[grid.split] cut a row that does not fit');
@@ -764,7 +765,7 @@ export default class Grid extends RowSplitter {
   // * asked here and then moves, as in steps 2 and 3 of
   // * _placeRowAfterNoHangingRows, is cut for its new window with nothing
   // * left from the question.
-  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow } = {}) {
+  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, planOnly } = {}) {
     const { row, rowIndex, cellStyles } = evaluation;
     const shells = this._getGridShellHeights(row, cellStyles);
     const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
@@ -775,6 +776,11 @@ export default class Grid extends RowSplitter {
       { minReductionRatio, isBestWindow },
     ) || {};
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
+    // * With planOnly, only the answer is needed (see
+    // * _rowStartsUnderMovedNoHangingRow): nothing is reduced.
+    if (planOnly) {
+      return { startsInWindow, fitsWhole: false };
+    }
     if (startsInWindow) {
       this._applyFirstPieceReductions(row, reductions);
       // LEGACY(probe-tail-reductions): all the planned reductions, also of the

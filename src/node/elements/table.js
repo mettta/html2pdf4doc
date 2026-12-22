@@ -1166,6 +1166,7 @@ export default class Table extends RowSplitter {
         splitStartRowIndexes,
         budget,
         rowRoom: { startsPartHeight, fullPageHeight, lastPartExtra },
+        minRowSpace: minMeaningfulRowSpace,
       })
       : null;
     if (placedIndex != null) {
@@ -1238,7 +1239,7 @@ export default class Table extends RowSplitter {
         || this._getCellsOfRow(row).some(cell => this._node.isNoHanging(cell)));
   }
 
-  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, rowRoom } = {}) {
+  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, rowRoom, planOnly } = {}) {
     // * Asks the slicer whether the first piece of the row fits in a window
     // * of the given height, without cutting the row, as _fitRowStart in
     // * grid.js does (see there for the details).
@@ -1265,6 +1266,11 @@ export default class Table extends RowSplitter {
     // const startsPartHeight = evaluation.rowIndex === 0 ? this._getRoomOfPartThatMovesWhole() : this._currentFullPartHeight;
     // ... { first: windowHeight, startsPart: startsPartHeight } ...
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
+    // * With planOnly, only the answer is needed (see
+    // * _rowStartsUnderMovedNoHangingRow): nothing is reduced.
+    if (planOnly) {
+      return { startsInWindow, fitsWhole: false };
+    }
     if (startsInWindow) {
       this._applyFirstPieceReductions(row, reductions);
       // LEGACY(probe-tail-reductions): all the planned reductions, also of the
