@@ -60,6 +60,12 @@ decides how the element is placed (`getAtomicType` in
   the page it moves to is it reduced to fit there. At the top of a page
   it is reduced where it stands, as a sized block is.
 
+A block of any of these types that is the last child of a wrapper with
+a bottom padding or border gets the room above them, on the page where it
+stands and on the page it moves to: the wrapper ends right after the
+block, so its bottom edge is on the same page, under the block. An image
+is placed by the same rule.
+
 The types are checked in this order. If an element was reduced and its
 wrapper still takes more height in the layout than it was given, the
 library cannot place the element: it replaces the element with a note and

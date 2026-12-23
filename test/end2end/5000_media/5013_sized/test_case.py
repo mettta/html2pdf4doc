@@ -122,6 +122,23 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(BLOCK, 490, 500)
         self.helper.assert_element_on_the_page(AFTER, 2)
 
+    def test_30(self):
+        # * The bottom padding of the wrapper ends on the page of the block,
+        # * under it: the block is reduced to the room above the padding.
+        self.helper.open_case(path_to_this_test_file_folder, '30')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 450, 460)
+
+    def test_31(self):
+        # * The same on the page the block moves to.
+        self.helper.open_case(path_to_this_test_file_folder, '31')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 450, 460)
+
     def test_07(self):
         self.helper.open_case(path_to_this_test_file_folder, '07')
         self.helper.assert_html2pdf4doc_success()

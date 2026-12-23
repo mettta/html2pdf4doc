@@ -153,6 +153,24 @@ CASES = {
            '\n  .block {\n    height: 700px;\n  }',
            f'  <div data-testid="wrapper">\n    <div class="block" data-testid="block">{lines(10)}</div>\n'
            '    <p>The paragraph in the wrapper after the block.</p>\n  </div>\n'),
+    '30': ('Block taller than a page, last in a wrapper with a bottom padding', '''
+    The block of case 28 at the start of the document is the last child of
+    a wrapper with a bottom padding of 40px. The padding ends right after
+    the block, on its page, so the block gets the room above it: it is
+    reduced to 500 - 40 = 460px on page 1.
+    Expected: the block on page 1, about 460px; nothing goes past the
+    bottom of a page.''',
+           '\n  .block {\n    height: 700px;\n  }',
+           f'  <div data-testid="wrapper" style="padding-bottom: 40px">\n'
+           f'    <div class="block" data-testid="block">{lines(10)}</div>\n  </div>\n'),
+    '31': ('Block taller than a page moves to a new page, last in a wrapper with a bottom padding', '''
+    The wrapper of case 30 after a pusher: the block moves to page 2, and
+    there it gets the room above the padding of the wrapper: 460px.
+    Expected: the block on page 2, about 460px; nothing goes past the
+    bottom of a page.''',
+           '\n  .block {\n    height: 700px;\n  }',
+           pusher(100) + f'  <div data-testid="wrapper" style="padding-bottom: 40px">\n'
+           f'    <div class="block" data-testid="block">{lines(10)}</div>\n  </div>\n'),
     '07': ('Block with a minimum height taller than a page', '''
     A block with min-height: 700px and five lines of text, which are lower
     than that: the minimum height holds the size of the block.
