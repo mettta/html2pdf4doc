@@ -582,6 +582,53 @@ CASES['C8'] = dict(
     body=table(30, caption=True) + closer(),
 )
 
+END_FRAME = 20   # the bottom padding of the table in cases C10 and C11
+# * With the signposts off, a part that ends at a cut has the whole page
+# * for rows: 12 rows. The last part draws the frame under its last row:
+# * 12 rows and the frame fit exactly.
+END_PART_ROWS = (PAGE - END_FRAME) // ROW   # 12
+END_ROWS = 2 * END_PART_ROWS                # 24
+END_FRAME_STYLE = f'''
+  table {{
+    padding: 0 0 {END_FRAME}px;
+  }}'''
+
+CASES['C10'] = dict(
+    title='The last row and the bottom frame of the table fit exactly',
+    comment=f'''
+    The last row of a table ends the table, and the part where it ends
+    draws the bottom frame of the table under it: the last row fits only
+    with the frame. The other rows end at cuts, where a part has no frame.
+    A table of {END_ROWS} rows with a bottom padding of {END_FRAME}px and the
+    signposts off. The first part ends at a cut and has the whole page:
+    rows r1-r{END_PART_ROWS} ({END_PART_ROWS * ROW}px). The last part has the
+    rows r{END_PART_ROWS + 1}-r{END_ROWS} ({END_PART_ROWS * ROW}px) and the
+    padding under them: {END_PART_ROWS * ROW} + {END_FRAME} = {PAGE}px, they fit
+    exactly.
+    The signposts are off on purpose: with them on, the last part has
+    the room of the bottom signpost it does not draw ({SIGNPOST}px), and a
+    frame lower than that fits there, so the case would check nothing.
+    Expected: r1-r{END_PART_ROWS} on page 1, r{END_PART_ROWS + 1}-r{END_ROWS} on page 2.
+    This is the edge of case C11. Case D9 is the same for the last piece
+    of a row that is cut.''',
+    signposts=False,
+    style=END_FRAME_STYLE,
+    body=table(END_ROWS) + closer(),
+)
+
+CASES['C11'] = dict(
+    title='The bottom frame of the table under the last row does not fit',
+    comment=f'''
+    The table of case C10 with the last row 1px taller: {ROW + 1}px. Row
+    r{END_ROWS} fits on page 2 by itself, but the padding under it
+    ({END_FRAME}px) does not, so it starts page 3, with the padding under it
+    there.
+    Expected: r{END_PART_ROWS + 1}-r{END_ROWS - 1} on page 2, r{END_ROWS} on page 3.''',
+    signposts=False,
+    style=END_FRAME_STYLE,
+    body=table(END_ROWS, last_row=ROW + 1) + closer(),
+)
+
 # ---- D. A split through a row -------------------------------------------------
 
 

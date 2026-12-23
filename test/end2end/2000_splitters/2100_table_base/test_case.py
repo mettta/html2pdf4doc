@@ -244,6 +244,18 @@ class Test(BaseCase):
         for page in (1, 2, 3):
             self.helper.assert_element_on_the_page('//*[@data-testid="caption"]', page, page)
 
+    def test_C10(self):
+        # The last row of the table fits with the bottom frame of the table
+        # under it: r13-r24 and the frame fill page 2 exactly.
+        self.open_table_case('C10', 3)
+        self.rows_on_pages({1: (1, 12), 2: (13, 24)})
+
+    def test_C11(self):
+        # The last row fits by itself, the bottom frame under it does not:
+        # the row goes to page 3, where the table ends with its frame.
+        self.open_table_case('C11', 3)
+        self.rows_on_pages({1: (1, 12), 2: (13, 23), 3: (24, 24)})
+
     # ---- D. A split through a row ------------------------------------------------
 
     def test_D1(self):
