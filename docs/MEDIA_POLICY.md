@@ -38,7 +38,10 @@ decides how the element is placed (`getAtomicType` in
   content: the block is placed whole, whatever it holds, even an image. It
   may hold text, so it is never reduced into the space left on a page: it
   moves on, and it is reduced as a whole only when it is taller or wider
-  than a page, to fit one page, keeping its proportions;
+  than a page, to fit one page, keeping its proportions. When it already
+  stands at the top of a page, for example as the first block of the
+  document, it has all the room it could get: it is reduced there, and
+  does not leave the page empty;
 - `media`: an image or a similar element, which cannot be cut by its
   nature (see below);
 - `box`: an empty block with a set height (see below). The library would
@@ -54,7 +57,8 @@ decides how the element is placed (`getAtomicType` in
   yet: a formula, a short table inside a table cell, an element of a form,
   an inline-block. Its text must stay readable, so it is never reduced into
   the space left on a page: it moves on, and only when it is taller than
-  the page it moves to is it reduced to fit there.
+  the page it moves to is it reduced to fit there. At the top of a page
+  it is reduced where it stands, as a sized block is.
 
 The types are checked in this order. If an element was reduced and its
 wrapper still takes more height in the layout than it was given, the

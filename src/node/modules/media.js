@@ -125,7 +125,12 @@ export function resolveReplacedElement(element, { prefer = 'self' } = {}) {
  *   a block lower than about 5/8 of the window (0.5 / 0.8);
  * - the space is at least half of the full window (if the kind of block
  *   allows it). Moving the block on would leave that space empty, and
- *   a smaller block is better than a half-empty page.
+ *   a smaller block is better than a half-empty page;
+ * - it keeps all the height it would have otherwise, whatever its kind:
+ *   moving it on gives it no more room. This is the case of a block taller
+ *   than a page at the top of a page, for example the first block of the
+ *   document. A kind that keeps only more than its minRatio (1 for a sized
+ *   block) would move such a block on, and leave its page empty.
  * The parameters depend on the kind of block (_blockReductionParams).
  *
  * A block that must keep its size (isNoScaleBlock) is reduced here only by
@@ -186,7 +191,8 @@ export function canReduceBlockIntoSpace({ space, height, fullWindow, width, full
   const heightOtherwise = Math.min(height * widthScale, fullWindow > 0 ? fullWindow : Infinity);
   const keepsEnough = space / heightOtherwise > ratioLimit;
   const getsHalfPage = params.halfPage && fullWindow > 0 && space >= fullWindow / 2;
-  return keepsEnough || getsHalfPage;
+  const getsAllItCould = space >= heightOtherwise;
+  return keepsEnough || getsHalfPage || getsAllItCould;
 }
 
 // * Elements of a form. They cannot be split, and the library has no way

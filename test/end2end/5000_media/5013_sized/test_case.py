@@ -100,6 +100,28 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(BLOCK, 2)
         self.helper.assert_element_height_between(BLOCK, 490, 500)
 
+    def test_28(self):
+        # * A block at the start of the document gets all the room of a page
+        # * on page 1: it is reduced there, and page 1 is not left empty.
+        self.helper.open_case(path_to_this_test_file_folder, '28')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 490, 500)
+        self.helper.assert_element_on_the_page(AFTER, 2)
+
+    def test_29(self):
+        # * The same when the block is the first child of a wrapper at the
+        # * start of the document.
+        self.helper.open_case(path_to_this_test_file_folder, '29')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 490, 500)
+        self.helper.assert_element_on_the_page(AFTER, 2)
+
     def test_07(self):
         self.helper.open_case(path_to_this_test_file_folder, '07')
         self.helper.assert_html2pdf4doc_success()

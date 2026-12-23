@@ -132,6 +132,27 @@ CASES = {
     a whole to fit the page.''',
            '\n  .block {\n    height: 700px;\n  }',
            pusher(100) + f'  <div class="block" data-testid="block">{lines(10)}</div>\n'),
+    '28': ('Block with a set height taller than a page at the start of the document', '''
+    The block of case 06 is the first element of the document: it starts
+    page 1, and it gets all the room of a page there. Moving it to page 2
+    would give it no more room, and page 1 would stay empty, so it is
+    reduced on page 1.
+    Expected: the block on page 1, reduced as a whole to fit the page;
+    nothing goes past the bottom of a page; the paragraph after it on
+    page 2.''',
+           '\n  .block {\n    height: 700px;\n  }',
+           f'  <div class="block" data-testid="block">{lines(10)}</div>\n'),
+    '29': ('Block with a set height taller than a page first in a wrapper at the start', '''
+    The block of case 28 is the first child of a wrapper with no height of
+    its own, and the wrapper is the first element of the document. The
+    wrapper is laid out by its children, and the block starts page 1 in
+    it, as in case 28.
+    Expected: the block on page 1, reduced as a whole to fit the page;
+    nothing goes past the bottom of a page; the paragraphs after it on
+    page 2.''',
+           '\n  .block {\n    height: 700px;\n  }',
+           f'  <div data-testid="wrapper">\n    <div class="block" data-testid="block">{lines(10)}</div>\n'
+           '    <p>The paragraph in the wrapper after the block.</p>\n  </div>\n'),
     '07': ('Block with a minimum height taller than a page', '''
     A block with min-height: 700px and five lines of text, which are lower
     than that: the minimum height holds the size of the block.
