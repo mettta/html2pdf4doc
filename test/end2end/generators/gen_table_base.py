@@ -629,6 +629,46 @@ CASES['C11'] = dict(
     body=table(END_ROWS, last_row=ROW + 1) + closer(),
 )
 
+TAIL_ROWS = 12
+TAIL = PAGE - TAIL_ROWS * ROW   # 20: the bottom padding of the wrapper in case C12
+
+
+def tail_wrapper(padding):
+    return (f'  <div data-testid="wrapper" style="padding-bottom: {padding}px">\n'
+            + table(TAIL_ROWS) + '  </div>\n')
+
+
+CASES['C12'] = dict(
+    title='A table that is the last child of a wrapper with a bottom padding: they fit exactly',
+    comment=f'''
+    A table is the last child of a wrapper, and the wrapper ends right after
+    it with a bottom padding. The padding stands below the last part of the
+    table, on its page, as the bottom frame of the table does: the last
+    part keeps room for it.
+    A table of {TAIL_ROWS} rows ({TAIL_ROWS * ROW}px) in a wrapper with a bottom
+    padding of {TAIL}px: {TAIL_ROWS * ROW} + {TAIL} = {PAGE}px, they fit on page 1
+    exactly, and the table is not split.
+    Expected: r1-r{TAIL_ROWS} on page 1, the wrapper ends on page 1, the
+    element after it starts page 2.
+    This is the edge of case C13.''',
+    body=tail_wrapper(TAIL) + closer(),
+)
+
+CASES['C13'] = dict(
+    title='A table that is the last child of a wrapper with a bottom padding: 1px more',
+    comment=f'''
+    The table of case C12 in a wrapper with a bottom padding 1px taller:
+    {TAIL + 1}px. The table and the padding do not fit on page 1 together, so
+    the table is split: the first part ends at a cut, with the bottom
+    signpost, and holds rows r1-r{(PAGE - SIGNPOST) // ROW}. The last part,
+    row r{TAIL_ROWS}, and the padding go to page 2.
+    Expected: r1-r{(PAGE - SIGNPOST) // ROW} on page 1, r{TAIL_ROWS} on page 2,
+    the wrapper ends on page 2. Before the table kept room for the padding,
+    it was not split, page 1 was left empty, and the table and the padding
+    went past the bottom of page 2.''',
+    body=tail_wrapper(TAIL + 1) + closer(),
+)
+
 # ---- D. A split through a row -------------------------------------------------
 
 

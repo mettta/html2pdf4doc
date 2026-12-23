@@ -1167,6 +1167,13 @@ export default class Pages {
 
     //! currentParentBottomEdge is refreshed right before, so descendants see live parent boundaries.
     const currentBlockBottom = currentParentBottomEdge ?? currentElementBottom;
+    // * The last child of its parents has their bottom edges below it, such
+    // * as the bottom padding of a wrapper: they end on the page where the
+    // * element ends. A table or a grid keeps room for them under its last
+    // * part, as for its own bottom frame (see getSplitChildren).
+    const tailBelow = currentParentBottomEdge === undefined
+      ? 0
+      : Math.max(0, currentParentBottomEdge - currentElementBottom);
 
     this._debug._parseNode && console.log('[_parseNode]', {currentBlockBottom, currentParentBottomEdge, currentElementBottom});
     if (
@@ -1643,7 +1650,7 @@ export default class Pages {
         this.pages.at(-1).pageBottom,
         this._referenceHeight,
         this._root,
-        { firstFullPageHeight: roomUnderElementsBefore, withPauses: true },
+        { firstFullPageHeight: roomUnderElementsBefore, tailBelow, withPauses: true },
       );
       this._debug._parseNode && console.log(
         'try to break it and loop the children:', children

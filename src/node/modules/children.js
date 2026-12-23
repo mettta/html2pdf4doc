@@ -212,7 +212,10 @@ export function isSplitIntoParts(node, nodeComputedStyle = this._DOM.getComputed
  *        Known types (tables, pre, complex text) invoke specific split functions.
  *        A table and a grid also take firstFullPageHeight: the room they get on
  *        the next page if they move there whole, under the elements that move
- *        with them (see _currentFullPartHeight in rowSplitter.js).
+ *        with them (see _currentFullPartHeight in rowSplitter.js), and
+ *        tailBelow: the height of the bottom edges of the parents that stand
+ *        below the element when it is their last child, such as the bottom
+ *        padding of a wrapper. Its last part must leave room for them.
  *        With withPauses, a table and a grid are split with pauses between
  *        their rows, for the progress of the layout (see splitWithPauses in
  *        rowSplitter.js), and their children come as a promise: the caller
@@ -226,7 +229,7 @@ export function isSplitIntoParts(node, nodeComputedStyle = this._DOM.getComputed
 /**
  * @this {Node}
  */
-export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { firstFullPageHeight, withPauses = false } = {}) {
+export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { firstFullPageHeight, tailBelow, withPauses = false } = {}) {
 
   let children = [];
 
@@ -265,7 +268,7 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { 
   // FIXME the order of checks
   if (this.isTableNode(node, nodeComputedStyle)) {
     _isDebug(this) && console.info('💚 TABLE', node);
-    const params = [node, firstPageBottom, fullPageHeight, root, nodeComputedStyle, { firstFullPageHeight }];
+    const params = [node, firstPageBottom, fullPageHeight, root, nodeComputedStyle, { firstFullPageHeight, tailBelow }];
     children = withPauses
       ? this._table.splitWithPauses(...params).then(parts => parts || [])
       : this._table.split(...params) || [];
@@ -306,7 +309,7 @@ export function getSplitChildren(node, firstPageBottom, fullPageHeight, root, { 
     // ***** it is expected that the current element is either block or actually
     // ***** behaves as a block element in the flow thanks to its content.
     _isDebug(this) && console.info('💜 GRID');
-    const params = [node, firstPageBottom, fullPageHeight, root, undefined, { firstFullPageHeight }];
+    const params = [node, firstPageBottom, fullPageHeight, root, undefined, { firstFullPageHeight, tailBelow }];
     children = withPauses
       ? this._grid.splitWithPauses(...params).then(parts => parts || [])
       : this._grid.split(...params) || [];

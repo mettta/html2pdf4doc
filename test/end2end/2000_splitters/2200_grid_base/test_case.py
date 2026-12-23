@@ -156,6 +156,19 @@ class Test(BaseCase):
         self.open_grid_case('C7', 4)
         self.rows_on_pages({1: (1, 11), 2: (12, 23), 3: (24, 34), 4: (35, 35)})
 
+    def test_C8(self):
+        # The grid and the bottom padding of the wrapper it ends fit on
+        # page 1 exactly: the grid is not split.
+        self.open_grid_case('C8', 2)
+        self.rows_on_pages({1: (1, 12)})
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
+
+    def test_C9(self):
+        # The padding of the wrapper does not fit under the grid: the grid
+        # is split, and its last part keeps room for the padding.
+        self.open_grid_case('C9', 2)
+        self.rows_on_pages({1: (1, 11), 2: (12, 12)})
+
     # ---- D. A split through a row ------------------------------------------------
 
     def test_D1(self):

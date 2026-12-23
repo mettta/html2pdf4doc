@@ -38,9 +38,12 @@ export default class Grid extends RowSplitter {
    *   the next page if it moves there whole: a page under the elements that
    *   move with it, such as the title of the block it is in (see
    *   _currentFullPartHeight in rowSplitter.js). A whole page by default.
+   * @param {number} [options.tailBelow] - the bottom edges of the parents
+   *   below the grid, when it is their last child (see getSplitChildren).
+   *   Its last part keeps room for them, as for its bottom edge.
    */
   // * Called through split or splitWithPauses (see rowSplitter.js).
-  *_splitSteps(gridNode, pageBottom, fullPageHeight, root, computedStyle, { firstFullPageHeight } = {}) {
+  *_splitSteps(gridNode, pageBottom, fullPageHeight, root, computedStyle, { firstFullPageHeight, tailBelow = 0 } = {}) {
     this._resetCurrent();
 
     // Flow outline (the same as for simple tables):
@@ -285,7 +288,10 @@ export default class Grid extends RowSplitter {
       this._node.getBottom(gridNode, gridNode) - this._getRowBottom(currentRows.at(-1), gridNode));
     const rowGap = this._getRowGap(gridNode, nodeComputedStyle);
     this._currentRowGap = rowGap;
-    this._currentRowsBottomShell = rowsBottomShell;
+    // * The parents of the grid that end right after it, when it is their
+    // * last child, stand below its last row too, on the page of its last
+    // * part: their bottom edges are counted with the bottom edge of the grid.
+    this._currentRowsBottomShell = rowsBottomShell + Math.max(0, tailBelow || 0);
     const partShell = rowsTop + rowGap;
     const firstPartHeight = pageBottom
       - nodeTop

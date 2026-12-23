@@ -372,6 +372,16 @@ pieces where the row goes on get the room of a whole page
 (`nextPartsHeight`), and a part that starts with the row gets the room
 under the row gap above it.
 
+A table or a grid may be the last child of a wrapper that ends right after
+it with its own bottom edge, such as a padding (and the bottom margin of
+the table inside such a wrapper). These edges stand below the last part of
+the element, on its page, as its own bottom frame does. The pages give
+their height to the splitter (`tailBelow` in `getSplitChildren`), and the
+last part keeps room for it: in a table it is counted with the bottom frame
+(`_getEndBelowRows`), in a grid with its bottom edge. Without it the
+splitter found that the element fits, the pages did not, and the element
+moved to the next page whole and went past its bottom.
+
 The bottom margin of the last element of the document is always removed
 (`_findLastFlowElement` in pages.js): it separates the content from
 nothing, and it could push the end of the content past the bottom of the

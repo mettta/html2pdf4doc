@@ -33,9 +33,12 @@ export default class Table extends RowSplitter {
    * @param {number} [options.firstFullPageHeight] - the room the table gets on
    *   the next page if it moves there whole, under the elements that move with
    *   it (see _currentFullPartHeight in rowSplitter.js). A whole page by default.
+   * @param {number} [options.tailBelow] - the bottom edges of the parents
+   *   below the table, when it is their last child (see getSplitChildren).
+   *   Its last part keeps room for them, as for its bottom frame.
    */
   // * Called through split or splitWithPauses (see rowSplitter.js).
-  *_splitSteps(_table, _pageBottom, _fullPageHeight, _root, computedStyle, { firstFullPageHeight } = {}) {
+  *_splitSteps(_table, _pageBottom, _fullPageHeight, _root, computedStyle, { firstFullPageHeight, tailBelow = 0 } = {}) {
     // * Paginate a <table> into print-sized parts.
     // * - Clones caption/thead/colgroup into each non-final part; keeps tfoot only in the final part.
     // * - Adds continuation signposts above/below parts per configuration.
@@ -45,6 +48,7 @@ export default class Table extends RowSplitter {
     this._currentFirstFullPageHeight = Number.isFinite(firstFullPageHeight)
       ? Math.min(_fullPageHeight, firstFullPageHeight)
       : _fullPageHeight;
+    this._currentTailBelow = Math.max(0, tailBelow || 0);
     const splits = yield* this._splitCurrentTable();
     this._resetCurrent();
     return splits;
@@ -95,6 +99,8 @@ export default class Table extends RowSplitter {
     this._currentFirstFullPageHeight = undefined;
     this._currentTableTfootHeight = undefined;
     this._currentTableFrameBottom = undefined;
+    // * The bottom edges of the parents below the table (see _splitSteps).
+    this._currentTailBelow = undefined;
     // * The row each piece of a cut row comes from (see _startPartAtPieceOfCutRow).
     this._currentPieceSources = undefined;
     // * The space under the THEAD of the parts that start with a piece of
@@ -429,10 +435,11 @@ export default class Table extends RowSplitter {
     // * the window of a part (see _collectCurrentTableMetrics), it is the last
     // * row of the list and takes its own room.
     // * The last part also ends the table, so it draws the bottom frame:
-    // * the room it gets back is the signpost less the frame.
+    // * the room it gets back is the signpost less what stands below the
+    // * last row (see _getEndBelowRows).
     const extraCapacity = this._node.calculateFinalPartReclaimedHeight({
       signpostHeight: this._signpostHeight,
-    }) - (this._currentTableFrameBottom || 0);
+    }) - this._getEndBelowRows();
 
     // Stage 4: the last row fits in the room the missing bottom signpost
     // gives back. It stays whole in this part, which becomes the last one.
@@ -1775,7 +1782,16 @@ export default class Table extends RowSplitter {
   // * other rows end at cuts, where a part has no frame.
   _getExtraBottomRoomOfRow(rowIndex) {
     const isLastRow = rowIndex === (this._currentRows?.length ?? 0) - 1;
-    return isLastRow ? -(this._currentTableFrameBottom || 0) : 0;
+    return isLastRow ? -this._getEndBelowRows() : 0;
+  }
+
+  // * What stands below the last row in the last part, besides the spacing
+  // * that every part has: the bottom frame of the table, and the bottom
+  // * edges of the parents when the table is their last child
+  // * (_currentTailBelow). Such a parent ends right after the table, on the
+  // * page of its last part.
+  _getEndBelowRows() {
+    return (this._currentTableFrameBottom || 0) + (this._currentTailBelow || 0);
   }
 
   _getSplitStepsState() {

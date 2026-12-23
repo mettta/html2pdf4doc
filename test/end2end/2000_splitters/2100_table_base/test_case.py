@@ -256,6 +256,20 @@ class Test(BaseCase):
         self.open_table_case('C11', 3)
         self.rows_on_pages({1: (1, 12), 2: (13, 23), 3: (24, 24)})
 
+    def test_C12(self):
+        # The table and the bottom padding of the wrapper it ends fit on
+        # page 1 exactly: the table is not split.
+        self.open_table_case('C12', 2)
+        self.rows_on_pages({1: (1, 12)})
+        self.helper.assert_element_on_the_page('//*[@data-testid="closer"]', 2)
+        self.signposts([], [])
+
+    def test_C13(self):
+        # The padding of the wrapper does not fit under the table: the
+        # table is split, and its last part keeps room for the padding.
+        self.open_table_case('C13', 2)
+        self.rows_on_pages({1: (1, 11), 2: (12, 12)})
+
     # ---- D. A split through a row ------------------------------------------------
 
     def test_D1(self):
