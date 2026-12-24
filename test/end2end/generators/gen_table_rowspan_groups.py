@@ -27,6 +27,27 @@ def table(rows, tfoot=False):
             + '  </table>')
 
 
+def overlapping_table():
+    """Case 08: a table of three columns, where the ROWSPAN of row 7 (first
+    column) covers row 8, and the ROWSPAN of row 8 (second column) covers
+    row 9. Each other row has three cells of its own."""
+    def text(i):
+        return '<br>'.join(f'<span data-testid="r{i}-line-{k}">Row {i}, line {k}</span>' for k in range(1, 4))
+    rows = []
+    for i in range(1, 11):
+        if i == 7:
+            rows.append(f'      <tr><td rowspan="2" data-testid="span-7">Span</td><td>Row 7</td><td>{text(7)}</td></tr>')
+        elif i == 8:
+            rows.append(f'      <tr><td rowspan="2" data-testid="span-8">Span</td><td>{text(8)}</td></tr>')
+        elif i == 9:
+            rows.append(f'      <tr><td>Row 9</td><td>{text(9)}</td></tr>')
+        else:
+            rows.append(f'      <tr><td>Row {i}</td><td>Row {i}</td><td>{text(i)}</td></tr>')
+    return ('  <table data-testid="table">\n'
+            '    <thead><tr><th>Name</th><th>Kind</th><th>Value</th></tr></thead>\n'
+            '    <tbody>\n' + '\n'.join(rows) + '\n    </tbody>\n  </table>')
+
+
 cases = {
     '01': ('A page break inside a ROWSPAN group', '''
     10 rows of 3 lines; row 8 has a cell with rowspan=2 that covers row 9.
@@ -75,6 +96,16 @@ cases = {
     part must not start inside the group: rows 8 to 10 go to page 2 whole.
     Expected: 2 pages; row 7 on page 1; rows 8, 9 and 10 on page 2.''',
      table([row(i, span=0 if i == 8 else None, first_cell=(i < 8)) for i in range(1, 11)])),
+    '08': ('A page break inside two ROWSPAN groups that overlap', '''
+    10 rows of 3 lines in three columns. Row 7 has a cell with rowspan=2
+    that covers row 8, and row 8 has a cell with rowspan=2 in the next
+    column that covers row 9. The two groups share row 8, so rows 7 to 9
+    are one group: a part that starts at row 8 would cut the cell of row 7,
+    and a part that starts at row 9 would cut the cell of row 8.
+    Page 1 has room for 8 rows, as in case 01: the page break falls at
+    row 9, inside the second group.
+    Expected: 2 pages; row 6 on page 1; rows 7, 8 and 9 on page 2.''',
+     overlapping_table()),
 }
 
 for name, (title, comment, body) in cases.items():

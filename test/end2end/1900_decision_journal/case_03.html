@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Journal of decisions: blocks reduced in the pieces of a row</title>
+  <link rel="stylesheet" href="../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    src="../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .table td {
+    border: 1px solid #006;
+    padding: 4px 8px;
+    vertical-align: top;
+  }
+</style>
+
+<body>
+  <!--
+    One table cell with two blocks of 480px that cannot be cut, each after
+    six paragraphs. The row is cut into three pieces.
+    On page 1, more than half of the page is left under the first six
+    paragraphs: block 1 is reduced into that space and ends the first
+    piece of the row. On page 2, the same happens to block 2 under the next
+    six paragraphs: it ends the second piece. The paragraphs after it go
+    to page 3.
+    The journal of decisions has a record for each reduced block, with the
+    height it is reduced to and whether it is in the first piece of the
+    row: block 1 is, block 2 is not.
+    Expected: block 1 on page 1 and block 2 on page 2, both reduced;
+    paragraph 13 on page 3; two blockReducedInRow records for row 1, in
+    this order, the first one in the first piece.
+  -->
+  <table class="table" data-testid="table">
+    <tr><td>
+      <p data-testid="p-1">Paragraph 1.</p>
+      <p data-testid="p-2">Paragraph 2.</p>
+      <p data-testid="p-3">Paragraph 3.</p>
+      <p data-testid="p-4">Paragraph 4.</p>
+      <p data-testid="p-5">Paragraph 5.</p>
+      <p data-testid="p-6">Paragraph 6.</p>
+      <div data-testid="block-1" filler="blue" style="width: 200px; height: 480px"></div>
+      <p data-testid="p-7">Paragraph 7.</p>
+      <p data-testid="p-8">Paragraph 8.</p>
+      <p data-testid="p-9">Paragraph 9.</p>
+      <p data-testid="p-10">Paragraph 10.</p>
+      <p data-testid="p-11">Paragraph 11.</p>
+      <p data-testid="p-12">Paragraph 12.</p>
+      <div data-testid="block-2" filler="blue" style="width: 200px; height: 480px"></div>
+      <p data-testid="p-13">Paragraph 13.</p>
+      <p data-testid="p-14">Paragraph 14.</p>
+    </td></tr>
+  </table>
+  <div data-testid="closer">Closer</div>
+</body>
+
+</html>

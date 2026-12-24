@@ -54,6 +54,20 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('r8-line-1'), 2)
         self.helper.assert_element_on_the_page(tid('r10-line-1'), 2)
 
+    def test_08(self):
+        # * Two groups share row 8: the ROWSPAN of row 7 covers row 8, and
+        # * the ROWSPAN of row 8 covers row 9. They are one group of rows 7
+        # * to 9, and it moves whole. Counted as two groups, the part would
+        # * start at row 9 and cut the cell of row 8.
+        self.helper.open_case(path_to_this_test_file_folder, '08')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_printed_pages(2)
+        self.helper.assert_element_on_the_page(tid('r6-line-3'), 1)
+        self.helper.assert_element_on_the_page(tid('span-7'), 2)
+        self.helper.assert_element_on_the_page(tid('span-8'), 2)
+        self.helper.assert_element_on_the_page(tid('r9-line-1'), 2)
+
     def test_02(self):
         # * A tall row of the group is not cut: the group moves whole.
         self.helper.open_case(path_to_this_test_file_folder, '02')

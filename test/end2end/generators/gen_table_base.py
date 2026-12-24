@@ -582,6 +582,93 @@ CASES['C8'] = dict(
     body=table(30, caption=True) + closer(),
 )
 
+END_FRAME = 20   # the bottom padding of the table in cases C10 and C11
+# * With the signposts off, a part that ends at a cut has the whole page
+# * for rows: 12 rows. The last part draws the frame under its last row:
+# * 12 rows and the frame fit exactly.
+END_PART_ROWS = (PAGE - END_FRAME) // ROW   # 12
+END_ROWS = 2 * END_PART_ROWS                # 24
+END_FRAME_STYLE = f'''
+  table {{
+    padding: 0 0 {END_FRAME}px;
+  }}'''
+
+CASES['C10'] = dict(
+    title='The last row and the bottom frame of the table fit exactly',
+    comment=f'''
+    The last row of a table ends the table, and the part where it ends
+    draws the bottom frame of the table under it: the last row fits only
+    with the frame. The other rows end at cuts, where a part has no frame.
+    A table of {END_ROWS} rows with a bottom padding of {END_FRAME}px and the
+    signposts off. The first part ends at a cut and has the whole page:
+    rows r1-r{END_PART_ROWS} ({END_PART_ROWS * ROW}px). The last part has the
+    rows r{END_PART_ROWS + 1}-r{END_ROWS} ({END_PART_ROWS * ROW}px) and the
+    padding under them: {END_PART_ROWS * ROW} + {END_FRAME} = {PAGE}px, they fit
+    exactly.
+    The signposts are off on purpose: with them on, the last part has
+    the room of the bottom signpost it does not draw ({SIGNPOST}px), and a
+    frame lower than that fits there, so the case would check nothing.
+    Expected: r1-r{END_PART_ROWS} on page 1, r{END_PART_ROWS + 1}-r{END_ROWS} on page 2.
+    This is the edge of case C11. Case D9 is the same for the last piece
+    of a row that is cut.''',
+    signposts=False,
+    style=END_FRAME_STYLE,
+    body=table(END_ROWS) + closer(),
+)
+
+CASES['C11'] = dict(
+    title='The bottom frame of the table under the last row does not fit',
+    comment=f'''
+    The table of case C10 with the last row 1px taller: {ROW + 1}px. Row
+    r{END_ROWS} fits on page 2 by itself, but the padding under it
+    ({END_FRAME}px) does not, so it starts page 3, with the padding under it
+    there.
+    Expected: r{END_PART_ROWS + 1}-r{END_ROWS - 1} on page 2, r{END_ROWS} on page 3.''',
+    signposts=False,
+    style=END_FRAME_STYLE,
+    body=table(END_ROWS, last_row=ROW + 1) + closer(),
+)
+
+TAIL_ROWS = 12
+TAIL = PAGE - TAIL_ROWS * ROW   # 20: the bottom padding of the wrapper in case C12
+
+
+def tail_wrapper(padding):
+    return (f'  <div data-testid="wrapper" style="padding-bottom: {padding}px">\n'
+            + table(TAIL_ROWS) + '  </div>\n')
+
+
+CASES['C12'] = dict(
+    title='A table that is the last child of a wrapper with a bottom padding: they fit exactly',
+    comment=f'''
+    A table is the last child of a wrapper, and the wrapper ends right after
+    it with a bottom padding. The padding stands below the last part of the
+    table, on its page, as the bottom frame of the table does: the last
+    part keeps room for it.
+    A table of {TAIL_ROWS} rows ({TAIL_ROWS * ROW}px) in a wrapper with a bottom
+    padding of {TAIL}px: {TAIL_ROWS * ROW} + {TAIL} = {PAGE}px, they fit on page 1
+    exactly, and the table is not split.
+    Expected: r1-r{TAIL_ROWS} on page 1, the wrapper ends on page 1, the
+    element after it starts page 2.
+    This is the edge of case C13.''',
+    body=tail_wrapper(TAIL) + closer(),
+)
+
+CASES['C13'] = dict(
+    title='A table that is the last child of a wrapper with a bottom padding: 1px more',
+    comment=f'''
+    The table of case C12 in a wrapper with a bottom padding 1px taller:
+    {TAIL + 1}px. The table and the padding do not fit on page 1 together, so
+    the table is split: the first part ends at a cut, with the bottom
+    signpost, and holds rows r1-r{(PAGE - SIGNPOST) // ROW}. The last part,
+    row r{TAIL_ROWS}, and the padding go to page 2.
+    Expected: r1-r{(PAGE - SIGNPOST) // ROW} on page 1, r{TAIL_ROWS} on page 2,
+    the wrapper ends on page 2. Before the table kept room for the padding,
+    it was not split, page 1 was left empty, and the table and the padding
+    went past the bottom of page 2.''',
+    body=tail_wrapper(TAIL + 1) + closer(),
+)
+
 # ---- D. A split through a row -------------------------------------------------
 
 

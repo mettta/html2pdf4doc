@@ -43,6 +43,10 @@ import { runSteps, runStepsWithPauses } from '../../utils/steps.js';
  *   below the row, when the part ends at this row (0 by default). It may be
  *   less than 0: then the edge below this row takes more.
  */
+// * The message for an element whose set height is reduced to the room of
+// * a part (see _fitSetHeightsToParts).
+const SET_HEIGHT_REDUCED_MESSAGE = 'The set height of a cell of a table or a grid is more than a printed page can hold. The height is reduced so that the cell fits on the page, or removed when the content of the row is taller than the page.';
+
 export default class RowSplitter {
   /**
    * @param {Object} params
@@ -447,11 +451,11 @@ export default class RowSplitter {
    * that count by 2, 3, 4, 6 or 12 work), 12 rows of a grid. A row that had
    * siblings before it, or after it, keeps at least one, so that
    * `:first-child` and `:last-child` stay as in the element.
-   * A part may be split again, as the first part of an element that moves
-   * to the next page with the title above it. Its hidden elements are not
-   * rows (see getTableEntries and the cells of a grid), and they are counted
-   * in the places of its rows (see _rememberPlaces), so they are put again
-   * by the same rule.
+   * A part may be split again: the first part of an element that moves to
+   * the next page whole stays where the element stood, and the pages lay it
+   * out there again. Its hidden elements are not rows (see getTableEntries
+   * and the cells of a grid), and they are counted in the places of its
+   * rows (see _rememberPlaces), so they are put again by the same rule.
    *
    * @param {Object} params
    * @param {{ container: HTMLElement, first: HTMLElement, last: HTMLElement }[]} params.parts
@@ -622,6 +626,135 @@ export default class RowSplitter {
     return room + this._getExtraBottomRoomOfRow(rowIndex);
   }
 
+  // ===== Set heights taller than a part =====
+
+  /**
+   * Fits the set heights of the rows to the room of the parts, before the
+   * split. A row, or a cell of it, may have a set height (a height, a
+   * minimum height or the attribute height) that makes the row taller than
+   * the most room it can get: the room of a part that starts with it
+   * (see _getMostRoomOfRow). Such a row cannot be placed as it is: it would
+   * be reduced or go past the bottom of its page. So the set height is
+   * reduced: the row gets a share of that room (_setHeightPartShare, half
+   * of it). A whole part would leave the row alone on its page, with the
+   * rows around it pushed away; a share keeps it tall, as its author made
+   * it, and lets the rows around it stand on the same page. A row set this
+   * tall for its design, with no content, keeps its look and does not
+   * vanish. The share is a plain constant, so that no layout has to be
+   * computed for it.
+   * This is safe for the content: a set height of a cell is only its least
+   * height, and content that is taller than the new height makes the row
+   * taller by itself; then the row is cut by its content, as any other.
+   * Such a row, held by its content above the room of a part, loses its
+   * set heights instead: each piece of a cut row is a copy of the row with
+   * the same styles, and a set height would hold every piece at that
+   * height, also the last, short one. Which of the two holds the row is
+   * found by trying: the set heights are reduced first, and a row that is
+   * still taller than its room is held by its content.
+   * The user is told about each element whose height is changed.
+   * The rows are read first and written after, and the rows that are
+   * changed are measured once more, so the layout is made twice at most.
+   */
+  _fitSetHeightsToParts() {
+    const rows = this._currentRows || [];
+    const changes = [];
+    rows.forEach((row, index) => {
+      const elements = this._getSetHeightElementsOfRow(row)
+        .filter(element => this._node.hasSetHeightValue(element));
+      if (!elements.length) return;
+      const room = this._getMostRoomOfRow(index);
+      const { top, bottom } = this._getRowBounds(row, this._currentElement);
+      if (!(bottom - top > room)) return;
+      // * The row gets a share of the room (see above).
+      const excess = bottom - top - room * this._node._setHeightPartShare;
+      changes.push({
+        row,
+        room,
+        elements: elements.map(element => ({
+          element,
+          height: Math.max(0, (parseFloat(this._DOM.getComputedStyle(element).height) || 0) - excess),
+        })),
+      });
+    });
+    if (!changes.length) return;
+    changes.forEach(({ elements }) => elements.forEach(({ element, height }) => {
+      this._DOM.removeAttribute(element, '[height]');
+      this._DOM.setStyles(element, {
+        'height': [`${height}px`, 'important'],
+        'min-height': ['0', 'important'],
+      });
+    }));
+    // * A row still taller than its room is held by its content: its set
+    // * heights are removed (see above).
+    const heldByContent = changes.filter(({ row, room }) => {
+      const { top, bottom } = this._getRowBounds(row, this._currentElement);
+      return bottom - top > room + 0.5;
+    });
+    heldByContent.forEach(({ elements }) => elements.forEach(({ element }) => {
+      this._DOM.setStyles(element, {
+        'height': ['auto', 'important'],
+        'min-height': ['auto', 'important'],
+      });
+    }));
+    changes.forEach(({ elements }) => elements.forEach(({ element }) => {
+      this._node._context?.layoutIssues.report({
+        kind: LAYOUT_ISSUE.cellHeightReleased,
+        message: SET_HEIGHT_REDUCED_MESSAGE,
+        element,
+      });
+    }));
+    this._debug._ && console.log('set heights fitted to the parts', { changes, heldByContent });
+  }
+
+  /**
+   * The most room a row can get: the room of a part that starts with it on
+   * a page, with the edges of that part above and below the row. Row 0
+   * starts the part of the element that moves to the next page whole.
+   * The last row of the element ends the last part, which may have more or
+   * less room (see _getExtraRoomOfLastPartForRow).
+   */
+  _getMostRoomOfRow(index) {
+    const room = index === 0
+      ? this._getRoomOfPartThatMovesWhole()
+      : this._currentPageFullPartHeight + this._getExtraTopRoomOfPartAt(index);
+    return room + this._getExtraBottomRoomOfRow(index) + this._getExtraRoomOfLastPartForRow(index);
+  }
+
+  // * Hooks of the element for the set heights: the elements of a row that
+  // * may have a set height, and the room the last part gives the row more
+  // * than a part with both edges (none by default).
+  _getSetHeightElementsOfRow(row) {
+    return this._getCellsOfRow(row);
+  }
+
+  _getExtraRoomOfLastPartForRow(index) {
+    return 0;
+  }
+
+  // ===== A row in a small room =====
+
+  /**
+   * When the room left is less than the least piece of the row (two lines
+   * in each cell, see paginationCalculateRowSplitBudget), the row is not
+   * cut there: such a piece would be a small part torn off the row, and it
+   * would read as a part cut off too early. This rule is for a piece of
+   * the row only. A row that fits in the room whole is not torn: for
+   * example a row of an image that fits there reduced by the rules of
+   * media (see canReduceBlockIntoSpace). Such a row stays in the room.
+   * The slicer is asked for a plan of the whole row in its window (the room
+   * up to the bottom of the part, with the edge the part has below the
+   * row, tailWindowHeight). The plan is taken only when it has no cut; then
+   * the reductions of the plan are applied, and the row is measured again.
+   * Otherwise nothing is changed, and the row moves on as before.
+   * Asked only for a room smaller than the least piece of the row, that is
+   * at most once for a row at the bottom of a page.
+   *
+   * @returns {boolean} true when the row now fits in the room whole
+   */
+  _fitRowWholeIntoSmallRoom(evaluation, rowRoom) {
+    return this._fitRowStart(evaluation, evaluation.tailWindowHeight, { rowRoom, wholeOnly: true }).fitsWhole;
+  }
+
   // ===== No-hanging rows =====
 
   // * A no-hanging row (for example, a field label or a heading) introduces
@@ -643,9 +776,10 @@ export default class RowSplitter {
   // *    (see canReduceBlockIntoSpace).
   // *    The slicer is asked only when the window has room for the least
   // *    piece of the row (two lines of text in a grid, _minGridRowContentLines;
-  // *    _getMinRowHeight in a table). A smaller window is too little for any
-  // *    content: the row goes on, and nothing is reduced into it, not even
-  // *    an image.
+  // *    _getMinRowHeight in a table). A smaller window is too little for
+  // *    a piece of the row: nothing is cut or reduced into it, not even an
+  // *    image. Only a row that fits there whole stays, and it is placed
+  // *    before this rule is asked (see _fitRowWholeIntoSmallRoom).
   // * 2. The no-hanging rows can move: the whole chain of them moves
   // *    to the next page, and the split loop measures the chain and the row
   // *    again in the new window. There the chain starts the window,
@@ -676,13 +810,16 @@ export default class RowSplitter {
   // * starts the window (step 4), the block is reduced to fit: moving on
   // * would give it no more room.
   // *
-  // * When the no-hanging rows have moved (step 2 or 3) and the row then
-  // * moves alone anyway (the last case of step 4), the moved rows form
-  // * a part of their own. The page layout places grid parts by their size,
-  // * and this part still fits where it was, so it stays there.
-  // * The result is the same as if the rows had not moved.
-  // * TODO(no-hanging-table): a part of a table has signposts, which the
-  // * rows had no room for where they were. Not checked yet.
+  // * Steps 2 and 3 move no-hanging rows to keep the last of them from
+  // * staying alone. Sometimes it would stay alone anyway: on the next page
+  // * the row after it would not start under it either, even with step 4
+  // * (see _rowStartsUnderMovedNoHangingRow). Then moving it gives nothing
+  // * and only costs room: the page it leaves would end with an empty space.
+  // * In this case the no-hanging rows do not move: they are laid out as
+  // * usual rows, the row after them goes on as usual, and the user is
+  // * warned that the no-hanging row may stay alone, as in the last case of
+  // * step 4. The usual layout may be the better one: the no-hanging row
+  // * stays on this page, where it fits.
   // *
   // * The decision is made before slicing, because slices are sized
   // * for the window they are cut for. If the rows moved after slicing,
@@ -693,7 +830,8 @@ export default class RowSplitter {
   // * or null when the row is sliced as usual.
   // * rowRoom: what the element needs to plan the row in _fitRowStart with
   // * the same room as its cut (a table gives it, a grid builds it itself).
-  _placeRowAfterNoHangingRows({ evaluation, firstPieceRoom, splitStartRowIndexes, budget, rowRoom }) {
+  // * minRowSpace: the least piece of the row (the same as for budget).
+  _placeRowAfterNoHangingRows({ evaluation, firstPieceRoom, splitStartRowIndexes, budget, rowRoom, minRowSpace }) {
     const { rowIndex, row } = evaluation;
     const rows = this._currentRows;
     const currentPartStart = this._getPartStartOfRow(rowIndex, splitStartRowIndexes, 0);
@@ -713,6 +851,13 @@ export default class RowSplitter {
     }
 
     const keepsSize = this._getCellsOfRow(row).some(cell => this._node.isNoScaleBlock(cell));
+
+    // * The last no-hanging row would stay alone on the next page too:
+    // * it does not move (see the note above).
+    if (!this._rowStartsUnderMovedNoHangingRow({ evaluation, firstPieceRoom, rowRoom, minRowSpace })) {
+      this._reportNoHangingRowMayStayAlone(rowIndex);
+      return null;
+    }
 
     // * 2. Move the no-hanging rows with the row.
     const pageStartIndex = keepsSize ? null : this._findNoHangingPageStart(rowIndex, splitStartRowIndexes);
@@ -747,14 +892,58 @@ export default class RowSplitter {
     // * This happens only when the no-hanging rows take almost the whole
     // * page: under them there is no room even for the start of the row
     // * after them. Then nothing better can be done here.
+    this._reportNoHangingRowMayStayAlone(rowIndex);
+    return null;
+  }
+
+  /**
+   * Whether moving can keep the last no-hanging row from staying alone:
+   * whether the row after it would start under it if the no-hanging row
+   * started a part on the next page. That is the most room the row can get
+   * under it, as step 3 gives it at last. The row is asked as in step 4,
+   * with any reduction of the element it starts with. Only the plan is
+   * asked: nothing is reduced.
+   * The window of the first piece of a row is the window of its part, from
+   * the top of the row, with the room the element adds for the edges there
+   * (firstPieceRoom). That room does not depend on where the window ends,
+   * so the window under the moved row is firstPieceRoom moved by the
+   * difference between the two ends of the window.
+   */
+  _rowStartsUnderMovedNoHangingRow({ evaluation, firstPieceRoom, rowRoom, minRowSpace }) {
+    const noHangingIndex = evaluation.rowIndex - 1;
+    const window = firstPieceRoom + this._getSplitBottomOfPartAt(noHangingIndex) - this._currentSplitBottom;
+    // * Less room than the least piece of the row: the slicer is not asked
+    // * (see step 1).
+    if (!(window >= minRowSpace)) {
+      return false;
+    }
+    return this._fitRowStart(evaluation, window, { minReductionRatio: 0, isBestWindow: true, rowRoom, planOnly: true })
+      .startsInWindow;
+  }
+
+  /**
+   * The bottom of the window of a part that would start at the row, as
+   * _startPartAt sets it. Row 0 starts the part of the element that moves
+   * whole, before any other part has started.
+   */
+  _getSplitBottomOfPartAt(index) {
+    const top = this._getRowTop(this._currentRows[index], this._currentElement);
+    if (index === 0 && !this._currentSplitStarts?.length) {
+      return top + this._getRoomOfPartThatMovesWhole();
+    }
+    return top + this._currentPageFullPartHeight + this._getExtraTopRoomOfPartAt(index);
+  }
+
+  // * The row after a no-hanging row does not start under it, here or on
+  // * the next page: the no-hanging row may stay alone on its page.
+  _reportNoHangingRowMayStayAlone(rowIndex) {
     // LEGACY(issue-with-record): the journal got its own record:
     // this._record(DECISION.noHangingRowMayStayAlone, { row: rows[rowIndex - 1], level: 'warning' });
     this._reportIssue({
       kind: LAYOUT_ISSUE.noHangingRowMayStayAlone,
       message: `A no-hanging ${this._elementKind} row may stay alone on a page: the row after it does not fit under it even reduced.`,
-      row: rows[rowIndex - 1],
+      row: this._currentRows[rowIndex - 1],
     });
-    return null;
   }
 
   _findNoHangingPageStart(rowIndex, splitStartRowIndexes) {

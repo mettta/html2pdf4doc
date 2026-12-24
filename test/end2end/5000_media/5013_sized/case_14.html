@@ -60,8 +60,10 @@
 <body>
   <!--
     An item of a grid, 700px tall by a stylesheet, with five lines of text.
-    Expected: the height of the item is removed, and the grid stays on
-    page 1 at the size of its content.
+    No part can hold this height: it is reduced to half of the room of
+    a part (250px), which is more than the text needs.
+    Expected: the grid stays on page 1, the item 250px tall; the user is
+    told about the item.
   -->
   <div data-testid="pusher" filler style="height: 100px"></div>
   <div class="grid" data-testid="block"><div class="tall" data-testid="item"><p>Line 1 of the text.</p><p>Line 2 of the text.</p><p>Line 3 of the text.</p><p>Line 4 of the text.</p><p>Line 5 of the text.</p></div><div>Second item.</div></div>

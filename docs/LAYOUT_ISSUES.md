@@ -52,7 +52,7 @@ split again after it moves. The user gets it once.
 | `unsupportedGridLayout` | The layout of a grid is not supported yet: the grid is laid out as one block (see [UNSUPPORTED.md](UNSUPPORTED.md)). | no |
 | `unsupportedCellLayout` | A cell that is itself a table or a grid is not split yet: it is laid out as one block. | no |
 | `unsupportedElementReplaced` | A long table inside a table cell, or a long grid inside a grid, is replaced with a note. The page of the issue is the page of the note. | no |
-| `cellHeightReleased` | A cell is set taller than a page, and its set height is removed. | no |
+| `cellHeightReleased` | The set height of a row or a cell is more than the room of a part: it is reduced to half of that room, or removed when the content of the row is taller than the room. | no |
 | `pageBreakInRowIgnored` | A page break inside a row of a table or a grid is not followed (see [PAGE_BREAKS.md](PAGE_BREAKS.md)). | no |
 | `tablePartReducedForSignpost`, `bottomSignpostDoesNotFit` | A table part with its bottom signpost came out taller than planned: the part is reduced, or the signpost does not fit. | no |
 | `pageOverflow` | The content goes past the bottom of a page (found by the validator). | the effect |

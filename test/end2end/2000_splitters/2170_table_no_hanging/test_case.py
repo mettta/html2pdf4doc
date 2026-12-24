@@ -16,6 +16,17 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 #   the page. Case 07 checks that the rule changes nothing in such a row,
 #   also in its later parts: the layout is the one of case 08, the same
 #   table without the mark.
+#   Cases 09-11 are the cases of the grid group where the room under the
+#   no-hanging rows is too small (grid cases 14-16): the rule is shared,
+#   and these cases check the parts of it that a table has of its own:
+#   the least piece of a row and the start of a row in a cell. Case 09
+#   (a whole row of an image fits in the small room, reduced) fails on the
+#   build where a row is never reduced into a room smaller than its least
+#   piece; cases 11 and 13 (a row that would be cut there) fail on a build
+#   where the slicer is asked to fit the row in any room; case 10 fails on
+#   a build that does not reduce the image beyond the usual limit.
+#   Case 12 checks that a no-hanging row that would stay alone on the next
+#   page too does not move. It fails on a build that moves it.
 #   The cases are made by test/end2end/generators/gen_table_no_hanging.py.
 
 SUMMARIZE_ISSUE = "i => ({ kind: i.kind, testId: i.elementTestId, page: i.page })"
@@ -99,3 +110,74 @@ class Test(BaseCase):
         marked = self.layout('07')
         plain = self.layout('08')
         assert marked == plain, (marked, plain)
+
+    def test_09(self):
+        # * Under the chain of no-hanging rows there is less room than the
+        # * least piece of a row, so the row is not cut there. But the whole
+        # * row, an image, fits there reduced within the usual limit: nothing
+        # * is torn off the row, so it stays, and no row of the chain moves.
+        self.helper.open_case(path_to_this_test_file_folder, '09')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('r22'), 1)
+        self.helper.assert_element_on_the_page(tid('image'), 1)
+        self.helper.assert_element_attribute_contains(tid('image'), 'style', 'scale(')
+        self.assert_no_overflow()
+        # LEGACY(small-room-whole-row): nothing was reduced into a room
+        # smaller than the least piece of a row, also when the whole row fit
+        # there: row 22 went to page 2 with the image, which kept 44px. Case
+        # 13 keeps this for a row that would have to be cut.
+        # self.helper.assert_element_on_the_page(tid('r21'), 1)
+        # self.helper.assert_element_on_the_page(tid('r22'), 2)
+        # self.helper.assert_element_on_the_page(tid('image'), 2)
+        # self.helper.assert_element_height_between(tid('image'), 43.5, 44.5)
+
+    def test_10(self):
+        # * A tall no-hanging first row leaves little room for the image
+        # * after it, and there is nothing above it to break at: the image is
+        # * reduced beyond the usual limit and stays under it, with a warning.
+        self.helper.open_case(path_to_this_test_file_folder, '10')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('title'), 1)
+        self.helper.assert_element_on_the_page(tid('image'), 1)
+        self.helper.assert_element_attribute_contains(tid('image'), 'style', 'scale(')
+        self.helper.assert_layout_issue_recorded('rowReducedBeyondLimitAfterNoHanging', count=1)
+        self.assert_no_overflow()
+
+    def test_11(self):
+        # * A very tall no-hanging first row leaves less than two lines for
+        # * the text after it, and text is not reduced: the text moves to
+        # * page 2 alone, with a warning that the no-hanging row may stay
+        # * alone.
+        self.helper.open_case(path_to_this_test_file_folder, '11')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('title'), 1)
+        self.helper.assert_element_on_the_page(tid('p1'), 2)
+        self.helper.assert_layout_issue_recorded('noHangingRowMayStayAlone', count=1)
+        self.assert_no_overflow()
+
+    def test_12(self):
+        # * A tall no-hanging row would stay alone on the next page too: the
+        # * row after it would not start under it there either. Moving it
+        # * gives nothing, so it stays on page 1 with the rows above it, the
+        # * row after it goes to page 2 as usual, and the user is warned.
+        self.helper.open_case(path_to_this_test_file_folder, '12')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(tid('r2'), 1)
+        self.helper.assert_element_on_the_page(tid('title'), 1)
+        self.helper.assert_element_on_the_page(tid('p1'), 2)
+        self.helper.assert_layout_issue_recorded('noHangingRowMayStayAlone', count=1)
+        self.assert_no_overflow()
+
+    def test_13(self):
+        # * Case 09 with text after the image: the row does not fit in the
+        # * small room whole and would have to be cut there, so nothing is
+        # * reduced into it: the last no-hanging row moves to page 2 with
+        # * the row, and the image keeps its size.
+        self.helper.open_case(path_to_this_test_file_folder, '13')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('r21'), 1)
+        self.helper.assert_element_on_the_page(tid('r22'), 2)
+        self.helper.assert_element_on_the_page(tid('image'), 2)
+        self.helper.assert_element_height_between(tid('image'), 43.5, 44.5)
+        self.assert_no_overflow()

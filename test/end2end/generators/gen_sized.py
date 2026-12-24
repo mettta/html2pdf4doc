@@ -132,6 +132,45 @@ CASES = {
     a whole to fit the page.''',
            '\n  .block {\n    height: 700px;\n  }',
            pusher(100) + f'  <div class="block" data-testid="block">{lines(10)}</div>\n'),
+    '28': ('Block with a set height taller than a page at the start of the document', '''
+    The block of case 06 is the first element of the document: it starts
+    page 1, and it gets all the room of a page there. Moving it to page 2
+    would give it no more room, and page 1 would stay empty, so it is
+    reduced on page 1.
+    Expected: the block on page 1, reduced as a whole to fit the page;
+    nothing goes past the bottom of a page; the paragraph after it on
+    page 2.''',
+           '\n  .block {\n    height: 700px;\n  }',
+           f'  <div class="block" data-testid="block">{lines(10)}</div>\n'),
+    '29': ('Block with a set height taller than a page first in a wrapper at the start', '''
+    The block of case 28 is the first child of a wrapper with no height of
+    its own, and the wrapper is the first element of the document. The
+    wrapper is laid out by its children, and the block starts page 1 in
+    it, as in case 28.
+    Expected: the block on page 1, reduced as a whole to fit the page;
+    nothing goes past the bottom of a page; the paragraphs after it on
+    page 2.''',
+           '\n  .block {\n    height: 700px;\n  }',
+           f'  <div data-testid="wrapper">\n    <div class="block" data-testid="block">{lines(10)}</div>\n'
+           '    <p>The paragraph in the wrapper after the block.</p>\n  </div>\n'),
+    '30': ('Block taller than a page, last in a wrapper with a bottom padding', '''
+    The block of case 28 at the start of the document is the last child of
+    a wrapper with a bottom padding of 40px. The padding ends right after
+    the block, on its page, so the block gets the room above it: it is
+    reduced to 500 - 40 = 460px on page 1.
+    Expected: the block on page 1, about 460px; nothing goes past the
+    bottom of a page.''',
+           '\n  .block {\n    height: 700px;\n  }',
+           f'  <div data-testid="wrapper" style="padding-bottom: 40px">\n'
+           f'    <div class="block" data-testid="block">{lines(10)}</div>\n  </div>\n'),
+    '31': ('Block taller than a page moves to a new page, last in a wrapper with a bottom padding', '''
+    The wrapper of case 30 after a pusher: the block moves to page 2, and
+    there it gets the room above the padding of the wrapper: 460px.
+    Expected: the block on page 2, about 460px; nothing goes past the
+    bottom of a page.''',
+           '\n  .block {\n    height: 700px;\n  }',
+           pusher(100) + f'  <div data-testid="wrapper" style="padding-bottom: 40px">\n'
+           f'    <div class="block" data-testid="block">{lines(10)}</div>\n  </div>\n'),
     '07': ('Block with a minimum height taller than a page', '''
     A block with min-height: 700px and five lines of text, which are lower
     than that: the minimum height holds the size of the block.
@@ -196,26 +235,106 @@ CASES = {
                          f'<div class="block" data-testid="block">{lines(4)}</div></td></tr></table>\n'),
     '12': ('Table cell with a set height taller than a page', '''
     A table cell 700px tall by a stylesheet, with an image of 300px. A cell
-    is a part of a table and cannot be placed on its own, and such a height
-    means nothing on a printed page.
-    Expected: the height of the cell is removed, and the row with the image
-    stays on page 1 at the size of its content.''',
+    is a part of a table and cannot be reduced on its own, and no part can
+    hold this height. The set height is reduced to half of the room of
+    a part (about 250px). The image is taller than that, so it holds the
+    row by itself: a set height of a cell is only its least height. The
+    table is not an image: the cell with a set height on the way to the
+    image is laid out by the table, and the image is not reduced.
+    Expected: the table stays on page 1 at the height of the image, which
+    keeps its size of 300px; the user is told about the cell.''',
            TABLE_CSS + '\n  td.tall {\n    height: 700px;\n  }',
            pusher(100) + '  <table data-testid="block"><tr><td class="tall">'
                          '<img data-testid="image" src="../assets/star600.png" width="300" height="300" alt="star"></td></tr></table>\n'),
     '13': ('Table cell with a height attribute taller than a page', '''
     The same cell with the height set by the old attribute height="700".
-    Expected: the height of the cell is removed, and the row with the image
-    stays on page 1 at the size of its content.''',
+    Expected: the same as case 12.''',
            TABLE_CSS,
            pusher(100) + '  <table data-testid="block"><tr><td height="700">'
                          '<img data-testid="image" src="../assets/star600.png" width="300" height="300" alt="star"></td></tr></table>\n'),
     '14': ('Grid item with a set height taller than a page', '''
     An item of a grid, 700px tall by a stylesheet, with five lines of text.
-    Expected: the height of the item is removed, and the grid stays on
-    page 1 at the size of its content.''',
+    No part can hold this height: it is reduced to half of the room of
+    a part (250px), which is more than the text needs.
+    Expected: the grid stays on page 1, the item 250px tall; the user is
+    told about the item.''',
            '\n  .grid {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n  }\n\n  .grid > .tall {\n    height: 700px;\n  }',
            pusher(100) + f'  <div class="grid" data-testid="block"><div class="tall" data-testid="item">{lines(5)}</div><div>Second item.</div></div>\n'),
+    '24': ('Table row in the middle with a cell set taller than a page', '''
+    A table of rows of one line, where row 3 has a cell 700px tall by
+    a stylesheet with one word. No part can hold the row: the room of
+    a part that starts with it, with the signposts above and below, is
+    452px. Its set height is reduced to half of that room, so the row stays
+    tall and the rows around it stand on the same page.
+    Expected: all rows on page 1, row 3 about 226px tall.''',
+           TABLE_CSS + '\n  td.tall {\n    height: 700px;\n  }',
+           '  <table data-testid="block">' + ''.join(
+               f'<tr><td data-testid="r{i}">Row {i}</td><td' + (' class="tall"' if i == 3 else '') + f'>Value {i}</td></tr>'
+               for i in range(1, 7)) + '</table>\n'),
+    '25': ('Empty table row made for the design, set taller than a page', '''
+    Row 3 is a TR 700px tall by a stylesheet, with empty cells and
+    a background: a part of the design, with no content. Without its set
+    height it would vanish. Its height is reduced to half of the room of
+    a part instead, so it keeps its look.
+    Expected: all rows on page 1, row 3 about 226px tall.''',
+           TABLE_CSS + '\n  tr.design {\n    height: 700px;\n    background: #fde;\n  }',
+           '  <table data-testid="block">' + ''.join(
+               (f'<tr class="design" data-testid="r{i}"><td></td><td></td></tr>' if i == 3
+                else f'<tr><td data-testid="r{i}">Row {i}</td><td>Value {i}</td></tr>')
+               for i in range(1, 7)) + '</table>\n'),
+    '26': ('Table cell set taller than a page with content taller still', '''
+    Row 3 has a cell 700px tall by a stylesheet with 40 lines of 20px
+    (800px): the content is taller than the set height. The set height is
+    reduced to the room of a part, but the content holds the row by itself,
+    and the row is cut by its content, as any other row.
+    Expected: line 1 of row 3 on page 1, line 40 on page 3; nothing past
+    the bottom of a page.''',
+           TABLE_CSS + '\n  td.tall {\n    height: 700px;\n  }',
+           '  <table data-testid="block">' + ''.join(
+               (f'<tr><td data-testid="r{i}">Row {i}</td><td class="tall">'
+                + ''.join(f'<p data-testid="line-{k}">Line {k}</p>' for k in range(1, 41)) + '</td></tr>') if i == 3
+               else f'<tr><td data-testid="r{i}">Row {i}</td><td>Value {i}</td></tr>'
+               for i in range(1, 7)) + '</table>\n'),
+    '27': ('Table cell with a minimum height taller than a page', '''
+    Case 24 with min-height: 700px on the cell instead of height.
+    Expected: the same as case 24.''',
+           TABLE_CSS + '\n  td.tall {\n    min-height: 700px;\n    height: 700px;\n  }',
+           '  <table data-testid="block">' + ''.join(
+               f'<tr><td data-testid="r{i}">Row {i}</td><td' + (' class="tall"' if i == 3 else '') + f'>Value {i}</td></tr>'
+               for i in range(1, 7)) + '</table>\n'),
+    '21': ('Image in a wrapper with a set height taller than a page', '''
+    A block holds a wrapper 700px tall by a stylesheet, taller than a page,
+    and the wrapper holds an image of 400px. The block itself has no set
+    height. Reduced as an image, only the image would get smaller, and the
+    wrapper would keep its 700px around it, past the bottom of the page.
+    A wrapper on the way to the image holds its height, so the block is
+    laid out as a sized block: placed whole and reduced as a whole.
+    Expected: the block moves to page 2 and is reduced as a whole to fit
+    the page; nothing goes past the bottom of a page.''',
+           '\n  .wrapper {\n    height: 700px;\n  }',
+           pusher(100) + f'  <div class="block" data-testid="block"><div class="wrapper">{IMG}</div></div>\n'),
+    '22': ('Image across the rows of a grid with set heights', '''
+    A block holds a grid of 7 rows of 100px (grid-template-rows), with one
+    cell across all of them, and the cell holds an image of 400px. The
+    rows keep their 700px whatever the cell holds: reduced as an image,
+    only the image would get smaller. The grid is a wrapper that holds its
+    height, so the block is laid out as a sized block.
+    Expected: the block moves to page 2 and is reduced as a whole to fit
+    the page; nothing goes past the bottom of a page.''',
+           '\n  .rows {\n    display: grid;\n    grid-template-rows: repeat(7, 100px);\n  }\n\n  .rows > div {\n    grid-row: 1 / -1;\n  }',
+           pusher(100) + f'  <div class="block" data-testid="block"><div class="rows"><div>{IMG}</div></div></div>\n'),
+    '23': ('Image in a wrapper with a set height is not reduced into the space left', '''
+    A block holds a wrapper 360px tall by a stylesheet, and the wrapper
+    holds an image of 300px. 320px are left on page 1. An image alone would
+    be reduced into that space (it keeps more than 80% of its height), but
+    the wrapper would keep its 360px around it and go past the bottom of
+    the page. The block is a sized block: it is not reduced into the space
+    left.
+    Expected: the block moves to page 2 and keeps its size.''',
+           '\n  .wrapper {\n    height: 360px;\n  }',
+           pusher(180) + '  <div class="block" data-testid="block"><div class="wrapper">'
+           '<svg data-testid="chart" width="300" height="300" viewBox="0 0 10 10">'
+           '<rect width="10" height="10" fill="lightblue"/></svg></div></div>\n'),
 }
 
 os.makedirs(OUT, exist_ok=True)

@@ -38,9 +38,12 @@ export default class Grid extends RowSplitter {
    *   the next page if it moves there whole: a page under the elements that
    *   move with it, such as the title of the block it is in (see
    *   _currentFullPartHeight in rowSplitter.js). A whole page by default.
+   * @param {number} [options.tailBelow] - the bottom edges of the parents
+   *   below the grid, when it is their last child (see getSplitChildren).
+   *   Its last part keeps room for them, as for its bottom edge.
    */
   // * Called through split or splitWithPauses (see rowSplitter.js).
-  *_splitSteps(gridNode, pageBottom, fullPageHeight, root, computedStyle, { firstFullPageHeight } = {}) {
+  *_splitSteps(gridNode, pageBottom, fullPageHeight, root, computedStyle, { firstFullPageHeight, tailBelow = 0 } = {}) {
     this._resetCurrent();
 
     // Flow outline (the same as for simple tables):
@@ -285,7 +288,10 @@ export default class Grid extends RowSplitter {
       this._node.getBottom(gridNode, gridNode) - this._getRowBottom(currentRows.at(-1), gridNode));
     const rowGap = this._getRowGap(gridNode, nodeComputedStyle);
     this._currentRowGap = rowGap;
-    this._currentRowsBottomShell = rowsBottomShell;
+    // * The parents of the grid that end right after it, when it is their
+    // * last child, stand below its last row too, on the page of its last
+    // * part: their bottom edges are counted with the bottom edge of the grid.
+    this._currentRowsBottomShell = rowsBottomShell + Math.max(0, tailBelow || 0);
     const partShell = rowsTop + rowGap;
     const firstPartHeight = pageBottom
       - nodeTop
@@ -324,6 +330,9 @@ export default class Grid extends RowSplitter {
     currentRows.forEach((row, index) => this._currentRowLabels.set(row, `row-${index + 1}`));
     this._rememberPlaces(currentRows.flat());
     this._currentGridShellCache = new WeakMap();
+    // * A row set taller than the room of a part gets a lower set height
+    // * (see _fitSetHeightsToParts in rowSplitter.js).
+    this._fitSetHeightsToParts();
 
     // ** If there are enough rows for the split to be readable,
     // ** and the gridNode is not too big (because of the content),
@@ -712,12 +721,20 @@ export default class Grid extends RowSplitter {
       debug: this._debug,
     });
 
+    // * A row that fits whole in a room smaller than its least piece stays
+    // * there (see _fitRowWholeIntoSmallRoom): it is measured again.
+    if (budget.insufficientRemainingWindow && this._fitRowWholeIntoSmallRoom(evaluation)) {
+      this.logGroupEnd('[grid.split] cut a row that does not fit');
+      return rowIndex - 1;
+    }
+
     // * A row after no-hanging rows is placed before any slicing.
     const placedIndex = this._placeRowAfterNoHangingRows({
       evaluation,
       firstPieceRoom: evaluation.firstPieceRoom,
       splitStartRowIndexes,
       budget,
+      minRowSpace: minMeaningfulRowSpace,
     });
     if (placedIndex != null) {
       this.logGroupEnd('[grid.split] cut a row that does not fit');
@@ -764,10 +781,10 @@ export default class Grid extends RowSplitter {
   // * asked here and then moves, as in steps 2 and 3 of
   // * _placeRowAfterNoHangingRows, is cut for its new window with nothing
   // * left from the question.
-  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow } = {}) {
+  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, planOnly, wholeOnly } = {}) {
     const { row, rowIndex, cellStyles } = evaluation;
     const shells = this._getGridShellHeights(row, cellStyles);
-    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
+    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions, splitPointsPerCell } = this._node.getSplitPointsPerCells(
       row,
       shells,
       this._getRoomOfRow(rowIndex, windowHeight),
@@ -775,6 +792,18 @@ export default class Grid extends RowSplitter {
       { minReductionRatio, isBestWindow },
     ) || {};
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
+    // * With planOnly, only the answer is needed (see
+    // * _rowStartsUnderMovedNoHangingRow): nothing is reduced.
+    if (planOnly) {
+      return { startsInWindow, fitsWhole: false };
+    }
+    // * With wholeOnly, the row is taken only when it fits in the window
+    // * whole, with no cut (see _fitRowWholeIntoSmallRoom); otherwise
+    // * nothing is reduced.
+    const hasCut = Boolean(splitPointsPerCell?.some(points => points?.length));
+    if (wholeOnly && (!startsInWindow || hasCut)) {
+      return { startsInWindow: false, fitsWhole: false };
+    }
     if (startsInWindow) {
       this._applyFirstPieceReductions(row, reductions);
       // LEGACY(probe-tail-reductions): all the planned reductions, also of the
@@ -1437,8 +1466,30 @@ export default class Grid extends RowSplitter {
       return { safe: false, reason: 'named grid lines detected' };
     }
 
+    // * The grid sets the heights of its rows (see hasRowsOfSetHeights).
+    // * Each part of a grid is a copy of it with the same styles, so each
+    // * part would get all these row tracks: a grid of 20 rows of 40px
+    // * would give parts of 800px, past the bottom of their pages. A cell
+    // * across such tracks is not helped by its reduction either: the tracks
+    // * keep their height.
+    // * The check is here, with the other checks of the layout before the
+    // * split: it runs only for a grid that is split, that is a grid taller
+    // * than the room it has (a lower grid is placed whole, and its rows do
+    // * no harm), and it reads the styles only, with no layout.
+    // * Not checked here: a grid inside a cell of a table or a grid is kept
+    // * whole or replaced with a note (see unsupported.js), and a grid
+    // * around one image is laid out as a sized block (see
+    // * holdsHeightAroundMedia).
+    // TODO(grid-row-tracks): give each part only the row tracks of its
+    // rows, and reduce as one block a part whose row is taller than a
+    // page (see docs/UNSUPPORTED.md).
+    if (this._node.hasRowsOfSetHeights(_node)) {
+      return { safe: false, reason: 'row tracks set by grid-template-rows' };
+    }
+
     return { safe: true };
   }
+
 
 }
 

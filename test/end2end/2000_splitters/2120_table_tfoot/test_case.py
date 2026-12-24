@@ -163,9 +163,29 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(tid('foot'), 2)
 
     def test_12(self):
-        # * The last row has nothing to reduce, and the TFOOT still does not
-        # * fit under it: an accident, the last part is reduced as a whole.
+        # * The last row has a set height lower than a page, but with the
+        # * TFOOT it is taller than any part: its set height is reduced to
+        # * half of the room it has in the last part, with no accident.
+        # * Case 26 is the same row held by the padding of its cell, which
+        # * cannot be reduced: there it is an accident.
         self.open_case_with_logs('12')
+        self.assert_no_tfoot_warning()
+        self.helper.assert_layout_issue_recorded('cellHeightReleased')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_printed_pages(2)
+        self.helper.assert_element_on_the_page(tid('empty-row'), 2)
+        self.helper.assert_element_height_between(tid('empty-row'), 120, 140)
+        self.helper.assert_element_on_the_page(tid('foot'), 2)
+        # LEGACY(set-height-to-part): the set height was kept, and the row and
+        # the TFOOT were reduced together as one block, as an accident:
+        # self.assert_tfoot_warning(TFOOT_AND_ROW_PIECE)
+
+    def test_26(self):
+        # * The last row has nothing to reduce: its height is held by the
+        # * padding of its cell, not by a set height. The TFOOT does not fit
+        # * under it: an accident, the last part is reduced as a whole.
+        self.open_case_with_logs('26')
         self.assert_tfoot_warning(TFOOT_AND_ROW_PIECE)
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_document_has_pages(2)

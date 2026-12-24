@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A very tall no-hanging title before text</title>
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+
+  <script
+    defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-markup-debug-mode="true"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-print-left-margin= '50px'
+    data-print-right-margin= '50px'
+    data-print-top-margin= '50px'
+    data-print-bottom-margin= '50px'
+    data-print-font-size='16px'
+    data-console-assert="true"
+
+    data-forced-page-break-selectors=''
+    data-page-break-after-selectors=''
+    data-page-break-before-selectors=''
+
+    data-no-break-selectors='.html2pdf4doc-no-break'
+    data-no-hanging-selectors='.html2pdf4doc-no-hanging'
+    src="../../../../dist/bundle.js"></script>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  /*
+   * Mirrors the StrictDoc "simple" requirement view:
+   * a one-column grid where labels and fields are separate rows.
+   * Labels are no-hanging: they must not end a page.
+   */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+    border: 1px solid #006;
+    background: #ccc;
+  }
+
+  .grid > * {
+    background: #fff;
+    padding: 8px 16px;
+  }
+
+  .title {
+    font-weight: bold;
+  }
+
+  .label {
+    padding-top: 14px;
+    padding-bottom: 0;
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  .field p {
+    margin: 0 0 8px 0;
+    line-height: 20px;
+  }
+</style>
+
+<body>
+  <!--
+    The grid starts at the top of page 1 with a short UID field, then a very
+    tall no-hanging title (432px), then the STATEMENT field of text.
+    The UID field and the title fit on page 1, and under the title there is
+    less room than two lines of text with the padding of a cell (56px).
+    On page 2 the title would start the page, and under it there would
+    still be less than 56px: the title would stay alone there too. Moving
+    it gives nothing: it would only leave page 1 almost empty and take one
+    more page. So the title does not move: it stays on page 1, the field
+    goes to page 2 as usual, and the user is warned that the no-hanging row
+    may stay alone.
+    The title is set to the middle of the heights that show this (427px to
+    437px): a lower title leaves room for the text on page 2, so it moves
+    there with the text; a taller one does not fit on page 1 at all.
+    Case 16 is the same without the UID field: the title starts page 1, and
+    there is nowhere to move it.
+    Expected: 2 pages; the UID field and the title on page 1, the text of
+    the field on page 2.
+  -->
+  <div class="grid" data-testid="grid-under-test">
+    <div class="field" data-testid="field-uid"><p data-testid="uid">REQ-001</p></div>
+    <div class="title html2pdf4doc-no-hanging" data-testid="title" style="height: 432px">Requirement title</div>
+    <div class="field" data-testid="field-statement">
+      <p data-testid="chunk-1">Chunk 1. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-2">Chunk 2. Lorem ipsum dolor sit amet.</p>
+      <p data-testid="chunk-3">Chunk 3. Lorem ipsum dolor sit amet.</p>
+    </div>
+  </div>
+  <div data-testid="closer">Closer</div>
+  <script>
+    window.layoutIssueEvents = [];
+    document.addEventListener('html2pdf4doc:layout-issue', (event) => {
+      window.layoutIssueEvents.push(event.detail);
+    });
+  </script>
+
+</body>
+
+</html>

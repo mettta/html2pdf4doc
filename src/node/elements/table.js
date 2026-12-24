@@ -33,9 +33,12 @@ export default class Table extends RowSplitter {
    * @param {number} [options.firstFullPageHeight] - the room the table gets on
    *   the next page if it moves there whole, under the elements that move with
    *   it (see _currentFullPartHeight in rowSplitter.js). A whole page by default.
+   * @param {number} [options.tailBelow] - the bottom edges of the parents
+   *   below the table, when it is their last child (see getSplitChildren).
+   *   Its last part keeps room for them, as for its bottom frame.
    */
   // * Called through split or splitWithPauses (see rowSplitter.js).
-  *_splitSteps(_table, _pageBottom, _fullPageHeight, _root, computedStyle, { firstFullPageHeight } = {}) {
+  *_splitSteps(_table, _pageBottom, _fullPageHeight, _root, computedStyle, { firstFullPageHeight, tailBelow = 0 } = {}) {
     // * Paginate a <table> into print-sized parts.
     // * - Clones caption/thead/colgroup into each non-final part; keeps tfoot only in the final part.
     // * - Adds continuation signposts above/below parts per configuration.
@@ -45,6 +48,7 @@ export default class Table extends RowSplitter {
     this._currentFirstFullPageHeight = Number.isFinite(firstFullPageHeight)
       ? Math.min(_fullPageHeight, firstFullPageHeight)
       : _fullPageHeight;
+    this._currentTailBelow = Math.max(0, tailBelow || 0);
     const splits = yield* this._splitCurrentTable();
     this._resetCurrent();
     return splits;
@@ -95,6 +99,8 @@ export default class Table extends RowSplitter {
     this._currentFirstFullPageHeight = undefined;
     this._currentTableTfootHeight = undefined;
     this._currentTableFrameBottom = undefined;
+    // * The bottom edges of the parents below the table (see _splitSteps).
+    this._currentTailBelow = undefined;
     // * The row each piece of a cut row comes from (see _startPartAtPieceOfCutRow).
     this._currentPieceSources = undefined;
     // * The space under the THEAD of the parts that start with a piece of
@@ -223,6 +229,9 @@ export default class Table extends RowSplitter {
     // TODO test more complex tables
 
     this._prepareCurrentTableForSplitting();
+    // * A row set taller than the room of a part gets a lower set height
+    // * (see _fitSetHeightsToParts in rowSplitter.js).
+    this._fitSetHeightsToParts();
 
     // * A group of rows joined by ROWSPAN is not cut (see
     // * _collectCurrentTableSpanGroups); a row with COLSPAN is cut as usual.
@@ -426,10 +435,11 @@ export default class Table extends RowSplitter {
     // * the window of a part (see _collectCurrentTableMetrics), it is the last
     // * row of the list and takes its own room.
     // * The last part also ends the table, so it draws the bottom frame:
-    // * the room it gets back is the signpost less the frame.
+    // * the room it gets back is the signpost less what stands below the
+    // * last row (see _getEndBelowRows).
     const extraCapacity = this._node.calculateFinalPartReclaimedHeight({
       signpostHeight: this._signpostHeight,
-    }) - (this._currentTableFrameBottom || 0);
+    }) - this._getEndBelowRows();
 
     // Stage 4: the last row fits in the room the missing bottom signpost
     // gives back. It stays whole in this part, which becomes the last one.
@@ -1157,6 +1167,14 @@ export default class Table extends RowSplitter {
     // * starts in the window (see _fitRowStart).
     const lastPartExtra = this._getLastPartExtraForRow(evaluation, extraCapacity);
 
+    // * A row that fits whole in a room smaller than its least piece stays
+    // * there (see _fitRowWholeIntoSmallRoom): it is measured again.
+    if (budget.insufficientRemainingWindow
+      && this._fitRowWholeIntoSmallRoom(evaluation, { startsPartHeight, fullPageHeight, lastPartExtra })) {
+      this.logGroupEnd(`🔳 Try to split the ROW ${rowIndex} (from ${this._currentRows.length})`);
+      return rowIndex - 1;
+    }
+
     // * A row after no-hanging rows is placed before any slicing
     // * (see _placeRowAfterNoHangingRows in rowSplitter.js).
     const placedIndex = checkNoHanging
@@ -1166,6 +1184,7 @@ export default class Table extends RowSplitter {
         splitStartRowIndexes,
         budget,
         rowRoom: { startsPartHeight, fullPageHeight, lastPartExtra },
+        minRowSpace: minMeaningfulRowSpace,
       })
       : null;
     if (placedIndex != null) {
@@ -1238,7 +1257,7 @@ export default class Table extends RowSplitter {
         || this._getCellsOfRow(row).some(cell => this._node.isNoHanging(cell)));
   }
 
-  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, rowRoom } = {}) {
+  _fitRowStart(evaluation, windowHeight, { minReductionRatio, isBestWindow, rowRoom, planOnly, wholeOnly } = {}) {
     // * Asks the slicer whether the first piece of the row fits in a window
     // * of the given height, without cutting the row, as _fitRowStart in
     // * grid.js does (see there for the details).
@@ -1252,7 +1271,7 @@ export default class Table extends RowSplitter {
     // * Returns { startsInWindow, fitsWhole }.
     const { row } = evaluation;
     const shells = this._getRowShellHeights(row);
-    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions } = this._node.getSplitPointsPerCells(
+    const { isFirstPartEmptyInAnyCell, isFirstPartReduced, reductions, splitPointsPerCell } = this._node.getSplitPointsPerCells(
       this._getCellsOfRow(row),
       shells,
       this._getRoomOfRowCut({ row, shells, firstPartHeight: windowHeight, ...rowRoom }),
@@ -1265,6 +1284,18 @@ export default class Table extends RowSplitter {
     // const startsPartHeight = evaluation.rowIndex === 0 ? this._getRoomOfPartThatMovesWhole() : this._currentFullPartHeight;
     // ... { first: windowHeight, startsPart: startsPartHeight } ...
     const startsInWindow = isFirstPartEmptyInAnyCell === false;
+    // * With planOnly, only the answer is needed (see
+    // * _rowStartsUnderMovedNoHangingRow): nothing is reduced.
+    if (planOnly) {
+      return { startsInWindow, fitsWhole: false };
+    }
+    // * With wholeOnly, the row is taken only when it fits in the window
+    // * whole, with no cut (see _fitRowWholeIntoSmallRoom); otherwise
+    // * nothing is reduced.
+    const hasCut = Boolean(splitPointsPerCell?.some(points => points?.length));
+    if (wholeOnly && (!startsInWindow || hasCut)) {
+      return { startsInWindow: false, fitsWhole: false };
+    }
     if (startsInWindow) {
       this._applyFirstPieceReductions(row, reductions);
       // LEGACY(probe-tail-reductions): all the planned reductions, also of the
@@ -1751,7 +1782,16 @@ export default class Table extends RowSplitter {
   // * other rows end at cuts, where a part has no frame.
   _getExtraBottomRoomOfRow(rowIndex) {
     const isLastRow = rowIndex === (this._currentRows?.length ?? 0) - 1;
-    return isLastRow ? -(this._currentTableFrameBottom || 0) : 0;
+    return isLastRow ? -this._getEndBelowRows() : 0;
+  }
+
+  // * What stands below the last row in the last part, besides the spacing
+  // * that every part has: the bottom frame of the table, and the bottom
+  // * edges of the parents when the table is their last child
+  // * (_currentTailBelow). Such a parent ends right after the table, on the
+  // * page of its last part.
+  _getEndBelowRows() {
+    return (this._currentTableFrameBottom || 0) + (this._currentTailBelow || 0);
   }
 
   _getSplitStepsState() {
@@ -1765,6 +1805,26 @@ export default class Table extends RowSplitter {
       this._currentTableTfootScaledRows?.size ?? 0,
       this._currentTableTfootReduceHereTriedRows?.size ?? 0,
     ];
+  }
+
+  // * The elements of a TR that may have a set height: the TR and its cells.
+  // * The TFOOT keeps its own rules (see _keepTfootWithLastRow).
+  _getSetHeightElementsOfRow(row) {
+    if (this._DOM.getElementTagName(row) === 'TFOOT') return [];
+    return [row, ...this._getCellsOfRow(row)];
+  }
+
+  // * The last part of a table has no signpost below it, and it ends with
+  // * the TFOOT: the last row of the TBODY gets the room of the signpost back
+  // * and gives the room of the TFOOT and of the frame below it.
+  _getExtraRoomOfLastPartForRow(index) {
+    const rows = this._currentRows || [];
+    const tfoot = this._DOM.getElementTagName(rows.at(-1)) === 'TFOOT' ? rows.at(-1) : null;
+    const lastBodyIndex = rows.length - (tfoot ? 2 : 1);
+    if (index !== lastBodyIndex) return 0;
+    if (!tfoot) return this._signpostHeight;
+    const tfootSpan = this._node.getBottom(tfoot, this._currentElement) - this._node.getBottom(rows[index], this._currentElement);
+    return this._signpostHeight - tfootSpan + this._getExtraBottomRoomOfRow(rows.length - 1);
   }
 
   _getExtraRoomOfPartThatMovesWhole() {

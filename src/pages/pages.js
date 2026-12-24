@@ -558,9 +558,12 @@ export default class Pages {
    * images of the figure above the block on this page are reduced with it,
    * with one scale (see getFigureImagesAbove).
    */
-  _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop }) {
+  _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow = 0 }) {
 
-    const availableSpace = this.pages.at(-1).pageBottom - currentElementTop;
+    // * The bottom edges of the parents below the block, when it is their
+    // * last child (tailBelow), end on the page of the block, under it: the
+    // * block has the room above them, on this page and on the next one.
+    const availableSpace = this.pages.at(-1).pageBottom - currentElementTop - tailBelow;
     // * With the space below the block, for the log, and for
     // * applyScaleWithWrapperLegacy.
     const currentElementContextualHeight = nextElementTop - currentElementTop;
@@ -673,7 +676,7 @@ export default class Pages {
     if (this._node.canReduceBlockIntoSpace({
       space: availableSpace - part.fixed,
       height: part.height,
-      fullWindow: this._referenceHeight - part.fixed,
+      fullWindow: this._referenceHeight - part.fixed - tailBelow,
       width: currentElementWidth,
       fullWidth: this._referenceWidth,
       kind: this._node.getAtomicType(currentElement),
@@ -711,7 +714,8 @@ export default class Pages {
       ? noScaleStart.pageStart
       : this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
     const roomOnNextPage = this._referenceHeight
-      - (currentElementTop - this._node.getTop(nextPageStart, this._root));
+      - (currentElementTop - this._node.getTop(nextPageStart, this._root))
+      - tailBelow;
     // * A block wider than a page is reduced to fit its width too,
     // * keeping its proportions.
     // * When the caption and frames leave no room for the image there,
@@ -1167,6 +1171,15 @@ export default class Pages {
 
     //! currentParentBottomEdge is refreshed right before, so descendants see live parent boundaries.
     const currentBlockBottom = currentParentBottomEdge ?? currentElementBottom;
+    // * The last child of its parents has their bottom edges below it, such
+    // * as the bottom padding of a wrapper: they end on the page where the
+    // * element ends. An element that is split or placed whole keeps room
+    // * for them: a table or a grid under its last part, as for its own
+    // * bottom frame (see getSplitChildren), and a block placed whole below
+    // * itself (see _placeWholeBlock).
+    const tailBelow = currentParentBottomEdge === undefined
+      ? 0
+      : Math.max(0, currentParentBottomEdge - currentElementBottom);
 
     this._debug._parseNode && console.log('[_parseNode]', {currentBlockBottom, currentParentBottomEdge, currentElementBottom});
     if (
@@ -1595,7 +1608,7 @@ export default class Pages {
         this._debug._parseNode && console.log(
           '🥁 currentElement is placed like an image', currentElement
         );
-        this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
+        this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow });
         return
       }
 
@@ -1643,7 +1656,7 @@ export default class Pages {
         this.pages.at(-1).pageBottom,
         this._referenceHeight,
         this._root,
-        { firstFullPageHeight: roomUnderElementsBefore, withPauses: true },
+        { firstFullPageHeight: roomUnderElementsBefore, tailBelow, withPauses: true },
       );
       this._debug._parseNode && console.log(
         'try to break it and loop the children:', children
@@ -1708,7 +1721,7 @@ export default class Pages {
         // * to fit, as an image is.
         if (this._node.getAtomicType(currentElement) && nextElementTop >= currentElementBottom) {
           this._debug._parseNode && console.log('🥁 the element is not split; it is placed like an image', currentElement);
-          this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop });
+          this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow });
           this._debug._parseNode && console.log(`%c END _parseNode [•••]`, CONSOLE_CSS_END_LABEL, { currentElement });
           this._debug._parseNode && console.groupEnd();
           return;

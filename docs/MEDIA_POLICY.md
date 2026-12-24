@@ -38,7 +38,10 @@ decides how the element is placed (`getAtomicType` in
   content: the block is placed whole, whatever it holds, even an image. It
   may hold text, so it is never reduced into the space left on a page: it
   moves on, and it is reduced as a whole only when it is taller or wider
-  than a page, to fit one page, keeping its proportions;
+  than a page, to fit one page, keeping its proportions. When it already
+  stands at the top of a page, for example as the first block of the
+  document, it has all the room it could get: it is reduced there, and
+  does not leave the page empty;
 - `media`: an image or a similar element, which cannot be cut by its
   nature (see below);
 - `box`: an empty block with a set height (see below). The library would
@@ -54,7 +57,14 @@ decides how the element is placed (`getAtomicType` in
   yet: a formula, a short table inside a table cell, an element of a form,
   an inline-block. Its text must stay readable, so it is never reduced into
   the space left on a page: it moves on, and only when it is taller than
-  the page it moves to is it reduced to fit there.
+  the page it moves to is it reduced to fit there. At the top of a page
+  it is reduced where it stands, as a sized block is.
+
+A block of any of these types that is the last child of a wrapper with
+a bottom padding or border gets the room above them, on the page where it
+stands and on the page it moves to: the wrapper ends right after the
+block, so its bottom edge is on the same page, under the block. An image
+is placed by the same rule.
 
 The types are checked in this order. If an element was reduced and its
 wrapper still takes more height in the layout than it was given, the
@@ -112,6 +122,15 @@ A block is media, or a box, when:
   is, when its content is lower; a block whose content is taller than its
   minimum height is laid out by its content. Tables and grids are cut
   by their own rules.
+  A block around an image is a sized block too when a wrapper on the way
+  from the block to the image holds its own height: a set height, as
+  above, or the rows of a grid with set heights (`grid-template-rows` in
+  pixels, for example a cell across rows of 100px). An image is placed by
+  reducing the image itself, and the wrappers around it are expected to
+  follow it; such a wrapper does not, it keeps its height around the
+  reduced image and runs past the bottom of the page. So the block is
+  placed whole and reduced as a whole, with the wrapper in it (done:
+  `holdsHeightAroundMedia`, tests in `5013_sized`, cases 21-23).
   The height from a stylesheet is read with `computedStyleMap()`; a browser
   without it (Firefox) checks only the `style` attribute.
   A height or a minimum height in units of the screen or of a container
@@ -155,18 +174,42 @@ A block is media, or a box, when:
   set for it, so it is a box (see above).
 - A row or a cell of a table, or an item of a grid, is a part of
   a structure, not a block of its own: a set height does not make it a box
-  or a sized block. A cell set taller than a page cannot be placed: a row
-  is cut by the content of its cells, and a set height keeps a cell tall on
-  every page. Such a height means nothing on a printed page, so it is
-  removed before the layout, with a warning in the browser console, and
-  the content of the cell is laid out as usual (done: `releaseTallCells`).
-  This is the only case where the set height is removed. The library does
+  or a sized block. A row whose set height (of the row or of a cell: a
+  height, a minimum height or the attribute height) is more than the room
+  of a part cannot be placed as it is. Here and everywhere, the room of
+  a part is the page less all the shells a part has: the signposts, the
+  THEAD and the CAPTION it repeats, the frame of the table, the TFOOT for
+  the last row. The splitter of the table or the grid, which knows that
+  room exactly, changes such a height before the split, and the user is
+  told (done: `_fitSetHeightsToParts` in rowSplitter.js, tests in
+  `5013_sized` cases 12-14 and 24-27, `2120_table_tfoot` case 12):
+  - when the set height holds the row, it is reduced to a share of the
+    room of a part (`_setHeightPartShare`, half of it). A whole part would
+    leave the row alone on its page; half keeps the row tall, as its
+    author made it, and lets the rows around it stand on the same page.
+    A row made tall for the design, even with no content, keeps its look
+    and does not vanish. The share is a constant, so no layout is computed
+    for it. This is safe for the content: a set height of a cell is only
+    its least height, and content taller than the new height holds the
+    row by itself;
+  - when the content holds the row and is taller than the room, the set
+    height is removed: the row is cut by its content, and its pieces, which
+    are copies of the row with its styles, must not each keep that height.
+  The last row of a table counts with the TFOOT, which always goes with it:
+  a row lower than a page may be taller than any part together with the
+  TFOOT. An image in a cell with a set height is laid out by the table or
+  the grid, not as an image, so that the cell does not keep its height
+  around a reduced image (`holdsSetCellAroundMedia`). A structure that no
+  splitter handles, such as an element with the display of a table cell
+  outside a table, still loses a set height taller than a page before the
+  layout (`releaseTallCells`).
+  These are the only cases where a set height is changed. The library does
   not know what the author meant by the styles and the structure of the
   document, so it keeps them wherever the layout has another way out, and
-  changes them only when there is none. A cell with a set height that fits
-  on a page keeps it: when its row has to be smaller, for example to keep
-  a TFOOT with it, the row and what must go with it are reduced as a whole,
-  as a block, not by taking the height away from the cell.
+  changes them only when there is none. A row whose set height fits in
+  a part keeps it: when it has to be smaller where it stands, the row and
+  what must go with it are reduced as a whole, as a block, not by taking
+  the height away from the cell.
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
@@ -266,8 +309,14 @@ Tests: `test/end2end/2000_splitters/2345_table_grid_row_middle_block` and
 In a table cell, the atomic elements are the same as in the main flow
 (`getAtomicType`). Such an element is not split, even if it has children.
 When the space left on a page is less than two lines of text, a table or
-grid row moves to the next page, and nothing is reduced into that space,
-not even an image.
+grid row is not cut there: its first piece would be a small part torn off
+the row, read as cut off too early, even when the content of the cell
+would allow it (a one-line paragraph before more text). Nothing is
+reduced into that space for such a piece, not even an image. A row that
+fits in that space whole is not torn, and it stays: for example a row of
+an image that fits there reduced by the rules above
+(`_fitRowWholeIntoSmallRoom`; tests 2170_table_no_hanging cases 09 and
+13, 2270_grid_no_hanging cases 14 and 18).
 
 ## What users can change
 

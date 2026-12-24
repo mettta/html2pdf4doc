@@ -278,11 +278,12 @@ class Test(BaseCase):
 
     def test_14(self):
         # * The grid starts at the top of page 1.
-        # * A chain of no-hanging rows leaves 41px under it, less than two
-        # * lines of text: too little space for any content. The field after
-        # * it is an image of 30px. Nothing is reduced into such a small
-        # * space, not even an image: it moves to page 2, and the last label
-        # * of the chain goes with it.
+        # * A chain of no-hanging rows leaves the row of the field 26px, less
+        # * than two lines of text, so the row is not cut there. The field is
+        # * an image of 30px, and the whole row would fit there only with the
+        # * image at 10px, far below the usual limit of a reduction: it moves
+        # * to page 2, and the last label of the chain goes with it.
+        # * Case 18 differs only by a title 18px lower, and the image stays.
         self.helper.open_case(path_to_this_test_file_folder, '14')
         self.helper.assert_html2pdf4doc_success()
         # 1 ----------------------------------
@@ -352,3 +353,30 @@ class Test(BaseCase):
         assert events == expected, events
         issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
         assert issues == expected, issues
+
+    def test_17(self):
+        # * A very tall no-hanging title would stay alone on the next page
+        # * too: the text after it would not start under it there either.
+        # * Moving it gives nothing, so it stays on page 1 under the UID
+        # * field, the text goes to page 2 as usual, and the user is warned.
+        # * The build that moves the title gives 3 pages: the UID field
+        # * alone on page 1, the title alone on page 2, the text on page 3.
+        self.helper.open_case(path_to_this_test_file_folder, '17')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="uid"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="title"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="chunk-1"]', 2)
+        self.helper.assert_layout_issue_recorded('noHangingRowMayStayAlone', count=1)
+
+    def test_18(self):
+        # * Case 14 with a title 18px lower, nothing else differs: the row of
+        # * the field gets 44px instead of 26px, less than two lines of text,
+        # * so it is not cut there, but the whole row, an image of 30px, fits
+        # * there with the image at 26px, within the usual limit. Nothing is
+        # * torn off the row, so it stays under the chain.
+        self.helper.open_case(path_to_this_test_file_folder, '18')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="label-12"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="like_image"]', 1)
+        self.helper.assert_element_attribute_contains('//*[@data-testid="like_image"]', 'style', 'scale(')

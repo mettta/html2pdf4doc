@@ -333,9 +333,10 @@ a part: the browser counts them, and they take no room. Their number keeps
 the number of the row up to a period of 12 rows (styles that count by 2,
 3, 4, 6 or 12 work), and a row that had siblings before or after it keeps
 at least one there. The hidden elements have the `numberKeeper` mark and
-are not rows: a part may be split again (the first part of an element
-that moves to the next page with its title), and then they are put again
-by the same rule.
+are not rows: a part may be split again, and then they are put again by
+the same rule. This happens to the first part of an element that moves to
+the next page whole: it stays where the element stood, and the pages lay
+it out there again.
 
 A grid is read as a table in a document, so a cut grid keeps the look of
 a table. Where a grid is cut:
@@ -370,6 +371,16 @@ then not fit whole with the edge below it. The
 pieces where the row goes on get the room of a whole page
 (`nextPartsHeight`), and a part that starts with the row gets the room
 under the row gap above it.
+
+A table or a grid may be the last child of a wrapper that ends right after
+it with its own bottom edge, such as a padding (and the bottom margin of
+the table inside such a wrapper). These edges stand below the last part of
+the element, on its page, as its own bottom frame does. The pages give
+their height to the splitter (`tailBelow` in `getSplitChildren`), and the
+last part keeps room for it: in a table it is counted with the bottom frame
+(`_getEndBelowRows`), in a grid with its bottom edge. Without it the
+splitter found that the element fits, the pages did not, and the element
+moved to the next page whole and went past its bottom.
 
 The bottom margin of the last element of the document is always removed
 (`_findLastFlowElement` in pages.js): it separates the content from
@@ -450,6 +461,16 @@ The full rules, with the reasons, are in
   (`src/node/modules/unsupported.js`, [../UNSUPPORTED.md](../UNSUPPORTED.md)).
 
 ## Tables: rules for the parts
+
+The room of a part. When the code or a text says that something fits on
+a page, the page means the room of a part: the height of the content of
+a page less all the shells the part has there. For a table these are the
+signposts above and below the part, the CAPTION and the THEAD that each
+part repeats, the frame of the table, and the TFOOT in the last part; for
+a grid, its row gaps and its edges. The splitters compute this room
+(`_currentPageFullPartHeight`, `_getRoomOfPartThatMovesWhole`,
+`_getMostRoomOfRow` in rowSplitter.js), and every rule that compares
+a height with a page compares it with this room, not with the page.
 
 - TFOOT is counted once, as the last row, and is never left alone in a
   part. When it does not fit under the last row, the layout tries in order:

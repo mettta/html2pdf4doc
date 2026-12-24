@@ -350,6 +350,44 @@ CASES['C7'] = dict(
     body=grid(35, style=edged(EDGE + 1)) + closer(),
 )
 
+TAIL_ROWS = 12
+TAIL = PAGE - TAIL_ROWS * ROW   # 20: the bottom padding of the wrapper in case C8
+
+
+def tail_wrapper(padding):
+    return (f'  <div data-testid="wrapper" style="padding-bottom: {padding}px">\n'
+            + grid(TAIL_ROWS) + '  </div>\n')
+
+
+CASES['C8'] = dict(
+    title='A grid that is the last child of a wrapper with a bottom padding: they fit exactly',
+    comment=f'''
+    A grid is the last child of a wrapper, and the wrapper ends right after
+    it with a bottom padding. The padding stands below the last part of the
+    grid, on its page, as the bottom edge of the grid does: the last part
+    keeps room for it.
+    A grid of {TAIL_ROWS} rows ({TAIL_ROWS * ROW}px) in a wrapper with a bottom
+    padding of {TAIL}px: {TAIL_ROWS * ROW} + {TAIL} = {PAGE}px, they fit on page 1
+    exactly, and the grid is not split.
+    Expected: r1-r{TAIL_ROWS} on page 1, the element after the wrapper starts
+    page 2.
+    This is the edge of case C9. The same as case C12 of 2100_table_base.''',
+    body=tail_wrapper(TAIL) + closer(),
+)
+
+CASES['C9'] = dict(
+    title='A grid that is the last child of a wrapper with a bottom padding: 1px more',
+    comment=f'''
+    The grid of case C8 in a wrapper with a bottom padding 1px taller:
+    {TAIL + 1}px. The grid and the padding do not fit on page 1 together, so
+    the grid is split: its last row and the padding go to page 2.
+    Expected: r1-r{TAIL_ROWS - 1} on page 1, r{TAIL_ROWS} on page 2. Before the
+    grid kept room for the padding, all its rows stayed on page 1, and the
+    padding went past the bottom of the page.
+    The same as case C13 of 2100_table_base.''',
+    body=tail_wrapper(TAIL + 1) + closer(),
+)
+
 # ---- D. A split through a row -------------------------------------------------
 
 
@@ -544,6 +582,8 @@ UNSUPPORTED_LAYOUTS = {
            'the grid has named areas (grid-template-areas)'),
     'F5': ('grid-template-columns: [start] 1fr [middle] 1fr 1fr [end]',
            'the columns have named lines'),
+    'F6': (f'grid-template-rows: repeat(20, {ROW}px)',
+           'the rows have set heights (grid-template-rows), and each part would copy all of them'),
 }
 
 for _name, (_rule, _what) in UNSUPPORTED_LAYOUTS.items():

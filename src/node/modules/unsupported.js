@@ -152,11 +152,26 @@ const TALL_CELL_MESSAGE = 'A cell of a table or a grid is set taller than a page
 export function releaseTallCells(root, { fullPageHeight }) {
   // * The height is checked first: it is the cheapest check, and few
   // * elements are taller than a page.
+  // * The rows and cells of a table and the items of a grid are not changed
+  // * here: their splitters reduce such a height to the room of a part,
+  // * which they know exactly, and keep the row as tall as a page allows
+  // * (see _fitSetHeightsToParts in rowSplitter.js). What is left here is
+  // * a structure that no splitter handles, such as an element with the
+  // * display of a table cell outside a table.
+  // LEGACY(set-height-to-part): every structure cell taller than a page lost
+  // its set height here, also in tables and grids:
+  // const cells = [...this._DOM.getAll('*', root)].filter(element => (
+  //   this._DOM.getElementOffsetHeight(element) > fullPageHeight
+  //   && this.isStructureCell(element)
+  //   && (this._DOM.hasAttribute(element, 'height')
+  //     || ['height', 'min-height'].some(property => /[1-9]/.test(this.getStyleValue(element, property))))
+  // ));
   const cells = [...this._DOM.getAll('*', root)].filter(element => (
     this._DOM.getElementOffsetHeight(element) > fullPageHeight
     && this.isStructureCell(element)
-    && (this._DOM.hasAttribute(element, 'height')
-      || ['height', 'min-height'].some(property => /[1-9]/.test(this.getStyleValue(element, property))))
+    && !element.closest('table')
+    && !this.isGrid(this._DOM.getParentNode(element))
+    && this.hasSetHeightValue(element)
   ));
   cells.forEach(cell => {
     this._DOM.removeAttribute(cell, '[height]');

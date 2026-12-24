@@ -74,13 +74,18 @@
 <body>
   <!--
     The grid starts at the top of page 1.
-    A chain of no-hanging rows (the title and twelve labels) leaves 41px
-    under it. The title is 81px high to make this space.
-    This is less than two lines of text with the padding of a cell (56px):
-    too little space for any content. The field is an image of 30px. It
-    would keep about 83% of its height in the 25px left for it, but nothing
-    is reduced into such a small space: the image moves to page 2, and the
-    last label of the chain goes with it.
+    A chain of no-hanging rows (the title and twelve labels) leaves little
+    room under it: the row of the field gets 26px, with the padding of its
+    cell (8px above and 8px below). The title is 81px high to make this
+    space.
+    This is less than two lines of text with the padding of a cell (56px),
+    so the row is not cut there. The field is an image of 30px: the whole
+    row would fit there only with the image at 10px (33%), far below the
+    usual limit of a reduction (more than 80%). So the image moves to
+    page 2, and the last label of the chain goes with it.
+    Case 18 differs only by the height of the title, 63px: 18px lower, so
+    the row of the field gets 44px, the image 28px, and the whole row fits
+    there with the image reduced within the usual limit. It stays.
     Expected: labels up to 11 on page 1; label 12 and the image on page 2,
     the image not reduced.
   -->

@@ -63,3 +63,27 @@ class Test(BaseCase):
             "return document.querySelector('[data-testid=tall-box]').getBoundingClientRect().height")
         assert abs(reduced[0]['values']['reducedHeight'] - height) <= 1, (reduced, height)
 
+    def test_03(self):
+        # * Each block that the slicer reduces while it plans the cut of a
+        # * row is in the journal, and the record tells whether the block is
+        # * in the first piece of the row (inFirstPart). Block 1 ends the
+        # * first piece, block 2 ends the second one.
+        self.helper.open_case(path_to_this_test_file_folder, '03')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page('//*[@data-testid="block-1"]', 1)
+        self.helper.assert_element_on_the_page('//*[@data-testid="block-2"]', 2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="p-13"]', 3)
+        records = self.execute_script('return HTML2PDF4DOC.getJournal()')['records']
+        reduced = [r for r in records if r['decision'] == 'blockReducedInRow']
+        assert [(r['target'], r['values']['inFirstPart']) for r in reduced] == [
+            ('row-1', True),
+            ('row-1', False),
+        ], reduced
+        # * The heights in the records are the heights of the blocks on
+        # * their pages, in the same order.
+        heights = self.execute_script(
+            "return ['block-1', 'block-2'].map(id => "
+            "document.querySelector(`[data-testid=${id}]`).getBoundingClientRect().height)")
+        for record, height in zip(reduced, heights):
+            assert abs(record['values']['reducedHeight'] - height) <= 1, (reduced, heights)
+

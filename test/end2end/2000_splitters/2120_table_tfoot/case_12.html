@@ -10,7 +10,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>A last row that cannot be reduced under a tall TFOOT</title>
+  <title>A last row with a set height that does not fit with a tall TFOOT</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -55,10 +55,15 @@
 <body>
 <!--
     24 rows (page 1), then an empty row with a set height of 300px, then
-    a TFOOT of 11 lines of text. The row starts page 2, the TFOOT does not
-    fit under it, and the row has no content to reduce. This ends as an
-    accident: the row and the TFOOT are reduced together as one block.
-    Expected: 2 pages; the row and the TFOOT on page 2.
+    a TFOOT of 11 lines of text. The row is lower than a page, but with the
+    TFOOT it is taller than any part: it can never be placed as it is. Its
+    set height is reduced to half of the room the row has in the last part
+    (see _fitSetHeightsToParts in rowSplitter.js), and the user is told.
+    Nothing is reduced by a transform, and there is no accident.
+    Case 26 is the other side: the height of the row is held by a block,
+    not by a set height, and it ends as an accident.
+    Expected: 2 pages; the row, about 130px, and the TFOOT on page 2, the
+    TFOOT at its own size.
 -->
   <table data-testid="table">
     <thead><tr><th>Name</th><th>Value</th></tr></thead>
