@@ -13,20 +13,18 @@ import statistics
 import sys
 import time
 
-from selenium import webdriver
+# * The script runs with python3 -I, which leaves the repository out of the
+# * module search path.
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+from test.end2end.helpers.browser import start_chrome  # noqa: E402
 
 docs_dir, rounds = sys.argv[1], int(sys.argv[2])
 builds = dict(arg.split('=', 1) for arg in sys.argv[3:])
 
-o = webdriver.ChromeOptions()
-o.add_argument('--headless=new')
-o.add_argument('--window-size=1400,1000')
-o.set_capability('goog:loggingPrefs', {'browser': 'ALL'})
 # * Do not wait for the page to load in get(): the layout starts on load and
 # * may run for minutes. Each command may also wait for the layout, while
 # * it runs without a pause, so the commands get a long timeout.
-o.page_load_strategy = 'none'
-d = webdriver.Chrome(options=o)
+d = start_chrome(window_size='1400,1000', page_load_strategy='none', browser_logs=True)
 d.command_executor._client_config.timeout = 900
 
 
