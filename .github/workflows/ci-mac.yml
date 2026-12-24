@@ -45,4 +45,4 @@ jobs:
 
     - name: Run tests
       run: |
-        invoke test-end2end
+        invoke test-end2end --parallelize

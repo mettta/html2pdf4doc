@@ -112,14 +112,15 @@ def test_end2end(
         "--strictdoc-long-timeouts" if long_timeouts else ""
     )
 
-    parallelize_argument = ""
-    if parallelize:
-        print(  # noqa: T201
-            "warning: "
-            "Running parallelized end-2-end tests is supported "
-            "but is not stable."
-        )
-        parallelize_argument = "--numprocesses=2 --strictdoc-parallelize"
+    # One pytest-xdist worker per available CPU. Each worker runs its own browser.
+    # --verbose and the count style print each test with a counter, for example
+    # "[gw2] [ 5/713] PASSED ...". pytest hides the counter with --capture=no,
+    # so only the runs without workers use --capture=no.
+    parallelize_argument = (
+        f"-n {os.cpu_count() or 1} --verbose -o console_output_style=count"
+        if parallelize
+        else "--capture=no"
+    )
 
     focus_argument = f"-k {focus}" if focus is not None else ""
     exit_first_argument = "--exitfirst" if exit_first else ""
@@ -146,7 +147,6 @@ def test_end2end(
     test_command = f"""
         pytest
             --failed-first
-            --capture=no
             --reuse-session
             --log-cdp
             {browser_argument}
@@ -179,14 +179,15 @@ def test_end2end_random(
         "--strictdoc-long-timeouts" if long_timeouts else ""
     )
 
-    parallelize_argument = ""
-    if parallelize:
-        print(  # noqa: T201
-            "warning: "
-            "Running parallelized end-2-end tests is supported "
-            "but is not stable."
-        )
-        parallelize_argument = "--numprocesses=2 --strictdoc-parallelize"
+    # One pytest-xdist worker per available CPU. Each worker runs its own browser.
+    # --verbose and the count style print each test with a counter, for example
+    # "[gw2] [ 5/713] PASSED ...". pytest hides the counter with --capture=no,
+    # so only the runs without workers use --capture=no.
+    parallelize_argument = (
+        f"-n {os.cpu_count() or 1} --verbose -o console_output_style=count"
+        if parallelize
+        else "--capture=no"
+    )
 
     focus_argument = f"-k {focus}" if focus is not None else ""
     exit_first_argument = "--exitfirst" if exit_first else ""
@@ -209,7 +210,6 @@ def test_end2end_random(
         PYTHONPATH=.
         pytest
             --failed-first
-            --capture=no
             --reuse-session
             --cft
             {parallelize_argument}
