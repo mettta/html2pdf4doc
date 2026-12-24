@@ -1,7 +1,7 @@
 invoke
 
 # End-to-end tests
-seleniumbase
+seleniumbase==4.60.5
 chromedriver-py
 
 pypdf
