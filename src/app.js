@@ -9,6 +9,7 @@ import Preview from './preview.js';
 import Toc from './toc.js';
 import Validator from './validator.js';
 import StatusPanel from './statusPanel.js';
+import ScrollLock from './scrollLock.js';
 import Preloader from './preloader.js';
 import Preprocess from './preprocess/index.js';
 import isTruthy from './utils/isTruthy.js';
@@ -50,6 +51,10 @@ export default class App {
     } catch (error) {
       this.statusPanel?.showFailure(`The layout failed: ${error?.message || error}`);
       throw error;
+    } finally {
+      // * The scroll of the page is given back however the work ended (see
+      // * scrollLock.js).
+      this._scrollLock?.release();
     }
   }
 
@@ -190,6 +195,12 @@ export default class App {
     this.debugMode && console.timeEnd("⏱️ await renderReady time");
     stageTimes.end('renderReady');
 
+    // * The page is measured from here to the end of the validator: its
+    // * scroll is held at the top meanwhile, and given back at the end (see
+    // * scrollLock.js and render).
+    this._scrollLock = new ScrollLock(window).lock();
+    this.context.progress.afterPause = () => this._scrollLock.hold();
+
     // * prepare layout (DOM manipulation)
 
     stageTimes.start('layout');
@@ -220,6 +231,8 @@ export default class App {
     this.debugMode && console.groupCollapsed('%c Preprocess ', CONSOLE_CSS_LABEL);
     this.statusPanel.showStage('Loading the resources of the page');
     const resourceIssues = await new Preprocess(this.config, DOM).run();
+    // * The page may have been scrolled while the resources were awaited.
+    this._scrollLock.hold();
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Preprocess time");
     stageTimes.end('preprocess');
@@ -308,11 +321,14 @@ export default class App {
     // * Force a layout pass before validation by scrolling and waiting 2 frames
     // * so deferred rendering effects show up in measurements (if not neutralized).
     // *** Adds ~5-25 milliseconds to total processing time.
-    window.scrollTo(0, document.body.scrollHeight);
+    // * The page is moved through the lock, which holds it where it is
+    // * moved (see scrollLock.js).
+    // LEGACY(scroll-lock): window.scrollTo(0, document.body.scrollHeight); ... window.scrollTo(0, 0);
+    this._scrollLock.scrollTo(0, document.body.scrollHeight);
     await new Promise(resolve => {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          window.scrollTo(0, 0);
+          this._scrollLock.scrollTo(0, 0);
           resolve();
         });
       });
@@ -328,6 +344,8 @@ export default class App {
     }).init();
     this.debugMode && console.timeEnd("⏱️ Validator time");
     stageTimes.end('validator');
+    // * The measuring is over: the scroll of the page is given back.
+    this._scrollLock.release();
 
     // * Send the layout issues (see journal/layoutIssues.js) now that the
     // * pages are known, before the root gets the success attribute: a user

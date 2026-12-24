@@ -1,6 +1,11 @@
 // 📦 cache helpers
 
 /**
+ * A box from getBoundingClientRect is in the coordinates of the window. The
+ * scroll is held while the library measures (see scrollLock.js), but a
+ * cached box should still not be used after a pause of the layout: a
+ * difference of two boxes read together is what may be kept.
+ *
  * @this {Node}
  */
 export function getBCRCached(element, key, getter) {

@@ -581,6 +581,17 @@ a height with a page compares it with this room, not with the page.
   lines whose height is a fraction of a pixel, such as 19.6px, and the
   last line of a page could end about a pixel below it. Reading a box costs
   about as much as reading `offsetTop`. The root is required.
+- The scroll of the page is held at its top while the library measures it,
+  from the start of the layout to the end of the validator, and given back
+  at the end (`src/scrollLock.js`). `getBoundingClientRect` gives a box in
+  the coordinates of the window, which move with the scroll, and the layout
+  pauses from time to time to show its progress, so the page could be
+  scrolled in a pause. A difference of two boxes read at the same moment
+  does not depend on the scroll, but the scroll still changes what is
+  measured: an element with `position: sticky`, a script of the page that
+  changes the document when it is scrolled, CSS that depends on the scroll,
+  and the scroll anchoring of the browser. A box itself is still never kept
+  across a pause.
 - Heights in the code of the rows of tables and grids are exact too, so
   that they can be added to and compared with the positions: `getHeight`
   reads the same box as `getTop`. A block is reduced by its exact height,
