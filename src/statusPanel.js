@@ -45,13 +45,18 @@ import { PROGRESS_EVENT } from './progress.js';
 
 const PANEL_TAG = 'html2pdf4doc-status-panel';
 
-// * One bar shows both stages of the work, so that it only moves forward:
-// * the layout fills the first part of the bar, and the preview the rest.
-// * This is the share of the layout. The real share depends on the
-// * document: on a long text the layout takes about a quarter of the time
-// * and the preview the rest; on a long table the layout takes almost all
-// * of it. The value is taken from documents of text, the most common case.
-const LAYOUT_SHARE_OF_BAR = 0.3;
+// * The bar shows the layout, the long stage of the work: a light blue fill
+// * grows to the end of the bar. The preview is short, often shorter than
+// * the time between two pauses (see progress.js), so it does not get a
+// * share of the bar: when it takes long enough to be seen, a dark blue
+// * fill grows over the light one, on the same bar. So the bar always comes
+// * to its end with the layout, and the dark fill shows that the work still
+// * goes on.
+// LEGACY(one-bar-share): the layout filled this share of the bar, and the
+// preview the rest. The layout takes almost all of the time, so the bar
+// crept to this share and then jumped to the end. Not used; kept for
+// reference.
+// const LAYOUT_SHARE_OF_BAR = 0.3;
 
 export default class StatusPanel {
   /**
@@ -90,12 +95,13 @@ export default class StatusPanel {
           <button class="close" type="button" aria-label="Close">&times;</button>
         </div>
         <div class="text"></div>
-        <div class="bar"><div class="fill"></div></div>
+        <div class="bar"><div class="fill layout"></div><div class="fill preview"></div></div>
         <ul class="issues"></ul>
       </div>`;
     this._text = shadow.querySelector('.text');
     this._bar = shadow.querySelector('.bar');
-    this._fill = shadow.querySelector('.fill');
+    this._layoutFill = shadow.querySelector('.fill.layout');
+    this._previewFill = shadow.querySelector('.fill.preview');
     this._issues = shadow.querySelector('.issues');
     shadow.querySelector('.close').addEventListener('click', () => this.close());
     zone.append(this._host);
@@ -123,7 +129,8 @@ export default class StatusPanel {
     this._text.textContent = text;
     this._bar.hidden = false;
     this._bar.classList.add('waiting');
-    this._fill.style.width = '0';
+    this._layoutFill.style.width = '0';
+    this._previewFill.style.width = '0';
   }
 
   /**
@@ -177,21 +184,24 @@ export default class StatusPanel {
     this._host.setAttribute('result', 'failure');
   }
 
+  // * A step of the preview also fills the bar with the layout: the layout
+  // * has ended by then, and its last step may not have been drawn.
   _showProgress({ stage, percent, page, pageCount }) {
     if (!this._host) return;
     if (stage === 'preview') {
       this._text.textContent = `Building the preview: page ${page} of ${pageCount}`;
-      this._setProgress(100 * (LAYOUT_SHARE_OF_BAR + (1 - LAYOUT_SHARE_OF_BAR) * page / pageCount));
+      this._setProgress(this._layoutFill, 100);
+      this._setProgress(this._previewFill, 100 * page / pageCount);
     } else {
       this._text.textContent = `Laying out the pages: ${Math.round(percent)}%, page ${page}`;
-      this._setProgress(LAYOUT_SHARE_OF_BAR * percent);
+      this._setProgress(this._layoutFill, percent);
     }
   }
 
-  _setProgress(percent) {
+  _setProgress(fill, percent) {
     this._bar.hidden = false;
     this._bar.classList.remove('waiting');
-    this._fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+    fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
   }
 
   _issueItem(text) {
@@ -254,6 +264,10 @@ function css() {
       font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
       color: #1f2328;
       text-align: left;
+      /* * A long word with no place to break, such as the address of a
+         * resource that did not load, is broken anywhere, so that it does
+         * not widen the panel. Other text breaks between words as usual. */
+      overflow-wrap: anywhere;
       background: #ffffff;
       border: 1px solid #d0d7de;
       border-radius: 8px;
@@ -280,6 +294,7 @@ function css() {
       padding: 0 2px;
     }
     .bar {
+      position: relative;
       height: 4px;
       margin-top: 8px;
       background: #eaeef2;
@@ -287,12 +302,19 @@ function css() {
       overflow: hidden;
     }
     .bar[hidden] { display: none; }
+    /* * The width of a fill is not animated: the browser draws the page
+       * only in the pauses of the layout (see progress.js), so an animation
+       * would show only its start there, and the bar would always be a step
+       * behind. */
     .fill {
+      position: absolute;
+      top: 0;
+      left: 0;
       height: 100%;
       width: 0;
-      background: #0969da;
-      transition: width 0.2s;
     }
+    .fill.layout { background: #54aeff; }
+    .fill.preview { background: #0969da; }
     .bar.waiting {
       background: linear-gradient(90deg, #eaeef2 0%, #c8cfd6 50%, #eaeef2 100%);
       background-size: 200% 100%;
@@ -305,7 +327,7 @@ function css() {
     .issues {
       margin: 6px 0 0;
       padding: 0 0 0 18px;
-      max-height: 240px;
+      max-height: 50vh;
       overflow: auto;
     }
     .issues:empty { display: none; }

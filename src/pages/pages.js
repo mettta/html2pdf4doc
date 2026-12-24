@@ -94,6 +94,12 @@ export default class Pages {
     this.pages = [];
   }
 
+  // * Before the first page is found, the content is prepared for the layout
+  // * in one piece: elements are wrapped, replaced or released, and the
+  // * elements that match the selectors of the config are marked, with the
+  // * page breaks put in. This part sends no steps of progress: the status
+  // * panel shows "Preparing the layout" (see App). The progress starts with
+  // * the pages (see _calculatePageStarts).
   async calculate() {
     this._removeGarbageElements();
     this._node.wrapStandaloneSvgs(this._contentFlow);

@@ -237,6 +237,14 @@ export default class App {
     this.debugMode && console.timeEnd("⏱️ Preprocess time");
     stageTimes.end('preprocess');
 
+    // * The preparation of the layout: the paper is measured, and the
+    // * content is marked for the layout before the first page is found
+    // * (see Pages.calculate). It has no steps of progress, so the panel only
+    // * names it. It runs in one piece without pauses, so a pause is made
+    // * here, for the browser to draw the new text.
+    this.statusPanel.showStage('Preparing the layout');
+    await this.context.progress.pauseNow();
+
     // * calculate and prepare 'paper'
     this.debugMode && console.info('%c calculate Paper params ', CONSOLE_CSS_LABEL);
     stageTimes.start('paper');
@@ -277,6 +285,7 @@ export default class App {
       mutationQueue,
     }).calculate();
     this.context.pages = pages;
+    this.context.progress.layoutEnded({ pageCount: pages.length });
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Pages time");
     stageTimes.end('pages');
@@ -296,6 +305,7 @@ export default class App {
       pages: pages,
       mutationQueue,
     }).create();
+    this.context.progress.previewEnded();
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Preview time");
     stageTimes.end('preview');
