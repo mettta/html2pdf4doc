@@ -30,7 +30,8 @@ The bundle runs in a browser only. Load it with a classic `<script>` tag, not
   `npm run test:integration`.
 - `invoke te --headless`: end-to-end tests in `test/end2end` (builds the
   bundle first). Options:
-  - `--browser firefox` (default `chrome`)
+  - `--browser firefox` (default `chrome`, which runs Chrome for Testing;
+    SeleniumBase downloads it on the first run)
   - `--focus <name>`: run the tests that match a name
   - `--exit-first`
   - `--headed` to watch the browser

@@ -104,6 +104,10 @@ def test_end2end(
             code=1,
         )
 
+    # Run the tests in Chrome for Testing instead of the installed Chrome.
+    # SeleniumBase downloads it on the first run.
+    browser_argument = "--cft" if browser == "chrome" else f"--browser {browser}"
+
     long_timeouts_argument = (
         "--strictdoc-long-timeouts" if long_timeouts else ""
     )
@@ -145,7 +149,7 @@ def test_end2end(
             --capture=no
             --reuse-session
             --log-cdp
-            --browser {browser}
+            {browser_argument}
             {parallelize_argument}
             {focus_argument}
             {exit_first_argument}
@@ -207,6 +211,7 @@ def test_end2end_random(
             --failed-first
             --capture=no
             --reuse-session
+            --cft
             {parallelize_argument}
             {focus_argument}
             {exit_first_argument}
