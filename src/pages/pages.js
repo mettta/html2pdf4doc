@@ -105,6 +105,9 @@ export default class Pages {
     this._node.wrapStandaloneSvgs(this._contentFlow);
     this._node.wrapBlockMathFormulas(this._contentFlow);
     this._node.releaseScreenHeights(this._contentFlow);
+    // * Before the steps that read heights: the width of an element changes
+    // * its height.
+    this._node.findWideContent(this._contentFlow, { width: this._referenceWidth });
     this._node.releaseTallCells(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();

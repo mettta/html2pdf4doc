@@ -76,6 +76,7 @@ split again after it moves. The user gets it once.
 | `rowTallerThanPageKept` | A row is taller than a page and could not be reduced to it, for example because of a padding of a cell: it goes past the bottom of its page. | yes |
 | `bottomSignpostDoesNotFit` | A table part with its bottom signpost came out taller than planned, and the part could not be reduced: the signpost does not fit on the page. | no |
 | `noHangingRowMayStayAlone` | The row after a no-hanging row does not fit under it even reduced: the no-hanging row may stay alone at the bottom of its page. | no |
+| `contentWiderThanPage` | An element goes past the right edge of the printed area: in print it is cut there, and the browser may print all pages smaller to hold it. The element of the issue is the wide element itself, such as a table, a grid, or a paragraph with a long word (see [developer/LAYOUT.md](developer/LAYOUT.md), "Content wider than the page"). | no |
 
 ### Resources
 

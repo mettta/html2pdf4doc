@@ -544,6 +544,39 @@ a height with a page compares it with this room, not with the page.
   load, `Progress: ...`, `Layout issue: ...`, then `Page count` and
   `Total time`. html2pdf4doc_python waits for `Total time`.
 
+## Content wider than the page
+
+Content that goes past the right edge of the printed area is cut there in
+print. Chrome also makes the printed page wider to hold it, prints the whole
+document smaller, every page of it, and keeps the root of the layout in the
+middle of the wider page, so about half of what goes past the edge is still
+cut. One wide table makes every page of the document smaller.
+
+Such content is found once, before the layout (`findWideContent` in
+`src/node/modules/wideContent.js`, called from `Pages.calculate`):
+
+- All positions are read in one pass, with nothing written between them,
+  so the browser lays out the document once for all of them. The styles
+  are read only for the few elements found.
+- An element is wide when its own box goes past the edge (a wide table, a
+  block with a minimum width), or when its box fits but its text goes past
+  it (a paragraph with a long word: its `scrollWidth` is wider than its box,
+  and no element in it is wide). Only the outermost wide element is taken.
+  The items of a grid whose columns go past the grid count as the grid.
+- Not taken: what the document keeps out of the page on purpose, such as an
+  element out of the flow and its children, and what a parent clips
+  (`overflow: hidden` or `clip`). A parent that scrolls does count: paper
+  cannot be scrolled. An atomic element wider than the page is not taken
+  either: the layout reduces it to the width of the page
+  (`_fitWideAtomicElements`).
+- Each wide element is a layout issue `contentWiderThanPage`.
+
+Planned, in this order, each step only for the elements still wide after
+the one before: images and other atomic elements in a wide element fitted
+to their parent, long words wrapped where they may break, a block with a
+set width narrowed to the room, and the rest reduced as a whole. Tests:
+`test/end2end/1300_horizontal_overflow`.
+
 ## Measuring
 
 - Measuring the page is expensive for the browser. Good code reuses

@@ -206,6 +206,8 @@ attribute. The `detail` of the event has:
     - `noHangingRowMayStayAlone`: in a table or a grid, a no-hanging row may
       stay alone at the bottom of a page, because the row after it does not
       fit under it even reduced;
+    - `contentWiderThanPage`: an element goes past the right edge of the
+      printed area, so in print it is cut there;
   - not supported yet:
     - `unsupportedGridLayout`: the layout of a grid is not supported yet, so
       the grid is laid out as one block, reduced to fit the page if needed;

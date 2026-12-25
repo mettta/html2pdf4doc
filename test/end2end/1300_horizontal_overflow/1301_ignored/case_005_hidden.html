@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+An element 900px wide with display: none. It is not drawn.
+Expected: no layout issue contentWiderThanPage.
+-->
+
+<body>
+  <p>The gist of this case is as follows: hidden elements are not considered for horizontal overflow repair.</p>
+  <div data-testid="target" style="display: none; width: 900px; height: 80px; background: #d8e8ff;">
+    hidden wide element
+  </div>
+</body>
+
+</html>

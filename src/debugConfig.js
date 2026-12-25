@@ -38,6 +38,7 @@ const debugConfig = {
     markers: false,
     media: false,
     unsupported: false,
+    wideContent: false,
     normalizer: false,
     pageBreaks: false,
     positioning: false,
