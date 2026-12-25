@@ -42,6 +42,10 @@ export default class Progress {
     // * - every 1000 ms: no cost seen, but a progress bar moves in jumps.
     // * 250 ms is the default: a smooth bar for a small cost.
     this._pauseInterval = pauseInterval;
+    // * Called when the layout goes on after a pause, before it measures
+    // * again: the page may have been scrolled in the pause, and the lock of
+    // * the scroll puts it back (see scrollLock.js and App).
+    this.afterPause = null;
     this._consoleInterval = consoleInterval;
     this._lastStep = null;
     this._hasNewStep = false;
@@ -151,6 +155,7 @@ export default class Progress {
     return new Promise(resolve => {
       this._channel.port1.onmessage = () => {
         this._lastPauseTime = now();
+        this.afterPause?.();
         resolve();
       };
       this._channel.port2.postMessage(null);
