@@ -69,7 +69,10 @@ export default class Validator {
       ].filter(Number.isFinite);
       layoutIssues.report({
         kind: LAYOUT_ISSUE.pageOverflow,
-        message: `The content goes past the bottom of page ${data.pageNumber}.`,
+        // * The number of the page is in `page`, not in the text, so that the
+        // * same problem on several pages is told once with all its pages
+        // * (see journal/issueGroups.js).
+        message: 'The content goes past the bottom of the page.',
         page: data.pageNumber,
         difference: differences.length ? Math.max(...differences) : null,
       });

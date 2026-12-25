@@ -9,6 +9,7 @@ import Preview from './preview.js';
 import Toc from './toc.js';
 import Validator from './validator.js';
 import StatusPanel from './statusPanel.js';
+import { groupIssues, printIssueGroups } from './journal/issueGroups.js';
 import ScrollLock from './scrollLock.js';
 import Preloader from './preloader.js';
 import Preprocess from './preprocess/index.js';
@@ -373,12 +374,16 @@ export default class App {
 
     preloader.remove();
 
+    const layoutIssues = this.context.layoutIssues.list();
     this.statusPanel.showResult({
       pageCount: pages.length,
       seconds: (performance.now() - startTime) / 1000,
-      layoutIssues: this.context.layoutIssues.list(),
+      layoutIssues,
       resourceIssues,
     });
+    // * The same issues in the console, in every mode, for when the status
+    // * panel is closed or turned off (see journal/issueGroups.js).
+    printIssueGroups(groupIssues({ layoutIssues, resourceIssues }), layoutIssues.length + resourceIssues.length);
 
     console.info(`[HTML2PDF4DOC] Page count:`, pages.length);
     this.debugMode && console.info(`[HTML2PDF4DOC] Stage times: ${stageTimes}`);

@@ -1169,9 +1169,13 @@ case('no_signposts', 'Table without signposts',
 section('reports', 'Reports', """While the library works, a panel at the
 bottom right of the window shows its progress; at the end it shows the
 number of pages and the time, and the issues, if there were any. An issue is
-a result worse than planned. It is also sent as the html2pdf4doc:layout-issue
-event and written to the browser console. The panel is never printed. See
-"Status panel" and "Reporting issues" in the README.""")
+a result worse than planned. The panel shows the issues by their groups, from
+the problems on the pages, in red, to the notes about the layout, in gray, and
+a link leads to each page. The issues are also sent as the
+html2pdf4doc:layout-issue event, and written to the browser console once at
+the end. The panel is never printed. A page can show the panel inside one of
+its elements and style it. See "Status panel" and "Reporting issues" in the
+README.""")
 
 case('issue_in_the_panel', 'Issue shown in the status panel',
      'A grid of a requirement: a title 300px tall that must not end a page, then an image that does not fit under it.',
@@ -1193,14 +1197,124 @@ case('issue_in_the_panel', 'Issue shown in the status panel',
      config="\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'",
      tests=['test/end2end/2000_splitters/2270_grid_no_hanging'])
 
+REQ_STYLE = (
+    '    .demo-req {\n      display: grid;\n      grid-template-columns: minmax(0, 1fr);\n'
+    '      gap: 1px;\n      border: 1px solid var(--demo-line);\n      background: var(--demo-line-light);\n    }\n\n'
+    '    .demo-req > * {\n      background: #fff;\n      padding: 8px 16px;\n    }\n\n'
+    '    .demo-req .title {\n      font-weight: bold;\n    }\n')
+
+ISSUES_CONFIG = ("\n    data-no-hanging-selectors='.html2pdf4doc-no-hanging'"
+                 "\n    data-page-break-before-selectors='.demo-break-here'")
+
+
+# * A document with issues of all four groups, in the order of the pages:
+# * - layout problems: a very tall no-hanging title at the top of the
+# *   document, before text that cannot start under it: the title stays alone;
+# * - resources: an image that cannot be loaded (broken data, not a missing
+# *   file);
+# * - not supported yet: a page break asked inside a row of a table;
+# * - layout notes: twice, a no-hanging title leaves too little room for the
+# *   image under it, which is reduced more than usual: one message, two pages.
+def issues_of_all_groups():
+    note = ('    <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>\n'
+            '    <div class="demo-req">\n'
+            '      <div class="title html2pdf4doc-no-hanging" style="height: 300px">Requirement title</div>\n'
+            f'      <div>{img(400, 400)}</div>\n'
+            '    </div>\n')
+    return ('    <div class="demo-req">\n'
+            '      <div class="title html2pdf4doc-no-hanging" style="height: 450px">Requirement title that stays alone</div>\n'
+            f'      <div><p>The text of the requirement, on the next page.</p>{text(1)}</div>\n'
+            '    </div>\n'
+            f'    {text(2, 1)}\n'
+            '    <p><img src="data:image/png;base64,AAAA" width="80" height="40" alt="broken image"></p>\n'
+            f'    {text(2, 3)}\n'
+            '    <table>\n'
+            '      <tr><td>A cell</td><td><p>Before the break</p>'
+            '<p class="demo-break-here">A page break is asked before this paragraph.</p></td></tr>\n'
+            '    </table>\n'
+            f'    {text(2, 5)}\n'
+            + note + f'    {text(2, 7)}\n' + note + after())
+
+
+case('issues_by_group', 'Issues by their groups',
+     'A document with issues of all four groups: a title left alone, an image that does not load, '
+     'a page break in a table row, and two images reduced more than usual.',
+     'The panel shows four groups, from red to gray; the two reduced images are one line with two pages.',
+     ['At the end the panel lists the issues by their groups, the most serious '
+      'first: Layout problems, Resources, Not supported yet, Layout notes. '
+      'Each group has its own color.',
+      'The same message on two pages is shown once, "Pages 4, 6: ...". Each '
+      'number is a link to its page.',
+      'The browser console has the same list in one collapsed group, '
+      '"[HTML2PDF4DOC] 5 layout issues".'],
+     issues_of_all_groups(),
+     style='  <style>\n' + REQ_STYLE + '  </style>\n',
+     config=ISSUES_CONFIG,
+     tests=['test/end2end/0006_status_panel'])
+
+case('panel_in_page', 'Status panel inside the page',
+     'The same document, with the panel shown inside the description at the top of this page.',
+     'The panel is at the end of the description, not at the bottom right of the window.',
+     ['data-status-panel takes a CSS selector of an element of the page, '
+      'outside the content that is laid out. Here it is the description of '
+      'the case, so the panel is shown at its end, with its usual look.'],
+     issues_of_all_groups(),
+     style='  <style>\n' + REQ_STYLE + '  </style>\n',
+     config=ISSUES_CONFIG + "\n    data-status-panel='.demo-about'",
+     tests=['test/end2end/0006_status_panel'])
+
+# * The page styles the panel on purpose: the colors with CSS variables, the
+# * rest with ::part().
+PANEL_STYLE = (
+    '\n'
+    '    html2pdf4doc-status-panel {\n'
+    '      --html2pdf4doc-bar-color: #8ddb8c;\n'
+    '      --html2pdf4doc-bar-preview-color: #1a7f37;\n'
+    '      --html2pdf4doc-layout-problems-color: #a40e26;\n'
+    '      --html2pdf4doc-resources-color: #953800;\n'
+    '      --html2pdf4doc-not-supported-yet-color: #6639ba;\n'
+    '      --html2pdf4doc-layout-notes-color: #24292f;\n'
+    '    }\n\n'
+    '    html2pdf4doc-status-panel::part(panel) {\n'
+    '      border-radius: 0;\n'
+    '      box-shadow: none;\n'
+    '      border: 2px solid #24292f;\n'
+    '    }\n\n'
+    '    html2pdf4doc-status-panel::part(title),\n'
+    '    html2pdf4doc-status-panel::part(issue-group-title) {\n'
+    '      text-transform: uppercase;\n'
+    '      letter-spacing: 0.06em;\n'
+    '    }\n\n'
+    '    html2pdf4doc-status-panel::part(issue-page) {\n'
+    '      text-decoration: none;\n'
+    '      background: #24292f;\n'
+    '      color: #fff;\n'
+    '      padding: 0 4px;\n'
+    '      border-radius: 3px;\n'
+    '    }\n')
+
+case('panel_styled', 'Status panel styled by the page',
+     'The same document and the same place of the panel, styled by the page.',
+     'Other colors of the bar and of the groups, a square frame, the pages as dark labels.',
+     ['The panel keeps its look in a shadow root, so the styles of the page '
+      'do not change it by chance. The page styles it on purpose: CSS '
+      'variables set the colors, and ::part() styles the parts of the panel. '
+      'The rules are in the style of this page; the names are in the README, '
+      '"Status panel".'],
+     issues_of_all_groups(),
+     style='  <style>\n' + REQ_STYLE + PANEL_STYLE + '  </style>\n',
+     config=ISSUES_CONFIG + "\n    data-status-panel='.demo-about'",
+     tests=['test/end2end/0006_status_panel'])
+
 # * ------------------------------------------------------------------
 section('progress', 'Progress', """On a long document the layout takes
 time. While it works, the panel at the bottom right of the window shows the
-stage and a progress bar: first the share of the document laid out and the
-last page found, then the page of the preview that is built out of all
-pages. The same steps are sent as the html2pdf4doc:progress event, and
-written to the browser console about once a second. See "Progress" in the
-README and docs/developer/PROGRESS.md.""")
+stage and a progress bar. The layout fills the bar in light blue, with the
+share of the document laid out and the last page found. The preview is
+short: only when it takes long enough to be seen, a dark blue fill grows
+over the light one. The same steps are sent as the html2pdf4doc:progress
+event, and written to the browser console about once a second. See
+"Progress" in the README and docs/developer/PROGRESS.md.""")
 
 
 def long_document(chapters):
@@ -1215,13 +1329,38 @@ case('long_document', 'Long document',
      'The panel shows the progress of the layout and of the preview, then the number of pages.',
      ['Reload the page and watch the panel. While the pages are found, it '
       'shows "Laying out the pages" with the share of the document and the '
-      'number of the last page. Then it shows "Building the preview: page N '
-      'of M". At the end it shows the number of pages and the time.',
+      'number of the last page, and the light blue fill grows to the end of '
+      'the bar. The preview of this document is too short to be seen. At the '
+      'end the panel shows the number of pages and the time.',
       'The whole run takes several seconds even on a fast computer. The '
       'source HTML is not shown here, so that the long text is not in the '
       'page twice.'],
      long_document(960),
      tests=['test/performance'],
+     original=False)
+
+
+def many_pages(chapters):
+    return ''.join(f'    <h2>Chapter {i}</h2>\n    <p>{TEXT[i % len(TEXT)][:120]}</p>\n'
+                   for i in range(1, chapters + 1))
+
+
+case('many_pages', 'Many short pages',
+     'A document of 8000 short chapters, each on a page of its own.',
+     'After the layout, the dark blue fill of the preview grows over the light blue bar.',
+     ['A page that holds one short chapter is laid out fast, but the preview '
+      'still builds each page, so here the preview takes long enough to be '
+      'seen. Reload the page and watch the bar: the layout fills it in light '
+      'blue, then "Building the preview: page N of M" shows, and a dark blue '
+      'fill grows over the light one. It may jump to a large share and stay '
+      'there: most of the time of the preview is taken by the browser, in '
+      'one piece (see "Known limits" in docs/developer/PROGRESS.md).',
+      'Before the layout the panel shows "Preparing the layout" for a while: '
+      'putting in a page break before each of the 8000 chapters is slow for '
+      'now.'],
+     many_pages(8000),
+     config="\n    data-page-break-before-selectors='h2'",
+     tests=['test/end2end/0007_long_document'],
      original=False)
 
 

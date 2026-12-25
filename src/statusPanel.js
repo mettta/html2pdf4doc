@@ -1,5 +1,6 @@
 import { PROGRESS_EVENT } from './progress.js';
 import { getPageAnchorId } from './preview.js';
+import { groupIssues } from './journal/issueGroups.js';
 
 // The status panel: a small panel on the screen that shows what the library
 // is doing and how it ended.
@@ -38,6 +39,19 @@ import { getPageAnchorId } from './preview.js';
 // than any rule of a style sheet, including the :host rules of the shadow
 // root; so the look of the text is set on the elements inside, not on
 // :host.
+//
+// The user of the library can style the panel in two ways, both of which a
+// rule of the document must name on purpose:
+// - CSS variables on the panel element, which pass into the shadow root:
+//   --html2pdf4doc-bar-color and --html2pdf4doc-bar-preview-color for the
+//   bar, and --html2pdf4doc-layout-problems-color, -resources-color,
+//   -not-supported-yet-color and -layout-notes-color for the groups of
+//   the issues. `all: initial` does not reset CSS variables;
+// - the parts of the panel, with ::part(): panel, header, title, close,
+//   text, bar, bar-fill (bar-fill-layout, bar-fill-preview), issues,
+//   issue-group (issue-group-layout-problems and so on), issue-group-title,
+//   issue, issue-page. For example:
+//   html2pdf4doc-status-panel::part(panel) { border-radius: 0; }
 //
 // A page saved from the browser keeps the panel element, without its
 // shadow root, and the HTML parser moves it into <body> when the copy is
@@ -90,14 +104,14 @@ export default class StatusPanel {
     this._host.setAttribute('style', hostStyle(isPopup));
     const shadow = this._host.attachShadow({ mode: 'open' });
     shadow.innerHTML = `<style>${css()}</style>
-      <div class="panel">
-        <div class="header">
-          <span class="title">html2pdf4doc</span>
-          <button class="close" type="button" aria-label="Close">&times;</button>
+      <div class="panel" part="panel">
+        <div class="header" part="header">
+          <span class="title" part="title">html2pdf4doc</span>
+          <button class="close" part="close" type="button" aria-label="Close">&times;</button>
         </div>
-        <div class="text"></div>
-        <div class="bar"><div class="fill layout"></div><div class="fill preview"></div></div>
-        <ul class="issues"></ul>
+        <div class="text" part="text"></div>
+        <div class="bar" part="bar"><div class="fill layout" part="bar-fill bar-fill-layout"></div><div class="fill preview" part="bar-fill bar-fill-preview"></div></div>
+        <div class="issues" part="issues"></div>
       </div>`;
     this._text = shadow.querySelector('.text');
     this._bar = shadow.querySelector('.bar');
@@ -151,9 +165,11 @@ export default class StatusPanel {
       + (issueCount ? `, ${issueCount} ${issueCount === 1 ? 'issue' : 'issues'}:` : '');
     this._bar.hidden = true;
     this._issues.replaceChildren(
-      ...resourceIssues.map(issue => this._issueItem(describeResourceIssue(issue))),
-      ...layoutIssues.map(issue => this._layoutIssueItem(issue)),
+      ...groupIssues({ layoutIssues, resourceIssues }).map(group => this._issueGroup(group)),
     );
+    // LEGACY(issue-groups): one item for each issue, the resources first:
+    // ...resourceIssues.map(issue => this._issueItem(describeResourceIssue(issue))),
+    // ...layoutIssues.map(issue => this._layoutIssueItem(issue)),
     this._host.setAttribute('result', issueCount ? 'issues' : 'success');
   }
 
@@ -205,14 +221,56 @@ export default class StatusPanel {
     fill.style.width = `${Math.min(100, Math.max(0, percent))}%`;
   }
 
+  // * A group of the issues (see journal/issueGroups.js): its title, then its
+  // * items. The class and the part of the group are named after it, such as
+  // * "layout-problems", and give it its color (see css).
+  _issueGroup({ group, title, items }) {
+    const name = toPartName(group);
+    const section = this._document.createElement('section');
+    section.className = `group ${name}`;
+    section.setAttribute('part', `issue-group issue-group-${name}`);
+    const heading = this._document.createElement('div');
+    heading.className = 'group-title';
+    heading.setAttribute('part', 'issue-group-title');
+    heading.textContent = title;
+    const list = this._document.createElement('ul');
+    list.append(...items.map(item => this._issueGroupItem(item)));
+    section.append(heading, list);
+    return section;
+  }
+
+  // * An item starts with its pages, each one a link to its page (see
+  // * getPageAnchorId in preview.js): "Pages 3, 5: The content goes past
+  // * the bottom of the page."
+  _issueGroupItem({ message, pages }) {
+    const item = this._document.createElement('li');
+    item.setAttribute('part', 'issue');
+    if (pages.length) {
+      item.append(pages.length === 1 ? 'Page ' : 'Pages ');
+      pages.forEach((page, index) => {
+        index && item.append(', ');
+        const link = this._document.createElement('a');
+        link.href = `#${getPageAnchorId(page)}`;
+        link.setAttribute('part', 'issue-page');
+        link.textContent = String(page);
+        item.append(link);
+      });
+      item.append(': ');
+    }
+    item.append(message);
+    return item;
+  }
+
+  // LEGACY(issue-groups): an item for each issue, without groups. Not used;
+  // kept for reference.
   _issueItem(text) {
     const item = this._document.createElement('li');
     item.textContent = text;
     return item;
   }
 
-  // * An issue on a known page starts with a link to that page (see
-  // * getPageAnchorId in preview.js).
+  // LEGACY(issue-groups): an issue on a known page started with a link to
+  // that page. Not used; kept for reference.
   _layoutIssueItem({ page, message }) {
     if (!page) return this._issueItem(message);
     const item = this._document.createElement('li');
@@ -249,6 +307,13 @@ function describeTime(seconds) {
   return seconds < 1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`;
 }
 
+// * "layoutProblems" -> "layout-problems", for the classes and the parts.
+function toPartName(group) {
+  return group.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+}
+
+// LEGACY(issue-groups): moved to journal/issueGroups.js, where the panel
+// and the console share it. Not used here; kept for reference.
 function describeResourceIssue({ status, tag, element }) {
   const source = element?.currentSrc || element?.getAttribute?.('src')
     || element?.getAttribute?.('href') || element?.getAttribute?.('data') || '';
@@ -326,8 +391,8 @@ function css() {
       height: 100%;
       width: 0;
     }
-    .fill.layout { background: #54aeff; }
-    .fill.preview { background: #0969da; }
+    .fill.layout { background: var(--html2pdf4doc-bar-color, #54aeff); }
+    .fill.preview { background: var(--html2pdf4doc-bar-preview-color, #0969da); }
     .bar.waiting {
       background: linear-gradient(90deg, #eaeef2 0%, #c8cfd6 50%, #eaeef2 100%);
       background-size: 200% 100%;
@@ -339,12 +404,25 @@ function css() {
     }
     .issues {
       margin: 6px 0 0;
-      padding: 0 0 0 18px;
       max-height: 50vh;
       overflow: auto;
     }
     .issues:empty { display: none; }
-    .issues li { margin: 2px 0; color: #9a6700; }
+    /* * Each group has its color, from red for the problems on the pages to
+       * gray for the notes: its title, its items and a line on its left. */
+    .group {
+      margin-top: 6px;
+      padding-left: 8px;
+      border-left: 3px solid var(--group-color);
+      color: var(--group-color);
+    }
+    .group.layout-problems { --group-color: var(--html2pdf4doc-layout-problems-color, #cf222e); }
+    .group.resources { --group-color: var(--html2pdf4doc-resources-color, #bc4c00); }
+    .group.not-supported-yet { --group-color: var(--html2pdf4doc-not-supported-yet-color, #9a6700); }
+    .group.layout-notes { --group-color: var(--html2pdf4doc-layout-notes-color, #57606a); }
+    .group-title { font-weight: 600; }
+    .group ul { margin: 2px 0 0; padding: 0 0 0 16px; }
+    .group li { margin: 2px 0; }
     .issues a { color: inherit; font-weight: 600; }
     :host([result="failure"]) .text { color: #cf222e; }
   `;

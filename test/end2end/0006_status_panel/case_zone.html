@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Status panel: shown inside an element of the page</title>
+  <script
+    defer
+    data-console-assert="true"
+    data-status-panel="#toolbar"
+    src="../../../dist/bundle.js"></script>
+</head>
+
+<body>
+<!--
+    data-status-panel names an element of the page outside the content that
+    is laid out: the panel goes inside it instead of the popup.
+-->
+  <div id="toolbar"></div>
+  <div html2pdf4doc>
+    <p>Hello world!</p>
+  </div>
+</body>
+
+</html>

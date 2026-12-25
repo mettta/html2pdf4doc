@@ -209,20 +209,32 @@
   </section>
   <section>
     <h2>Reports</h2>
-    <p class="demo-intro">While the library works, a panel at the bottom right of the window shows its progress; at the end it shows the number of pages and the time, and the issues, if there were any. An issue is a result worse than planned. It is also sent as the html2pdf4doc:layout-issue event and written to the browser console. The panel is never printed. See "Status panel" and "Reporting issues" in the README.</p>
+    <p class="demo-intro">While the library works, a panel at the bottom right of the window shows its progress; at the end it shows the number of pages and the time, and the issues, if there were any. An issue is a result worse than planned. The panel shows the issues by their groups, from the problems on the pages, in red, to the notes about the layout, in gray, and a link leads to each page. The issues are also sent as the html2pdf4doc:layout-issue event, and written to the browser console once at the end. The panel is never printed. A page can show the panel inside one of its elements and style it. See "Status panel" and "Reporting issues" in the README.</p>
     <ol>
       <li><a href="reports/issue_in_the_panel.html">Issue shown in the status panel</a>
         <span class="demo-essence">A grid of a requirement: a title 300px tall that must not end a page, then an image that does not fit under it.</span>
         <span class="demo-short">Expected: The image is reduced beyond the usual limit; the panel shows 1 issue.</span></li>
+      <li><a href="reports/issues_by_group.html">Issues by their groups</a>
+        <span class="demo-essence">A document with issues of all four groups: a title left alone, an image that does not load, a page break in a table row, and two images reduced more than usual.</span>
+        <span class="demo-short">Expected: The panel shows four groups, from red to gray; the two reduced images are one line with two pages.</span></li>
+      <li><a href="reports/panel_in_page.html">Status panel inside the page</a>
+        <span class="demo-essence">The same document, with the panel shown inside the description at the top of this page.</span>
+        <span class="demo-short">Expected: The panel is at the end of the description, not at the bottom right of the window.</span></li>
+      <li><a href="reports/panel_styled.html">Status panel styled by the page</a>
+        <span class="demo-essence">The same document and the same place of the panel, styled by the page.</span>
+        <span class="demo-short">Expected: Other colors of the bar and of the groups, a square frame, the pages as dark labels.</span></li>
     </ol>
   </section>
   <section>
     <h2>Progress</h2>
-    <p class="demo-intro">On a long document the layout takes time. While it works, the panel at the bottom right of the window shows the stage and a progress bar: first the share of the document laid out and the last page found, then the page of the preview that is built out of all pages. The same steps are sent as the html2pdf4doc:progress event, and written to the browser console about once a second. See "Progress" in the README and docs/developer/PROGRESS.md.</p>
+    <p class="demo-intro">On a long document the layout takes time. While it works, the panel at the bottom right of the window shows the stage and a progress bar. The layout fills the bar in light blue, with the share of the document laid out and the last page found. The preview is short: only when it takes long enough to be seen, a dark blue fill grows over the light one. The same steps are sent as the html2pdf4doc:progress event, and written to the browser console about once a second. See "Progress" in the README and docs/developer/PROGRESS.md.</p>
     <ol>
       <li><a href="progress/long_document.html">Long document</a>
         <span class="demo-essence">A document of text with 960 chapters of 8 paragraphs each, about 1400 pages.</span>
         <span class="demo-short">Expected: The panel shows the progress of the layout and of the preview, then the number of pages.</span></li>
+      <li><a href="progress/many_pages.html">Many short pages</a>
+        <span class="demo-essence">A document of 8000 short chapters, each on a page of its own.</span>
+        <span class="demo-short">Expected: After the layout, the dark blue fill of the preview grows over the light blue bar.</span></li>
     </ol>
   </section>
 </body>

@@ -10,10 +10,18 @@
 // The same idea as the resource issues of the preprocess step
 // (html2pdf4doc:resource-issue in preprocess.js).
 //
-// Each issue is also written to the console with console.warn when it is
-// found, in every mode, so that it is seen without a listener.
-// TODO(layout-issues-system): which issues go to the console, and in which
-// mode, is to be decided for the whole library.
+// Each issue belongs to a group, by its kind (see ISSUE_GROUP_OF_KIND): a
+// problem on a page, a case that is not supported yet, or a note about a
+// rule of the layout that was bent. The status panel and the console show
+// the issues by these groups (see journal/issueGroups.js).
+//
+// The console (see docs/developer/MESSAGES.md):
+// - in every mode, the issues the user gets are written once, at the end, as
+//   one collapsed group (see printIssueGroups in issueGroups.js). This is the
+//   place to find them when the status panel is closed or turned off;
+// - in debug mode, each issue is also written when it is found, with its
+//   element, so that a developer sees it in its place among the logs of the
+//   modules and can open the element in the developer tools.
 //
 // Each issue is also a warning in the journal of decisions (see
 // decisionJournal.js), so that the journal has the whole picture: the code
@@ -93,19 +101,57 @@ export const CAUSES_OF_OVERFLOW = Object.freeze(new Set([
   LAYOUT_ISSUE.rowTallerThanPageKept,
 ]));
 
+// * The groups of the issues, from the most serious to the least (see
+// * docs/LAYOUT_ISSUES.md):
+// * - layoutProblems: something is wrong on a page of the result, such as
+// *   content past the bottom of the page;
+// * - resources: a resource of the page did not load (the resource issues of
+// *   preprocess.js), so something may be missing on a page;
+// * - notSupportedYet: a case the library cannot lay out yet, so it is laid
+// *   out in a simpler way;
+// * - layoutNotes: a rule of the layout was bent to keep another one, and the
+// *   result is fine, such as a row reduced more than usual.
+export const ISSUE_GROUP = Object.freeze({
+  layoutProblems: 'layoutProblems',
+  resources: 'resources',
+  notSupportedYet: 'notSupportedYet',
+  layoutNotes: 'layoutNotes',
+});
+
+// * The group of each kind of the layout issues. The group follows from the
+// * kind, so the code that reports an issue does not choose it.
+export const ISSUE_GROUP_OF_KIND = Object.freeze({
+  [LAYOUT_ISSUE.pageOverflow]: ISSUE_GROUP.layoutProblems,
+  [LAYOUT_ISSUE.rowTallerThanPageKept]: ISSUE_GROUP.layoutProblems,
+  [LAYOUT_ISSUE.bottomSignpostDoesNotFit]: ISSUE_GROUP.layoutProblems,
+  [LAYOUT_ISSUE.noHangingRowMayStayAlone]: ISSUE_GROUP.layoutProblems,
+  [LAYOUT_ISSUE.unsupportedGridLayout]: ISSUE_GROUP.notSupportedYet,
+  [LAYOUT_ISSUE.unsupportedCellLayout]: ISSUE_GROUP.notSupportedYet,
+  [LAYOUT_ISSUE.unsupportedElementReplaced]: ISSUE_GROUP.notSupportedYet,
+  [LAYOUT_ISSUE.pageBreakInRowIgnored]: ISSUE_GROUP.notSupportedYet,
+  [LAYOUT_ISSUE.rowReducedBeyondLimitAfterNoHanging]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.tablePartReducedForSignpost]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.spanGroupReducedAsBlock]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.tfootAccident]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.cellHeightReleased]: ISSUE_GROUP.layoutNotes,
+});
+
 export default class LayoutIssues {
   /**
    * @param {Object} params
    * @param {Document} params.document - the document the events are sent on
    */
-  constructor({ document, journal = null }) {
+  constructor({ document, journal = null, printToConsole = false }) {
     this._document = document;
     this._journal = journal;
+    // * Debug mode: each issue is written to the console when it is found.
+    this._printToConsole = printToConsole;
     this._issues = [];
   }
 
   /**
-   * Adds an issue and writes it to the console.
+   * Adds an issue and writes it to the journal of decisions, and, in debug
+   * mode, to the console.
    *
    * @param {Object} params
    * @param {string} params.kind - one of LAYOUT_ISSUE
@@ -125,6 +171,9 @@ export default class LayoutIssues {
   report({ kind, message, element = null, page = null, difference = null, scale = null, record = {} }) {
     const issue = {
       kind,
+      // * A kind without a group is shown as a problem, so that it is not
+      // * missed.
+      group: ISSUE_GROUP_OF_KIND[kind] ?? ISSUE_GROUP.layoutProblems,
       message,
       page,
       element,
@@ -139,7 +188,7 @@ export default class LayoutIssues {
     };
     this._issues.push(issue);
     this._recordInJournal(issue, record);
-    console.warn(`[HTML2PDF4DOC] Layout issue: ${message}`, issue);
+    this._printToConsole && console.warn(`[HTML2PDF4DOC] Layout issue: ${message}`, issue);
     return issue;
   }
 

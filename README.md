@@ -108,6 +108,30 @@ The `data-status-panel` option sets where the panel is shown:
 <script data-status-panel="#toolbar" src="html2pdf4doc.min.js"></script>
 ```
 
+The panel keeps its look in a shadow root, so the styles of the page do not
+change it by chance. A page can still style it on purpose, in two ways:
+
+- CSS variables on the panel element: `--html2pdf4doc-bar-color` (the layout
+  on the bar), `--html2pdf4doc-bar-preview-color` (the preview over it), and
+  the colors of the groups of the issues:
+  `--html2pdf4doc-layout-problems-color`, `--html2pdf4doc-resources-color`,
+  `--html2pdf4doc-not-supported-yet-color`,
+  `--html2pdf4doc-layout-notes-color`;
+- the parts of the panel, with `::part()`: `panel`, `header`, `title`,
+  `close`, `text`, `bar`, `bar-fill`, `bar-fill-layout`, `bar-fill-preview`,
+  `issues`, `issue-group`, `issue-group-layout-problems`,
+  `issue-group-resources`, `issue-group-not-supported-yet`,
+  `issue-group-layout-notes`, `issue-group-title`, `issue`, `issue-page`.
+
+```css
+html2pdf4doc-status-panel {
+  --html2pdf4doc-bar-color: #2da44e;
+}
+html2pdf4doc-status-panel::part(panel) {
+  border-radius: 0;
+}
+```
+
 ### Progress
 
 On a long document the layout takes time. HTML2PDF4DOC reports its progress
@@ -133,8 +157,25 @@ the details are in
 ### Reporting issues
 
 HTML2PDF4DOC sends events on `document` when it cannot produce the result it
-planned. Listen to them to log, count or send the details. Each issue is also
-written to the console with `console.warn`.
+planned. Listen to them to log, count or send the details. The status panel
+shows the same issues at the end, by their groups (see below). The console
+gets them too, in every mode, as one collapsed group at the end, for
+example `[HTML2PDF4DOC] 5 layout issues`. In debug mode
+(`data-debug-mode="true"`) each issue is also written to the console when it
+is found, with its element.
+
+The issues are in four groups, from the most serious to the least:
+
+- **Layout problems**: something is wrong on a page of the result, such as
+  content past the bottom of the page;
+- **Resources**: a resource of the page did not load;
+- **Not supported yet**: a case the library cannot lay out yet, so it is
+  laid out in a simpler way;
+- **Layout notes**: a rule of the layout was bent to keep another one, and
+  the result is fine.
+
+The groups and the kinds of issues in each are described in
+[docs/LAYOUT_ISSUES.md](docs/LAYOUT_ISSUES.md).
 
 #### Resource issues
 
@@ -153,19 +194,50 @@ When the layout gives a result worse than planned, HTML2PDF4DOC sends the
 finished, before the `html2pdf4doc-root` element gets the `success`
 attribute. The `detail` of the event has:
 
-- `kind`: what happened, one of:
-  - `pageOverflow`: the content goes past the bottom of a page;
-  - `tablePartReducedForSignpost`: a table part with its bottom signpost was
-    taller than planned, and the part was reduced to keep the signpost on its
-    page;
-  - `bottomSignpostDoesNotFit`: the same, but the part could not be reduced;
-  - `rowReducedBeyondLimitAfterNoHanging`: in a grid, the row after a
-    no-hanging row was reduced more than usual, so that the no-hanging row
-    does not stay alone at the bottom of a page;
-  - `noHangingRowMayStayAlone`: in a grid, a no-hanging row may stay alone at
-    the bottom of a page, because the row after it does not fit under it even
-    reduced;
-- `message`: a short text for people;
+- `kind`: what happened, by group:
+  - layout problems:
+    - `pageOverflow`: the content goes past the bottom of a page;
+    - `rowTallerThanPageKept`: a row taller than a page could not be
+      reduced to the page, and goes past its bottom. It comes as a cause of
+      the `pageOverflow` of its page, in `causes`;
+    - `bottomSignpostDoesNotFit`: a table part with its bottom signpost was
+      taller than planned, and the part could not be reduced to keep the
+      signpost on its page;
+    - `noHangingRowMayStayAlone`: in a table or a grid, a no-hanging row may
+      stay alone at the bottom of a page, because the row after it does not
+      fit under it even reduced;
+  - not supported yet:
+    - `unsupportedGridLayout`: the layout of a grid is not supported yet, so
+      the grid is laid out as one block, reduced to fit the page if needed;
+    - `unsupportedCellLayout`: a cell of a row is itself a table or a grid,
+      which is not split yet: it is laid out as one block;
+    - `unsupportedElementReplaced`: an element of a case that is not
+      supported yet, such as a long table inside a table cell, is replaced
+      with a note;
+    - `pageBreakInRowIgnored`: a page break inside a row of a table or a
+      grid is not followed, as a row is cut in all its columns at once;
+  - layout notes:
+    - `rowReducedBeyondLimitAfterNoHanging`: in a table or a grid, the row
+      after a no-hanging row was reduced more than usual, so that the
+      no-hanging row does not stay alone at the bottom of a page;
+    - `tablePartReducedForSignpost`: a table part with its bottom signpost
+      was taller than planned, and the part was reduced to keep the
+      signpost on its page;
+    - `spanGroupReducedAsBlock`: rows joined by a cell with ROWSPAN are
+      taller than a page together, and are reduced as one block;
+    - `tfootAccident`: the TFOOT of a table leaves no room for the last row
+      even on a new page, so the last part of the table is reduced as one
+      block;
+    - `cellHeightReleased`: the set height of a cell of a table or a grid is
+      more than a page can hold, and it is reduced or removed;
+- `group`: the group of the kind: `layoutProblems`, `notSupportedYet` or
+  `layoutNotes` (the resource issues are the group `resources` in the
+  panel);
+- `message`: a short text for people. It does not name the page: the page
+  is in `page`;
+- `causes`: for `pageOverflow`, the issues on the same page that caused the
+  overflow, if any; their messages are also added to the message of the
+  overflow;
 - `page`: the number of the page;
 - `element`: the element the issue is about, or `null` for a whole page;
 - `tag`: the tag name of the element;

@@ -6,6 +6,9 @@ root [README.md](../../README.md).
 How the layout works, from the code: [LAYOUT.md](LAYOUT.md). It also lists
 the other notes in `docs/` and which of them are outdated.
 
+What the library tells, to whom and where (the journal, the issues, the
+status panel, the console): [MESSAGES.md](MESSAGES.md).
+
 ## Setup
 
 ```sh

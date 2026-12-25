@@ -221,9 +221,9 @@ export function replaceUnreducedElement({ element, place, height }) {
   this._DOM.removeNode(element);
   this._DOM.setStyles(place, { height: 'auto' });
   // TODO(layout-issues-system): a media element of any place, not only of
-  // tables and grids; to report through layoutIssues with the rest of the
-  // media.
-  console.warn(`[HTML2PDF4DOC] ${UNREDUCED_MESSAGE} The element is replaced with a note.`, element);
+  // tables and grids.
+  // LEGACY(issue-with-record): console.warn(`[HTML2PDF4DOC] ${UNREDUCED_MESSAGE} The element is replaced with a note.`, element);
+  reportReplacedElement.call(this, note, UNREDUCED_MESSAGE);
   return note;
 }
 

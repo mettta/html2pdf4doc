@@ -42,7 +42,11 @@ export default class RunContext {
     this.journal = new DecisionJournal({
       printToConsole: Boolean(config.debugMode && config.debugConfig?.journal?._),
     });
-    this.layoutIssues = new LayoutIssues({ document: DOM.document, journal: this.journal });
+    this.layoutIssues = new LayoutIssues({
+      document: DOM.document,
+      journal: this.journal,
+      printToConsole: Boolean(config.debugMode),
+    });
     this.progress = new Progress({ document: DOM.document });
     this.stageTimes = stageTimes;
   }
