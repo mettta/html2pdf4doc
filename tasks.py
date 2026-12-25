@@ -1,6 +1,7 @@
 import inspect
 import os
 import re
+import shlex
 import sys
 from enum import Enum
 from typing import Optional
@@ -122,7 +123,7 @@ def test_end2end(
         else "--capture=no"
     )
 
-    focus_argument = f"-k {focus}" if focus is not None else ""
+    focus_argument = f"-k {shlex.quote(focus)}" if focus is not None else ""
     exit_first_argument = "--exitfirst" if exit_first else ""
     quiet_requested = silent or q
     silent_argument = "-q" if quiet_requested else ""
@@ -189,7 +190,7 @@ def test_end2end_random(
         else "--capture=no"
     )
 
-    focus_argument = f"-k {focus}" if focus is not None else ""
+    focus_argument = f"-k {shlex.quote(focus)}" if focus is not None else ""
     exit_first_argument = "--exitfirst" if exit_first else ""
     quiet_requested = silent or q
     silent_argument = "-q" if quiet_requested else ""

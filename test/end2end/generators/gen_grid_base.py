@@ -602,6 +602,39 @@ for _name, (_rule, _what) in UNSUPPORTED_LAYOUTS.items():
     )
 
 
+# ---- G. Styles of the grid that the split leaves as they are ---------------------
+#
+# * The split measures the cells and the grid with getBoundingClientRect, so
+# * it needs no styles of its own on the grid. A style set on the grid for the
+# * time of the split would move it, and the room of its first part, measured
+# * from the place of the grid, would not be the room the grid has after the
+# * split. Each case has an offset in the styles of the grid that does nothing
+# * to the grid as the document shows it, and would move the grid if the split
+# * made it positioned.
+
+SHIFT = 40       # the offset in the styles of the grid in cases G1 and G2
+SHIFT_PUSHER = 100
+SHIFT_ROWS = (PAGE - SHIFT_PUSHER) // ROW   # 10: the rows of the first part
+
+for _name, (_rule, _what) in {
+    'G1': (f'top: -{SHIFT}px', f'a grid that is not positioned has top: -{SHIFT}px in its styles. The'
+           f'\n    offset does nothing to a grid that is not positioned'),
+    'G2': (f'position: sticky; top: -{SHIFT}px', f'a sticky grid has top: -{SHIFT}px. The page is not scrolled, so the'
+           f'\n    grid stands at its own place, and the offset does nothing to it'),
+}.items():
+    CASES[_name] = dict(
+        title=f'A grid with an offset in its styles that does not move it: {_rule}',
+        comment=f'''
+    A grid of 20 rows after a pusher of {SHIFT_PUSHER}px, where {_what}.
+    The first part has {PAGE - SHIFT_PUSHER}px, {SHIFT_ROWS} rows. If the split made the grid
+    relatively positioned, the offset would move the grid {SHIFT}px up for the
+    time of the split, the first part would get {SHIFT}px of room too many, and
+    its last row would go past the bottom of page 1.
+    Expected: r1-r{SHIFT_ROWS} on page 1, r{SHIFT_ROWS + 1}-r20 on page 2, nothing goes past
+    the bottom of a page.''',
+        body=pusher(SHIFT_PUSHER) + grid(20, style=f' style="{_rule}"') + closer(),
+    )
+
 def page(name, c):
     return (head(GENERATOR, c['title'])
             + '<style>\n' + BODY_STYLE + '\n' + STYLE + c.get('style', '') + '</style>\n\n'

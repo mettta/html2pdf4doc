@@ -148,9 +148,11 @@ function restoreStyle(element, property, attribute) {
 }
 
 /**
- * TODO(cell-position): the slicer uses setMeasurementAlignment, which does
- * not make the cell positioned. The grid still uses this function for its
- * container (see split in grid.js).
+ * LEGACY(grid-init-style): not called. It made an element positioned and
+ * aligned it to the top for the time of a measurement. The slicer uses
+ * setMeasurementAlignment, which sets only the alignment of a cell, and the
+ * grid keeps its own styles for the time of its split (see split in
+ * grid.js).
  *
  * @this {Node}
  */
