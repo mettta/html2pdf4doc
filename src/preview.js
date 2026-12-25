@@ -1,6 +1,16 @@
 import { addInlineCSSMask, generateCSSMask } from './mask.js';
 import * as Logging from './utils/logging.js';
 
+// * Each page can be reached by a link to its id, for example
+// * #html2pdf4docPage2 for page 2. The id is on the page divider in the
+// * content flow, the element that also has the number of the page (see
+// * _createPageBreaker). Its box starts at the bottom of the page before:
+// * there the footer and the gap between the sheets come before the page.
+// * The status panel links each issue to its page with it.
+export function getPageAnchorId(pageNumber) {
+  return `html2pdf4docPage${pageNumber}`;
+}
+
 export default class Preview {
 
   // TODO SHOW STATS (with close option)
@@ -333,6 +343,7 @@ export default class Preview {
     // TODO move to DOM:
     const pageDivider = this._node.create(this._pageDivider);
     this._DOM.setAttribute(pageDivider, '[page]', `${pageIndex + 1}`);
+    this._DOM.setAttribute(pageDivider, `#${getPageAnchorId(pageIndex + 1)}`);
     this._node.registerPageDivider(pageDivider, pageIndex + 1);
 
     // Non-virtual margins need to be added to the outer wrapper pageDivider,

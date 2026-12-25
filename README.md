@@ -89,8 +89,13 @@ or changes the printable DOM.
 While HTML2PDF4DOC works, a small panel at the bottom right of the window
 shows its progress. When the work is done, the panel shows the number of
 pages and the time, and the issues if there were any (see
-[Reporting issues](#reporting-issues)). The panel can be closed, and it is
-never printed.
+[Reporting issues](#reporting-issues)). An issue on a known page starts with
+a link to that page. The panel can be closed, and it is never printed.
+
+Each page can be reached by a link: `#html2pdf4docPage2` leads to page 2.
+The id is on the element that starts the page in the laid out document,
+`<html2pdf4doc-page page="2">`. Its top is at the bottom of the page before,
+so the footer of that page is seen above.
 
 The `data-status-panel` option sets where the panel is shown:
 

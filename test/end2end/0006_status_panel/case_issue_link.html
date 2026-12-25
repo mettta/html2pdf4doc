@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Status panel: an issue links to its page</title>
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height="600px"
+    data-paper-width="600px"
+    data-page-break-before-selectors=".break-here"
+    src="../../../dist/bundle.js"></script>
+</head>
+
+<body>
+<!--
+    The only issue is a page break asked inside a row of a table, which is
+    not followed. The block before the table fills the first page, so the
+    issue is on page 2, and the link from the panel must lead to the page
+    divider of page 2, not to the start of the document.
+-->
+  <div style="height: 700px; background: #efeded">A block taller than a page.</div>
+  <table border="1">
+    <tr>
+      <td>A cell</td>
+      <td><p>Before the break</p><p class="break-here">A page break is asked before this paragraph.</p></td>
+    </tr>
+  </table>
+</body>
+
+</html>

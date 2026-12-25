@@ -15,6 +15,8 @@
 //   (see _startPartAt in rowSplitter.js);
 // - preview: when a page is built, its number and the number of pages
 //   (see Preview).
+// At the end of each stage, its last step is sent at once (see
+// layoutEnded and previewEnded in App).
 // Each step is sent as the PROGRESS_EVENT on the document, and, not more
 // often than once in consoleInterval, written to the console with
 // console.info, for a tool that reads the console of the browser.
@@ -109,6 +111,37 @@ export default class Progress {
     this._step({ stage: 'preview', page, pageCount });
   }
 
+  /**
+   * The layout has ended. Its last step says 100% and the number of pages:
+   * the steps on the way are estimates, which stop at 99% (see
+   * _layoutStep).
+   *
+   * @param {Object} params
+   * @param {number} params.pageCount
+   */
+  layoutEnded({ pageCount }) {
+    this._step({ stage: 'layout', percent: 100, page: pageCount });
+    this._sendLastStep();
+  }
+
+  /**
+   * The preview has ended: its last step, the last page, is sent.
+   */
+  previewEnded() {
+    this._sendLastStep();
+  }
+
+  // * The end of a stage is sent at once, and always written to the
+  // * console. A step waits for the next pause (see pauseIfDue), and the
+  // * steps of the last moments of a stage have no pause after them: without
+  // * this, the progress would never show that a stage is done. No pause is
+  // * made here: the next stage pauses soon, or the work ends.
+  _sendLastStep() {
+    if (!this._hasNewStep) return;
+    this._lastConsoleTime = -Infinity;
+    this._send(this._lastStep);
+  }
+
   // * The progress never goes back: the parts of a table are counted as
   // * pages when they are found (see partStarted) and again when the pages
   // * are registered, and the estimate of a part may be ahead of its page.
@@ -139,6 +172,16 @@ export default class Progress {
       return null;
     }
     this._send(this._lastStep);
+    return this._pause();
+  }
+
+  /**
+   * Pauses at once, so that the browser draws what was changed on the page,
+   * such as a new stage in the status panel (see App).
+   *
+   * @returns {Promise<void>}
+   */
+  pauseNow() {
     return this._pause();
   }
 

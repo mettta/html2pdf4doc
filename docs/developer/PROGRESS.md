@@ -53,11 +53,60 @@ with and without them, record by record, in all splitter and media tests.
   table or a grid counts as one more page. The progress never goes back.
 - Preview: the number of the page that is built, and the number of pages.
 
+A step waits for the next pause, and the last moments of a stage have no
+pause after them. So at the end of each stage its last step is sent at once
+and always written to the console: 100% and the number of pages for the
+layout, the last page for the preview. This is the step that tells that a
+stage is done.
+
+The status panel on the page has one bar, and it belongs to the layout: the
+layout takes almost all of the time, and a light blue fill grows to the end
+of the bar. The preview is often shorter than the time between two pauses,
+so most often nothing of it can be drawn. When it takes longer, a dark blue
+fill grows over the light one, by the pages built, to show that the work
+still goes on. The fills are not animated: the browser draws only in the
+pauses, so an animation would show only its start. At the end the bar is
+hidden.
+
 Each step goes out as the `html2pdf4doc:progress` event with
 `{ stage, percent, page, pageCount }` in `detail`. Not more often than once a
 second, it is also written to the console, for example
 `[HTML2PDF4DOC] Progress: layout 45% (page 120)` or
 `[HTML2PDF4DOC] Progress: preview 88 of 123`.
+
+## Known limits
+
+These are accepted: the bar only has to show that the work goes on and to
+come to its end with the layout.
+
+- The percent of the layout is measured by height, not by time. It is
+  the share of the content flow as it was before the layout, and the layout
+  changes the flow a little, so the estimate stops at 99% and only the end
+  of the layout says 100%. Some content takes longer per page than other
+  content, such as the rows of a long table, so the speed of the bar is not
+  even.
+- The pages of the preview do not show where its time goes. The loop over
+  the pages, which sends the steps, only writes and takes little time. Most
+  of the time is taken by the browser when it lays out the whole document
+  again: before the loop, when the margins at the edges of the pages are
+  read, and after it, when all page breaks are read at once to balance
+  them (see `_processPages` in `src/preview.js`). These are single
+  operations of the browser and cannot be cut into steps. So on a long
+  preview the dark fill shows up at a large share and stays there.
+- The table of contents and the validator send no steps. The validator
+  takes about as long as the preview. The bar stands still until the
+  result.
+- Nothing before the layout has a percent: waiting for the page, loading
+  its resources, and preparing the layout are each named in the panel, and
+  a gray shade flows across the empty bar. The time of these stages is not
+  known in advance, and the preparation runs in one piece without pauses.
+  It is short, except on a document with very many page breaks by selector:
+  there it can take seconds, because each page break put in makes the
+  browser compute the styles of the whole document again.
+- A document of few pages has no pause at all: only the result is seen.
+- To see the preview on the bar, it needs many cheap pages: a document of
+  about 16000 short pages, one chapter on each, gives a preview of about a
+  second.
 
 ## What it costs
 
