@@ -147,8 +147,13 @@ export default class Preprocess {
   }
 
   _warnResourceIssue(issue) {
-    // Always warn so the caller can react even when debug mode is off.
-    console.warn(`[HTML2PDF4DOC] Resource ${issue.status}`, issue.element);
+    // * In debug mode only, when it is found, as a layout issue (see
+    // * journal/layoutIssues.js). In every mode the issue is in the status
+    // * panel and in the summary of the issues in the console at the end
+    // * (see journal/issueGroups.js), and a program gets it from the event.
+    // LEGACY(issues-console): written in every mode, "so the caller can react
+    // even when debug mode is off".
+    this._debugMode && console.warn(`[HTML2PDF4DOC] Resource ${issue.status}`, issue.element);
   }
 
   _emitResourceIssue(issue) {

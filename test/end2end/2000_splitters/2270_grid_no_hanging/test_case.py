@@ -311,6 +311,7 @@ class Test(BaseCase):
         # * issue is about: the field with the image.
         expected = [{
             'kind': 'rowReducedBeyondLimitAfterNoHanging',
+            'group': 'layoutNotes',
             'page': 1,
             'tag': 'DIV',
             'elementId': None,
@@ -342,6 +343,7 @@ class Test(BaseCase):
         # * alone: the title.
         expected = [{
             'kind': 'noHangingRowMayStayAlone',
+            'group': 'layoutProblems',
             'page': 1,
             'tag': 'DIV',
             'elementId': None,

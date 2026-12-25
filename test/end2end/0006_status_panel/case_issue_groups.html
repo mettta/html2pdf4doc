@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Status panel: the issues by their groups, styled by the page</title>
+  <style>
+    /* The page sets the color of a group with a CSS variable, and the look of
+       a part of the panel with ::part(). */
+    html2pdf4doc-status-panel {
+      --html2pdf4doc-resources-color: rgb(1, 2, 3);
+    }
+    html2pdf4doc-status-panel::part(issue-group-title) {
+      text-transform: uppercase;
+    }
+  </style>
+  <script
+    defer
+    data-console-assert="true"
+    data-page-break-before-selectors=".break-here"
+    src="../../../dist/bundle.js"></script>
+</head>
+
+<body>
+<!--
+    Two issues of two groups: a page break asked inside a row of a table,
+    which is not followed (not supported yet), and an image that cannot be
+    loaded (resources). The image is broken data, not a missing file, so
+    that the browser has no 404 error to report. The resources come first in
+    the panel, as the more serious group.
+-->
+  <div html2pdf4doc>
+    <table border="1">
+      <tr>
+        <td>A cell</td>
+        <td><p>Before the break</p><p class="break-here">A page break is asked before this paragraph.</p></td>
+      </tr>
+    </table>
+    <p><img src="data:image/png;base64,AAAA" width="40" height="20" alt="broken"></p>
+  </div>
+</body>
+
+</html>
