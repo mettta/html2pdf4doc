@@ -21,10 +21,15 @@ const WIDE_MESSAGE = 'An element is wider than the printed page. In print, what 
  * The steps go from the mildest to the strongest, and each one is taken
  * only for the elements still wide after the one before:
  * 1. Find the wide elements (findWideContent).
- * 2. In each wide element, let the long words break anywhere: a URL, a hash
- *    or an identifier of at least `longTokenLength` characters is wrapped
- *    in its own element, and the rest of the text keeps its rules (see
- *    wrapLongTokenTextNodes). Then measure the wide elements again.
+ * 2. In each wide element:
+ *    - an image that is itself wider than the page is made no wider than
+ *      its parent (see _fitWideImages);
+ *    - the long words may break anywhere: a URL, a hash or an identifier
+ *      of at least `longTokenLength` characters is wrapped in its own
+ *      element, and the rest of the text keeps its rules (see
+ *      wrapLongTokenTextNodes).
+ *    Both changes are written together, and then the wide elements are
+ *    measured again.
  * 3. Report each element that is still wide (contentWiderThanPage).
  * Each step reads first and writes after, so the browser lays out the
  * document once for each step, not once for each element.
@@ -43,11 +48,14 @@ export function fitWideContent(root, { width }) {
     return wide;
   }
 
+  // * Read: the wide images and the long words. Then write both.
+  const images = _findWideImages.call(this, wide, width);
   const minTokenLength = Number(this._config.longTokenLength) || 24;
   const textNodes = wide.flatMap(element => this.findLongTokenTextNodes(element, { minTokenLength }));
-  if (textNodes.length) {
+  if (images.length || textNodes.length) {
+    _fitWideImages.call(this, images);
     const wrapped = this.wrapLongTokenTextNodes(textNodes, { minTokenLength });
-    _isDebug(this) && console.log('long words wrapped in content wider than the page', wrapped);
+    _isDebug(this) && console.log('in content wider than the page, fitted images and wrapped long words', images, wrapped);
     wide = this.findWideContent(root, { width, scopes: wide });
   }
 
@@ -148,6 +156,29 @@ export function findWideContent(root, { width, scopes = null }) {
   return [...outermostBoxes, ...textSources]
     .filter(element => !_isLeftOutOnPurpose.call(this, element, root))
     .filter(element => !(this.getAtomicType(element) && this._DOM.getElementBCR(element).width > width + 1));
+}
+
+// * The images in the wide elements that are themselves wider than the page.
+// * Only these: such an image is reduced to the width of the page in any case
+// * (see _fitWideAtomicElements in pages.js), and here it is reduced before
+// * the layout, so that the table or the block around it is measured with
+// * the reduced image. A smaller image, such as an icon in a table that is
+// * wide for another reason, is not changed: in a table, the column of an
+// * image that may shrink could become much narrower than the image.
+function _findWideImages(wide, width) {
+  return wide
+    .flatMap(element => [...this._DOM.getAll('img, input', element)])
+    .filter(image => this.isReplacedElement(image))
+    .filter(image => this._DOM.getElementBCR(image).width > width + 1);
+}
+
+// * The image may be no wider than its parent, and keeps its proportions:
+// * the same as `max-width: 100%; height: auto` in the styles of a page.
+// * The size is set in the style attribute of the image, which wins over the
+// * styles of the document. A percentage of the width lets the column of a
+// * table that holds the image become narrower than the image.
+function _fitWideImages(images) {
+  images.forEach(image => this._DOM.setStyles(image, { 'max-width': '100%', 'height': 'auto' }));
 }
 
 // * Whether the document itself keeps the element out of the page on

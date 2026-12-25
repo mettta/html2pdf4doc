@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+An image 900px wide inside a line of text. Expected: it is reduced, and
+the paragraph fits the printed area.
+-->
+
+<body>
+  <p>The gist of this case is as follows: an inline image inside text is wider than the printable width.</p>
+  <p data-testid="target">
+    Text before
+    <img
+      data-testid="item-1"
+      width="900"
+      height="80"
+      alt="wide inline image"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='80'%3E%3Crect width='900' height='80' fill='%23d8e8ff'/%3E%3Ctext x='24' y='50' font-size='28'%3Ewide inline image%3C/text%3E%3C/svg%3E">
+    text after.
+  </p>
+</body>
+
+</html>

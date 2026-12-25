@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+An image 900px wide in a block of 420px: the image is wider than its block
+and than the page. Expected: it is reduced and nothing goes past the right
+edge.
+-->
+
+<body>
+  <p>The gist of this case is as follows: a wide image sits inside a normal parent, so the image itself is the overflow cause.</p>
+  <div style="width: 420px;">
+    <img
+      data-testid="target"
+      width="900"
+      height="120"
+      alt="self caused image overflow"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='120'%3E%3Crect width='900' height='120' fill='%23d8e8ff'/%3E%3Ctext x='24' y='70' font-size='32'%3Eself caused image%3C/text%3E%3C/svg%3E">
+  </div>
+</body>
+
+</html>
