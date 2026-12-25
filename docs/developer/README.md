@@ -13,6 +13,10 @@ npm install                       # JS dependencies
 pip install -r requirements.txt   # Invoke and the end-to-end test tools
 ```
 
+The Python tools need Python 3.10 or newer, because the pinned SeleniumBase
+does not support older versions. CI uses Python 3.12 and 3.14, so 3.12 is the
+safest local choice.
+
 ## Build and run
 
 - `npm run build`: production bundle in `dist/bundle.js`, with a

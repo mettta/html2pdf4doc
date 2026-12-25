@@ -5,3 +5,6 @@ seleniumbase==4.60.5
 chromedriver-py
 
 pypdf
+
+# The generator of the randomized end-to-end tests
+dominate
