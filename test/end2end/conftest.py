@@ -17,6 +17,12 @@ TESTS_TOTAL = 0
 def pytest_addoption(parser):
     # pass
     parser.addoption("--no-focus", action="store_true", help="Ignore @pytest.mark.focus")
+    # Opt-in only: failed DOM dumps are large and make normal failure output noisy.
+    parser.addoption(
+        "--dump-html",
+        action="store_true",
+        help="Append failed browser page HTML to pytest failure reports",
+    )
 
 
 def pytest_configure(config):
@@ -52,7 +58,6 @@ LATEST_LOGS_DIR = os.path.join(REPO_ROOT, "latest_logs")
 MAX_HTML_CHARS = 8000
 HTML_FRAGMENT_MODE_DEFAULT = "body"
 HTML_FRAGMENT_MODE = os.getenv("E2E_HTML_FRAGMENT_MODE", HTML_FRAGMENT_MODE_DEFAULT)
-print(f"[debug] HTML fragment mode at import: {HTML_FRAGMENT_MODE}", flush=True)
 
 
 @pytest.fixture(autouse=True)
@@ -66,7 +71,7 @@ def run_around_tests():
 @pytest.hookimpl(hookwrapper=True, tryfirst=True)
 def pytest_runtest_call(item):
     outcome = yield
-    if outcome.excinfo is not None:
+    if outcome.excinfo is not None and _should_dump_html(item.config):
         # Capture the DOM before SeleniumBase tears the driver down.
         FAILED_HTML_DUMPS_CALL_STAGE[item.nodeid] = _capture_page_source(item)
 
@@ -77,6 +82,10 @@ def pytest_runtest_makereport(item, call):
     report = outcome.get_result()
 
     if report.when != "call" or not report.failed:
+        return
+
+    if not _should_dump_html(item.config):
+        FAILED_HTML_DUMPS_CALL_STAGE.pop(item.nodeid, None)
         return
 
     page_source = FAILED_HTML_DUMPS_CALL_STAGE.pop(item.nodeid, None)
@@ -114,6 +123,10 @@ def pytest_runtest_makereport(item, call):
                 report.longrepr += (
                     f"\n[Truncated to {MAX_HTML_CHARS} characters; full DOM saved in latest_logs]"
                 )
+
+
+def _should_dump_html(config) -> bool:
+    return config.getoption("--dump-html", default=False)
 
 
 def _capture_page_source(item):
@@ -200,8 +213,6 @@ def _nodeid_to_latest_logs_dir(nodeid: str):
 
 
 def _prepare_html_output(page_source: str):
-    print(f"[debug] HTML fragment mode: {HTML_FRAGMENT_MODE}", flush=True)
-
     if not page_source:
         return "<<empty page source>>", False
 

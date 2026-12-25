@@ -347,6 +347,9 @@ class Helper:
     def assert_element_absent(self, element_xpath) -> None:
         self.test_case.assert_element_absent(element_xpath, by=By.XPATH)
 
+    def assert_no_element(self, element_xpath: str) -> None:
+        self.test_case.assert_element_not_present(element_xpath, by=By.XPATH)
+
     def assert_element_has_text(self, element_xpath, text: str) -> None:
         self.test_case.assert_element(
             f"{element_xpath}"
@@ -411,6 +414,11 @@ class Helper:
         assert expected_substring in attr_value, \
             f"Expected [{attribute}] to contain '{expected_substring}', got '{attr_value}'"
 
+    # Direct attribute helpers use Selenium's element.get_attribute().
+    # SeleniumBase get_attribute() raises when an attribute is missing by default,
+    # while direct WebElement.get_attribute() returns None. This is required for
+    # absence checks and keeps equals/in/in/absent helpers consistent.
+    # TODO: Consider replacing direct helpers with SeleniumBase get_attribute(..., hard_fail=False).
     def assert_element_attribute_equals_direct(self, element_xpath, attribute: str, expected: str) -> None:
         target = self.test_case.find_element(
             f'{element_xpath}',
@@ -658,17 +666,37 @@ class Helper:
 
     # Element direct children
 
+    def _as_list(self, value):
+        # Child helpers accept a single XPath or a list of XPaths.
+        if isinstance(value, str):
+            return [value]
+        return value
+
+    def _normalize_relative_xpath(self, xpath: str) -> str:
+        # Tests sometimes pass full-looking XPath fragments such as
+        # //*[@data-testid="x"]. Child helpers search from a known parent,
+        # so the leading document/relative prefix is removed first.
+        if xpath.startswith('.//'):
+            return xpath[3:]
+        if xpath.startswith('./'):
+            return xpath[2:]
+        if xpath.startswith('//'):
+            return xpath[2:]
+        return xpath
+
     def assert_direct_children_absent(self, parent_xpath: str, child_xpaths) -> None:
         """
         Assert that the parent element does not have the specified direct children.
 
         Args:
             parent_xpath: XPath of the parent element
-            child_xpaths: list of XPath expressions for direct children to check absence of
+            child_xpaths: XPath expression or list of XPath expressions for direct children to check absence of
         """
         parent = self.test_case.find_element(parent_xpath, by=By.XPATH)
-        for cx in child_xpaths:
-            found = parent.find_elements(By.XPATH, f"./{cx.lstrip('./')}")
+        for cx in self._as_list(child_xpaths):
+            relative_xpath = self._normalize_relative_xpath(cx)
+            # Direct child only: ./tag or ./*[@attr="value"].
+            found = parent.find_elements(By.XPATH, f"./{relative_xpath}")
             assert len(found) == 0, f"Expected no direct child {cx} under {parent_xpath}"
 
     def assert_direct_children_present(self, parent_xpath: str, child_xpaths) -> None:
@@ -677,12 +705,44 @@ class Helper:
 
         Args:
             parent_xpath: XPath of the parent element
-            child_xpaths: list of XPath expressions for direct children to check presence of
+            child_xpaths: XPath expression or list of XPath expressions for direct children to check presence of
         """
         parent = self.test_case.find_element(parent_xpath, by=By.XPATH)
-        for cx in child_xpaths:
-            found = parent.find_elements(By.XPATH, f"./{cx.lstrip('./')}")
+        for cx in self._as_list(child_xpaths):
+            relative_xpath = self._normalize_relative_xpath(cx)
+            # Direct child only: ./tag or ./*[@attr="value"].
+            found = parent.find_elements(By.XPATH, f"./{relative_xpath}")
             assert len(found) > 0, f"Expected direct child {cx} under {parent_xpath}"
+
+    def assert_children_absent(self, parent_xpath: str, child_xpaths) -> None:
+        """
+        Assert that the parent element does not have the specified descendants.
+
+        Args:
+            parent_xpath: XPath of the parent element
+            child_xpaths: XPath expression or list of XPath expressions for descendants to check absence of
+        """
+        parent = self.test_case.find_element(parent_xpath, by=By.XPATH)
+        for cx in self._as_list(child_xpaths):
+            relative_xpath = self._normalize_relative_xpath(cx)
+            # Any descendant under parent, not only immediate children.
+            found = parent.find_elements(By.XPATH, f".//{relative_xpath}")
+            assert len(found) == 0, f"Expected no child {cx} under {parent_xpath}"
+
+    def assert_children_present(self, parent_xpath: str, child_xpaths) -> None:
+        """
+        Assert that the parent element has the specified descendants.
+
+        Args:
+            parent_xpath: XPath of the parent element
+            child_xpaths: XPath expression or list of XPath expressions for descendants to check presence of
+        """
+        parent = self.test_case.find_element(parent_xpath, by=By.XPATH)
+        for cx in self._as_list(child_xpaths):
+            relative_xpath = self._normalize_relative_xpath(cx)
+            # Any descendant under parent, not only immediate children.
+            found = parent.find_elements(By.XPATH, f".//{relative_xpath}")
+            assert len(found) > 0, f"Expected child {cx} under {parent_xpath}"
 
     # Element dimensions
 
@@ -722,15 +782,58 @@ class Helper:
         assert low <= width <= high, \
             f'{element_xpath} is drawn {width}px wide, expected from {low} to {high}'
 
-    def assert_element_fit_width(self, element_xpath) -> None:
-        # Check if the element fits in the printable area by width
+    def get_element_width(self, element_xpath: str) -> int:
         element = self.test_case.find_element(
-            f'{_content_flow_}{element_xpath}',
+            element_xpath,
             by=By.XPATH,
         )
-        printAreaWidth = self.get_print_area_width()
-        elementWidth = self._get_element_width(element)
-        assert elementWidth < printAreaWidth
+        return self._get_element_width(element)
+
+    def assert_element_fits_print_width(self, element_xpath: str) -> None:
+        # The element is drawn inside the printed area, and its content does
+        # not go past its own box.
+        # The box is taken as it is drawn (getBoundingClientRect), so an
+        # element reduced with a transform counts with its reduced width.
+        # The content is checked by scrollWidth: a grid as wide as its parent
+        # whose columns go past it, or a cell with a long word, has a box
+        # that fits and a scrollWidth wider than the box. One pixel is a
+        # rounding of the layout.
+        element = self.test_case.find_element(f'{_content_flow_}{element_xpath}', by=By.XPATH)
+        result = self.test_case.execute_script(
+            """
+            const el = arguments[0];
+            const flow = el.closest('html2pdf4doc-content-flow').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return {
+              left: box.left - flow.left,
+              right: box.right - flow.left,
+              area: flow.width,
+              scrollWidth: el.scrollWidth,
+              clientWidth: el.clientWidth,
+            };
+            """,
+            element,
+        )
+        assert result['left'] >= -1 and result['right'] <= result['area'] + 1, \
+            f'{element_xpath} is drawn from {result["left"]}px to {result["right"]}px, outside the printed area of {result["area"]}px'
+        assert result['scrollWidth'] <= result['clientWidth'] + 1, \
+            f'The content of {element_xpath} is {result["scrollWidth"]}px wide, wider than its box of {result["clientWidth"]}px'
+
+    def assert_element_fit_width(
+        self,
+        element_xpath: str,
+        *,
+        container_xpath: str = _content_flow_,
+        tolerance: int = 0
+    ) -> None:
+        element_width = self.get_element_width(f'{_content_flow_}{element_xpath}')
+        container_width = self.get_element_width(container_xpath)
+        assert element_width <= container_width + tolerance, \
+            (
+                f"Expected element width to fit container width: "
+                f"{element_width}px <= {container_width}px"
+                f" for XPath: {_content_flow_}{element_xpath}"
+            )
 
     def assert_elements_have_no_scrollbars(self, element_xpath) -> None:
         # Check that no matching element shows scrollbars.
