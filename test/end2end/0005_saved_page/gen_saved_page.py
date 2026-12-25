@@ -3,14 +3,16 @@ layout ("Save page as", the whole page): the current DOM, with the result of
 the layout and the script of the library, without shadow roots.
 Usage: python3 -I test/end2end/0005_saved_page/gen_saved_page.py  (after npm run build)"""
 import os
+import sys
 import time
 
-from selenium import webdriver
+# * The script runs with python3 -I, which leaves the repository out of the
+# * module search path.
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')))
+from test.end2end.helpers.browser import start_chrome  # noqa: E402
 
 folder = os.path.dirname(os.path.abspath(__file__))
-o = webdriver.ChromeOptions()
-o.add_argument('--headless=new')
-d = webdriver.Chrome(options=o)
+d = start_chrome()
 d.get('file://' + os.path.join(folder, 'case_source.html'))
 for _ in range(300):
     if d.execute_script("return !!document.querySelector('html2pdf4doc-root[success]')"):

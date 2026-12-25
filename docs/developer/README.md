@@ -44,6 +44,12 @@ The bundle runs in a browser only. Load it with a classic `<script>` tag, not
 - Without a mode flag, the end-to-end tests open a visible browser.
   `--headless2` is an alternate headless backend.
 - `invoke test-end2end-random` runs the randomized suite with the same flags.
+- Python scripts that drive a browser outside the tests, such as
+  `test/performance/measure_long.py`, start it with `start_chrome()` from
+  `test/end2end/helpers/browser.py`. It runs Chrome for Testing, like the
+  end-to-end tests. On macOS, the installed Chrome leaves a clone of its app
+  bundle at every automated launch, and many thousands of clones can block
+  the boot of macOS.
 - `npm run test_server`: a static server for the repository, by default at
   `http://localhost:8080`. The Mocha browser page is
   `test/unit/examples/test.html`.
