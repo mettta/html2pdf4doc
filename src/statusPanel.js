@@ -1,4 +1,5 @@
 import { PROGRESS_EVENT } from './progress.js';
+import { getPageAnchorId } from './preview.js';
 
 // The status panel: a small panel on the screen that shows what the library
 // is doing and how it ended.
@@ -151,7 +152,7 @@ export default class StatusPanel {
     this._bar.hidden = true;
     this._issues.replaceChildren(
       ...resourceIssues.map(issue => this._issueItem(describeResourceIssue(issue))),
-      ...layoutIssues.map(issue => this._issueItem(issue.page ? `Page ${issue.page}: ${issue.message}` : issue.message)),
+      ...layoutIssues.map(issue => this._layoutIssueItem(issue)),
     );
     this._host.setAttribute('result', issueCount ? 'issues' : 'success');
   }
@@ -207,6 +208,18 @@ export default class StatusPanel {
   _issueItem(text) {
     const item = this._document.createElement('li');
     item.textContent = text;
+    return item;
+  }
+
+  // * An issue on a known page starts with a link to that page (see
+  // * getPageAnchorId in preview.js).
+  _layoutIssueItem({ page, message }) {
+    if (!page) return this._issueItem(message);
+    const item = this._document.createElement('li');
+    const link = this._document.createElement('a');
+    link.href = `#${getPageAnchorId(page)}`;
+    link.textContent = `Page ${page}`;
+    item.append(link, `: ${message}`);
     return item;
   }
 }
@@ -332,6 +345,7 @@ function css() {
     }
     .issues:empty { display: none; }
     .issues li { margin: 2px 0; color: #9a6700; }
+    .issues a { color: inherit; font-weight: 600; }
     :host([result="failure"]) .text { color: #cf222e; }
   `;
 }

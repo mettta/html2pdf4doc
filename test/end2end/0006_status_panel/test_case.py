@@ -61,3 +61,25 @@ class Test(BaseCase):
         self.helper.open_case(path_to_this_test_file_folder, 'old_panel_off')
         self.helper.assert_html2pdf4doc_success()
         assert self.execute_script("return document.querySelectorAll('html2pdf4doc-status-panel').length") == 0
+
+    def test_issue_link(self):
+        # * An issue on a known page starts with a link to that page: its
+        # * href is the id of the page divider with the same number.
+        self.helper.open_case(path_to_this_test_file_folder, 'issue_link')
+        self.helper.assert_html2pdf4doc_success()
+        link = self.execute_script(f"""
+            const link = {PANEL}.shadowRoot.querySelector('.issues a');
+            const target = document.querySelector(link.getAttribute('href'));
+            return {{
+                text: link.textContent,
+                href: link.getAttribute('href'),
+                tag: target.tagName,
+                page: target.getAttribute('page'),
+            }};
+        """)
+        assert link == {
+            'text': 'Page 2',
+            'href': '#html2pdf4docPage2',
+            'tag': 'HTML2PDF4DOC-PAGE',
+            'page': '2',
+        }, link
