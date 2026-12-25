@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A long hash. Expected: it is wrapped in a soft token and the paragraph
+fits.
+-->
+
+<body>
+  <p>The gist of this case is as follows: a long hash-like token overflows the printable width.</p>
+  <p data-testid="target">
+    8f14e45fceea167a5a36dedd4bea2543c9f0f895fb98ab9159f51fd0297e236d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0011
+  </p>
+</body>
+
+</html>

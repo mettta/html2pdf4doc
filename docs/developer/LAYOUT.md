@@ -552,8 +552,10 @@ document smaller, every page of it, and keeps the root of the layout in the
 middle of the wider page, so about half of what goes past the edge is still
 cut. One wide table makes every page of the document smaller.
 
-Such content is found once, before the layout (`findWideContent` in
-`src/node/modules/wideContent.js`, called from `Pages.calculate`):
+Such content is found once, before the layout, and changed so that it
+fits where the document allows it (`fitWideContent` in
+`src/node/modules/wideContent.js`, called from `Pages.calculate`). How the
+wide elements are found (`findWideContent`):
 
 - All positions are read in one pass, with nothing written between them,
   so the browser lays out the document once for all of them. The styles
@@ -569,12 +571,31 @@ Such content is found once, before the layout (`findWideContent` in
   cannot be scrolled. An atomic element wider than the page is not taken
   either: the layout reduces it to the width of the page
   (`_fitWideAtomicElements`).
-- Each wide element is a layout issue `contentWiderThanPage`.
 
-Planned, in this order, each step only for the elements still wide after
-the one before: images and other atomic elements in a wide element fitted
-to their parent, long words wrapped where they may break, a block with a
-set width narrowed to the room, and the rest reduced as a whole. Tests:
+Then the steps, from the mildest to the strongest. Each one is taken only
+for the elements still wide after the one before, and each reads first and
+writes after, so the browser lays out the document once for a step, not
+once for an element:
+
+1. Long words. In each wide element, a word of at least `longTokenLength`
+   characters without spaces (24 by default, the option
+   `data-long-token-length`), such as a URL or a hash, is wrapped in its own
+   inline element, `html2pdf4doc-soft-token`, which may break anywhere
+   (`overflow-wrap: anywhere`). The rest of the text keeps its own rules.
+   `anywhere`, unlike `break-word`, also lowers the smallest width of the
+   content, so a column of a table can become narrower than the word. The
+   soft token has `white-space: normal` too: `overflow-wrap` does nothing
+   where the text may not wrap, and a word has no spaces, so nothing else
+   in it changes. The words of a PRE are not wrapped: a PRE keeps its lines.
+   Only strings are read to find the words; the wide elements are measured
+   again after the change.
+2. Each element that is still wide is a layout issue `contentWiderThanPage`.
+   Text that the document asks not to wrap (`white-space: nowrap`) and has
+   no long word stays wide: the document asked for it.
+
+Planned next, before the report: images and other atomic elements in a
+wide element fitted to their parent, a block with a set width narrowed to
+the room, and the rest reduced as a whole. Tests:
 `test/end2end/1300_horizontal_overflow`.
 
 ## Measuring

@@ -94,6 +94,8 @@ const SELECTOR = {
 
   // * Service elements (are created in the process):
   neutral: 'html2pdf4doc-neutral',
+  // * A long word that may break anywhere (see wrapLongTokenTextNodes).
+  softToken: 'html2pdf4doc-soft-token',
   word: 'html2pdf4doc-word',
   textNode: 'html2pdf4doc-text-node',
   textLine: 'html2pdf4doc-text-line',

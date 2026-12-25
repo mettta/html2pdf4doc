@@ -14,8 +14,64 @@ const _isDebug = debugFor('wideContent');
 const WIDE_MESSAGE = 'An element is wider than the printed page. In print, what goes past the right edge of the page is cut, and the browser may print all pages smaller to hold it.';
 
 /**
- * Finds the content that goes past the right edge of the printed area, and
- * tells the user about each such element.
+ * Makes the content that goes past the right edge of the printed area fit
+ * it, where the document allows it, and tells the user about the content
+ * that stays wider than the page.
+ *
+ * The steps go from the mildest to the strongest, and each one is taken
+ * only for the elements still wide after the one before:
+ * 1. Find the wide elements (findWideContent).
+ * 2. In each wide element, let the long words break anywhere: a URL, a hash
+ *    or an identifier of at least `longTokenLength` characters is wrapped
+ *    in its own element, and the rest of the text keeps its rules (see
+ *    wrapLongTokenTextNodes). Then measure the wide elements again.
+ * 3. Report each element that is still wide (contentWiderThanPage).
+ * Each step reads first and writes after, so the browser lays out the
+ * document once for each step, not once for each element.
+ *
+ * Runs before the pages are calculated.
+ *
+ * @this {Node}
+ * @param {Element} root - the content flow
+ * @param {Object} context
+ * @param {number} context.width - the width of the printed area
+ * @returns {Element[]} the elements that stay wider than the page
+ */
+export function fitWideContent(root, { width }) {
+  let wide = this.findWideContent(root, { width });
+  if (!wide.length) {
+    return wide;
+  }
+
+  const minTokenLength = Number(this._config.longTokenLength) || 24;
+  const textNodes = wide.flatMap(element => this.findLongTokenTextNodes(element, { minTokenLength }));
+  if (textNodes.length) {
+    const wrapped = this.wrapLongTokenTextNodes(textNodes, { minTokenLength });
+    _isDebug(this) && console.log('long words wrapped in content wider than the page', wrapped);
+    wide = this.findWideContent(root, { width, scopes: wide });
+  }
+
+  const limit = this._DOM.getElementBCR(root).left + width + 1;
+  wide.forEach(element => {
+    const overflow = Math.ceil(Math.max(
+      this._DOM.getElementBCR(element).right,
+      this._DOM.getElementBCR(element).left + element.scrollWidth,
+    ) - limit + 1);
+    // * A problem of the HTML: the user is told, and the journal has it (see
+    // * LayoutIssues.report).
+    this._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.contentWiderThanPage,
+      message: WIDE_MESSAGE,
+      element,
+      record: { values: { overflow } },
+    });
+  });
+  _isDebug(this) && wide.length && console.log('content wider than the page', wide);
+  return wide;
+}
+
+/**
+ * Finds the content that goes past the right edge of the printed area.
  *
  * Two kinds of elements are found:
  * - an element whose own box goes past the edge, such as a wide table, a
@@ -29,35 +85,39 @@ const WIDE_MESSAGE = 'An element is wider than the printed page. In print, what 
  *   taken. So a table that scrolls in a wrapper with overflow: auto is
  *   found as the table, not as the wrapper.
  * An atomic element, such as an image, that is itself wider than the page
- * is not reported: the layout reduces it to the width of the page (see
+ * is not taken: the layout reduces it to the width of the page (see
  * _fitWideAtomicElements in pages.js). One that is only moved past the edge,
- * such as a block shifted by a transform, stays there, and is reported.
+ * such as a block shifted by a transform, stays there, and is taken.
  * The content of a shadow root is drawn as the content of its host, and it
- * is reported as the host: it cannot be changed from the document, but it
- * is cut in print all the same.
+ * is found as the host: it cannot be changed from the document, but it is
+ * cut in print all the same.
  *
  * All positions are read in one pass, with nothing written between them,
  * so the browser lays out the document once for all of them. The styles
  * are read only for the few elements found.
  *
- * Runs before the pages are calculated.
- *
  * @this {Node}
  * @param {Element} root - the content flow
  * @param {Object} context
  * @param {number} context.width - the width of the printed area
+ * @param {Element[]} [context.scopes] - look only in these elements and
+ *   their children, such as the wide elements found before a change;
+ *   the whole content flow when not given
  * @returns {Element[]} the elements wider than the page
  */
-export function findWideContent(root, { width }) {
+export function findWideContent(root, { width, scopes = null }) {
   const rootLeft = this._DOM.getElementBCR(root).left;
   // * One pixel is a rounding of the layout, as in _fitWideAtomicElements.
   const limit = rootLeft + width + 1;
+  const elements = scopes
+    ? scopes.flatMap(scope => [scope, ...this._DOM.getAll('*', scope)])
+    : [...this._DOM.getAll('*', root)];
 
   const boxWide = [];
   const contentWide = new Set();
   // * The elements come in the order of the document, so a parent comes
   // * before its children.
-  [...this._DOM.getAll('*', root)].forEach(element => {
+  elements.forEach(element => {
     const box = this._DOM.getElementBCR(element);
     if (box.right > limit) {
       boxWide.push(element);
@@ -85,26 +145,9 @@ export function findWideContent(root, { width }) {
     && ![...this._DOM.getChildren(element)].some(child => contentWide.has(child))
   ));
 
-  const wide = [...outermostBoxes, ...textSources]
+  return [...outermostBoxes, ...textSources]
     .filter(element => !_isLeftOutOnPurpose.call(this, element, root))
     .filter(element => !(this.getAtomicType(element) && this._DOM.getElementBCR(element).width > width + 1));
-
-  wide.forEach(element => {
-    const overflow = Math.ceil(Math.max(
-      this._DOM.getElementBCR(element).right,
-      this._DOM.getElementBCR(element).left + element.scrollWidth,
-    ) - limit + 1);
-    // * A problem of the HTML: the user is told, and the journal has it (see
-    // * LayoutIssues.report).
-    this._context?.layoutIssues.report({
-      kind: LAYOUT_ISSUE.contentWiderThanPage,
-      message: WIDE_MESSAGE,
-      element,
-      record: { values: { overflow } },
-    });
-  });
-  _isDebug(this) && wide.length && console.log('content wider than the page', wide);
-  return wide;
 }
 
 // * Whether the document itself keeps the element out of the page on
