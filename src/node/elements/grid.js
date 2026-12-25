@@ -87,28 +87,32 @@ export default class Grid extends RowSplitter {
     this._node.lockNodesWidths(gridCells);
 
     const nodeComputedStyle = computedStyle ? computedStyle : this._getComputedStyleCached(gridNode);
-    // * Use this._node.setInitStyle: the grid gets `position: relative` and
-    // * `vertical-align: top` for the time of the split, and its own values
-    // * back at the end. The measurements do not need an offset parent: the
-    // * positions of the cells are measured from the grid with
-    // * getBoundingClientRect (see getTop). What these styles are still
-    // * needed for is not known; the tests found no case that depends on
-    // * them.
-    // TODO(grid-init-style): decide whether the grid still needs these styles.
+    // * The grid keeps its own styles for the time of the split. The cells
+    // * and the grid are measured with getBoundingClientRect (see getTop):
+    // * the positions do not depend on the offset parent, so the grid needs
+    // * no `position` of its own. The room of the first part is counted from
+    // * the place of the grid, so the grid must stand where it stands after
+    // * the split: `position: relative` would let the offsets in its styles
+    // * (top, bottom, inset) move it (see 2200_grid_base, cases G1 and G2).
+    // * `vertical-align` does nothing to a grid that comes here: an inline
+    // * grid is laid out whole, as an inline-block (see getAtomicType).
+    // LEGACY(grid-init-style): the grid got `position: relative` and
+    // `vertical-align: top` for the time of the split, and its own values
+    // back at each return below.
 
     if (!gridCells.length) {
-      this._node.setInitStyle (false, gridNode, nodeComputedStyle);
+      // LEGACY(grid-init-style): this._node.setInitStyle (false, gridNode, nodeComputedStyle);
       this._debug._ && console.groupEnd();
       return [];
     }
 
-    this._node.setInitStyle (true, gridNode, nodeComputedStyle);
+    // LEGACY(grid-init-style): this._node.setInitStyle (true, gridNode, nodeComputedStyle);
 
     const layoutScan = this._scanGridLayout(gridNode, nodeComputedStyle);
     if (!layoutScan.safe) {
       this._debug._ && console.warn('[grid.split] skip unsafe layout', layoutScan); // { safe:false, reason: … }
       this._debug._ && console.warn('[grid.split] Unsupported grid layout detected; keeping original grid intact.', layoutScan);
-      this._node.setInitStyle(false, gridNode, nodeComputedStyle);
+      // LEGACY(grid-init-style): this._node.setInitStyle(false, gridNode, nodeComputedStyle);
       this._keepGridWhole(gridNode, layoutScan.reason);
       this._debug._ && console.groupEnd();
       return [];
@@ -223,7 +227,7 @@ export default class Grid extends RowSplitter {
     // const hasImplicitRowGaps = rowIndexSet.size > 0 && Math.max(...rowIndexSet) > currentRows.length;
     if (hasImplicitRowGaps) {
       this._debug._ && console.warn('[grid.split]', 'Unsupported implicit row gap detected; keeping grid unsplit.', { hasImplicitRowGaps });
-      this._node.setInitStyle(false, gridNode, nodeComputedStyle);
+      // LEGACY(grid-init-style): this._node.setInitStyle(false, gridNode, nodeComputedStyle);
       this._keepGridWhole(gridNode, 'an empty row track between the cells');
       this._debug._ && console.groupEnd();
       return [];
@@ -342,7 +346,7 @@ export default class Grid extends RowSplitter {
       && this._DOM.getElementOffsetHeight(gridNode) < fullPageHeight
     ) {
       this._record(DECISION.elementLaidOut, { detail: 'too few rows to split, and it fits in a page', values: { parts: 1 } });
-      this._node.setInitStyle(false, gridNode, nodeComputedStyle);
+      // LEGACY(grid-init-style): this._node.setInitStyle(false, gridNode, nodeComputedStyle);
       this._resetCurrent();
       this.logGroupEnd(`%c END [grid.split]: DON'T SPLIT, it isn't breakable and fits in the page`);
       return []
@@ -464,10 +468,9 @@ export default class Grid extends RowSplitter {
       'recordedParts': this._currentGridRecordedParts?.parts
     });
 
-    // * The other parts are copies of the grid made while it had the styles
-    // * for the split (see setInitStyle above), with the attributes that keep
-    // * its own values: they get them back too.
-    splits.forEach(part => this._node.setInitStyle(false, part, nodeComputedStyle));
+    // LEGACY(grid-init-style): the parts, the grid and its copies made while
+    // it had the styles for the split, got its own values back.
+    // splits.forEach(part => this._node.setInitStyle(false, part, nodeComputedStyle));
     this._resetCurrent();
     this.logGroupEnd('split Grid Node');
     // * The pages get the parts with the page breaks between them.
@@ -500,7 +503,7 @@ export default class Grid extends RowSplitter {
   // the spans in _splitSteps).
   _fallbackMoveGridToNextPage({ gridNode, nodeComputedStyle }) {
     // 🤖 Span-heavy or otherwise unsupported layout: keep the grid intact and reset state.
-    this._node.setInitStyle(false, gridNode, nodeComputedStyle);
+    // LEGACY(grid-init-style): this._node.setInitStyle(false, gridNode, nodeComputedStyle);
     this._resetCurrent();
     return [];
   }

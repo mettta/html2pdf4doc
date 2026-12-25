@@ -840,7 +840,7 @@ function getVerticalBorderSpacing(tr) {
  * The content is measured by an empty block put in as the first child for
  * the time of the measurement. The element must be a block container whose
  * content starts at the top, such as a table cell aligned to the top (see
- * setInitStyle) or a grid item.
+ * setMeasurementAlignment) or a grid item.
  *
  * @this {Node}
  * @param {HTMLElement} element

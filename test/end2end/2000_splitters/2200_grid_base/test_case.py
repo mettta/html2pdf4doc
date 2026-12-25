@@ -273,3 +273,25 @@ class Test(BaseCase):
         # of the grid and would get all its tracks: parts of the whole height
         # of the grid, past the bottom of their pages.
         self.check_unsupported_layout('F6')
+
+    # ---- G. Styles of the grid that the split leaves as they are -------------
+    # * The split measures with getBoundingClientRect and sets no styles on
+    # * the grid: a style that would move the grid for the time of the split
+    # * would give its first part a room it does not have. An overflow is
+    # * caught by the console assert of the fixture.
+
+    def no_overflow(self):
+        issues = self.execute_script(f'return HTML2PDF4DOC.getLayoutIssues().map({SUMMARIZE_ISSUE})')
+        assert not [i for i in issues if i['kind'] == 'pageOverflow'], issues
+
+    def test_G1(self):
+        # A grid that is not positioned, with top: -40px in its styles.
+        self.open_grid_case('G1', 2)
+        self.rows_on_pages({1: (1, 10), 2: (11, 20)})
+        self.no_overflow()
+
+    def test_G2(self):
+        # A sticky grid with top: -40px on a page that is not scrolled.
+        self.open_grid_case('G2', 2)
+        self.rows_on_pages({1: (1, 10), 2: (11, 20)})
+        self.no_overflow()

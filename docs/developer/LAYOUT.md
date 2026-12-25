@@ -581,6 +581,15 @@ a height with a page compares it with this room, not with the page.
   lines whose height is a fraction of a pixel, such as 19.6px, and the
   last line of a page could end about a pixel below it. Reading a box costs
   about as much as reading `offsetTop`. The root is required.
+- Since positions do not depend on the offset parent, a measurement does
+  not make an element positioned. A style set only for the time of a
+  measurement may move the element, and then the room counted from its
+  place is not the room it has afterwards: `position: relative` would let
+  the offsets in the styles of a grid that is not positioned (`top`,
+  `bottom`, `inset`) move it, and the first part of the grid would get a
+  room it does not have. So a grid keeps its own styles while it is split,
+  and a cell gets only its alignment to the top while the slicer measures
+  it (`setMeasurementAlignment`).
 - The scroll of the page is held at its top while the library measures it,
   from the start of the layout to the end of the validator, and given back
   at the end (`src/scrollLock.js`). `getBoundingClientRect` gives a box in
