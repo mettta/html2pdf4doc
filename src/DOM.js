@@ -254,7 +254,7 @@ export default class DocumentObjectModel {
       return element.getAttribute(attr);
     }
 
-    element.getAttribute(selector);
+    return element.getAttribute(selector);
   }
 
   // SET ATTRIBUTES
