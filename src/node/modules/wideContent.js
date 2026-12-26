@@ -20,11 +20,12 @@ const WIDE_MESSAGE = 'An element is wider than the printed page. In print, what 
  *
  * The steps go from the mildest to the strongest, and each one is taken
  * only for the elements still wide after the one before:
- * 1. Find the wide elements (findWideContent).
- * 2. In each wide element:
- *    - an image that is itself wider than the page is made no wider than
- *      its parent (see _fitWideImages);
- *    - the long words may break anywhere: a URL, a hash or an identifier
+ * 1. Find the wide elements (findWideContent), and the media wider than
+ *    the page anywhere in the content (see _findWideMedia).
+ * 2. Then:
+ *    - each media element wider than the page is made no wider than its
+ *      parent, with its proportions (see _fitWideMedia);
+ *    - in each wide element, the long words may break anywhere: a URL, a hash or an identifier
  *      of at least `longTokenLength` characters is wrapped in its own
  *      element, and the rest of the text keeps its rules (see
  *      wrapLongTokenTextNodes).
@@ -48,20 +49,23 @@ const WIDE_MESSAGE = 'An element is wider than the printed page. In print, what 
  * @returns {Element[]} the elements that stay wider than the page
  */
 export function fitWideContent(root, { width }) {
+  // * Read: the wide elements, the wide media and the long words. Then
+  // * write the media and the words together.
   let wide = this.findWideContent(root, { width });
-  if (!wide.length) {
+  const media = _findWideMedia.call(this, root, width);
+  if (!wide.length && !media.length) {
     return wide;
   }
 
-  // * Read: the wide images and the long words. Then write both.
-  const images = _findWideImages.call(this, wide, width);
   const minTokenLength = Number(this._config.longTokenLength) || 24;
   const textNodes = wide.flatMap(element => this.findLongTokenTextNodes(element, { minTokenLength }));
-  if (images.length || textNodes.length) {
-    _fitWideImages.call(this, images);
+  if (media.length || textNodes.length) {
+    _fitWideMedia.call(this, media);
     const wrapped = this.wrapLongTokenTextNodes(textNodes, { minTokenLength });
-    _isDebug(this) && console.log('in content wider than the page, fitted images and wrapped long words', images, wrapped);
-    wide = this.findWideContent(root, { width, scopes: wide });
+    _isDebug(this) && console.log('fitted media and wrapped long words of content wider than the page', media, wrapped);
+    // * The media that stand on their own are not in the wide elements: only
+    // * the wide elements are measured again.
+    wide = wide.length ? this.findWideContent(root, { width, scopes: wide }) : wide;
   }
 
   const narrowed = _narrowWideBlocks.call(this, wide, root, width);
@@ -169,27 +173,47 @@ export function findWideContent(root, { width, scopes = null }) {
     .filter(element => !(this.getAtomicType(element) && this._DOM.getElementBCR(element).width > width + 1));
 }
 
-// * The images in the wide elements that are themselves wider than the page.
-// * Only these: such an image is reduced to the width of the page in any case
-// * (see _fitWideAtomicElements in pages.js), and here it is reduced before
-// * the layout, so that the table or the block around it is measured with
-// * the reduced image. A smaller image, such as an icon in a table that is
-// * wide for another reason, is not changed: in a table, the column of an
-// * image that may shrink could become much narrower than the image.
-function _findWideImages(wide, width) {
-  return wide
-    .flatMap(element => [...this._DOM.getAll('img, input', element)])
-    .filter(image => this.isReplacedElement(image))
-    .filter(image => this._DOM.getElementBCR(image).width > width + 1);
+// * The media elements of the content that are wider than the page: an
+// * image, a video, a canvas, an iframe, an image input, an SVG that scales
+// * its drawing (with a viewBox). Such an element is reduced to the width of
+// * the page in any case, and here it is reduced before the layout, with its
+// * place in the layout. Reduced after the layout with a transform (see
+// * _fitWideAtomicElements in pages.js), it is drawn small but keeps its
+// * width in the layout: a column of a table that holds it stays as wide,
+// * and when the layout of the content is wider than the printed area,
+// * Chrome prints every page of the document smaller.
+// * A smaller element, such as an icon in a table that is wide for another
+// * reason, is not changed: in a table, the column of an element that may
+// * shrink could become much narrower than it. An SVG without a viewBox does
+// * not scale its drawing to a new size, it would be cut: it is left as it
+// * is. What a parent clips, or what is out of the flow, is not changed
+// * either (see _isLeftOutOnPurpose).
+function _findWideMedia(root, width) {
+  return [...this._DOM.getAll('img, svg, video, canvas, iframe, object, embed, input', root)]
+    .filter(element => this.isReplacedElement(element))
+    .filter(element => this._DOM.getElementTagName(element).toUpperCase() !== 'SVG' || element.hasAttribute('viewBox'))
+    .filter(element => this._DOM.getElementBCR(element).width > width + 1)
+    .filter(element => !_isLeftOutOnPurpose.call(this, element, root));
 }
 
-// * The image may be no wider than its parent, and keeps its proportions:
-// * the same as `max-width: 100%; height: auto` in the styles of a page.
-// * The size is set in the style attribute of the image, which wins over the
-// * styles of the document. A percentage of the width lets the column of a
-// * table that holds the image become narrower than the image.
-function _fitWideImages(images) {
-  images.forEach(image => this._DOM.setStyles(image, { 'max-width': '100%', 'height': 'auto' }));
+// * The element may be no wider than its parent, and keeps its proportions:
+// * the same as `max-width: 100%; height: auto` in the styles of a page,
+// * with the proportions of its box set by aspect-ratio, which an iframe or
+// * an object would not keep by itself (its height would become the default
+// * one). box-sizing: border-box keeps the borders of the element, such as
+// * the default border of an iframe, inside that width. The size is set in
+// * the style attribute of the element, which wins over the styles of the
+// * document. A percentage of the width lets the
+// * column of a table that holds the element become narrower than it.
+// * The boxes are read first, then all elements are written.
+function _fitWideMedia(media) {
+  const boxes = media.map(element => this._DOM.getElementBCR(element));
+  media.forEach((element, index) => this._DOM.setStyles(element, {
+    'max-width': '100%',
+    'box-sizing': 'border-box',
+    'height': 'auto',
+    'aspect-ratio': `${boxes[index].width} / ${boxes[index].height}`,
+  }));
 }
 
 // * The display of a block whose width the layout may set: an ordinary

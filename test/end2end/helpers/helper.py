@@ -798,11 +798,17 @@ class Helper:
         # whose columns go past it, or a cell with a long word, has a box
         # that fits and a scrollWidth wider than the box. One pixel is a
         # rounding of the layout.
+        # The whole content flow is checked too. An element reduced with a
+        # transform is drawn small, but keeps its full width in the layout,
+        # and when the layout of the flow is wider than the printed area,
+        # Chrome prints every page of the document smaller. scrollWidth
+        # counts the layout, not the drawing, so it shows this.
         element = self.test_case.find_element(f'{_content_flow_}{element_xpath}', by=By.XPATH)
         result = self.test_case.execute_script(
             """
             const el = arguments[0];
-            const flow = el.closest('html2pdf4doc-content-flow').getBoundingClientRect();
+            const flowElement = el.closest('html2pdf4doc-content-flow');
+            const flow = flowElement.getBoundingClientRect();
             const box = el.getBoundingClientRect();
             return {
               left: box.left - flow.left,
@@ -810,6 +816,8 @@ class Helper:
               area: flow.width,
               scrollWidth: el.scrollWidth,
               clientWidth: el.clientWidth,
+              flowScrollWidth: flowElement.scrollWidth,
+              flowClientWidth: flowElement.clientWidth,
             };
             """,
             element,
@@ -818,6 +826,8 @@ class Helper:
             f'{element_xpath} is drawn from {result["left"]}px to {result["right"]}px, outside the printed area of {result["area"]}px'
         assert result['scrollWidth'] <= result['clientWidth'] + 1, \
             f'The content of {element_xpath} is {result["scrollWidth"]}px wide, wider than its box of {result["clientWidth"]}px'
+        assert result['flowScrollWidth'] <= result['flowClientWidth'] + 1, \
+            f'The layout of the content flow is {result["flowScrollWidth"]}px wide, wider than the printed area of {result["flowClientWidth"]}px: the browser would print every page smaller'
 
     def assert_element_fit_width(
         self,

@@ -41,6 +41,10 @@ class Test(BaseCase):
         # Wide image inside a grid cell.
         self._assert_fit_case('040_grid_cell', item_3)
 
+    def test_050(self):
+        # Wide image inside a flex item.
+        self._assert_fit_case('050_flex_item', item_3)
+
     def test_100(self):
         # Wide iframe.
         self._assert_fit_case('100_iframe')

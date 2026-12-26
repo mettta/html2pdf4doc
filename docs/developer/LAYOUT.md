@@ -577,16 +577,22 @@ for the elements still wide after the one before, and each reads first and
 writes after, so the browser lays out the document once for a step, not
 once for an element:
 
-1. Images. An image in a wide element that is itself wider than the page
-   is made no wider than its parent, with its proportions (`max-width:
-   100%; height: auto` in its style attribute). Such an image is reduced to
-   the width of the page in any case (`_fitWideAtomicElements`), but only
-   in how it is drawn, and after the layout: its place in the layout stays
-   as wide as before, and so does the column of a table that holds it.
-   Here it is reduced before the layout, with its place. A smaller image,
-   such as an icon in a table that is wide for another reason, is not
-   changed: its column could become much narrower than the image.
-   Other media, such as an SVG, is left to the later steps.
+1. Media. A media element wider than the page, anywhere in the content
+   (an image, a video, a canvas, an iframe, an image input, an SVG with a
+   viewBox), is made no wider than its parent, with its proportions
+   (`max-width: 100%; height: auto`, its proportions in `aspect-ratio`, and
+   `box-sizing: border-box`, in its style attribute). Such an element was
+   reduced to the width of the page only after the layout, with a
+   transform (`_fitWideAtomicElements`, still there for the other atomic
+   elements). A transform changes only the drawing: in the layout the
+   element kept its full width. A column of a table that held it stayed as
+   wide, and, worse, the layout of the content was wider than the printed
+   area, so Chrome printed every page of the document smaller. Here the
+   element is reduced before the layout, with its place in it. A smaller
+   element, such as an icon in a table that is wide for another reason, is
+   not changed: its column could become much narrower than it. An SVG
+   without a viewBox does not scale its drawing to a new size, it would be
+   cut, so it is left for the later steps.
 2. Long words. In each wide element, a word of at least `longTokenLength`
    characters without spaces (24 by default, the option
    `data-long-token-length`), such as a URL or a hash, is wrapped in its own
@@ -599,7 +605,7 @@ once for an element:
    in it changes. The words of a PRE are not wrapped: a PRE keeps its lines.
    Only strings are read to find the words; the wide elements are measured
    again after the change.
-   The images and the words are changed together, and then the wide
+   The media and the words are changed together, and then the wide
    elements are measured once.
 3. Blocks with their own width. An ordinary block (not a table, a grid or
    a flex container, and not a block laid out as one piece, such as a
