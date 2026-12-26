@@ -213,6 +213,11 @@ export default class App {
       selector: this.selector,
       node: node,
     });
+    // * The layout moves the content of the page, and an OBJECT or an EMBED
+    // * loads its content again after the move. Its events are listened for
+    // * from here, so that none is missed (see preprocess/objectsAndEmbeds.js).
+    const preprocess = new Preprocess(this.config, DOM);
+    preprocess.watch();
     layout.create();
     this.context.layout = layout;
     this.debugMode && console.groupEnd();
@@ -231,7 +236,7 @@ export default class App {
     this.debugMode && console.time("⏱️ Preprocess time");
     this.debugMode && console.groupCollapsed('%c Preprocess ', CONSOLE_CSS_LABEL);
     this.statusPanel.showStage('Loading the resources of the page');
-    const resourceIssues = await new Preprocess(this.config, DOM).run();
+    const resourceIssues = await preprocess.run();
     // * The page may have been scrolled while the resources were awaited.
     this._scrollLock.hold();
     this.debugMode && console.groupEnd();

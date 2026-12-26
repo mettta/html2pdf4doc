@@ -1,5 +1,6 @@
 import os
 
+from selenium.webdriver.common.by import By
 from seleniumbase import BaseCase
 
 from test.end2end.helpers.helper import Helper
@@ -14,6 +15,12 @@ object_timeout = '//*[@data-testid="object_timeout"]'
 inside_img = '//*[@data-testid="inside_img"]'
 outside_img = '//*[@data-testid="outside_img"]'
 resource_issue_count = '//*[@data-testid="resource_issue_count"]'
+object_svg = '//*[@data-testid="object_svg"]'
+embed_svg = '//*[@data-testid="embed_svg"]'
+object_png = '//*[@data-testid="object_png"]'
+object_png_missing = '//*[@data-testid="object_png_missing"]'
+object_failed_empty = '//*[@data-testid="object_failed_empty"]'
+embed_missing = '//*[@data-testid="embed_missing"]'
 
 
 class Test(BaseCase):
@@ -58,14 +65,12 @@ class Test(BaseCase):
         )
 
     def test005_object_timeout(self):
-        # Status note: <object> missing data can resolve to error or timeout.
-        # Missing <object> data should be marked as timeout.
+        # An OBJECT whose SVG picture is missing shows its fallback content.
+        # It fires no event after the layout moves it, so it is found by the
+        # fallback and marked as an error, not left to the timeout.
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'object_timeout')
-        self.helper.assert_element_attribute_in_direct(
-            object_timeout,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(object_timeout, 'html2pdf4doc-resource-status', 'error')
 
     def test006_scope_initial_root(self):
         # Status note: file:// missing resources typically yield "error".
@@ -77,6 +82,44 @@ class Test(BaseCase):
             ['timeout', 'error'],
         )
         self.helper.assert_element_attribute_absent_direct(outside_img, 'html2pdf4doc-resource-status')
+
+    def test008_object_and_embed_loaded(self):
+        # The layout moves an OBJECT and an EMBED, and they load their SVG
+        # picture again. The library listens for this second loading from
+        # before the move, so it does not miss its event and wait until the
+        # timeout. The elements are measured after it: without a set size
+        # they take the size of the picture, and 300 by 150 px while it loads.
+        self.helper.open_case(path_to_this_test_file_folder, 'object_loaded')
+        self.helper.wait_for_preview()
+        for element in (object_svg, embed_svg):
+            self.helper.assert_element_attribute_absent_direct(element, 'html2pdf4doc-resource-status')
+            rect = self.find_element(element, by=By.XPATH).rect
+            assert (rect['width'], rect['height']) == (200, 100), f"{element}: {rect}"
+
+    def test009_object_image(self):
+        # An OBJECT with an image fires load or error again after the move.
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'object_image')
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_absent_direct(object_png, 'html2pdf4doc-resource-status')
+        self.helper.assert_element_attribute_equals_direct(object_png_missing, 'html2pdf4doc-resource-status', 'error')
+
+    def test010_object_failed_without_fallback(self):
+        # A failed OBJECT without fallback content fires no event after the
+        # move. Its box is empty, and this marks it as an error. An empty box
+        # is not visible, so the attribute is read without waiting for the
+        # element to be visible.
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'object_failed_empty')
+        self.helper.wait_for_preview()
+        status = self.get_attribute(object_failed_empty, 'html2pdf4doc-resource-status', by=By.XPATH)
+        assert status == 'error', f"Expected [html2pdf4doc-resource-status]='error', got '{status}'"
+
+    def test011_embed_missing(self):
+        # Known limit: the browser fires load for an EMBED even when its
+        # resource is missing, so it is not reported. What is checked is that
+        # its event is not missed: it is not left to the timeout.
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'embed_missing')
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_absent_direct(embed_missing, 'html2pdf4doc-resource-status')
 
     def test007_resource_issue_event(self):
         # Resource issue event should increment the counter.

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: object with an image</title>
+  <!-- Case: an OBJECT with an image fires load or error again after the layout
+  moves it. The loaded one is not reported, the missing one is an error. -->
+  <!-- The timeout is long on purpose: the result must come from the events
+  of the element and from its fallback content, not from the timeout, which
+  a slow machine could reach first. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Object image case.</p>
+    <object data-testid="object_png" type="image/png" data="object_picture.png"><span>Object fallback.</span></object>
+    <object data-testid="object_png_missing" type="image/png" data="missing-object-picture.png"><span>Object fallback.</span></object>
+  </div>
+</body>
+</html>

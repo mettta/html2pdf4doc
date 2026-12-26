@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: missing embed</title>
+  <!-- Case: an EMBED whose SVG picture is missing. The browser fires load for it
+  anyway, so the library cannot tell that it failed: it is not reported, and
+  the layout does not wait for it until the timeout. -->
+  <!-- The timeout is long on purpose: the result must come from the events
+  of the element and from its fallback content, not from the timeout, which
+  a slow machine could reach first. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Missing embed case.</p>
+    <embed data-testid="embed_missing" type="image/svg+xml" src="missing-embed.svg">
+  </div>
+</body>
+</html>
