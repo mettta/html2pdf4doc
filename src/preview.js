@@ -69,7 +69,11 @@ export default class Preview {
     this._processFrontPage();
     await this._processPages();
     (this._config.mask === true || this._config.mask === 'true') && this._addMask();
-    this._makeRootVisible();
+    // LEGACY(show-after-validator): the root was shown here, before the
+    // validator. Now app.js shows it after the validator has checked the
+    // pages, so that pages spoiled by a font that came too late are never
+    // shown (see makeRootVisible).
+    // this._makeRootVisible();
     return this._accumulatedAssertions;
   }
 
@@ -158,8 +162,15 @@ export default class Preview {
     this._node.insertStyle(maskCSS, 'mask');
   }
 
-  _makeRootVisible() {
+  // * Called by app.js after the validator (see LEGACY(show-after-validator)
+  // * in create).
+  makeRootVisible() {
     this._DOM.setStyles(this._root, {'visibility': 'visible'});
+  }
+
+  // LEGACY(show-after-validator): replaced by makeRootVisible.
+  _makeRootVisible() {
+    this.makeRootVisible();
   }
 
   _processFrontPage() {

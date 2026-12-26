@@ -295,4 +295,18 @@ export default class LayoutIssues {
   list() {
     return this._issues.map(issue => ({ ...issue }));
   }
+
+  /**
+   * Adds an issue found after the issues were sent, for example when a font
+   * that comes after the document is shown moves the pages, and sends
+   * LAYOUT_ISSUE_EVENT for it at once.
+   *
+   * @param {Object} params - see report
+   * @returns {Object} the issue
+   */
+  reportAfterSend(params) {
+    const issue = this.report(params);
+    this._document.dispatchEvent(new CustomEvent(LAYOUT_ISSUE_EVENT, { detail: { ...issue } }));
+    return issue;
+  }
 }

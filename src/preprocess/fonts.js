@@ -7,10 +7,9 @@
 // * "After the limit").
 // *
 // * A font that still comes during the layout cannot be held in a box like
-// * an image: it changes the text that is already laid out. Laying the page
-// * out again would need a copy of the page taken before the layout, which
-// * is not done yet. So such a font is watched for and reported as a problem
-// * of the layout.
+// * an image: it changes the text that is already laid out. So such a font
+// * is watched for, and the validator decides whether it has spoiled the
+// * pages (see app.js).
 
 // * Loads every font the page declares. Returns a promise for each font.
 // * markStatus(face, status) is called with 'error' or 'timeout'.
@@ -25,7 +24,8 @@ export function loadAllFonts(fontFaceSet, timeoutMs, withTimeout, markStatus) {
 }
 
 // * Starts to watch for the fonts that finish loading from now on. stop()
-// * ends the watching and returns these fonts.
+// * ends the watching and returns these fonts. onLoaded, when given, gets
+// * the new fonts of each event at once.
 // *
 // * The event "loadingdone" comes when no font is loading any more, and lists
 // * every font loaded since the loading began. That loading may have begun
@@ -33,23 +33,21 @@ export function loadAllFonts(fontFaceSet, timeoutMs, withTimeout, markStatus) {
 // * loading, and when it comes, the event lists also the fonts that came
 // * in time. So the fonts loaded already when the watching starts are left
 // * out.
-export function watchFontsDuringLayout(fontFaceSet) {
+export function watchFontsLoadedFromNow(fontFaceSet, onLoaded = null) {
   const faces = [];
   if (!fontFaceSet) {
     return { stop: () => faces };
   }
   const loadedBefore = new Set([...fontFaceSet].filter((face) => face.status === 'loaded'));
-  const onLoaded = (event) => {
-    (event.fontfaces || []).forEach((face) => {
-      if (!loadedBefore.has(face) && !faces.includes(face)) {
-        faces.push(face);
-      }
-    });
+  const onEvent = (event) => {
+    const newFaces = (event.fontfaces || []).filter((face) => !loadedBefore.has(face) && !faces.includes(face));
+    faces.push(...newFaces);
+    newFaces.length && onLoaded?.(newFaces);
   };
-  fontFaceSet.addEventListener('loadingdone', onLoaded);
+  fontFaceSet.addEventListener('loadingdone', onEvent);
   return {
     stop: () => {
-      fontFaceSet.removeEventListener('loadingdone', onLoaded);
+      fontFaceSet.removeEventListener('loadingdone', onEvent);
       return faces;
     },
   };

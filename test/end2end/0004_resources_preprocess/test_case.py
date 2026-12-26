@@ -184,6 +184,40 @@ class Test(BaseCase):
                 for message in messages
             ), messages
 
+    def test017_font_after_show_hides_spoiled_pages(self):
+        # The font is held until the work has ended, so the pages are laid
+        # out with the fallback font and the document is shown. When the font
+        # comes, the text gets more lines and the page breaks move: the
+        # library checks the pages again and hides the document.
+        case_path = os.path.join(path_to_this_test_file_folder, 'case_font_after_show.html')
+        root_visibility = "return getComputedStyle(document.querySelector('html2pdf4doc-root')).visibility;"
+        with HeldResourceServer() as server:
+            self.open(server.url(case_path))
+            self.helper.wait_for_the_end_of_the_work()
+            assert server.held_paths(), "The font was not requested, so it was not held"
+            assert self.execute_script(root_visibility) == 'visible'
+            server.release()
+            self.helper.wait_until_script_is_true(
+                "return [...document.fonts].some(face => face.family === 'LateMono' && face.status === 'loaded');"
+            )
+            self.helper.wait_until_script_is_true(
+                "return document.querySelector('html2pdf4doc-status-panel').getAttribute('result') === 'failure';"
+            )
+            assert self.execute_script(root_visibility) == 'hidden'
+            panel_text = self.execute_script(
+                "return document.querySelector('html2pdf4doc-status-panel').shadowRoot.textContent;"
+            )
+            assert 'The pages came out wrong because the font LateMono loaded too late.' in panel_text, panel_text
+            # The journal keeps the details: the decision, the font and the
+            # pages, after the journal was complete.
+            records = self.execute_script("return HTML2PDF4DOC.getJournal().records;")
+            hidden = [record for record in records if record['decision'] == 'documentHidden']
+            assert len(hidden) == 1, hidden
+            assert hidden[0]['reason'] == 'lateFontMovedPages', hidden[0]
+            assert hidden[0]['values']['fonts'] == ['LateMono'], hidden[0]
+            assert hidden[0]['values']['pagesOutOfPlace'], hidden[0]
+            assert hidden[0]['afterComplete'] is True, hidden[0]
+
     def test007_resource_issue_event(self):
         # Resource issue event should increment the counter.
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'resource_event')

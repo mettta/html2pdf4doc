@@ -78,15 +78,35 @@ Such a layout is of no use, however long it took. So all the fonts the
 page declares are loaded before the layout, not only those already in use
 (`src/preprocess/fonts.js`). A font can then come during the layout only
 when it did not come within the limit, or when a script of the page
-declares it later. The library watches for fonts that finish loading from
-the end of the waiting to the end of the validator, and reports each one
-as a problem of the layout. Laying the page out again would need a copy
-of the page taken before the layout, and documents can be very large, so
-a copy on every run is too heavy: another way is to be found. At worst,
-the library refuses and asks the user to reload the page, and says why in
-plain words. The watching is tested with a unit
-test: a test in the browser could let the font go in the middle of the
-layout only by guessing the moment.
+declares it later.
+
+The library watches for fonts that finish loading from the end of the
+waiting to the end of the validator. The validator decides whether such a
+font has spoiled the pages: it checks that every page break lies on its
+sheet and that every page ends within the body of its sheet. A font that
+changed the height of the text moves the page breaks, and the validator
+sees it; a font that did not is no problem. When the pages are spoiled,
+the document is not shown: it is shown only after the validator. The user
+gets the fact and what to do, in the status panel, the console and a
+problem of the layout: the pages came out wrong because of the late font,
+reload the page. The journal of decisions gets the details: which fonts,
+which pages were out of their places, and whether the document was not
+shown or was hidden later (`documentNotShown`, `documentHidden`), or that a
+late font did no harm (`lateFontDidNoHarm`).
+
+The fonts are watched after the document is shown too. A font that comes
+later, for example one whose loading hung past the limit, makes the
+validator check the pages again, and if they have moved, the document is
+hidden with the same message. The end-to-end test holds the font on the
+local server until the document is shown. A font that comes in the middle
+of the layout could be tested in the browser only by guessing the moment,
+so the watching itself is tested with a unit test.
+
+Laying the page out again would need a copy of the page taken before the
+layout, and documents can be very large, so a copy on every run is too
+heavy. Decided, not done yet: reloading the page once by itself, as an
+option that is off by default (`data-reload-on-late-font`).
+
 A font that fails to load does not spoil the layout, because the text is
 measured and drawn with the same fallback font: it is only reported.
 

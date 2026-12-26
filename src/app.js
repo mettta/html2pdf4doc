@@ -13,8 +13,9 @@ import { groupIssues, printIssueGroups } from './journal/issueGroups.js';
 import ScrollLock from './scrollLock.js';
 import Preloader from './preloader.js';
 import Preprocess from './preprocess/index.js';
-import { describeFont, watchFontsDuringLayout } from './preprocess/fonts.js';
+import { describeFont, watchFontsLoadedFromNow } from './preprocess/fonts.js';
 import { LAYOUT_ISSUE } from './journal/layoutIssues.js';
+import { DECISION, REASON } from './journal/decisions.js';
 import isTruthy from './utils/isTruthy.js';
 import buildAppConfig from './appConfig.js';
 import { normalizeLegacyConfigParams } from './config.js';
@@ -252,7 +253,7 @@ export default class App {
     const resourceIssues = await preprocess.run();
     // * A font that finishes loading from here to the end of the validator
     // * changes the text after it was measured (see preprocess/fonts.js).
-    const fontsDuringLayout = watchFontsDuringLayout(document.fonts);
+    const fontsDuringLayout = watchFontsLoadedFromNow(document.fonts);
     // * The page may have been scrolled while the resources were awaited.
     this._scrollLock.hold();
     this.debugMode && console.groupEnd();
@@ -317,7 +318,7 @@ export default class App {
     stageTimes.start('preview');
     this.debugMode && console.time("⏱️ Preview time");
     this.debugMode && console.groupCollapsed('%c Preview ', CONSOLE_CSS_LABEL);
-    const previewValidations = await new Preview({
+    const preview = new Preview({
       config: this.config,
       DOM: DOM,
       selector: this.selector,
@@ -326,7 +327,8 @@ export default class App {
       paper: paper,
       pages: pages,
       mutationQueue,
-    }).create();
+    });
+    const previewValidations = await preview.create();
     this.context.progress.previewEnded();
     this.debugMode && console.groupEnd();
     this.debugMode && console.timeEnd("⏱️ Preview time");
@@ -365,15 +367,22 @@ export default class App {
         });
       });
     });
-    new Validator({
-      config: this.config,
-      DOM: DOM,
-      selector: this.selector,
-      node: node,
-      layout: layout,
-      pages: pages,
-      previewValidations,
-    }).init();
+    // * Returns the numbers of the pages that are not where they were
+    // * computed; none when every page fits.
+    const validate = (validations) => {
+      const validator = new Validator({
+        config: this.config,
+        DOM: DOM,
+        selector: this.selector,
+        node: node,
+        layout: layout,
+        pages: pages,
+        previewValidations: validations,
+      });
+      validator.init();
+      return validator.getPagesWithProblems();
+    };
+    const pagesWithProblems = validate(previewValidations);
     this.debugMode && console.timeEnd("⏱️ Validator time");
     stageTimes.end('validator');
     // * The measuring is over: the scroll of the page is given back.
@@ -382,10 +391,36 @@ export default class App {
     // * Send the layout issues (see journal/layoutIssues.js) now that the
     // * pages are known, before the root gets the success attribute: a user
     // * who waits for it has all the issues by then.
-    fontsDuringLayout.stop().forEach(face => this.context.layoutIssues.report({
-      kind: LAYOUT_ISSUE.fontLoadedDuringLayout,
-      message: `The pages may be laid out wrong: the font ${describeFont(face)} loaded too late. Reload the page to fix this.`,
-    }));
+    // * A font that came during the layout spoils the pages only when it
+    // * moved them: the validator has seen whether every page break is
+    // * still on its sheet. If the pages fit, the font did no harm. If not,
+    // * the pages are wrong, and the document is not shown (see
+    // * preprocess/fonts.js and docs/developer/RESOURCES.md).
+    // * The user gets the fact and what to do; the journal gets the details:
+    // * which fonts, which pages, and what the library did.
+    const lateFonts = fontsDuringLayout.stop();
+    const spoiledByLateFont = lateFonts.length > 0 && pagesWithProblems.length > 0;
+    const recordLateFonts = (decision, faces, pagesOutOfPlace, detail) => this.context.journal.record({
+      owner: document.documentElement,
+      ownerKind: 'document',
+      decision,
+      reason: pagesOutOfPlace.length ? REASON.lateFontMovedPages : null,
+      detail,
+      level: pagesOutOfPlace.length ? 'error' : 'decision',
+      values: { fonts: faces.map(describeFont), pagesOutOfPlace },
+    });
+    if (lateFonts.length && !spoiledByLateFont) {
+      recordLateFonts(DECISION.lateFontDidNoHarm, lateFonts, [],
+        'Fonts finished loading during the layout, and every page was still where it was computed.');
+    }
+    if (spoiledByLateFont) {
+      this.context.layoutIssues.report({
+        kind: LAYOUT_ISSUE.fontLoadedDuringLayout,
+        message: describeSpoilingFonts(lateFonts),
+      });
+      recordLateFonts(DECISION.documentNotShown, lateFonts, pagesWithProblems,
+        'Fonts finished loading during the layout, and the validator found pages out of their places before the document was shown.');
+    }
 
     const findPage = createPageFinder(node, layout.root);
     this.context.layoutIssues.send(findPage);
@@ -394,6 +429,41 @@ export default class App {
     resourceIssues.forEach(issue => { issue.page = issue.element ? findPage(issue.element) : null; });
 
     this.context.journal.complete();
+
+    if (spoiledByLateFont) {
+      preloader.remove();
+      const layoutIssues = this.context.layoutIssues.list();
+      this.statusPanel.showFailure(describeSpoilingFonts(lateFonts));
+      // * The console gets it too, for when the panel is closed or turned
+      // * off, and for a program that reads the console.
+      console.warn(`[HTML2PDF4DOC] ${describeSpoilingFonts(lateFonts)}`);
+      printIssueGroups(groupIssues({ layoutIssues, resourceIssues }), layoutIssues.length + resourceIssues.length);
+      console.timeEnd("[HTML2PDF4DOC] Total time");
+      return;
+    }
+
+    preview.makeRootVisible();
+
+    // * A font may still come after the document is shown, for example one
+    // * whose loading hung past the limit. Then the validator checks the
+    // * pages again, and if the font has moved them, the document is hidden.
+    watchFontsLoadedFromNow(document.fonts, (faces) => {
+      const pagesOutOfPlace = validate({});
+      if (!pagesOutOfPlace.length) {
+        recordLateFonts(DECISION.lateFontDidNoHarm, faces, [],
+          'Fonts finished loading after the document was shown, and every page was still where it was computed.');
+        return;
+      }
+      DOM.setStyles(layout.root, { visibility: 'hidden' });
+      this.context.layoutIssues.reportAfterSend({
+        kind: LAYOUT_ISSUE.fontLoadedDuringLayout,
+        message: describeSpoilingFonts(faces),
+      });
+      recordLateFonts(DECISION.documentHidden, faces, pagesOutOfPlace,
+        'Fonts finished loading after the document was shown, and the validator found pages out of their places, so the document was hidden.');
+      this.statusPanel.showFailure(describeSpoilingFonts(faces));
+      console.warn(`[HTML2PDF4DOC] ${describeSpoilingFonts(faces)}`);
+    });
 
     // * set the attribute that means that rendering is completed successfully
     DOM.setAttribute(layout.root, '[success]');
@@ -419,6 +489,15 @@ export default class App {
     this.debugMode && console.info(`[HTML2PDF4DOC] Stage times: ${stageTimes}`);
     console.timeEnd("[HTML2PDF4DOC] Total time");
   }
+}
+
+// * The message for fonts that came too late and moved the pages. It is for
+// * any reader of the document, so it says what happened and what to do,
+// * in plain words.
+function describeSpoilingFonts(faces) {
+  const names = [...new Set(faces.map(describeFont))];
+  const fonts = names.length > 1 ? `the fonts ${names.join(', ')}` : `the font ${names[0]}`;
+  return `The pages came out wrong because ${fonts} loaded too late. Reload the page to lay out the document again.`;
 }
 
 // * Returns a function that finds the number of the page an element is on,
