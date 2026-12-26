@@ -172,6 +172,10 @@ with, so a resource that comes later is drawn inside that box and does not
 move the content. Such a resource is reported (see "Resource issues"
 below). On a slow network or a busy machine, a longer limit may help.
 
+A font cannot keep a box like an image. If a font comes during the layout
+or after it and moves the pages, the document is not shown, or is hidden,
+and the status panel asks the user to reload the page.
+
 ### Reporting issues
 
 HTML2PDF4DOC sends events on `document` when it cannot produce the result it
@@ -228,9 +232,11 @@ attribute. The `detail` of the event has:
       fit under it even reduced;
     - `contentWiderThanPage`: an element goes past an edge of the printed
       area, so in print it is cut there;
-    - `fontLoadedDuringLayout`: a font finished loading during the layout,
-      so the text changed its width after the pages were counted, and the
-      pages may be wrong;
+    - `fontLoadedDuringLayout`: a font finished loading during the layout
+      and moved the pages, so the document is not shown, and the user is
+      asked to reload the page. A font that comes after the document is
+      shown and moves the pages hides it, and this issue is sent then,
+      after the others;
   - not supported yet:
     - `unsupportedGridLayout`: the layout of a grid is not supported yet, so
       the grid is laid out as one block, reduced to fit the page if needed;

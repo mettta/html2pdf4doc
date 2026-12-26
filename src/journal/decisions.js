@@ -78,6 +78,19 @@ export const DECISION = Object.freeze({
   // * A ROWSPAN group is taller than a page: it takes a part of its own,
   // * reduced as one block.
   spanGroupReducedAsBlock: 'spanGroupReducedAsBlock',
+
+  // * The document: fonts that finished loading during the layout or after
+  // * it (see preprocess/fonts.js and app.js).
+
+  // * A font finished loading during the layout, and the validator found
+  // * every page where it was computed: the font did no harm.
+  lateFontDidNoHarm: 'lateFontDidNoHarm',
+  // * The document is not shown: a font that finished loading during the
+  // * layout moved the pages.
+  documentNotShown: 'documentNotShown',
+  // * The document is hidden after it was shown: a font that finished
+  // * loading later moved the pages.
+  documentHidden: 'documentHidden',
 });
 
 export const REASON = Object.freeze({
@@ -100,4 +113,7 @@ export const REASON = Object.freeze({
   rowIsReducedInNewPartToo: 'rowIsReducedInNewPartToo',
   // * The ROWSPAN group already starts its part and does not fit in it.
   spanGroupTallerThanPart: 'spanGroupTallerThanPart',
+  // * A font finished loading after the text was measured, and the
+  // * validator found pages out of their places.
+  lateFontMovedPages: 'lateFontMovedPages',
 });

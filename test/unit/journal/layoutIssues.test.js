@@ -91,4 +91,12 @@ describe('LayoutIssues', () => {
     }, lines);
     expect(lines).to.deep.equal(['[HTML2PDF4DOC] Layout issue: debug']);
   });
+
+  it('sends an issue found after the issues were sent at once', () => {
+    const { events, layoutIssues } = setup();
+    layoutIssues.send(() => null);
+    layoutIssues.reportAfterSend({ kind: LAYOUT_ISSUE.fontLoadedDuringLayout, message: 'late font' });
+    expect(events.map(issue => issue.message)).to.deep.equal(['late font']);
+    expect(layoutIssues.list().map(issue => issue.kind)).to.deep.equal([LAYOUT_ISSUE.fontLoadedDuringLayout]);
+  });
 });

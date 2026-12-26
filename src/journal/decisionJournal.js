@@ -77,6 +77,13 @@ export default class DecisionJournal {
       values: { ...values },
       rounded: roundValues(values),
     };
+    // * A record may come after the layout is finished, for example when a
+    // * font that comes after the document is shown moves the pages. It is
+    // * marked, so that a reader who took the journal as complete knows that
+    // * it came later.
+    if (this.isComplete) {
+      record.afterComplete = true;
+    }
     this.records.push(record);
     if (this._printToConsole) {
       console.log(`📒 [${record.owner}] ${target ?? ''} ${decision}${reason ? ` (${reason})` : ''}`, record.values);

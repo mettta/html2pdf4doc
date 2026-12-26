@@ -1,5 +1,5 @@
 import { expect } from 'chai';
-import { describeFont, loadAllFonts, watchFontsDuringLayout } from '../../../src/preprocess/fonts.js';
+import { describeFont, loadAllFonts, watchFontsLoadedFromNow } from '../../../src/preprocess/fonts.js';
 
 // * Every font the page declares is loaded before the layout, and a font that
 // * finishes loading during the layout is found (see fonts.js). The fonts
@@ -46,7 +46,7 @@ describe('fonts', () => {
       event.fontfaces = faces;
       fontFaceSet.dispatchEvent(event);
     };
-    const watch = watchFontsDuringLayout(fontFaceSet);
+    const watch = watchFontsLoadedFromNow(fontFaceSet);
     const late = font('Late');
     done([late]);
     const found = watch.stop();
@@ -59,7 +59,7 @@ describe('fonts', () => {
     const late = { ...font('Late'), status: 'loading' };
     const fontFaceSet = new EventTarget();
     fontFaceSet[Symbol.iterator] = function* () { yield inTime; yield late; };
-    const watch = watchFontsDuringLayout(fontFaceSet);
+    const watch = watchFontsLoadedFromNow(fontFaceSet);
     const event = new Event('loadingdone');
     event.fontfaces = [inTime, late];
     fontFaceSet.dispatchEvent(event);

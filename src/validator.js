@@ -25,9 +25,17 @@ export default class Validator {
     Object.assign(this, Logging);
   }
 
+  // * Returns true when every page lies on its sheet and fits on it.
   init() {
     this._config.debugMode && console.log('🐙 i am Validator!');
     this._validateLayout();
+    return Object.keys(this._accumulatedAssertions).length === 0;
+  }
+
+  // * The numbers of the pages that do not lie on their sheets or do not fit
+  // * on them, after init.
+  getPagesWithProblems() {
+    return Object.keys(this._accumulatedAssertions).map(Number);
   }
 
   // * Checks that the preview is computed correctly: the content of every

@@ -526,6 +526,8 @@ a height with a page compares it with this room, not with the page.
   console only in the debug mode with the journal flag on
   (`debugConfig.journal`). `HTML2PDF4DOC.getJournal()` returns it.
   Tools compare the journals of two builds to see what a change affects.
+  A record that comes after the layout is finished, such as the record of
+  a font that came after the document was shown, has `afterComplete`.
 - Layout issues (`src/journal/layoutIssues.js`) are results worse than
   planned, such as a page that overflows. Each is sent as the
   `html2pdf4doc:layout-issue` event and written with console.warn, and
