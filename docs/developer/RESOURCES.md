@@ -104,8 +104,17 @@ so the watching itself is tested with a unit test.
 
 Laying the page out again would need a copy of the page taken before the
 layout, and documents can be very large, so a copy on every run is too
-heavy. Decided, not done yet: reloading the page once by itself, as an
-option that is off by default (`data-reload-on-late-font`).
+heavy. Instead, with the option `data-reload-on-late-font` (off by
+default), the library reloads the page once: the font then usually comes
+from the cache of the browser, within the limit. Before the reload it
+leaves a mark in the session storage of the tab, with the address of the
+page and the time, and takes the mark away when it starts again. A fresh
+mark means that this run follows its own reload, so it does not reload a
+second time: if the font is late again, the document stays hidden, and the
+message asks to check that the font can be reached. Without the session
+storage the page is not reloaded (`src/lateFontReload.js`). The option is
+off by default to be safe: a program that waits for the end of the work,
+such as html2pdf4doc_python, would see the work start again.
 
 A font that fails to load does not spoil the layout, because the text is
 measured and drawn with the same fallback font: it is only reported.

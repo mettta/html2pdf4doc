@@ -100,3 +100,7 @@ class HeldResourceServer:
     def release(self) -> None:
         """Lets every held request go, the ones made later too."""
         self._released.set()
+
+    def hold_again(self) -> None:
+        """Holds the requests made from now on, until the next release."""
+        self._released.clear()

@@ -218,6 +218,63 @@ class Test(BaseCase):
             assert hidden[0]['values']['pagesOutOfPlace'], hidden[0]
             assert hidden[0]['afterComplete'] is True, hidden[0]
 
+    # The first run marks the window; after a reload the mark is gone, and
+    # the second run has ended when the root has the success attribute again.
+    _SECOND_RUN_HAS_ENDED = (
+        "return window.__firstRun === undefined"
+        " && !!document.querySelector('html2pdf4doc-root[success]');"
+    )
+
+    def _journal_decisions(self):
+        return [record['decision'] for record in self.execute_script("return HTML2PDF4DOC.getJournal().records;")]
+
+    def test018_reload_for_late_font_lays_out_again(self):
+        # With the option on, the font that comes after the document is shown
+        # moves the pages, and the library reloads the page once. The second
+        # time the server gives the font at once: it comes within the limit,
+        # and the document is shown.
+        case_path = os.path.join(path_to_this_test_file_folder, 'case_font_reload.html')
+        root_visibility = "return getComputedStyle(document.querySelector('html2pdf4doc-root')).visibility;"
+        with HeldResourceServer() as server:
+            self.open(server.url(case_path))
+            self.helper.wait_for_the_end_of_the_work()
+            self.execute_script("window.__firstRun = true;")
+            server.release()
+            self.helper.wait_until_script_is_true(self._SECOND_RUN_HAS_ENDED, timeout=30)
+            assert self.execute_script(root_visibility) == 'visible'
+            result = self.execute_script("return document.querySelector('html2pdf4doc-status-panel').getAttribute('result');")
+            assert result != 'failure', result
+            decisions = self._journal_decisions()
+            assert 'runAfterReloadForLateFont' in decisions, decisions
+            assert 'documentHidden' not in decisions and 'documentNotShown' not in decisions, decisions
+
+    def test019_reload_for_late_font_only_once(self):
+        # The font comes late also after the reload: the test holds it again.
+        # The library does not reload a second time: the document is hidden,
+        # and the message says to check that the font can be reached.
+        case_path = os.path.join(path_to_this_test_file_folder, 'case_font_reload.html')
+        root_visibility = "return getComputedStyle(document.querySelector('html2pdf4doc-root')).visibility;"
+        with HeldResourceServer() as server:
+            self.open(server.url(case_path))
+            self.helper.wait_for_the_end_of_the_work()
+            self.execute_script("window.__firstRun = true;")
+            server.release()
+            server.hold_again()
+            self.helper.wait_until_script_is_true(self._SECOND_RUN_HAS_ENDED, timeout=30)
+            server.release()
+            self.helper.wait_until_script_is_true(
+                "return document.querySelector('html2pdf4doc-status-panel').getAttribute('result') === 'failure';",
+                timeout=30,
+            )
+            assert self.execute_script(root_visibility) == 'hidden'
+            panel_text = self.execute_script(
+                "return document.querySelector('html2pdf4doc-status-panel').shadowRoot.textContent;"
+            )
+            assert 'loaded too late, even after the page was reloaded' in panel_text, panel_text
+            decisions = self._journal_decisions()
+            assert 'runAfterReloadForLateFont' in decisions and 'documentHidden' in decisions, decisions
+            assert 'pageReloadedForLateFont' not in decisions, decisions
+
     def test007_resource_issue_event(self):
         # Resource issue event should increment the counter.
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'resource_event')

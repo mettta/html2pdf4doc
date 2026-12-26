@@ -91,6 +91,12 @@ export const DECISION = Object.freeze({
   // * The document is hidden after it was shown: a font that finished
   // * loading later moved the pages.
   documentHidden: 'documentHidden',
+  // * The page is reloaded once, because a font that came too late moved the
+  // * pages and the option reloadOnLateFont is on (see lateFontReload.js).
+  pageReloadedForLateFont: 'pageReloadedForLateFont',
+  // * This run follows a reload made by the library for a late font: it
+  // * does not reload the page again.
+  runAfterReloadForLateFont: 'runAfterReloadForLateFont',
 });
 
 export const REASON = Object.freeze({

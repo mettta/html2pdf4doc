@@ -16,6 +16,7 @@ import Preprocess from './preprocess/index.js';
 import { describeFont, watchFontsLoadedFromNow } from './preprocess/fonts.js';
 import { LAYOUT_ISSUE } from './journal/layoutIssues.js';
 import { DECISION, REASON } from './journal/decisions.js';
+import { reloadOnce, takeReloadMark } from './lateFontReload.js';
 import isTruthy from './utils/isTruthy.js';
 import buildAppConfig from './appConfig.js';
 import { normalizeLegacyConfigParams } from './config.js';
@@ -69,6 +70,11 @@ export default class App {
     // * here, before the context of the run: the first stages wait for the
     // * page before the context exists.
     const stageTimes = new StageTimes();
+
+    // * Whether this run follows a reload the library made for a font that
+    // * came too late. The mark is taken away at once, on every run (see
+    // * lateFontReload.js).
+    this._isRunAfterReloadForLateFont = takeReloadMark();
 
     // LEGACY(lazy-early): called here, before the HTML was read to its end, so
     // a script that starts in the head of the page found no images.
@@ -170,6 +176,12 @@ export default class App {
       stageTimes,
     });
     this.onRunContext?.(this.context);
+    this._isRunAfterReloadForLateFont && this.context.journal.record({
+      owner: document.documentElement,
+      ownerKind: 'document',
+      decision: DECISION.runAfterReloadForLateFont,
+      detail: 'This run follows a reload made because a font came too late and moved the pages. The page is not reloaded again.',
+    });
 
     this.debugMode && console.time("⏱️ node helpers init time");
     const node = new Node({
@@ -413,10 +425,25 @@ export default class App {
       recordLateFonts(DECISION.lateFontDidNoHarm, lateFonts, [],
         'Fonts finished loading during the layout, and every page was still where it was computed.');
     }
+    // * With the option on, the page is reloaded once (see
+    // * lateFontReload.js); the journal records why, then the page goes.
+    const reloadForLateFont = (faces, pagesOutOfPlace) => {
+      if (!isTruthy(this.config.reloadOnLateFont) || this._isRunAfterReloadForLateFont) return false;
+      recordLateFonts(DECISION.pageReloadedForLateFont, faces, pagesOutOfPlace,
+        'A font came too late and moved the pages: the page is reloaded once.');
+      this.statusPanel.showStage('Reloading the page: a font loaded too late');
+      console.info('[HTML2PDF4DOC] Reloading the page once: a font loaded too late and moved the pages.');
+      return reloadOnce();
+    };
+    const spoilingMessage = (faces) => describeSpoilingFonts(faces, this._isRunAfterReloadForLateFont);
+
+    if (spoiledByLateFont && reloadForLateFont(lateFonts, pagesWithProblems)) {
+      return;
+    }
     if (spoiledByLateFont) {
       this.context.layoutIssues.report({
         kind: LAYOUT_ISSUE.fontLoadedDuringLayout,
-        message: describeSpoilingFonts(lateFonts),
+        message: spoilingMessage(lateFonts),
       });
       recordLateFonts(DECISION.documentNotShown, lateFonts, pagesWithProblems,
         'Fonts finished loading during the layout, and the validator found pages out of their places before the document was shown.');
@@ -433,10 +460,10 @@ export default class App {
     if (spoiledByLateFont) {
       preloader.remove();
       const layoutIssues = this.context.layoutIssues.list();
-      this.statusPanel.showFailure(describeSpoilingFonts(lateFonts));
+      this.statusPanel.showFailure(spoilingMessage(lateFonts));
       // * The console gets it too, for when the panel is closed or turned
       // * off, and for a program that reads the console.
-      console.warn(`[HTML2PDF4DOC] ${describeSpoilingFonts(lateFonts)}`);
+      console.warn(`[HTML2PDF4DOC] ${spoilingMessage(lateFonts)}`);
       printIssueGroups(groupIssues({ layoutIssues, resourceIssues }), layoutIssues.length + resourceIssues.length);
       console.timeEnd("[HTML2PDF4DOC] Total time");
       return;
@@ -455,14 +482,15 @@ export default class App {
         return;
       }
       DOM.setStyles(layout.root, { visibility: 'hidden' });
+      if (reloadForLateFont(faces, pagesOutOfPlace)) return;
       this.context.layoutIssues.reportAfterSend({
         kind: LAYOUT_ISSUE.fontLoadedDuringLayout,
-        message: describeSpoilingFonts(faces),
+        message: spoilingMessage(faces),
       });
       recordLateFonts(DECISION.documentHidden, faces, pagesOutOfPlace,
         'Fonts finished loading after the document was shown, and the validator found pages out of their places, so the document was hidden.');
-      this.statusPanel.showFailure(describeSpoilingFonts(faces));
-      console.warn(`[HTML2PDF4DOC] ${describeSpoilingFonts(faces)}`);
+      this.statusPanel.showFailure(spoilingMessage(faces));
+      console.warn(`[HTML2PDF4DOC] ${spoilingMessage(faces)}`);
     });
 
     // * set the attribute that means that rendering is completed successfully
@@ -494,9 +522,16 @@ export default class App {
 // * The message for fonts that came too late and moved the pages. It is for
 // * any reader of the document, so it says what happened and what to do,
 // * in plain words.
-function describeSpoilingFonts(faces) {
+// * After the page was reloaded once for a late font, reloading again is
+// * not likely to help: the message says to check that the font can be
+// * reached.
+function describeSpoilingFonts(faces, afterReload = false) {
   const names = [...new Set(faces.map(describeFont))];
   const fonts = names.length > 1 ? `the fonts ${names.join(', ')}` : `the font ${names[0]}`;
+  if (afterReload) {
+    const check = names.length > 1 ? 'the fonts can' : 'the font can';
+    return `The pages came out wrong because ${fonts} loaded too late, even after the page was reloaded. Check that ${check} be reached, then reload the page.`;
+  }
   return `The pages came out wrong because ${fonts} loaded too late. Reload the page to lay out the document again.`;
 }
 

@@ -174,7 +174,10 @@ below). On a slow network or a busy machine, a longer limit may help.
 
 A font cannot keep a box like an image. If a font comes during the layout
 or after it and moves the pages, the document is not shown, or is hidden,
-and the status panel asks the user to reload the page.
+and the status panel asks the user to reload the page. With
+`data-reload-on-late-font="true"` (`reloadOnLateFont` in
+`HTML2PDF4DOC.init()`), the library reloads the page itself, once; the
+font then usually comes in time. It is off by default.
 
 ### Reporting issues
 
