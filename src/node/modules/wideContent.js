@@ -30,7 +30,12 @@ const WIDE_MESSAGE = 'An element is wider than the printed page. In print, what 
  *      wrapLongTokenTextNodes).
  *    Both changes are written together, and then the wide elements are
  *    measured again.
- * 3. Report each element that is still wide (contentWiderThanPage).
+ * 3. A block that is still wide because of its own width, such as
+ *    `width: 900px`, `min-width` or `width: max-content`, is made no wider
+ *    than the room from its left edge to the right edge of the printed
+ *    area, and its text wraps in it (see _narrowWideBlocks). Then the wide
+ *    elements are measured again.
+ * 4. Report each element that is still wide (contentWiderThanPage).
  * Each step reads first and writes after, so the browser lays out the
  * document once for each step, not once for each element.
  *
@@ -56,6 +61,12 @@ export function fitWideContent(root, { width }) {
     _fitWideImages.call(this, images);
     const wrapped = this.wrapLongTokenTextNodes(textNodes, { minTokenLength });
     _isDebug(this) && console.log('in content wider than the page, fitted images and wrapped long words', images, wrapped);
+    wide = this.findWideContent(root, { width, scopes: wide });
+  }
+
+  const narrowed = _narrowWideBlocks.call(this, wide, root, width);
+  if (narrowed.length) {
+    _isDebug(this) && console.log('blocks wider than the page narrowed', narrowed);
     wide = this.findWideContent(root, { width, scopes: wide });
   }
 
@@ -179,6 +190,49 @@ function _findWideImages(wide, width) {
 // * table that holds the image become narrower than the image.
 function _fitWideImages(images) {
   images.forEach(image => this._DOM.setStyles(image, { 'max-width': '100%', 'height': 'auto' }));
+}
+
+// * The display of a block whose width the layout may set: an ordinary
+// * block, not a table, a grid or a flex container, whose columns or items
+// * would not follow the width.
+const NARROWED_DISPLAYS = new Set(['block', 'flow-root', 'list-item']);
+
+// * Makes each wide block no wider than the room from its left edge to the
+// * right edge of the printed area, and returns the blocks changed.
+// *
+// * max-width wins over width, also over `width: 900px` or `max-content`,
+// * so the block becomes as wide as the room, and its text wraps in it.
+// * min-width wins over max-width, so it is set to 0, or a minimum width
+// * would keep the block wide. The room is counted from the left edge of the
+// * block, not of the page: a block inside a parent with a padding starts to
+// * the right of the edge of the page.
+// * max-width is the width of the content box, unless the block has
+// * box-sizing: border-box, so its padding and borders are taken from the
+// * room. A block whose padding and borders alone take the room cannot be
+// * narrowed: it is left to the next steps.
+// * Only a block whose own box goes past the edge is changed. A block whose
+// * text alone goes past it, such as a line that must not wrap, is as wide
+// * as its parent already.
+// * All values are read first, then all are written.
+function _narrowWideBlocks(wide, root, width) {
+  const right = this._DOM.getElementBCR(root).left + width;
+  const plan = wide.map(element => {
+    if (this.getAtomicType(element)) return null;
+    const box = this._DOM.getElementBCR(element);
+    if (box.right <= right + 1) return null;
+    const style = this._DOM.getComputedStyle(element);
+    if (!NARROWED_DISPLAYS.has(style.display)) return null;
+    const shell = style.boxSizing === 'border-box' ? 0 : [
+      style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth,
+    ].reduce((sum, value) => sum + (parseFloat(value) || 0), 0);
+    const maxWidth = Math.floor(right - box.left - shell);
+    return maxWidth > 0 ? { element, maxWidth } : null;
+  }).filter(Boolean);
+  plan.forEach(({ element, maxWidth }) => this._DOM.setStyles(element, {
+    'max-width': `${maxWidth}px`,
+    'min-width': '0',
+  }));
+  return plan.map(({ element }) => element);
 }
 
 // * Whether the document itself keeps the element out of the page on

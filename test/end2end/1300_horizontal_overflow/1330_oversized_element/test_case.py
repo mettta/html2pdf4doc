@@ -1,0 +1,42 @@
+import os
+
+from seleniumbase import BaseCase
+
+from test.end2end.helpers.helper import Helper
+
+path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
+
+target = '//*[@data-testid="target"]'
+item_1 = '//*[@data-testid="item-1"]'
+
+
+class Test(BaseCase):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = Helper(self)
+
+    def _assert_fit_case(self, case_name: str, element_xpath: str = target):
+        self.helper.open_case(path_to_this_test_file_folder, case_name)
+        self.helper.assert_document_has_pages(1)
+        self.helper.assert_element_fits_print_width(element_xpath)
+
+    def test_010(self):
+        # Fixed-width flow element.
+        self._assert_fit_case('010_fixed_width')
+
+    def test_020(self):
+        # Min-width flow element.
+        self._assert_fit_case('020_min_width')
+
+    def test_070(self):
+        # Nested flow child wider than its parent.
+        self._assert_fit_case('070_nested_child', item_1)
+
+    def test_090(self):
+        # A block of text with a minimum width: its text wraps in the room.
+        self._assert_fit_case('090_text_min_width')
+
+    def test_100(self):
+        # A wide block that starts to the right of the edge of the page: it
+        # gets the room from its own left edge.
+        self._assert_fit_case('100_indented_block')

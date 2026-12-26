@@ -601,12 +601,21 @@ once for an element:
    again after the change.
    The images and the words are changed together, and then the wide
    elements are measured once.
-3. Each element that is still wide is a layout issue `contentWiderThanPage`.
+3. Blocks with their own width. An ordinary block (not a table, a grid or
+   a flex container, and not a block laid out as one piece, such as a
+   block of a set height) that is still wide because of its own width,
+   such as `width: 900px`, `min-width` or `width: max-content`, is made no
+   wider than the room from its own left edge to the right edge of the
+   printed area, and its text wraps in it. `max-width` wins over `width`,
+   and `min-width` wins over `max-width`, so `min-width` is set to 0. The
+   padding and the borders of the block are taken from the room; a block
+   whose padding and borders alone take the room is left to the next steps.
+   Then the wide elements are measured again.
+4. Each element that is still wide is a layout issue `contentWiderThanPage`.
    Text that the document asks not to wrap (`white-space: nowrap`) and has
    no long word stays wide: the document asked for it.
 
-Planned next, before the report: a block with a set width narrowed to the
-room, and the rest reduced as a whole. Tests:
+Planned next, before the report: the rest reduced as a whole. Tests:
 `test/end2end/1300_horizontal_overflow`.
 
 ## Measuring
