@@ -3,6 +3,7 @@ import os
 from typing import List, Dict
 
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
 from seleniumbase import BaseCase
 
 from test.end2end.helpers import pdf
@@ -292,6 +293,20 @@ class Helper:
         """
 
         logs = self.test_case.driver.get_log("browser")
+        return logs
+
+    def collect_console_logs_until_the_end(self, timeout: float = 10) -> List[Dict[str, str]]:
+        # The library writes the summary of the issues to the console at the
+        # very end of its work, after the page count. The logs are collected
+        # until that line comes. Like get_all_console_logs, this takes the
+        # logs away from the browser.
+        logs = []
+
+        def ended(driver):
+            logs.extend(driver.get_log("browser"))
+            return any("[HTML2PDF4DOC] Page count:" in log["message"] for log in logs)
+
+        WebDriverWait(self.test_case.driver, timeout).until(ended)
         return logs
 
     # Pages & Paper
@@ -894,6 +909,13 @@ class Helper:
 
     def wait_for(self, element_xpath: str) -> None:
         self.test_case.wait_for_element(element_xpath, by=By.XPATH)
+
+    def wait_until_script_is_true(self, script: str, timeout: float = 10) -> None:
+        # Waits until the script returns a true value, for something that has
+        # no element to wait for, such as an image that has come.
+        WebDriverWait(self.test_case.driver, timeout).until(
+            lambda driver: driver.execute_script(script)
+        )
 
     def wait_for_preview(self) -> None:
         # The sheets of paper are drawn only after the resources of the page

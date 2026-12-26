@@ -44,6 +44,8 @@ The bundle runs in a browser only. Load it with a classic `<script>` tag, not
   - `--parallelize`: run the tests in parallel, with one browser per available
     CPU. CI uses this option.
   - `--headed` to watch the browser
+  - `--no-build`: run the tests with the `dist/bundle.js` that is already
+    there, for example a bundle of an older commit
 - Without a mode flag, the end-to-end tests open a visible browser.
   `--headless2` is an alternate headless backend.
 - `invoke test-end2end-random` runs the randomized suite with the same flags.

@@ -3,8 +3,11 @@
 <head>
   <meta charset="utf-8">
   <title>Resource preprocess: img error</title>
-  <!-- Case: broken data URI should mark IMG as error via naturalWidth=0 -->
-  <script defer data-resource-timeout="200" src="../../../dist/bundle.js"></script>
+  <!-- Case: an IMG with a broken data URI is marked as an error
+  (it has loaded with naturalWidth 0). -->
+  <!-- The timeout is long on purpose: a missing file is an error at once,
+  and a short timeout could come first on a slow machine. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
 </head>
 <body>
   <div html2pdf4doc>

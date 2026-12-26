@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: missing image</title>
+  <!-- Case: an IMG whose file is missing is marked as an error. -->
+  <!-- The timeout is long on purpose: a missing file is an error at once,
+  and a short timeout could come first on a slow machine. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Missing image case.</p>
+    <img data-testid="img_missing" src="missing-image.jpg" alt="Missing image">
+  </div>
+</body>
+</html>

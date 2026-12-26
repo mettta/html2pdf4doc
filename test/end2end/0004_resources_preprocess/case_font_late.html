@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: late font</title>
+  <!-- Case: a declared font that does not come within the limit. The test
+  holds the font until the work has ended (see helpers/held_resources.py),
+  so the limit is reached on every run, whatever the speed of the machine.
+  No text uses the font, so the browser does not hold the page for it: only
+  the library requests it. The font is reported in the Resources group. -->
+  <style>
+    @font-face { font-family: DeclaredFont; src: url(__held__/declared_font.woff2) format('woff2'); }
+  </style>
+  <script defer data-resource-timeout="300" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Late font case. This text does not use the declared font.</p>
+  </div>
+</body>
+</html>

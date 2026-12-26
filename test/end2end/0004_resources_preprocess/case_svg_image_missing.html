@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: missing SVG image</title>
+  <!-- Case: an SVG <image> whose file is missing is marked as an error. -->
+  <!-- The timeout is long on purpose: a missing file is an error at once,
+  and a short timeout could come first on a slow machine. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Missing SVG image case.</p>
+    <svg width="200" height="120" viewBox="0 0 200 120" role="img" aria-label="Missing SVG image">
+      <image data-testid="svg_missing" href="missing-svg-image.jpg" width="200" height="120"></image>
+    </svg>
+  </div>
+</body>
+</html>

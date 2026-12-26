@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: declared font</title>
+  <!-- Case: a font that the page declares and no text uses yet. The browser
+  loads a font only when some text needs it, so this font could start to
+  load during the layout and change the text after the pages were counted.
+  The library loads every declared font before the layout. -->
+  <!-- The timeout is long on purpose: the result must come from the loading
+  of the font, not from the timeout, which a slow machine could reach first. -->
+  <style>
+    @font-face { font-family: DeclaredFont; src: url(declared_font.woff2) format('woff2'); }
+  </style>
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Declared font case. This text does not use the declared font.</p>
+  </div>
+</body>
+</html>

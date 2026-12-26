@@ -14,14 +14,16 @@
       }
     });
   </script>
-  <script defer data-resource-timeout="200" src="../../../dist/bundle.js"></script>
+  <!-- The timeout is long on purpose: a missing file is an error at once,
+  and a short timeout could come first on a slow machine. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
 </head>
 <body>
   <div html2pdf4doc>
     <p>Resource event case.</p>
     <div id="resource-issue-count" data-testid="resource_issue_count">0</div>
-    <img data-testid="event_img" src="missing-event-timeout.jpg" alt="Missing image">
-    <img data-testid="event_img" src="missing-event-timeout.jpg" alt="Missing image">
+    <img data-testid="event_img" src="missing-event.jpg" alt="Missing image">
+    <img data-testid="event_img" src="missing-event.jpg" alt="Missing image">
   </div>
 </body>
 </html>

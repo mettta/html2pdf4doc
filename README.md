@@ -154,6 +154,24 @@ least 250 ms apart. On long documents this makes the layout up to 7% longer;
 the details are in
 [docs/developer/PROGRESS.md](docs/developer/PROGRESS.md).
 
+### Waiting for resources
+
+Before the layout, HTML2PDF4DOC waits for the resources that change the
+size of the content: the fonts (every font the page declares, not only the
+fonts in use), the images, and the content of `OBJECT` and `EMBED`
+elements. Each wait has a limit, `data-resource-timeout`, in milliseconds,
+2000 by default (`resourceTimeout` in `HTML2PDF4DOC.init()`):
+
+```html
+<script defer data-resource-timeout="5000" src="html2pdf4doc.min.js"></script>
+```
+
+A resource that does not come within the limit is laid out without it. The
+box of an image, an `OBJECT` or an `EMBED` keeps the size it was laid out
+with, so a resource that comes later is drawn inside that box and does not
+move the content. Such a resource is reported (see "Resource issues"
+below). On a slow network or a busy machine, a longer limit may help.
+
 ### Reporting issues
 
 HTML2PDF4DOC sends events on `document` when it cannot produce the result it
@@ -184,8 +202,10 @@ resource fails to load or does not load in time, it sends the
 `html2pdf4doc:resource-issue` event. The `detail` of the event has:
 
 - `status`: `"error"` or `"timeout"`;
-- `element`: the element of the resource, such as an `IMG`;
-- `tag`: the tag name of the element.
+- `element`: the element of the resource, such as an `IMG`, or `null` for
+  a font;
+- `tag`: the tag name of the element, or `null` for a font;
+- `font`: for a font, its name, such as `Noto Sans 700 italic`.
 
 #### Layout issues
 
@@ -208,6 +228,9 @@ attribute. The `detail` of the event has:
       fit under it even reduced;
     - `contentWiderThanPage`: an element goes past an edge of the printed
       area, so in print it is cut there;
+    - `fontLoadedDuringLayout`: a font finished loading during the layout,
+      so the text changed its width after the pages were counted, and the
+      pages may be wrong;
   - not supported yet:
     - `unsupportedGridLayout`: the layout of a grid is not supported yet, so
       the grid is laid out as one block, reduced to fit the page if needed;

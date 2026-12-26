@@ -13,6 +13,8 @@ import { groupIssues, printIssueGroups } from './journal/issueGroups.js';
 import ScrollLock from './scrollLock.js';
 import Preloader from './preloader.js';
 import Preprocess from './preprocess/index.js';
+import { describeFont, watchFontsDuringLayout } from './preprocess/fonts.js';
+import { LAYOUT_ISSUE } from './journal/layoutIssues.js';
 import isTruthy from './utils/isTruthy.js';
 import buildAppConfig from './appConfig.js';
 import { normalizeLegacyConfigParams } from './config.js';
@@ -237,6 +239,9 @@ export default class App {
     this.debugMode && console.groupCollapsed('%c Preprocess ', CONSOLE_CSS_LABEL);
     this.statusPanel.showStage('Loading the resources of the page');
     const resourceIssues = await preprocess.run();
+    // * A font that finishes loading from here to the end of the validator
+    // * changes the text after it was measured (see preprocess/fonts.js).
+    const fontsDuringLayout = watchFontsDuringLayout(document.fonts);
     // * The page may have been scrolled while the resources were awaited.
     this._scrollLock.hold();
     this.debugMode && console.groupEnd();
@@ -366,7 +371,16 @@ export default class App {
     // * Send the layout issues (see journal/layoutIssues.js) now that the
     // * pages are known, before the root gets the success attribute: a user
     // * who waits for it has all the issues by then.
-    this.context.layoutIssues.send(createPageFinder(node, layout.root));
+    fontsDuringLayout.stop().forEach(face => this.context.layoutIssues.report({
+      kind: LAYOUT_ISSUE.fontLoadedDuringLayout,
+      message: `The pages may be laid out wrong: the font ${describeFont(face)} loaded too late. Reload the page to fix this.`,
+    }));
+
+    const findPage = createPageFinder(node, layout.root);
+    this.context.layoutIssues.send(findPage);
+    // * A resource issue gets the page of its element too: there the user
+    // * looks at what was laid out without the resource.
+    resourceIssues.forEach(issue => { issue.page = issue.element ? findPage(issue.element) : null; });
 
     this.context.journal.complete();
 

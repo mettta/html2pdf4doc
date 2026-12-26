@@ -85,9 +85,10 @@ def test_end2end_generate(
     """)
 
 
-@task(build, aliases=["te"])
+@task(aliases=["te"])
 def test_end2end(
     context,
+    no_build=False,
     browser="chrome",
     focus=None,
     exit_first=False,
@@ -104,6 +105,13 @@ def test_end2end(
             "error: the browser must be either 'chrome' or 'firefox'.",
             code=1,
         )
+
+    # The tests use dist/bundle.js, so it is built from the working tree
+    # first. --no-build runs them with the bundle that is already there, for
+    # example the bundle of an older commit, to see that a new test fails
+    # without the change it guards.
+    if not no_build:
+        build(context)
 
     # Run the tests in Chrome for Testing instead of the installed Chrome.
     # SeleniumBase downloads it on the first run.

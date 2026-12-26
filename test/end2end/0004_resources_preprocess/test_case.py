@@ -4,14 +4,15 @@ from selenium.webdriver.common.by import By
 from seleniumbase import BaseCase
 
 from test.end2end.helpers.helper import Helper
+from test.end2end.helpers.held_resources import HeldResourceServer
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
-img_timeout = '//*[@data-testid="img_timeout"]'
+img_missing = '//*[@data-testid="img_missing"]'
 img_error = '//*[@data-testid="img_error"]'
-bg_timeout = '//*[@data-testid="bg_timeout"]'
-svg_timeout = '//*[@data-testid="svg_timeout"]'
-object_timeout = '//*[@data-testid="object_timeout"]'
+bg_missing = '//*[@data-testid="bg_missing"]'
+svg_missing = '//*[@data-testid="svg_missing"]'
+object_missing = '//*[@data-testid="object_missing"]'
 inside_img = '//*[@data-testid="inside_img"]'
 outside_img = '//*[@data-testid="outside_img"]'
 resource_issue_count = '//*[@data-testid="resource_issue_count"]'
@@ -21,6 +22,9 @@ object_png = '//*[@data-testid="object_png"]'
 object_png_missing = '//*[@data-testid="object_png_missing"]'
 object_failed_empty = '//*[@data-testid="object_failed_empty"]'
 embed_missing = '//*[@data-testid="embed_missing"]'
+late_img = '//*[@data-testid="late_img"]'
+late_object = '//*[@data-testid="late_object"]'
+after_late = '//*[@data-testid="after_late"]'
 
 
 class Test(BaseCase):
@@ -28,59 +32,47 @@ class Test(BaseCase):
         super().__init__(*args, **kwargs)
         self.helper = Helper(self)
 
-    def test001_img_timeout(self):
-        # Status note: "error" is typical for missing file:// resources,
-        # while "timeout" happens when a request stalls (e.g. slow/blocked URL).
-        # Missing IMG should be marked as timeout.
-        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'img_timeout')
-        self.helper.assert_element_attribute_in_direct(
-            img_timeout,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+    def test001_img_missing(self):
+        # A missing file is an error at once. The page sets a long timeout,
+        # so the status does not depend on the speed of the machine. A
+        # resource that does not come in time is tested with a held resource
+        # (see test013).
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'img_missing')
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(img_missing, 'html2pdf4doc-resource-status', 'error')
 
     def test002_img_error(self):
         # Broken IMG should be marked as error.
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'img_error')
+        self.helper.wait_for_preview()
         self.helper.assert_element_attribute_equals_direct(img_error, 'html2pdf4doc-resource-status', 'error')
 
-    def test003_background_timeout(self):
-        # Status note: background image can report error or timeout depending on URL behavior.
-        # Missing background image should be marked as timeout.
-        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'bg_timeout')
-        self.helper.assert_element_attribute_in_direct(
-            bg_timeout,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+    def test003_background_missing(self):
+        # A missing background image is an error at once (see test001).
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'bg_missing')
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(bg_missing, 'html2pdf4doc-resource-status', 'error')
 
-    def test004_svg_image_timeout(self):
-        # Status note: SVG <image> missing href can resolve to error or timeout.
-        # Missing SVG <image> href should be marked as timeout.
-        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'svg_image_timeout')
-        self.helper.assert_element_attribute_in_direct(
-            svg_timeout,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+    def test004_svg_image_missing(self):
+        # A missing SVG <image> is an error at once (see test001).
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'svg_image_missing')
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(svg_missing, 'html2pdf4doc-resource-status', 'error')
 
-    def test005_object_timeout(self):
+    def test005_object_missing(self):
         # An OBJECT whose SVG picture is missing shows its fallback content.
         # It fires no event after the layout moves it, so it is found by the
         # fallback and marked as an error, not left to the timeout.
-        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'object_timeout')
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'object_missing')
         self.helper.wait_for_preview()
-        self.helper.assert_element_attribute_equals_direct(object_timeout, 'html2pdf4doc-resource-status', 'error')
+        self.helper.assert_element_attribute_equals_direct(object_missing, 'html2pdf4doc-resource-status', 'error')
 
     def test006_scope_initial_root(self):
-        # Status note: file:// missing resources typically yield "error".
-        # Only resources inside html2pdf4doc root should be tracked.
+        # Only resources inside html2pdf4doc root should be tracked. A missing
+        # file is an error at once (see test001).
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'scope_initial_root')
-        self.helper.assert_element_attribute_in_direct(
-            inside_img,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(inside_img, 'html2pdf4doc-resource-status', 'error')
         self.helper.assert_element_attribute_absent_direct(outside_img, 'html2pdf4doc-resource-status')
 
     def test008_object_and_embed_loaded(self):
@@ -121,7 +113,79 @@ class Test(BaseCase):
         self.helper.wait_for_preview()
         self.helper.assert_element_attribute_absent_direct(embed_missing, 'html2pdf4doc-resource-status')
 
+    def _layout_of_late_resource(self, element):
+        # The size of the element and the place of the paragraph after it.
+        # The element is read without waiting for it to be visible: an image
+        # that has not come has an empty box.
+        rect = self.driver.find_element(By.XPATH, element).rect
+        after = self.driver.find_element(By.XPATH, after_late).rect
+        return (rect['width'], rect['height'], after['y'])
+
+    def _assert_late_resource_does_not_move_content(self, case, element, tag, pass_first, came_script):
+        # The resource is held until the layout has ended, so it comes after
+        # the limit on every run. When it comes, the element keeps the size it
+        # was laid out with, and the content after it does not move.
+        case_path = os.path.join(path_to_this_test_file_folder, f'case_{case}.html')
+        with HeldResourceServer(pass_first=pass_first) as server:
+            self.open(server.url(case_path))
+            self.helper.wait_for_preview()
+            status = self.driver.find_element(By.XPATH, element).get_attribute('html2pdf4doc-resource-status')
+            assert status == 'timeout', f"Expected [html2pdf4doc-resource-status]='timeout', got '{status}'"
+            assert server.held_paths(), "The resource was not requested, so it was not held"
+            laid_out = self._layout_of_late_resource(element)
+            # The user is told on which page the element was laid out without
+            # its resource.
+            messages = [log['message'] for log in self.helper.collect_console_logs_until_the_end()]
+            assert any(
+                f'Resources: Page 1: {tag} did not load in time:' in message
+                and 'The page is laid out without it.' in message
+                for message in messages
+            ), messages
+            server.release()
+            self.helper.wait_until_script_is_true(came_script)
+            assert self._layout_of_late_resource(element) == laid_out
+
+    def test013_late_image_keeps_its_box(self):
+        self._assert_late_resource_does_not_move_content(
+            'late_image', late_img, 'IMG', 0,
+            "const img = document.querySelector('[data-testid=late_img]');"
+            " return img.complete && img.naturalWidth > 0;",
+        )
+
+    def test014_late_object_keeps_its_box(self):
+        # The first loading of the OBJECT, with the HTML, goes through; its
+        # second loading, after the layout moves it, is held.
+        self._assert_late_resource_does_not_move_content(
+            'late_object', late_object, 'OBJECT', 1,
+            "const object = document.querySelector('[data-testid=late_object]');"
+            " const doc = object.contentDocument;"
+            " return !!doc && doc.readyState === 'complete' && !!doc.querySelector('svg');",
+        )
+
+    def test015_declared_font_is_loaded(self):
+        # A font that no text uses yet is loaded before the layout too.
+        self.helper.open_case(path_to_this_test_file_folder, 'font_declared')
+        self.helper.wait_for_preview()
+        status = self.execute_script(
+            "return [...document.fonts].find(face => face.family === 'DeclaredFont').status;"
+        )
+        assert status == 'loaded', status
+
+    def test016_late_font_is_reported(self):
+        # The font is held until the work has ended, so it does not come
+        # within the limit. The layout goes on, and the font is reported.
+        case_path = os.path.join(path_to_this_test_file_folder, 'case_font_late.html')
+        with HeldResourceServer() as server:
+            self.open(server.url(case_path))
+            messages = [log['message'] for log in self.helper.collect_console_logs_until_the_end()]
+            assert server.held_paths(), "The font was not requested, so it was not held"
+            assert any(
+                'Resources: The font DeclaredFont did not load in time. The page is laid out without it.' in message
+                for message in messages
+            ), messages
+
     def test007_resource_issue_event(self):
         # Resource issue event should increment the counter.
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'resource_event')
+        self.helper.wait_for_preview()
         self.helper.assert_element_has_text(resource_issue_count, '2')

@@ -43,7 +43,7 @@ export function groupIssues({ layoutIssues = [], resourceIssues = [] }) {
     items.set(message, item);
     if (page != null && !item.pages.includes(page)) item.pages.push(page);
   };
-  resourceIssues.forEach(issue => add(ISSUE_GROUP.resources, describeResourceIssue(issue), null));
+  resourceIssues.forEach(issue => add(ISSUE_GROUP.resources, describeResourceIssue(issue), issue.page));
   layoutIssues.forEach(issue => add(issue.group, issue.message, issue.page));
   return ISSUE_GROUP_ORDER
     .filter(group => groups.get(group).size)
@@ -86,9 +86,19 @@ export function describePages(pages) {
   return `${pages.length === 1 ? 'Page' : 'Pages'} ${pages.join(', ')}: `;
 }
 
-function describeResourceIssue({ status, tag, element }) {
-  const source = element?.currentSrc || element?.getAttribute?.('src')
-    || element?.getAttribute?.('href') || element?.getAttribute?.('data') || '';
+// * The page is laid out without the resource (see preprocess.js,
+// * _fixBoxesOfLateResources), and the message tells the user what may help
+// * when the result on the page is not good enough. A longer wait helps only
+// * a resource that did not come in time: one that failed to load does not
+// * come with a longer wait.
+function describeResourceIssue({ status, tag, element, font }) {
+  const source = font ? ''
+    : element?.currentSrc || element?.getAttribute?.('src')
+      || element?.getAttribute?.('href') || element?.getAttribute?.('data') || '';
+  const name = font ? `The font ${font}` : (tag || 'A resource');
   const what = status === 'timeout' ? 'did not load in time' : 'could not be loaded';
-  return `${tag || 'A resource'} ${what}${source ? `: ${source}` : ''}`;
+  const advice = status === 'timeout'
+    ? 'If the result on the page is not good enough, reload the page or check that the resource can be reached. You can also set a longer wait with data-resource-timeout.'
+    : 'If the result on the page is not good enough, check that the resource can be reached and reload the page.';
+  return `${name} ${what}${source ? `: ${source}` : ''}. The page is laid out without it. ${advice}`;
 }
