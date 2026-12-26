@@ -4,6 +4,7 @@ from selenium.webdriver.common.by import By
 from seleniumbase import BaseCase
 
 from test.end2end.helpers.helper import Helper
+from test.end2end.helpers.held_resources import HeldResourceServer
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
@@ -21,6 +22,9 @@ object_png = '//*[@data-testid="object_png"]'
 object_png_missing = '//*[@data-testid="object_png_missing"]'
 object_failed_empty = '//*[@data-testid="object_failed_empty"]'
 embed_missing = '//*[@data-testid="embed_missing"]'
+late_img = '//*[@data-testid="late_img"]'
+late_object = '//*[@data-testid="late_object"]'
+after_late = '//*[@data-testid="after_late"]'
 
 
 class Test(BaseCase):
@@ -120,6 +124,47 @@ class Test(BaseCase):
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'embed_missing')
         self.helper.wait_for_preview()
         self.helper.assert_element_attribute_absent_direct(embed_missing, 'html2pdf4doc-resource-status')
+
+    def _layout_of_late_resource(self, element):
+        # The size of the element and the place of the paragraph after it.
+        # The element is read without waiting for it to be visible: an image
+        # that has not come has an empty box.
+        rect = self.driver.find_element(By.XPATH, element).rect
+        after = self.driver.find_element(By.XPATH, after_late).rect
+        return (rect['width'], rect['height'], after['y'])
+
+    def _assert_late_resource_does_not_move_content(self, case, element, pass_first, came_script):
+        # The resource is held until the layout has ended, so it comes after
+        # the limit on every run. When it comes, the element keeps the size it
+        # was laid out with, and the content after it does not move.
+        case_path = os.path.join(path_to_this_test_file_folder, f'case_{case}.html')
+        with HeldResourceServer(pass_first=pass_first) as server:
+            self.open(server.url(case_path))
+            self.helper.wait_for_preview()
+            status = self.driver.find_element(By.XPATH, element).get_attribute('html2pdf4doc-resource-status')
+            assert status == 'timeout', f"Expected [html2pdf4doc-resource-status]='timeout', got '{status}'"
+            assert server.held_paths(), "The resource was not requested, so it was not held"
+            laid_out = self._layout_of_late_resource(element)
+            server.release()
+            self.helper.wait_until_script_is_true(came_script)
+            assert self._layout_of_late_resource(element) == laid_out
+
+    def test013_late_image_keeps_its_box(self):
+        self._assert_late_resource_does_not_move_content(
+            'late_image', late_img, 0,
+            "const img = document.querySelector('[data-testid=late_img]');"
+            " return img.complete && img.naturalWidth > 0;",
+        )
+
+    def test014_late_object_keeps_its_box(self):
+        # The first loading of the OBJECT, with the HTML, goes through; its
+        # second loading, after the layout moves it, is held.
+        self._assert_late_resource_does_not_move_content(
+            'late_object', late_object, 1,
+            "const object = document.querySelector('[data-testid=late_object]');"
+            " const doc = object.contentDocument;"
+            " return !!doc && doc.readyState === 'complete' && !!doc.querySelector('svg');",
+        )
 
     def test007_resource_issue_event(self):
         # Resource issue event should increment the counter.

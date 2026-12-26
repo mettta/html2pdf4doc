@@ -6,6 +6,43 @@ and the content of OBJECT and EMBED elements. The code is in
 `src/preprocess/`. A resource that does not load is reported in the
 "Resources" group (see [../LAYOUT_ISSUES.md](../LAYOUT_ISSUES.md)).
 
+## What the browser waits for, and what the library waits for
+
+The library starts its work after the load event of the window. The
+browser holds that event until the images, OBJECT and EMBED elements of the
+HTML have loaded, with no limit of its own. So for most resources the
+waiting is done by the browser, and the limit of the library does not
+come into play.
+
+The library waits itself for what loads after the load event of the
+window: an image that loads lazily, an image or an OBJECT added by a
+script of the page, and the second loading of an OBJECT or an EMBED after
+the layout moves it (see "OBJECT and EMBED" below). The limit matters for
+these.
+
+### Lazy images
+
+An image with `loading="lazy"` is not requested at all while it is below
+the screen. Left so, it would keep its empty box during the layout and get
+its picture only when the page is scrolled down to it, after the pages were
+counted, and the content would move past the ends of its pages. A printed
+document needs all its images at once. So when its script starts, the
+library makes every image load at once (`loading="eager"`), and takes the
+address of an image that a script library would load lazily from
+attributes such as `data-src` (`src/utils/forceLayoutParticipation.js`,
+tests in `0003_loading_forceLayout`).
+
+The browser does not hold the load event of the window for an image that
+was switched to eager after the HTML was read, so the library waits for
+these images itself, like for any image (`decode()`).
+
+This runs at once when the work starts, before the library waits for the
+HTML to be read to its end. A script included with `defer`, as in the
+tests, starts after that, and so does a manual start (`init()`) called
+once the page is ready: both find every image. A script that starts its
+work in the head of the page, without `defer`, would find none. This is
+not handled yet.
+
 ## The timeout is a last resort
 
 Each wait has a timeout (`resourceTimeoutMs`, or `data-resource-timeout`
@@ -20,25 +57,40 @@ The same goes for the tests. A test of a resource that loads, or that
 fails in a way the browser tells, sets a long timeout, so that the result
 of the test does not depend on the speed of the machine.
 
-## After the limit (decided, not done yet)
+## After the limit
 
-Today, when the limit is over, the layout goes on with the size the
-element has at that moment, but the resource still loads. If it comes
-later, the element changes its size after the pages were counted, and the
-content moves past the ends of its pages.
-
-The decision: after the limit, the layout goes on without the resource,
-and its late arrival must not change the layout. The box of each element
-whose size depends on its resource (an image, an OBJECT, an EMBED) is
-fixed at its current size, and the resource is fitted into that box
+When the limit is over, the layout goes on without the resource, but the
+resource still loads. If it came later and the element took its size, the
+element would change its size after the pages were counted, and the
+content would move past the ends of its pages. So the late arrival must
+not change the layout: the box of each element whose size depends on its
+resource (an image, an OBJECT, an EMBED) is fixed at the size it has when
+the waiting ends, and the resource is fitted into that box
 (`object-fit: contain`). A resource that comes before printing is still
 drawn, inside the fixed box. A background image and an image inside an SVG
-do not change the size of anything, so they need no fixed box. A late font
-cannot be stopped: it is only reported.
+do not change the size of anything, so they need no fixed box. The code is
+`_fixBoxesOfLateResources` in `src/preprocess/preprocess.js`.
 
-The user is told that the resource did not load correctly: if the result
-on the page is not good enough, reload the page, or check that the
-resource can be reached.
+The tests hold the resource on a local server until the layout has ended
+(`test/end2end/helpers/held_resources.py`), so it comes after the limit on
+every run, whatever the speed of the machine.
+
+Decided, not done yet:
+
+A font cannot be held in a box: a font that comes during the layout
+changes the width of the text, and the pages counted before it are wrong.
+Such a layout is of no use, however long it took. So all the fonts the
+page declares are loaded before the layout, not only those already in use.
+A font can then come during the layout only when a script of the page
+declares it later. Such a font is reported as a problem of the layout. To
+lay out the page again in this case, the library would need a copy of the
+page taken before the layout; this is planned after its cost is measured.
+A font that fails to load does not spoil the layout, because the text is
+measured and drawn with the same fallback font: it is only reported.
+
+The user is told that the resource did not load correctly, on which page:
+if the result on the page is not good enough, reload the page, or check
+that the resource can be reached.
 
 ## OBJECT and EMBED
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: late image</title>
+  <!-- Case: an image that comes after the limit. The test serves the image
+  and holds it until the layout has ended (see helpers/held_resources.py),
+  so the limit is reached on every run, whatever the speed of the machine.
+  The image is lazy, so the browser does not hold the page for it. It has no
+  set size: its box is empty while it has not come, and 240 by 80 px when it
+  comes. The library fixes its box at the size it was laid out with, so the
+  image that comes later does not move the paragraph after it. -->
+  <script defer data-resource-timeout="300" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Late image case.</p>
+    <img data-testid="late_img" loading="lazy" src="__held__/object_picture.png" alt="">
+    <p data-testid="after_late">The paragraph after the image.</p>
+  </div>
+</body>
+</html>

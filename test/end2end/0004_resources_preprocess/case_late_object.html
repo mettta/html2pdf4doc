@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: late object</title>
+  <!-- Case: an OBJECT with an SVG picture and without a set size, whose
+  second loading, after the layout moves it, comes after the limit. The test
+  lets the first loading go and holds the second one until the layout has
+  ended (see helpers/held_resources.py). While the picture loads, the OBJECT
+  has the default size of 300 by 150 px, and the picture is 200 by 100 px.
+  The library fixes the box at the size it was laid out with, so the picture
+  that comes later does not move the paragraph after it. -->
+  <script defer data-resource-timeout="300" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Late object case.</p>
+    <object data-testid="late_object" type="image/svg+xml" data="__held__/object_picture.svg">Object fallback.</object>
+    <p data-testid="after_late">The paragraph after the object.</p>
+  </div>
+</body>
+</html>

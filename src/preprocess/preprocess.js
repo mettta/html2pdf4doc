@@ -1,5 +1,8 @@
 import ObjectsAndEmbeds from './objectsAndEmbeds.js';
 
+// The elements that take the size of their resource (see _fixBoxesOfLateResources).
+const SIZED_BY_RESOURCE = new Set(['IMG', 'OBJECT', 'EMBED']);
+
 const RESOURCE_STATUS_ATTR = 'html2pdf4doc-resource-status';
 const RESOURCE_ISSUE_EVENT = 'html2pdf4doc:resource-issue';
 
@@ -11,6 +14,9 @@ export default class Preprocess {
     this._debugMode = config.debugMode;
     this._resourceIssues = [];
     this._objectsAndEmbeds = new ObjectsAndEmbeds(DOM);
+    // The elements whose resource did not come within the limit, and whose
+    // size depends on it (see _fixBoxesOfLateResources).
+    this._lateElements = [];
   }
 
   // Called right before the layout moves the content of the page, in the
@@ -100,6 +106,38 @@ export default class Preprocess {
       ...backgroundPromises,
       ...objectPromises,
     ]);
+
+    this._fixBoxesOfLateResources();
+  }
+
+  // * A resource that did not come within the limit is laid out without it.
+  // * But it still loads, and if it comes later, the element would change
+  // * its size after the pages were counted, and the content would move past
+  // * the ends of its pages. So the box of the element is fixed at the size
+  // * it has now, and the resource that comes later is fitted into this box
+  // * (object-fit). Only an image, an OBJECT and an EMBED take the size of
+  // * their resource: a background image or an image inside an SVG does not
+  // * change the size of anything. The size is the content box as computed,
+  // * so the box stays exactly as it is measured now. All the sizes are read
+  // * first, then all are written. (See docs/developer/RESOURCES.md, "After
+  // * the limit".)
+  _fixBoxesOfLateResources() {
+    const boxes = this._lateElements.map((element) => {
+      const style = this._DOM.getComputedStyle(element);
+      return { element, width: style.width, height: style.height };
+    });
+    boxes.forEach(({ element, width, height }) => {
+      // An element without a box (display: none) has no size to keep.
+      if (width === 'auto' || height === 'auto') {
+        return;
+      }
+      this._DOM.setStyles(element, {
+        'box-sizing': ['content-box', 'important'],
+        'width': [width, 'important'],
+        'height': [height, 'important'],
+        'object-fit': ['contain', 'important'],
+      });
+    });
   }
 
   _waitForImageElement(img, timeoutMs) {
@@ -151,6 +189,9 @@ export default class Preprocess {
     // Status note: "error" is typical for failed or missing resources (e.g. file:// 404),
     // while "timeout" indicates a request that did not finish before the deadline.
     this._DOM.setAttribute(element, `[${RESOURCE_STATUS_ATTR}]`, status);
+    if (status === 'timeout' && SIZED_BY_RESOURCE.has(this._DOM.getElementTagName(element))) {
+      this._lateElements.push(element);
+    }
     if (this._debugMode) {
       // Debug-only log to show which element was affected.
       console.log(`[HTML2PDF4DOC] Resource status: ${status}`, element);
