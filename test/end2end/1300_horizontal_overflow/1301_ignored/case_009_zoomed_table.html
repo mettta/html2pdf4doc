@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A table 800px wide that the document itself reduces with zoom: 0.5, so it
+is drawn 400px wide and fits the printed area. Inside a zoom, the
+scrollWidth of a cell is counted before the zoom and its box on the screen
+after it; read together without care, they would make the cells look wider
+than the page. Expected: no layout issue contentWiderThanPage.
+-->
+
+<body>
+  <p>A table reduced with zoom by the document.</p>
+  <table data-testid="target" style="width: 800px; zoom: 0.5;" border="1">
+    <tr><td style="width: 200px">row 1 cell 1 with some text</td><td style="width: 200px">row 1 cell 2 with some text</td><td style="width: 200px">row 1 cell 3 with some text</td><td style="width: 200px">row 1 cell 4 with some text</td></tr><tr><td style="width: 200px">row 2 cell 1 with some text</td><td style="width: 200px">row 2 cell 2 with some text</td><td style="width: 200px">row 2 cell 3 with some text</td><td style="width: 200px">row 2 cell 4 with some text</td></tr><tr><td style="width: 200px">row 3 cell 1 with some text</td><td style="width: 200px">row 3 cell 2 with some text</td><td style="width: 200px">row 3 cell 3 with some text</td><td style="width: 200px">row 3 cell 4 with some text</td></tr>
+  </table>
+</body>
+
+</html>

@@ -564,6 +564,10 @@ wide elements are found (`findWideContent`):
   block with a minimum width), or when its box fits but its text goes past
   it (a paragraph with a long word: its `scrollWidth` is wider than its box,
   and no element in it is wide). Only the outermost wide element is taken.
+  `scrollWidth` is counted before a zoom or a transform, and the box on the
+  screen after them, so `scrollWidth` is scaled by the ratio of the box on
+  the screen to `offsetWidth`: inside a table reduced with zoom, a cell is
+  not taken for wide.
   The items of a grid whose columns go past the grid count as the grid.
 - Not taken: what the document keeps out of the page on purpose, such as an
   element out of the flow and its children, and what a parent clips

@@ -76,10 +76,8 @@ export function fitWideContent(root, { width }) {
 
   const limit = this._DOM.getElementBCR(root).left + width + 1;
   wide.forEach(element => {
-    const overflow = Math.ceil(Math.max(
-      this._DOM.getElementBCR(element).right,
-      this._DOM.getElementBCR(element).left + element.scrollWidth,
-    ) - limit + 1);
+    const box = this._DOM.getElementBCR(element);
+    const overflow = Math.ceil(Math.max(box.right, _getContentRight.call(this, element, box)) - limit + 1);
     // * A problem of the HTML: the user is told, and the journal has it (see
     // * LayoutIssues.report).
     this._context?.layoutIssues.report({
@@ -147,10 +145,7 @@ export function findWideContent(root, { width, scopes = null }) {
       contentWide.add(element);
       return;
     }
-    // * scrollWidth is rounded to a whole pixel, and the limit has a pixel
-    // * for that. Without an overflow, scrollWidth is the width inside the
-    // * borders, and it stays inside the box.
-    if (box.left + element.scrollWidth > limit) {
+    if (_getContentRight.call(this, element, box) > limit) {
       contentWide.add(element);
     }
   });
@@ -257,6 +252,23 @@ function _narrowWideBlocks(wide, root, width) {
     'min-width': '0',
   }));
   return plan.map(({ element }) => element);
+}
+
+// * Where the content of the element ends on the screen, from the left edge
+// * of its box and its scrollWidth.
+// * scrollWidth is counted in the units of the element before a zoom or a
+// * transform, and the box on the screen after them: inside a table reduced
+// * with zoom, a cell is drawn smaller than its scrollWidth says. So
+// * scrollWidth is scaled by the ratio of the width of the box on the screen
+// * to offsetWidth, which is in the same units as scrollWidth; for an element
+// * that is not reduced the ratio is 1.
+// * scrollWidth is rounded to a whole pixel, and the limit of the callers has
+// * a pixel for that. Without an overflow, scrollWidth is the width inside
+// * the borders, and the content stays inside the box.
+function _getContentRight(element, box) {
+  const offsetWidth = this._DOM.getElementOffsetWidth(element);
+  const scale = offsetWidth > 0 ? box.width / offsetWidth : 1;
+  return box.left + element.scrollWidth * scale;
 }
 
 // * Whether the document itself keeps the element out of the page on

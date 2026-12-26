@@ -26,7 +26,8 @@ class Test(BaseCase):
         #   hidden element, and the content of an iframe, which is drawn
         #   inside the box of the iframe.
         #   The case 007, a wide shadow root, is reported: its content is
-        #   cut in print (see 1302_reported).
+        #   cut in print (see 1302_reported). The case 009 is a table that
+        #   the document reduces with zoom and that fits.
 
     def assert_not_reported(self, case_name):
         self.helper.open_case(path_to_this_test_file_folder, case_name)
@@ -61,3 +62,7 @@ class Test(BaseCase):
     def test_008(self):
         # A decorative badge positioned absolutely past the edge.
         self.assert_not_reported('008_decorative_overflow')
+
+    def test_009(self):
+        # A table that the document reduces with zoom and that fits.
+        self.assert_not_reported('009_zoomed_table')
