@@ -13,6 +13,8 @@ index_html_file_url = (
 class Test(BaseCase):
     def test(self):
         helper = Helper(self)
-        helper.do_open_and_assert_title(index_html_file_url, "Mocha Tests")
+        # The page of the Mocha tests does not use the library, so there is
+        # no end of its work to wait for.
+        helper.do_open_and_assert_title(index_html_file_url, "Mocha Tests", wait_for_the_end=False)
         self.assert_text("failures: 0")
         self.assert_no_js_errors()

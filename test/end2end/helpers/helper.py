@@ -61,6 +61,14 @@ def case_url(base_folder: str, n, prefix: str = "case", ext: str = "html") -> st
     # n is str: "001", "010", "100" ... → case_001.html
     return make_file_url(base_folder, f"{prefix}_{n}.{ext}")
 
+# See Helper.wait_for_the_end_of_the_work. A page saved after the layout
+# may have the root of an older version, named html2pdf-root.
+_THE_WORK_HAS_ENDED = """
+return !!document.querySelector('html2pdf4doc-root[success], html2pdf-root[success]')
+  || !!document.querySelector('html2pdf4doc-status-panel[result="failure"]');
+"""
+
+
 class Helper:
     def __init__(self, test_case: BaseCase) -> None:
         assert isinstance(test_case, BaseCase)
@@ -69,9 +77,14 @@ class Helper:
     def is_chrome(self) -> bool:
         return self.test_case.browser == "chrome"
 
-    def do_open(self, file: str, verify_logs: bool = False) -> None:
+    def do_open(self, file: str, verify_logs: bool = False, wait_for_the_end: bool = True) -> None:
+        # wait_for_the_end=False is for a page where the library does not
+        # start at all, or that does not use it (see
+        # wait_for_the_end_of_the_work).
         self.test_case.open(file)
         self.test_case.wait_for_ready_state_complete()
+        if wait_for_the_end:
+            self.wait_for_the_end_of_the_work()
         self.test_case.assert_no_404_errors()
 
         #
@@ -113,12 +126,12 @@ class Helper:
         else:
             self.test_case.assert_no_js_errors()
 
-    def do_open_and_assert(self, file: str, text: str, verify_logs: bool = False) -> None:
-        self.do_open(file, verify_logs=verify_logs)
+    def do_open_and_assert(self, file: str, text: str, verify_logs: bool = False, wait_for_the_end: bool = True) -> None:
+        self.do_open(file, verify_logs=verify_logs, wait_for_the_end=wait_for_the_end)
         self.test_case.assert_text(text)
 
-    def do_open_and_assert_title(self, file: str, title: str) -> None:
-        self.do_open(file)
+    def do_open_and_assert_title(self, file: str, title: str, wait_for_the_end: bool = True) -> None:
+        self.do_open(file, wait_for_the_end=wait_for_the_end)
         self.test_case.assert_title(title)
 
     def do_print_page_to_pdf(self, path_to_output_pdf: str) -> None:
@@ -186,12 +199,33 @@ class Helper:
         """
         self.do_open(case_url(base_folder, n, prefix, ext))
 
-    def open_case(self, base_folder: str, n: str, prefix: str = "case", ext: str = "html") -> None:
-        self.do_open(case_url(base_folder, n, prefix, ext))
+    def open_case(self, base_folder: str, n: str, prefix: str = "case", ext: str = "html", wait_for_the_end: bool = True) -> None:
+        self.do_open(case_url(base_folder, n, prefix, ext), wait_for_the_end=wait_for_the_end)
 
     def open_case_allow_resource_404(self, base_folder: str, n: str, prefix: str = "case", ext: str = "html") -> None:
         self.test_case.open(case_url(base_folder, n, prefix, ext))
         self.test_case.wait_for_ready_state_complete()
+        self.wait_for_the_end_of_the_work()
+
+    def wait_for_the_end_of_the_work(self, timeout: float = 60) -> None:
+        # The library starts its work at the load event of the window, which
+        # is all that wait_for_ready_state_complete waits for, and then works
+        # on: it waits for the resources, lays out the pages and draws the
+        # preview. A test that looks at the result right after the load can
+        # look in the middle of the work, on a busy machine more often.
+        #
+        # The work has ended when the root has the success attribute, or
+        # when the status panel shows a failure. The library sets the
+        # attribute and then, in the same task of the browser, shows the
+        # result in the panel and writes the issues, the page count and the
+        # total time to the console. A script of the test runs in a task of
+        # its own, so when it sees the attribute, all of that is done too.
+        #
+        # The timeout only stops a test whose page never ends its work; a
+        # page that ends goes on at once.
+        WebDriverWait(self.test_case.driver, timeout).until(
+            lambda driver: driver.execute_script(_THE_WORK_HAS_ENDED)
+        )
 
     # html2pdf4doc elements
 

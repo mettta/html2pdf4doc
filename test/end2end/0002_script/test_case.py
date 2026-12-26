@@ -28,7 +28,9 @@ class Test(BaseCase):
         self.helper.assert_html2pdf4doc_success()
 
     def test_module(self):
-        self.helper.open_case(path_to_this_test_file_folder, 'module')
+        # The library does not start from a module script, so there is no
+        # end of its work to wait for.
+        self.helper.open_case(path_to_this_test_file_folder, 'module', wait_for_the_end=False)
         self.helper.assert_text('Hello world!')
         self.helper.assert_no_html2pdf4doc_elements()
 
