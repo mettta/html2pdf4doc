@@ -3,6 +3,7 @@ import os
 from typing import List, Dict
 
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
 from seleniumbase import BaseCase
 
 from test.end2end.helpers import pdf
@@ -894,6 +895,13 @@ class Helper:
 
     def wait_for(self, element_xpath: str) -> None:
         self.test_case.wait_for_element(element_xpath, by=By.XPATH)
+
+    def wait_until_script_is_true(self, script: str, timeout: float = 10) -> None:
+        # Waits until the script returns a true value, for something that has
+        # no element to wait for, such as an image that has come.
+        WebDriverWait(self.test_case.driver, timeout).until(
+            lambda driver: driver.execute_script(script)
+        )
 
     def wait_for_preview(self) -> None:
         # The sheets of paper are drawn only after the resources of the page
