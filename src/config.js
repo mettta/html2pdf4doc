@@ -73,6 +73,11 @@ export default function createConfig(params) {
     // * shows it inside that element; 'none' turns it off.
     statusPanel: 'popup',
 
+    // * When a font that came too late has moved the pages, reload the page
+    // * once, so that the font comes in time (see lateFontReload.js). Off
+    // * by default.
+    reloadOnLateFont: false,
+
     mask: true,
 
     // * The initialRoot can be overridden in the configuration settings.

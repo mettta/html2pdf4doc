@@ -3,6 +3,7 @@ import os
 from typing import List, Dict
 
 from selenium.webdriver.common.by import By
+from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.support.ui import WebDriverWait
 from seleniumbase import BaseCase
 
@@ -946,10 +947,15 @@ class Helper:
 
     def wait_until_script_is_true(self, script: str, timeout: float = 10) -> None:
         # Waits until the script returns a true value, for something that has
-        # no element to wait for, such as an image that has come.
-        WebDriverWait(self.test_case.driver, timeout).until(
-            lambda driver: driver.execute_script(script)
-        )
+        # no element to wait for, such as an image that has come. A script
+        # that runs while the page reloads may fail: that counts as "not yet".
+        def is_true(driver):
+            try:
+                return driver.execute_script(script)
+            except WebDriverException:
+                return False
+
+        WebDriverWait(self.test_case.driver, timeout).until(is_true)
 
     def wait_for_preview(self) -> None:
         # The sheets of paper are drawn only after the resources of the page
