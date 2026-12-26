@@ -661,8 +661,12 @@ once for an element:
      for it;
    - a block whose padding and borders alone are wider than the page;
    - an element moved past an edge by the document: a negative margin, a
-     relative shift or a transform;
-   - the content of a shadow root, which the document cannot change.
+     relative shift or a transform.
+   A shadow host is laid out as one piece (`getAtomicType`): the layout does
+   not see its shadow tree. When the shadow tree is wider than the page, the
+   host is reduced with a transform after the layout, by its drawn width,
+   with the shadow tree (`getDrawnWidth`). A host with a long text in its
+   slot is a known issue (see [../UNSUPPORTED.md](../UNSUPPORTED.md)).
    The search compares both edges of the printed area: an element that
    starts before the left edge is cut there the same way. An inline element
    that is wide by its text, such as a link or a code with a long word,

@@ -814,8 +814,12 @@ class Helper:
               left: box.left - flow.left,
               right: box.right - flow.left,
               area: flow.width,
-              scrollWidth: el.scrollWidth,
-              clientWidth: el.clientWidth,
+              // * scrollWidth and clientWidth are in the units of the element
+              // * before a transform or a zoom; the ratio of the box on the
+              // * screen to offsetWidth turns them into drawn pixels, so that
+              // * an element reduced with a transform is checked as drawn.
+              scrollWidth: el.scrollWidth * (el.offsetWidth ? box.width / el.offsetWidth : 1),
+              clientWidth: el.clientWidth * (el.offsetWidth ? box.width / el.offsetWidth : 1),
               flowScrollWidth: flowElement.scrollWidth,
               flowClientWidth: flowElement.clientWidth,
             };
@@ -824,8 +828,11 @@ class Helper:
         )
         assert result['left'] >= -1 and result['right'] <= result['area'] + 1, \
             f'{element_xpath} is drawn from {result["left"]}px to {result["right"]}px, outside the printed area of {result["area"]}px'
-        assert result['scrollWidth'] <= result['clientWidth'] + 1, \
-            f'The content of {element_xpath} is {result["scrollWidth"]}px wide, wider than its box of {result["clientWidth"]}px'
+        # * The drawn content may go past the box of the element, as the shadow
+        # * tree of a shadow host does, but not past the printed area.
+        content_right = result['left'] + result['scrollWidth'] + (result['right'] - result['left'] - result['clientWidth'])
+        assert content_right <= result['area'] + 1, \
+            f'The content of {element_xpath} is drawn to {content_right}px, past the printed area of {result["area"]}px'
         assert result['flowScrollWidth'] <= result['flowClientWidth'] + 1, \
             f'The layout of the content flow is {result["flowScrollWidth"]}px wide, wider than the printed area of {result["flowClientWidth"]}px: the browser would print every page smaller'
 

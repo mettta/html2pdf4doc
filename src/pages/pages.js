@@ -836,13 +836,15 @@ export default class Pages {
     // * The width is checked first: it is the cheapest check, and few
     // * elements are wider than a page. The elements come in the order of
     // * the document, so an outer element is fitted before its children.
+    // * The width is the drawn one, with the content that goes past the box,
+    // * such as the shadow tree of a shadow host (see getDrawnWidth).
     [...this._DOM.getAll('*', this._contentFlow)]
-      .filter(element => this._DOM.getElementBCR(element).width > limit)
+      .filter(element => this._node.getDrawnWidth(element) > limit)
       .forEach(element => {
         if (fitted.some(outer => outer.contains(element))) return;
         if (!this._node.getAtomicType(element)) return;
         const { target } = this._node.getReducedPart(element);
-        const width = this._DOM.getElementBCR(target).width;
+        const width = this._node.getDrawnWidth(target);
         if (!(width > limit)) return;
         // * The element is reduced to the room its wrapper gets: the wrapper
         // * is as wide as the content of the parent (see wrapReducedElement),

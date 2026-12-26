@@ -31,11 +31,3 @@ class Test(BaseCase):
         issues = self.execute_script(WIDE_ISSUES)
         assert issues == [{'testId': 'target', 'page': 1}], issues
         self.helper.assert_layout_issue_recorded('contentWiderThanPage', count=1)
-
-    def test_020(self):
-        # A shadow root with wide content is reported as its host: its
-        # content is drawn as the content of the host and cut in print.
-        self.helper.open_case(path_to_this_test_file_folder, '020_shadow_dom')
-        self.helper.assert_html2pdf4doc_success()
-        issues = self.execute_script(WIDE_ISSUES)
-        assert issues == [{'testId': 'target', 'page': 1}], issues

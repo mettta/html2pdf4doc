@@ -1,0 +1,53 @@
+import os
+
+from seleniumbase import BaseCase
+
+from test.end2end.helpers.helper import Helper
+
+path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
+
+target = '//*[@data-testid="target"]'
+
+
+class Test(BaseCase):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.helper = Helper(self)
+
+        #   A shadow host draws its shadow tree, which the layout cannot see or
+        #   change. So it is laid out as one piece, like an inline-block: it
+        #   moves whole, and it is reduced when it is wider or taller than the
+        #   page (see getAtomicType in media.js).
+
+    def wide_issues(self):
+        return self.execute_script(
+            "return HTML2PDF4DOC.getLayoutIssues()"
+            ".filter(i => i.kind === 'contentWiderThanPage').map(i => i.elementTestId)"
+        )
+
+    def test_010(self):
+        # A shadow tree wider than the page is reduced with its host.
+        self.helper.open_case(path_to_this_test_file_folder, '010_wide_content')
+        self.helper.assert_document_has_pages(1)
+        self.helper.assert_element_fits_print_width(target)
+        assert self.wide_issues() == [], self.wide_issues()
+
+    def test_020(self):
+        # A shadow tree taller than a page: the host moves whole to page 2,
+        # after the paragraph, and is reduced to the height of the page.
+        self.helper.open_case(path_to_this_test_file_folder, '020_tall_content')
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(target, 2)
+        self.helper.assert_element_height_between(target, 0, self.helper.get_print_area_height() + 0.5)
+        issues = self.execute_script("return HTML2PDF4DOC.getLayoutIssues().map(i => i.kind)")
+        assert 'pageOverflow' not in issues, issues
+
+    def test_030(self):
+        # KNOWN ISSUE. TODO(shadow-host-slots): a long article in the slot of
+        # a web component is one piece, reduced to one page. This holds what
+        # happens now; when the article is split by the children in the slot,
+        # this test changes.
+        self.helper.open_case(path_to_this_test_file_folder, '030_slot_long_article')
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(target, 2)
+        self.helper.assert_element_height_between(target, 0, self.helper.get_print_area_height() + 0.5)

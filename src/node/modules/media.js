@@ -226,7 +226,8 @@ const FORM_TAGS = new Set([
  *   the code it is not text, whatever it holds;
  * - 'unimplemented': the layout knows what the element is, but has no way
  *   to split it yet: a formula, a short table inside a table cell that is
- *   kept whole (see unsupported.js), an element of a form, an inline-block.
+ *   kept whole (see unsupported.js), an element of a form, an inline-block,
+ *   a shadow host.
  *   It is placed whole, and it is reduced only when it is taller than
  *   a page.
  * The types are checked in this order. An element of no type returns null:
@@ -250,6 +251,19 @@ export function getAtomicType(element) {
   // * it holds and whatever its height.
   if (this.isMarkedMedia(element)) {
     return 'media';
+  }
+  // * A shadow host draws its shadow tree, which the layout does not see:
+  // * the children of the host are not what is drawn (they are drawn only
+  // * through a slot, inside the layout of the shadow tree). The layout can
+  // * neither split it nor change what is in it, so it is placed whole, and
+  // * reduced when it is taller or wider than the page. A closed shadow
+  // * root cannot be seen from the document: its host is not found here.
+  // TODO(shadow-host-slots): a host whose slot holds a long text, such as a
+  // web component around an article, becomes one piece and is reduced to
+  // the height of a page. Whether such a text can be split by the children
+  // in the slot is not checked yet (see docs/UNSUPPORTED.md).
+  if (element.shadowRoot) {
+    return 'unimplemented';
   }
   // * A formula is text, even when it is drawn with an SVG (see isFormula).
   // * A MathML formula on its own line is measured through its wrapper

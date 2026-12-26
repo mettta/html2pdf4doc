@@ -23,20 +23,19 @@
 </head>
 
 <!--
-The host of a shadow root is as wide as the page, and the content of the
-shadow root inside it is 900px wide. That content is drawn as the content
-of the host, so it goes past the right edge of the printed area and is cut
-in print. The library cannot change it from the document; the user is told
-about the host.
+A host whose shadow tree is a block 900px tall, taller than a page.
+Expected: the host moves whole to page 2, after the paragraph, and is
+reduced to fit the height of the page; nothing goes past the bottom of the
+page.
 -->
 
 <body>
-  <p>The content of a shadow root is wider than the printed area. The library cannot change it from the document, but it is cut in print, so the user is told about its host.</p>
+  <p>The content of a shadow root is taller than a page.</p>
   <div data-testid="target" id="shadow-host"></div>
   <script>
     const host = document.getElementById('shadow-host');
     const root = host.attachShadow({mode: 'open'});
-    root.innerHTML = '<div style="width:900px;height:80px;background:#d8e8ff">shadow overflow</div>';
+    root.innerHTML = '<div style="height:900px;background:#d8e8ff">tall shadow content</div>';
   </script>
 </body>
 

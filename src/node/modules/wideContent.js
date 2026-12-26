@@ -397,8 +397,23 @@ function _wrapPreformatted(elements) {
 // * left to the layout (see _isWrapperOfMedia).
 function _isOnlyTooWide(element, root, width) {
   const box = this._DOM.getElementBCR(element);
-  return box.width > width + 1 && box.left >= this._DOM.getElementBCR(root).left - 1
+  return this.getDrawnWidth(element) > width + 1 && box.left >= this._DOM.getElementBCR(root).left - 1
     && !_isWrapperOfMedia.call(this, element);
+}
+
+/**
+ * The width an element takes on the screen, with the content that goes past
+ * its box: a shadow host as wide as the page whose shadow tree is wider, or
+ * a block whose text goes past it. For an element whose content stays in its
+ * box, it is the width of the box.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {number}
+ */
+export function getDrawnWidth(element) {
+  const box = this._DOM.getElementBCR(element);
+  return Math.max(box.right, _getContentRight.call(this, element, box)) - box.left;
 }
 
 // * Whether the element is taken as media only for the media in it: it is
