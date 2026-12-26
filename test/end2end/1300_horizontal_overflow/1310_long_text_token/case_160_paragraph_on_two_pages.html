@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A long paragraph that goes on two pages, with long words in it, some of
+them near the end of the first page. The paragraph is divided into lines
+by the layout, and the soft tokens are a part of those lines. Expected:
+the paragraph is split between pages 1 and 2, the long words break, and
+nothing goes past the right edge or the bottom of a page.
+-->
+
+<body>
+  <p data-testid="target">Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere0 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere3 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere6 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere9 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere12 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere15 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere18 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere21 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere24 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere27 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere30 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere33 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere36 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere39 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere42 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere45 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere48 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere51 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere54 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere57 Some ordinary words of the paragraph that wrap as usual on the line Some ordinary words of the paragraph that wrap as usual on the line</p>
+</body>
+
+</html>

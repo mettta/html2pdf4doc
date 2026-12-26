@@ -544,6 +544,139 @@ a height with a page compares it with this room, not with the page.
   load, `Progress: ...`, `Layout issue: ...`, then `Page count` and
   `Total time`. html2pdf4doc_python waits for `Total time`.
 
+## Content wider than the page
+
+Content that goes past the right edge of the printed area is cut there in
+print. Chrome also makes the printed page wider to hold it, prints the whole
+document smaller, every page of it, and keeps the root of the layout in the
+middle of the wider page, so about half of what goes past the edge is still
+cut. One wide table makes every page of the document smaller.
+
+Such content is found once, before the layout, and changed so that it
+fits where the document allows it (`fitWideContent` in
+`src/node/modules/wideContent.js`, called from `Pages.calculate`). How the
+wide elements are found (`findWideContent`):
+
+- All positions are read in one pass, with nothing written between them,
+  so the browser lays out the document once for all of them. The styles
+  are read only for the few elements found.
+- An element is wide when its own box goes past the edge (a wide table, a
+  block with a minimum width), or when its box fits but its text goes past
+  it (a paragraph with a long word: its `scrollWidth` is wider than its box,
+  and no element in it is wide). Only the outermost wide element is taken.
+  `scrollWidth` is counted before a zoom or a transform, and the box on the
+  screen after them, so `scrollWidth` is scaled by the ratio of the box on
+  the screen to `offsetWidth`: inside a table reduced with zoom, a cell is
+  not taken for wide.
+  The items of a grid whose columns go past the grid count as the grid.
+- Not taken: what the document keeps out of the page on purpose, such as an
+  element out of the flow and its children, and what a parent clips
+  (`overflow: hidden` or `clip`). A parent that scrolls does count: paper
+  cannot be scrolled. An atomic element wider than the page is not taken
+  either: the layout reduces it to the width of the page
+  (`_fitWideAtomicElements`).
+
+Then the steps, from the mildest to the strongest. Each one is taken only
+for the elements still wide after the one before, and each reads first and
+writes after, so the browser lays out the document once for a step, not
+once for an element:
+
+1. Media. A media element wider than the page, anywhere in the content
+   (an image, a video, a canvas, an iframe, an image input, an SVG with a
+   viewBox), is made no wider than its parent, with its proportions
+   (`max-width: 100%; height: auto`, its proportions in `aspect-ratio`, and
+   `box-sizing: border-box`, in its style attribute). Such an element was
+   reduced to the width of the page only after the layout, with a
+   transform (`_fitWideAtomicElements`, still there for the other atomic
+   elements). A transform changes only the drawing: in the layout the
+   element kept its full width. A column of a table that held it stayed as
+   wide, and, worse, the layout of the content was wider than the printed
+   area, so Chrome printed every page of the document smaller. Here the
+   element is reduced before the layout, with its place in it. A smaller
+   element, such as an icon in a table that is wide for another reason, is
+   not changed: its column could become much narrower than it. An SVG
+   without a viewBox does not scale its drawing to a new size, it would be
+   cut, so it is left for the later steps.
+   Another atomic element wider than the page, such as an inline-block or a
+   button, is still reduced after the layout with a transform
+   (`_fitWideAtomicElements`), to the room of its wrapper: the content of
+   its parent, but no wider than the page. The wrapper clips the full width
+   the element keeps in the layout (`overflow-x: clip` in
+   `wrapReducedElement`), so the layout of the content stays inside the
+   printed area. With CSS zoom the element would be reduced in the layout
+   too, without a wrapper, but the measurements of the main flow
+   (`offsetHeight` and the others) give the size before a zoom; this waits
+   for the research on zoom (#233, `TODO(zoom-reduction)`).
+2. Long words. In each wide element, a word of at least `longTokenLength`
+   characters without spaces (24 by default, the option
+   `data-long-token-length`), such as a URL or a hash, is wrapped in its own
+   inline element, `html2pdf4doc-soft-token`, which may break anywhere
+   (`overflow-wrap: anywhere`). The rest of the text keeps its own rules.
+   `anywhere`, unlike `break-word`, also lowers the smallest width of the
+   content, so a column of a table can become narrower than the word. The
+   soft token has `white-space: normal` too: `overflow-wrap` does nothing
+   where the text may not wrap, and a word has no spaces, so nothing else
+   in it changes. The words of a PRE are not wrapped one by one; the PRE is
+   adapted as a whole (see below).
+   A PRE in a wide element, or a wide PRE, gets `white-space: pre-wrap` and
+   `overflow-wrap: anywhere`: its long lines wrap, and its spaces, indents
+   and line breaks are kept (`pre-line` would join the spaces and lose the
+   indents of code). The user gets a note, `wideContentAdapted`. A PRE is
+   not reduced with zoom: its splitter measures with `offsetHeight`, which
+   gives the size before a zoom.
+   Only strings are read to find the words; the wide elements are measured
+   again after the change.
+   The media and the words are changed together, and then the wide
+   elements are measured once.
+3. Elements with their own width. A block, a table, a grid or a flex
+   container (not a block laid out as one piece, such as a block of a set
+   height) that is still wide because of its own width, such as
+   `width: 900px`, `width: 160%`, `min-width` or `width: max-content`, is
+   made no wider than the room from its own left edge to the right edge of
+   the printed area, and its content wraps in it. A table cannot become
+   narrower than its content, and a grid keeps its tracks of set widths:
+   such an element stays wide and goes to the next step. The user gets a
+   note, `wideContentAdapted`, for each element that fits after this.
+   `max-width` wins over `width`, and `min-width` wins over `max-width`, so
+   `min-width` is set to 0. The padding and the borders of the element are
+   taken from the room; an element whose padding and borders alone take the
+   room is left to the next steps. Then the wide elements are measured
+   again.
+4. Tables, grids and flex containers. One that is still wide is reduced
+   as a whole with CSS zoom, to the room from its left edge to the right
+   edge of the printed area. Unlike a transform, zoom reduces the element
+   in the layout too, and the parts of a table or a grid split later are
+   copies of it with the same zoom. Their splitters measure with
+   `getBoundingClientRect`, which gives the sizes after the zoom. Borders of
+   1px do not get thinner with zoom, so the element is measured once more
+   and reduced by the rest. A zoom the document gives the element is kept:
+   the new one is multiplied by it. The user gets a note,
+   `wideContentReduced`, in the group of layout notes.
+   A width in percent wider than the parent, such as `width: 160%`, is not
+   reduced by zoom, since a percentage is counted from the parent after the
+   zoom; it is limited in step 3.
+5. Each element that is still wide is a layout issue `contentWiderThanPage`:
+   - a block of text that the document asks not to wrap
+     (`white-space: nowrap`) and that has no long word: the document asked
+     for it;
+   - a block whose padding and borders alone are wider than the page;
+   - an element moved past an edge by the document: a negative margin, a
+     relative shift or a transform.
+   A shadow host is laid out as one piece (`getAtomicType`): the layout does
+   not see its shadow tree. When the shadow tree is wider than the page, the
+   host is reduced with a transform after the layout, by its drawn width,
+   with the shadow tree (`getDrawnWidth`). A host with a long text in its
+   slot is a known issue (see [../UNSUPPORTED.md](../UNSUPPORTED.md)).
+   The search compares both edges of the printed area: an element that
+   starts before the left edge is cut there the same way. An inline element
+   that is wide by its text, such as a link or a code with a long word,
+   counts as the block it stands in, and the items of a grid or a flex
+   container as the container. A block or a table around a media element,
+   such as a div with only an image in it, is taken as media by the layout,
+   which then reduces only the image; when the wrapper itself is wide, it is
+   narrowed or reduced as a block or a table. Tests:
+`test/end2end/1300_horizontal_overflow`.
+
 ## Measuring
 
 - Measuring the page is expensive for the browser. Good code reuses

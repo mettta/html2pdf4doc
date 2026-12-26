@@ -832,6 +832,29 @@ function getVerticalBorderSpacing(tr) {
 }
 
 /**
+ * Measures the width of the content box of an element, exactly: the width
+ * of its box less its borders and paddings. An inline element has no width
+ * of its own, and gives 0.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {number}
+ */
+export function getContentWidth(element) {
+  if (!element || !this._DOM.isElementNode(element)) {
+    return 0;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  if (style.display === 'inline' || style.display === 'contents') {
+    return 0;
+  }
+  const shell = [
+    style.borderLeftWidth, style.borderRightWidth, style.paddingLeft, style.paddingRight,
+  ].reduce((sum, value) => sum + (parseFloat(value) || 0), 0);
+  return Math.max(0, this._DOM.getElementBCR(element).width - shell);
+}
+
+/**
  * Measures the distance from the top of the box of an element to the top of
  * its content, exactly: its top border, or its share of a collapsed border
  * in a table cell, and its top padding (see getTableRowShellHeights for why

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A flex row: a short item and an item that holds an image 900px wide.
+Expected: the image is made no wider than its item before the layout, and
+the row fits the printed area.
+-->
+
+<body>
+  <p>The gist of this case is as follows: an image inside a flex item is wider than the printable width.</p>
+  <div data-testid="target" style="display: flex; gap: 8px;">
+    <div data-testid="item-1">item_1</div>
+    <div data-testid="item-2">
+      <img
+        data-testid="item-3"
+        width="900"
+        height="90"
+        alt="wide flex image"
+        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='90'%3E%3Crect width='900' height='90' fill='%23d8e8ff'/%3E%3Ctext x='24' y='56' font-size='28'%3Ewide flex image%3C/text%3E%3C/svg%3E">
+    </div>
+  </div>
+</body>
+
+</html>

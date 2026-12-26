@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A CSS display table is wider than the printable width. Expected: before
+the layout, the set width of the CSS table is limited to the room (max-
+width, and min-width: 0, which would win over it), its content wraps, it
+fits the printed area, and the user gets a note that it is adapted for
+print (wideContentAdapted).
+-->
+
+<body>
+  <p>The gist of this case is as follows: a CSS display table is wider than the printable width.</p>
+  <div data-testid="target" style="display: table; width: 900px; border: 1px solid #789;">
+    <div data-testid="item-1" style="display: table-row;">
+      <div data-testid="item-2" style="display: table-cell;">cell 1</div>
+      <div data-testid="item-3" style="display: table-cell;">cell 2</div>
+    </div>
+  </div>
+</body>
+
+</html>

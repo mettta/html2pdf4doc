@@ -92,6 +92,16 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * Tables and grids: a cell is set taller than a page, and its set height
   // * is removed (see releaseTallCells in unsupported.js).
   cellHeightReleased: 'cellHeightReleased',
+  // * An element goes past the right edge of the printed area: in print it is
+  // * cut there (see findWideContent in wideContent.js).
+  contentWiderThanPage: 'contentWiderThanPage',
+  // * A table, a grid or a flex container wider than the page is reduced as
+  // * a whole to fit the width of the page (see fitWideContent).
+  wideContentReduced: 'wideContentReduced',
+  // * An element wider than the page is adapted for print: its set width is
+  // * limited to the page, or the long lines of a PRE wrap (see
+  // * fitWideContent).
+  wideContentAdapted: 'wideContentAdapted',
 });
 
 // * The kinds of issues that make the layout leave an element past the bottom
@@ -125,6 +135,7 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.rowTallerThanPageKept]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.bottomSignpostDoesNotFit]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.noHangingRowMayStayAlone]: ISSUE_GROUP.layoutProblems,
+  [LAYOUT_ISSUE.contentWiderThanPage]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.unsupportedGridLayout]: ISSUE_GROUP.notSupportedYet,
   [LAYOUT_ISSUE.unsupportedCellLayout]: ISSUE_GROUP.notSupportedYet,
   [LAYOUT_ISSUE.unsupportedElementReplaced]: ISSUE_GROUP.notSupportedYet,
@@ -134,6 +145,8 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.spanGroupReducedAsBlock]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.tfootAccident]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.cellHeightReleased]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.wideContentReduced]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.wideContentAdapted]: ISSUE_GROUP.layoutNotes,
 });
 
 export default class LayoutIssues {

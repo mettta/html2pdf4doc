@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A table whose second column holds a long word: the column cannot be
+narrower than the word, so the table is wider than the printed area.
+Expected: the word is wrapped in a soft token, which lowers the smallest
+width of the column, and the table fits.
+-->
+
+<body>
+  <p>The table is being stretched due to a long token. The token must be allowed to break. </p>
+
+    <table data-testid="table" class="table-testing" border="1">
+    <thead>
+      <tr>
+        <th>test header 1</th>
+        <th>test header 2</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-testid="td-1-1">
+<p>cell_1_1</p>
+        </td>
+        <td data-testid="td-1-2">
+<p>cell_1_2</p>
+        </td>
+      </tr>
+      <tr>
+        <td data-testid="td-2-1">
+<p>cell_2_1</p>
+        </td>
+        <td data-testid="td-2-2">
+<p data-testid="has_overflow">cell_2_2 AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere and a word</p>
+        </td>
+      </tr>
+      <tr>
+        <td data-testid="td-3-1">
+<p>cell_3_1</p>
+        </td>
+        <td data-testid="td-3-2">
+<p>cell_3_2</p>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+
+</html>

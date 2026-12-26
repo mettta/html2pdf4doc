@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A block with width: 900px that holds only an image as wide as the block.
+The block is taken as media for the image in it, but the layout reduces
+only the image; the block itself is wide by its own width. Expected: the
+block is narrowed to the room before the layout, the image is made no
+wider than the block, and nothing goes past the right edge.
+-->
+
+<body>
+  <p>The gist of this case is as follows: an image fills a parent that is too wide, so the parent is the overflow cause.</p>
+  <div data-testid="target" style="width: 900px;">
+    <img
+      data-testid="item-1"
+      style="display: block; width: 100%;"
+      width="900"
+      height="120"
+      alt="image follows wide parent"
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='120'%3E%3Crect width='900' height='120' fill='%23d8e8ff'/%3E%3Ctext x='24' y='70' font-size='32'%3Eimage follows parent%3C/text%3E%3C/svg%3E">
+  </div>
+</body>
+
+</html>

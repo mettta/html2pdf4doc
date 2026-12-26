@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A block of text with width: 900px inside a parent with a left padding of
+60px, so the block starts 60px to the right of the edge of the printed
+area. Expected: the block is made no wider than the room from its own left
+edge to the right edge of the printed area, not than the whole page, and
+its text wraps in it.
+-->
+
+<body>
+  <p>A wide block of text inside a parent with a left padding.</p>
+  <div data-testid="parent" style="padding-left: 60px; background: #eef4ff;">
+    <div data-testid="target" style="width: 900px; background: #d8e8ff;">
+      Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block. Some text of a wide block.
+    </div>
+  </div>
+</body>
+
+</html>

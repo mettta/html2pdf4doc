@@ -105,6 +105,9 @@ export default class Pages {
     this._node.wrapStandaloneSvgs(this._contentFlow);
     this._node.wrapBlockMathFormulas(this._contentFlow);
     this._node.releaseScreenHeights(this._contentFlow);
+    // * Before the steps that read heights: the width of an element changes
+    // * its height.
+    this._node.fitWideContent(this._contentFlow, { width: this._referenceWidth });
     this._node.releaseTallCells(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._node.replaceUnsupportedElements(this._contentFlow, { fullPageHeight: this._referenceHeight });
     this._prepareConfigSelectorConstraints();
@@ -833,16 +836,24 @@ export default class Pages {
     // * The width is checked first: it is the cheapest check, and few
     // * elements are wider than a page. The elements come in the order of
     // * the document, so an outer element is fitted before its children.
+    // * The width is the drawn one, with the content that goes past the box,
+    // * such as the shadow tree of a shadow host (see getDrawnWidth).
     [...this._DOM.getAll('*', this._contentFlow)]
-      .filter(element => this._DOM.getElementBCR(element).width > limit)
+      .filter(element => this._node.getDrawnWidth(element) > limit)
       .forEach(element => {
         if (fitted.some(outer => outer.contains(element))) return;
         if (!this._node.getAtomicType(element)) return;
         const { target } = this._node.getReducedPart(element);
-        const width = this._DOM.getElementBCR(target).width;
+        const width = this._node.getDrawnWidth(target);
         if (!(width > limit)) return;
+        // * The element is reduced to the room its wrapper gets: the wrapper
+        // * is as wide as the content of the parent (see wrapReducedElement),
+        // * which may be narrower than the page, and it clips the layout at
+        // * its width. An inline parent has no width of its own: then the
+        // * room is the page.
+        const room = Math.min(this._referenceWidth, this._node.getContentWidth(this._DOM.getParentNode(target)) || Infinity);
         const height = this._DOM.getElementOffsetHeight(target);
-        this._node.fitElementWithinHeight(target, Math.trunc(height * this._referenceWidth / width));
+        this._node.fitElementWithinHeight(target, Math.trunc(height * room / width));
         fitted.push(element);
       });
     this._debug._ && fitted.length && console.log('fitted to the width of a page', fitted);

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+The text of the paragraph does not wrap (white-space: nowrap), and it is
+longer than the line, but all its words are short. There is no long word
+to wrap: the document asks not to wrap this text. Expected: nothing is
+wrapped, the paragraph stays wider than the page, and the user is told
+(contentWiderThanPage).
+-->
+
+<body>
+  <p>A line of short words that does not wrap.</p>
+  <p data-testid="target" style="white-space: nowrap;">
+    a line of short words that is longer than the printed area and does not wrap at all because of its style
+  </p>
+</body>
+
+</html>

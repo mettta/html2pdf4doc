@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A block of the flow is moved past the right edge of the printed area by a
+transform: its box fits, but it is drawn from 320px to 680px. The library
+does not move or reduce it: the transform is a choice of the document. In
+print, what goes past the edge is cut, so the user is told.
+-->
+
+<body>
+  <p>A block moved past the right edge of the printed area by a transform.</p>
+  <div data-testid="target" style="transform: translateX(320px); width: 360px; height: 80px; background: #d8e8ff;">
+    Translated block.
+  </div>
+</body>
+
+</html>

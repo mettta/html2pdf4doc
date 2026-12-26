@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A paragraph with a word of 29 characters, longer than the length of a long word (24), that fits the printed area: the
+line wraps before the word, and the word itself is shorter than the line.
+Expected: nothing is wrapped. Only the words of elements wider than the
+page are wrapped.
+-->
+
+<body>
+  <p>A long word in a paragraph that fits.</p>
+  <p data-testid="target">
+    Text before ThirtyCharactersLongTokenXYZW text after.
+  </p>
+</body>
+
+</html>

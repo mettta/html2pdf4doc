@@ -329,6 +329,7 @@ ${SELECTOR.word},
 ${SELECTOR.textNode},
 ${SELECTOR.textLine},
 ${SELECTOR.textGroup},
+${SELECTOR.softToken},
 ${SELECTOR.neutral},
 ${SELECTOR.neutral} span {
   display: inline;
@@ -339,6 +340,14 @@ ${SELECTOR.neutral} span {
   line-height: inherit;
   background: none;
   background-color: transparent;
+}
+
+/* A long word may break anywhere, also where the text around it does not
+   wrap (white-space: nowrap, or a cell of a table with nowrap): the word has
+   no spaces, so white-space: normal changes nothing else in it. */
+${SELECTOR.softToken} {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 ${SELECTOR.textGroup} {

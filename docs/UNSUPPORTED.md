@@ -162,3 +162,21 @@ This is found during the layout, after the reduction, not before it as for
 a long table (`replaceUnreducedElement` in
 `src/node/modules/unsupported.js`). No document is known to do this yet:
 the check is there so that such a case is seen when it comes.
+
+## A shadow host with a long text in its slot
+
+A shadow host draws its shadow tree, which the layout does not see: the
+children of the host are not what is drawn. They are drawn only through a
+slot, inside the layout of the shadow tree, such as a web component that
+draws a frame around the text given to it. The layout can neither split
+such a host nor change what is in it, so it is laid out as one piece, like
+an inline-block: it moves whole, and it is reduced when it is wider or
+taller than the page (see `getAtomicType` in `src/node/modules/media.js`).
+
+For a host whose slot holds a long text, such as an article, this is wrong:
+the article does not go on to the next pages, it is reduced to the height
+of one page. Whether the article can be split by the children in the slot,
+which the layout does see, is not checked yet. A closed shadow root cannot
+be seen from the document at all, so its host is laid out as an ordinary
+element. Tests: `test/end2end/1300_horizontal_overflow/1395_shadow_host`
+(case 030 holds the behavior of now), `TODO(shadow-host-slots)` in the code.

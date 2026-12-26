@@ -107,6 +107,13 @@ export function isNeutral(element) {
 /**
  * @this {Node}
  */
+export function isSoftToken(element) {
+  return this.isSelectorMatching(element, this._selector.softToken);
+}
+
+/**
+ * @this {Node}
+ */
 export function isWrappedTextNode(element) {
   return this.isSelectorMatching(element, this._selector.textNode)
 }

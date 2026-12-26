@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A table of two columns whose second cell holds an image 900px wide: the
+column is as wide as the image, so the table is wider than the printed
+area. Expected: the image is made no wider than its cell before the
+layout, the column becomes narrower, and the table fits.
+-->
+
+<body>
+  <p>The gist of this case is as follows: an image inside a table cell is wider than the printable width.</p>
+  <table data-testid="target" class="table-testing" border="1">
+    <tbody>
+      <tr>
+        <td data-testid="item-1">cell_1</td>
+        <td data-testid="item-2">
+          <img
+            data-testid="item-3"
+            width="900"
+            height="90"
+            alt="wide table image"
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='90'%3E%3Crect width='900' height='90' fill='%23d8e8ff'/%3E%3Ctext x='24' y='56' font-size='28'%3Ewide table image%3C/text%3E%3C/svg%3E">
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A PRE of code: its lines are indented with spaces, and two of them are
+longer than the printed area. The spaces of the indents are outside the
+marked words, so the place of a marked word shows its indent. Expected:
+the PRE is adapted for print: the long lines wrap, the indents stay (the
+word after an indent of 8 spaces starts to the right of the word that is
+not indented), the PRE fits the printed area, and the user gets a note
+(wideContentAdapted). white-space: pre-line would lose the indents.
+-->
+
+<body>
+  <p>A PRE of code with indents and long lines.</p>
+<pre data-testid="target"><span data-testid="line-1">function</span> example() {
+    <span data-testid="line-2">if</span> (condition) {
+        <span data-testid="line-3">const result = callFunctionWithManyReadableArguments(firstValue, secondValue, thirdValue, fourthValue);</span>
+        return result;
+    }
+    // A comment that is long enough to go past the right edge of the printed area of the page.
+}</pre>
+</body>
+
+</html>

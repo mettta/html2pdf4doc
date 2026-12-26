@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A child 900px wide inside a parent 300px wide with overflow: hidden. The
+parent clips the child on purpose, so nothing goes past the right edge of
+the printed area.
+Expected: no layout issue contentWiderThanPage.
+-->
+
+<body>
+  <p>The gist of this case is as follows: overflow hidden intentionally clips content outside the printable width.</p>
+  <div data-testid="target" style="width: 300px; overflow: hidden; background: #eef4ff;">
+    <div data-testid="item-1" style="width: 900px; height: 80px; background: #d8e8ff;">clipped child</div>
+  </div>
+</body>
+
+</html>

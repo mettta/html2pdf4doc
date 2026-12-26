@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A block 600px wide with a negative left margin of 140px: it starts before
+the left edge of the printed area. The margin is a choice of the document;
+the block, of a set height, is reduced to the width of the page, but it
+still starts before the edge. Expected: the user is told
+(contentWiderThanPage).
+-->
+
+<body>
+  <p>The gist of this case is as follows: a flow element with negative horizontal margin visually exceeds the printable width.</p>
+  <div data-testid="target" style="width: 600px; margin-left: -140px; height: 80px; background: #d8e8ff;">
+    Negative margin flow element.
+  </div>
+</body>
+
+</html>

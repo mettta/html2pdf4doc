@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A wide block or inline-block inside a table cell makes the table wider
+than the printable width. Expected: before the layout, the table is
+reduced as a whole with CSS zoom to the width of the printed area, the
+user gets a note (wideContentReduced), and nothing goes past the right
+edge.
+-->
+
+<body>
+  <p>The gist of this case is as follows: a wide block or inline-block inside a table cell makes the table wider than the printable width.</p>
+  <table data-testid="target" class="table-testing" border="1">
+    <tbody>
+      <tr>
+        <td data-testid="item-1">cell 1</td>
+        <td data-testid="item-2">
+          <div data-testid="item-3" style="width: 900px; height: 80px; background: #d8e8ff;">
+            Wide block in table cell.
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+
+</html>

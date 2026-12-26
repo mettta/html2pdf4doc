@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+KNOWN ISSUE, TODO(shadow-host-slots). A web component: the host has a long
+article as its own children, and its shadow tree draws a frame with a
+slot, where the article is drawn. The host is laid out as one piece, like
+any shadow host, so the article does not go on to the next pages: the host
+moves whole to page 2 and is reduced to the height of one page. Whether
+the article can be split by the children in the slot is not checked yet.
+The test holds what happens now, so that a change is seen.
+-->
+
+<body>
+  <p>A web component with a long article in its slot.</p>
+  <div data-testid="target" id="shadow-host"><p>Paragraph 1 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 2 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 3 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 4 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 5 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 6 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 7 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 8 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 9 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 10 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 11 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 12 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 13 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 14 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 15 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 16 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 17 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 18 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 19 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 20 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 21 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 22 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 23 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 24 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 25 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 26 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 27 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 28 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 29 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 30 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 31 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 32 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 33 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 34 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 35 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 36 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 37 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 38 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 39 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p><p>Paragraph 40 of a long article, which is passed to the web component as its own children and is drawn in the slot of its shadow tree.</p></div>
+  <script>
+    const host = document.getElementById('shadow-host');
+    const root = host.attachShadow({mode: 'open'});
+    root.innerHTML = '<div style="border:4px solid #789;padding:8px"><slot></slot></div>';
+  </script>
+</body>
+
+</html>

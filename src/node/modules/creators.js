@@ -42,6 +42,13 @@ export function createNeutral() {
 /**
  * @this {Node}
  */
+export function createSoftToken() {
+  return this.create(this._selector.softToken)
+}
+
+/**
+ * @this {Node}
+ */
 export function createNeutralBlock() {
   // It is important that this element does not unexpectedly inherit parameters
   // that affect its height and has a block model.

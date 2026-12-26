@@ -57,6 +57,11 @@ export default function createConfig(params) {
     // * Resource waiting timeout in milliseconds.
     resourceTimeoutMs: 2000,
 
+    // * In an element wider than the page, a word of at least this many
+    // * characters without spaces, such as a URL or a hash, may break
+    // * anywhere (see fitWideContent in wideContent.js).
+    longTokenLength: 24,
+
     // Register option to print for informational purposes:
     preloader: false,
     preloaderTarget: '',
