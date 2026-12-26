@@ -2,22 +2,25 @@
 <html lang="">
 <head>
   <meta charset="utf-8">
-  <title>Resource preprocess: background timeout</title>
-  <!-- Case: missing background-image should be marked as timeout -->
-  <script defer data-resource-timeout="200" src="../../../dist/bundle.js"></script>
+  <title>Resource preprocess: missing background</title>
+  <!-- Case: an element whose background image is missing is marked as an
+  error. -->
+  <!-- The timeout is long on purpose: a missing file is an error at once,
+  and a short timeout could come first on a slow machine. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
   <style>
     .bg-box {
       width: 200px;
       height: 120px;
-      background-image: url("missing-background-timeout.jpg");
+      background-image: url("missing-background.jpg");
       background-size: cover;
     }
   </style>
 </head>
 <body>
   <div html2pdf4doc>
-    <p>Background timeout case.</p>
-    <div data-testid="bg_timeout" class="bg-box"></div>
+    <p>Missing background case.</p>
+    <div data-testid="bg_missing" class="bg-box"></div>
   </div>
 </body>
 </html>

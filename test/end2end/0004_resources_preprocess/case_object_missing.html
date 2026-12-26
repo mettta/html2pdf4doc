@@ -2,7 +2,7 @@
 <html lang="">
 <head>
   <meta charset="utf-8">
-  <title>Resource preprocess: object timeout</title>
+  <title>Resource preprocess: missing object</title>
   <!-- Case: an OBJECT whose SVG picture is missing shows its fallback
   content, so it is reported as an error. -->
   <!-- The timeout is long on purpose: the result must come from the events
@@ -12,8 +12,8 @@
 </head>
 <body>
   <div html2pdf4doc>
-    <p>Object timeout case.</p>
-    <object data-testid="object_timeout" type="image/svg+xml" data="missing-object-timeout.svg" width="200" height="120">
+    <p>Missing object case.</p>
+    <object data-testid="object_missing" type="image/svg+xml" data="missing-object.svg" width="200" height="120">
       Object fallback.
     </object>
   </div>

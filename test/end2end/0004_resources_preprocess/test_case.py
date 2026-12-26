@@ -8,11 +8,11 @@ from test.end2end.helpers.held_resources import HeldResourceServer
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
-img_timeout = '//*[@data-testid="img_timeout"]'
+img_missing = '//*[@data-testid="img_missing"]'
 img_error = '//*[@data-testid="img_error"]'
-bg_timeout = '//*[@data-testid="bg_timeout"]'
-svg_timeout = '//*[@data-testid="svg_timeout"]'
-object_timeout = '//*[@data-testid="object_timeout"]'
+bg_missing = '//*[@data-testid="bg_missing"]'
+svg_missing = '//*[@data-testid="svg_missing"]'
+object_missing = '//*[@data-testid="object_missing"]'
 inside_img = '//*[@data-testid="inside_img"]'
 outside_img = '//*[@data-testid="outside_img"]'
 resource_issue_count = '//*[@data-testid="resource_issue_count"]'
@@ -32,59 +32,47 @@ class Test(BaseCase):
         super().__init__(*args, **kwargs)
         self.helper = Helper(self)
 
-    def test001_img_timeout(self):
-        # Status note: "error" is typical for missing file:// resources,
-        # while "timeout" happens when a request stalls (e.g. slow/blocked URL).
-        # Missing IMG should be marked as timeout.
-        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'img_timeout')
-        self.helper.assert_element_attribute_in_direct(
-            img_timeout,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+    def test001_img_missing(self):
+        # A missing file is an error at once. The page sets a long timeout,
+        # so the status does not depend on the speed of the machine. A
+        # resource that does not come in time is tested with a held resource
+        # (see test013).
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'img_missing')
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(img_missing, 'html2pdf4doc-resource-status', 'error')
 
     def test002_img_error(self):
         # Broken IMG should be marked as error.
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'img_error')
+        self.helper.wait_for_preview()
         self.helper.assert_element_attribute_equals_direct(img_error, 'html2pdf4doc-resource-status', 'error')
 
-    def test003_background_timeout(self):
-        # Status note: background image can report error or timeout depending on URL behavior.
-        # Missing background image should be marked as timeout.
-        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'bg_timeout')
-        self.helper.assert_element_attribute_in_direct(
-            bg_timeout,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+    def test003_background_missing(self):
+        # A missing background image is an error at once (see test001).
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'bg_missing')
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(bg_missing, 'html2pdf4doc-resource-status', 'error')
 
-    def test004_svg_image_timeout(self):
-        # Status note: SVG <image> missing href can resolve to error or timeout.
-        # Missing SVG <image> href should be marked as timeout.
-        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'svg_image_timeout')
-        self.helper.assert_element_attribute_in_direct(
-            svg_timeout,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+    def test004_svg_image_missing(self):
+        # A missing SVG <image> is an error at once (see test001).
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'svg_image_missing')
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(svg_missing, 'html2pdf4doc-resource-status', 'error')
 
-    def test005_object_timeout(self):
+    def test005_object_missing(self):
         # An OBJECT whose SVG picture is missing shows its fallback content.
         # It fires no event after the layout moves it, so it is found by the
         # fallback and marked as an error, not left to the timeout.
-        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'object_timeout')
+        self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'object_missing')
         self.helper.wait_for_preview()
-        self.helper.assert_element_attribute_equals_direct(object_timeout, 'html2pdf4doc-resource-status', 'error')
+        self.helper.assert_element_attribute_equals_direct(object_missing, 'html2pdf4doc-resource-status', 'error')
 
     def test006_scope_initial_root(self):
-        # Status note: file:// missing resources typically yield "error".
-        # Only resources inside html2pdf4doc root should be tracked.
+        # Only resources inside html2pdf4doc root should be tracked. A missing
+        # file is an error at once (see test001).
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'scope_initial_root')
-        self.helper.assert_element_attribute_in_direct(
-            inside_img,
-            'html2pdf4doc-resource-status',
-            ['timeout', 'error'],
-        )
+        self.helper.wait_for_preview()
+        self.helper.assert_element_attribute_equals_direct(inside_img, 'html2pdf4doc-resource-status', 'error')
         self.helper.assert_element_attribute_absent_direct(outside_img, 'html2pdf4doc-resource-status')
 
     def test008_object_and_embed_loaded(self):
@@ -199,4 +187,5 @@ class Test(BaseCase):
     def test007_resource_issue_event(self):
         # Resource issue event should increment the counter.
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'resource_event')
+        self.helper.wait_for_preview()
         self.helper.assert_element_has_text(resource_issue_count, '2')
