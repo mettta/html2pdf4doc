@@ -77,13 +77,23 @@ split again after it moves. The user gets it once.
 | `bottomSignpostDoesNotFit` | A table part with its bottom signpost came out taller than planned, and the part could not be reduced: the signpost does not fit on the page. | no |
 | `noHangingRowMayStayAlone` | The row after a no-hanging row does not fit under it even reduced: the no-hanging row may stay alone at the bottom of its page. | no |
 | `contentWiderThanPage` | An element goes past an edge of the printed area: in print it is cut there, and the browser may print all pages smaller to hold it. The element of the issue is the wide element itself, such as a table, a grid, or a paragraph with a long word (see [developer/LAYOUT.md](developer/LAYOUT.md), "Content wider than the page"). | no |
+| `fontLoadedDuringLayout` | A font finished loading during the layout: the text changed its width after the pages were counted, so the pages may be wrong. The issue has no element (see [developer/RESOURCES.md](developer/RESOURCES.md)). | no |
 
 ### Resources
 
 | Status | What happened |
 |---|---|
-| `error` | A resource of the page, such as an image, could not be loaded. |
-| `timeout` | A resource did not load in time. |
+| `error` | A resource of the page, such as an image or a font, could not be loaded. |
+| `timeout` | A resource did not load within the limit (`data-resource-timeout`). |
+
+The page is laid out without the resource. The box of an image, an OBJECT
+or an EMBED keeps the size it was laid out with, so a resource that comes
+later does not move the content (see
+[developer/RESOURCES.md](developer/RESOURCES.md)). The message names the
+page of the element, and says what may help when the result on that page
+is not good enough: reload the page, check that the resource can be
+reached, and for a `timeout` also set a longer wait. A font has no element,
+so its message has no page.
 
 ### Not supported yet
 
