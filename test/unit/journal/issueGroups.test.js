@@ -4,6 +4,10 @@ import { ISSUE_GROUP } from '../../../src/journal/layoutIssues.js';
 
 // * The issues for the user by their groups, for the status panel and the
 // * console (see issueGroups.js).
+// * The message of a resource that could not be loaded and has no address.
+const ERROR_MESSAGE = 'IMG could not be loaded. The page is laid out without it.'
+  + ' If the result on the page is not good enough, check that the resource can be reached and reload the page.';
+
 describe('issueGroups', () => {
   it('puts the groups in their order, and tells one message once with all its pages', () => {
     const groups = groupIssues({
@@ -17,8 +21,30 @@ describe('issueGroups', () => {
     });
     expect(groups).to.deep.equal([
       { group: ISSUE_GROUP.layoutProblems, title: 'Layout problems', items: [{ message: 'overflow', pages: [3, 9] }] },
-      { group: ISSUE_GROUP.resources, title: 'Resources', items: [{ message: 'IMG could not be loaded', pages: [] }] },
+      { group: ISSUE_GROUP.resources, title: 'Resources', items: [{ message: ERROR_MESSAGE, pages: [] }] },
       { group: ISSUE_GROUP.layoutNotes, title: 'Layout notes', items: [{ message: 'reduced', pages: [4] }] },
+    ]);
+  });
+
+  it('tells a resource issue with the page of its element and with advice for its status', () => {
+    const element = { currentSrc: '', getAttribute: name => (name === 'src' ? 'scheme.png' : null) };
+    const groups = groupIssues({
+      resourceIssues: [
+        { status: 'timeout', tag: 'IMG', element, page: 5 },
+        { status: 'timeout', tag: 'IMG', element, page: 2 },
+      ],
+    });
+    expect(groups).to.deep.equal([
+      {
+        group: ISSUE_GROUP.resources,
+        title: 'Resources',
+        items: [{
+          message: 'IMG did not load in time: scheme.png. The page is laid out without it.'
+            + ' If the result on the page is not good enough, reload the page or check that the resource can be reached.'
+            + ' You can also set a longer wait with data-resource-timeout.',
+          pages: [2, 5],
+        }],
+      },
     ]);
   });
 

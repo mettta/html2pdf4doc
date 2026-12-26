@@ -133,7 +133,7 @@ class Test(BaseCase):
         after = self.driver.find_element(By.XPATH, after_late).rect
         return (rect['width'], rect['height'], after['y'])
 
-    def _assert_late_resource_does_not_move_content(self, case, element, pass_first, came_script):
+    def _assert_late_resource_does_not_move_content(self, case, element, tag, pass_first, came_script):
         # The resource is held until the layout has ended, so it comes after
         # the limit on every run. When it comes, the element keeps the size it
         # was laid out with, and the content after it does not move.
@@ -145,13 +145,21 @@ class Test(BaseCase):
             assert status == 'timeout', f"Expected [html2pdf4doc-resource-status]='timeout', got '{status}'"
             assert server.held_paths(), "The resource was not requested, so it was not held"
             laid_out = self._layout_of_late_resource(element)
+            # The user is told on which page the element was laid out without
+            # its resource.
+            messages = [log['message'] for log in self.helper.collect_console_logs_until_the_end()]
+            assert any(
+                f'Resources: Page 1: {tag} did not load in time:' in message
+                and 'The page is laid out without it.' in message
+                for message in messages
+            ), messages
             server.release()
             self.helper.wait_until_script_is_true(came_script)
             assert self._layout_of_late_resource(element) == laid_out
 
     def test013_late_image_keeps_its_box(self):
         self._assert_late_resource_does_not_move_content(
-            'late_image', late_img, 0,
+            'late_image', late_img, 'IMG', 0,
             "const img = document.querySelector('[data-testid=late_img]');"
             " return img.complete && img.naturalWidth > 0;",
         )
@@ -160,7 +168,7 @@ class Test(BaseCase):
         # The first loading of the OBJECT, with the HTML, goes through; its
         # second loading, after the layout moves it, is held.
         self._assert_late_resource_does_not_move_content(
-            'late_object', late_object, 1,
+            'late_object', late_object, 'OBJECT', 1,
             "const object = document.querySelector('[data-testid=late_object]');"
             " const doc = object.contentDocument;"
             " return !!doc && doc.readyState === 'complete' && !!doc.querySelector('svg');",

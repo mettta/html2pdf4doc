@@ -366,7 +366,11 @@ export default class App {
     // * Send the layout issues (see journal/layoutIssues.js) now that the
     // * pages are known, before the root gets the success attribute: a user
     // * who waits for it has all the issues by then.
-    this.context.layoutIssues.send(createPageFinder(node, layout.root));
+    const findPage = createPageFinder(node, layout.root);
+    this.context.layoutIssues.send(findPage);
+    // * A resource issue gets the page of its element too: there the user
+    // * looks at what was laid out without the resource.
+    resourceIssues.forEach(issue => { issue.page = findPage(issue.element); });
 
     this.context.journal.complete();
 

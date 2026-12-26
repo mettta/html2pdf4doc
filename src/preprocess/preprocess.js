@@ -203,6 +203,8 @@ export default class Preprocess {
     if (!issue || !issue.element) {
       return;
     }
+    // The page of the element is added at the end, when the pages are known
+    // (see app.js).
     const entry = {
       status: issue.status,
       element: issue.element,
