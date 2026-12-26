@@ -56,3 +56,14 @@ class Test(BaseCase):
     def test_060(self):
         # Block with large intrinsic width.
         self._assert_fit_case('060_intrinsic_block')
+
+    def test_080(self):
+        # Padding and borders alone wider than the page: the block stays
+        # wide, and the user is told.
+        self.helper.open_case(path_to_this_test_file_folder, '080_padding_border')
+        self.helper.assert_html2pdf4doc_success()
+        issues = self.execute_script(
+            "return HTML2PDF4DOC.getLayoutIssues()"
+            ".filter(i => i.kind === 'contentWiderThanPage').map(i => i.elementTestId)"
+        )
+        assert issues == ['target'], issues
