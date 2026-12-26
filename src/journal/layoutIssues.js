@@ -102,6 +102,10 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * limited to the page, or the long lines of a PRE wrap (see
   // * fitWideContent).
   wideContentAdapted: 'wideContentAdapted',
+  // * A font finished loading during the layout: the text changed its width
+  // * after the pages were counted, so the pages may be wrong (see
+  // * preprocess/fonts.js).
+  fontLoadedDuringLayout: 'fontLoadedDuringLayout',
 });
 
 // * The kinds of issues that make the layout leave an element past the bottom
@@ -136,6 +140,7 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.bottomSignpostDoesNotFit]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.noHangingRowMayStayAlone]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.contentWiderThanPage]: ISSUE_GROUP.layoutProblems,
+  [LAYOUT_ISSUE.fontLoadedDuringLayout]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.unsupportedGridLayout]: ISSUE_GROUP.notSupportedYet,
   [LAYOUT_ISSUE.unsupportedCellLayout]: ISSUE_GROUP.notSupportedYet,
   [LAYOUT_ISSUE.unsupportedElementReplaced]: ISSUE_GROUP.notSupportedYet,

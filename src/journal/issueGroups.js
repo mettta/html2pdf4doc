@@ -91,12 +91,14 @@ export function describePages(pages) {
 // * when the result on the page is not good enough. A longer wait helps only
 // * a resource that did not come in time: one that failed to load does not
 // * come with a longer wait.
-function describeResourceIssue({ status, tag, element }) {
-  const source = element?.currentSrc || element?.getAttribute?.('src')
-    || element?.getAttribute?.('href') || element?.getAttribute?.('data') || '';
+function describeResourceIssue({ status, tag, element, font }) {
+  const source = font ? ''
+    : element?.currentSrc || element?.getAttribute?.('src')
+      || element?.getAttribute?.('href') || element?.getAttribute?.('data') || '';
+  const name = font ? `The font ${font}` : (tag || 'A resource');
   const what = status === 'timeout' ? 'did not load in time' : 'could not be loaded';
   const advice = status === 'timeout'
     ? 'If the result on the page is not good enough, reload the page or check that the resource can be reached. You can also set a longer wait with data-resource-timeout.'
     : 'If the result on the page is not good enough, check that the resource can be reached and reload the page.';
-  return `${tag || 'A resource'} ${what}${source ? `: ${source}` : ''}. The page is laid out without it. ${advice}`;
+  return `${name} ${what}${source ? `: ${source}` : ''}. The page is laid out without it. ${advice}`;
 }

@@ -75,22 +75,28 @@ The tests hold the resource on a local server until the layout has ended
 (`test/end2end/helpers/held_resources.py`), so it comes after the limit on
 every run, whatever the speed of the machine.
 
-Decided, not done yet:
-
 A font cannot be held in a box: a font that comes during the layout
 changes the width of the text, and the pages counted before it are wrong.
 Such a layout is of no use, however long it took. So all the fonts the
-page declares are loaded before the layout, not only those already in use.
-A font can then come during the layout only when a script of the page
-declares it later. Such a font is reported as a problem of the layout. To
-lay out the page again in this case, the library would need a copy of the
-page taken before the layout; this is planned after its cost is measured.
+page declares are loaded before the layout, not only those already in use
+(`src/preprocess/fonts.js`). A font can then come during the layout only
+when it did not come within the limit, or when a script of the page
+declares it later. The library watches for fonts that finish loading from
+the end of the waiting to the end of the validator, and reports each one
+as a problem of the layout. To lay out the page again in this case, the
+library would need a copy of the page taken before the layout; this is
+planned after its cost is measured. The watching is tested with a unit
+test: a test in the browser could let the font go in the middle of the
+layout only by guessing the moment.
 A font that fails to load does not spoil the layout, because the text is
 measured and drawn with the same fallback font: it is only reported.
 
-The user is told that the resource did not load correctly, on which page:
-if the result on the page is not good enough, reload the page, or check
-that the resource can be reached.
+The user is told which resource did not load, and on which page: the
+page is laid out without it, and if the result on the page is not good
+enough, reload the page or check that the resource can be reached. For a
+resource that did not come in time, the message also offers a longer wait
+(`data-resource-timeout`). A font has no element, so its message has no
+page.
 
 ## OBJECT and EMBED
 

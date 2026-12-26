@@ -174,6 +174,28 @@ class Test(BaseCase):
             " return !!doc && doc.readyState === 'complete' && !!doc.querySelector('svg');",
         )
 
+    def test015_declared_font_is_loaded(self):
+        # A font that no text uses yet is loaded before the layout too.
+        self.helper.open_case(path_to_this_test_file_folder, 'font_declared')
+        self.helper.wait_for_preview()
+        status = self.execute_script(
+            "return [...document.fonts].find(face => face.family === 'DeclaredFont').status;"
+        )
+        assert status == 'loaded', status
+
+    def test016_late_font_is_reported(self):
+        # The font is held until the work has ended, so it does not come
+        # within the limit. The layout goes on, and the font is reported.
+        case_path = os.path.join(path_to_this_test_file_folder, 'case_font_late.html')
+        with HeldResourceServer() as server:
+            self.open(server.url(case_path))
+            messages = [log['message'] for log in self.helper.collect_console_logs_until_the_end()]
+            assert server.held_paths(), "The font was not requested, so it was not held"
+            assert any(
+                'Resources: The font DeclaredFont did not load in time. The page is laid out without it.' in message
+                for message in messages
+            ), messages
+
     def test007_resource_issue_event(self):
         # Resource issue event should increment the counter.
         self.helper.open_case_allow_resource_404(path_to_this_test_file_folder, 'resource_event')

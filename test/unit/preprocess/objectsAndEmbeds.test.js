@@ -29,9 +29,15 @@ function setUp(html) {
 // * A short timeout stands for "the event was lost": an element that waits
 // * for it is marked "timeout".
 function withShortTimeout(promise, timeoutMs, onTimeout) {
+  // * Like withTimeout in preprocess.js: onTimeout is called only when the
+  // * promise has not settled in time.
+  let settled = false;
   return Promise.race([
-    promise,
-    new Promise((resolve) => setTimeout(() => { onTimeout(); resolve(); }, 50)),
+    promise.then(() => { settled = true; }),
+    new Promise((resolve) => setTimeout(() => {
+      if (!settled) onTimeout();
+      resolve();
+    }, 50)),
   ]);
 }
 

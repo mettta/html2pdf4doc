@@ -1,4 +1,5 @@
 import ObjectsAndEmbeds from './objectsAndEmbeds.js';
+import { describeFont, loadAllFonts } from './fonts.js';
 
 // The elements that take the size of their resource (see _fixBoxesOfLateResources).
 const SIZED_BY_RESOURCE = new Set(['IMG', 'OBJECT', 'EMBED']);
@@ -42,10 +43,19 @@ export default class Preprocess {
     const rootElement = this._getRootElement();
     const rootScope = rootElement ? [rootElement, ...rootElement.querySelectorAll('*')] : [];
 
-    // Fonts affect text metrics; wait for them before measuring layout.
-    if (this._DOM.document.fonts?.ready) {
-      await this._DOM.document.fonts.ready;
-    }
+    // Fonts affect text metrics. Every font the page declares is loaded and
+    // awaited, not only the fonts in use (see fonts.js).
+    await Promise.all(loadAllFonts(
+      this._DOM.document.fonts,
+      timeoutMs,
+      withTimeout,
+      (face, status) => this._markFontStatus(face, status),
+    ));
+    // LEGACY(fonts-ready): only the fonts the browser had started to load,
+    // with no limit.
+    // if (this._DOM.document.fonts?.ready) {
+    //   await this._DOM.document.fonts.ready;
+    // }
 
     // IMG elements: use decode() when available to ensure pixels are ready.
     const imagePromises = [...rootElement.querySelectorAll('img')].map((img) => {
@@ -197,6 +207,17 @@ export default class Preprocess {
       console.log(`[HTML2PDF4DOC] Resource status: ${status}`, element);
     }
     this._handleResourceIssue({ element, status });
+  }
+
+  // A font has no element: the issue names the font instead.
+  _markFontStatus(face, status) {
+    if (this._debugMode) {
+      console.log(`[HTML2PDF4DOC] Resource status: ${status}`, face);
+    }
+    const entry = { status, element: null, tag: null, font: describeFont(face) };
+    this._resourceIssues.push(entry);
+    this._warnResourceIssue(entry);
+    this._emitResourceIssue(entry);
   }
 
   _handleResourceIssue(issue) {
