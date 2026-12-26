@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-print-height='300px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A table of three rows on pages 300px high. The second cell of row 2 holds a
+long word that would make its column, and the table, wider than the printed
+area. Row 2 stands at the cut between pages 1 and 2.
+Expected: the long word may break in its cell, so the table fits the width
+of the page; row 2 is cut between the pages, and the part of the table on
+page 2 fits the width too.
+-->
+
+<body>
+
+  <table data-testid="table" class="table-testing" border="1">
+    <thead>
+      <tr>
+        <th>test header 1</th>
+        <th>test header 2</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-testid="td-1-1">
+<p>cell_1_1</p>
+        </td>
+        <td data-testid="td-1-2">
+<p>cell_1_2</p>
+        </td>
+      </tr>
+      <tr>
+        <td data-testid="td-2-1">
+<p>cell_2_1</p>
+        </td>
+        <td data-testid="td-2-2">
+<p>cell_2_2 AnIntentionallyCreatedExtremelyLongTokenThatShouldReceiveOverflowWrapAnywhere and a few more words</p>
+        </td>
+      </tr>
+      <tr>
+        <td data-testid="td-3-1">
+<p>cell_3_1</p>
+        </td>
+        <td data-testid="td-3-2">
+<p>cell_3_2</p>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+</body>
+
+</html>

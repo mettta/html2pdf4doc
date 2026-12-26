@@ -76,7 +76,7 @@ split again after it moves. The user gets it once.
 | `rowTallerThanPageKept` | A row is taller than a page and could not be reduced to it, for example because of a padding of a cell: it goes past the bottom of its page. | yes |
 | `bottomSignpostDoesNotFit` | A table part with its bottom signpost came out taller than planned, and the part could not be reduced: the signpost does not fit on the page. | no |
 | `noHangingRowMayStayAlone` | The row after a no-hanging row does not fit under it even reduced: the no-hanging row may stay alone at the bottom of its page. | no |
-| `contentWiderThanPage` | An element goes past the right edge of the printed area: in print it is cut there, and the browser may print all pages smaller to hold it. The element of the issue is the wide element itself, such as a table, a grid, or a paragraph with a long word (see [developer/LAYOUT.md](developer/LAYOUT.md), "Content wider than the page"). | no |
+| `contentWiderThanPage` | An element goes past an edge of the printed area: in print it is cut there, and the browser may print all pages smaller to hold it. The element of the issue is the wide element itself, such as a table, a grid, or a paragraph with a long word (see [developer/LAYOUT.md](developer/LAYOUT.md), "Content wider than the page"). | no |
 
 ### Resources
 
@@ -103,6 +103,7 @@ split again after it moves. The user gets it once.
 | `spanGroupReducedAsBlock` | A group of rows joined by a cell with ROWSPAN is taller than a page, and is reduced as one block. | no |
 | `tfootAccident` | The TFOOT leaves no room for the last row of the table even on a new page: the last part of the table is reduced as one block. The message says why: the TFOOT is taller than a page, the TFOOT and the smallest piece of the last row do not fit together, or the last row cannot be reduced enough. | no |
 | `cellHeightReleased` | The set height of a row or a cell is more than the room of a part: it is reduced to half of that room, or removed when the content of the row is taller than the room. | no |
+| `wideContentReduced` | A table, a grid or a flex container wider than the page is reduced as a whole to fit the width of the page (see [developer/LAYOUT.md](developer/LAYOUT.md), "Content wider than the page"). The scale is in `scale`. | no |
 
 Tests: `assert_layout_issue_recorded` in `test/end2end/helpers/helper.py`
 checks that an issue reaches the user and the journal. The groups of

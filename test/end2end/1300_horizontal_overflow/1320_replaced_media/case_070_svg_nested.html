@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A grid of two 1fr columns whose second item holds an SVG 900px wide
+without a viewBox, which cannot scale its drawing to a new size. Expected:
+the grid is reduced as a whole with CSS zoom before the layout, the SVG
+with it, and nothing goes past the right edge.
+-->
+
+<body>
+  <p>The gist of this case is as follows: an SVG inside table, grid, or flex content is wider than the printable width.</p>
+  <div data-testid="target" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+    <div data-testid="item-1">cell_1</div>
+    <div data-testid="item-2">
+      <svg data-testid="item-3" width="900" height="90" xmlns="http://www.w3.org/2000/svg">
+        <rect width="900" height="90" fill="#d8e8ff"></rect>
+        <text x="24" y="56" font-size="28">wide nested svg</text>
+      </svg>
+    </div>
+  </div>
+</body>
+
+</html>

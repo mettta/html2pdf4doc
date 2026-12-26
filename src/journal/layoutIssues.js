@@ -95,6 +95,9 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * An element goes past the right edge of the printed area: in print it is
   // * cut there (see findWideContent in wideContent.js).
   contentWiderThanPage: 'contentWiderThanPage',
+  // * A table, a grid or a flex container wider than the page is reduced as
+  // * a whole to fit the width of the page (see fitWideContent).
+  wideContentReduced: 'wideContentReduced',
 });
 
 // * The kinds of issues that make the layout leave an element past the bottom
@@ -138,6 +141,7 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.spanGroupReducedAsBlock]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.tfootAccident]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.cellHeightReleased]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.wideContentReduced]: ISSUE_GROUP.layoutNotes,
 });
 
 export default class LayoutIssues {

@@ -25,9 +25,17 @@ class Test(BaseCase):
         # Wide image.
         self._assert_fit_case('010_img')
 
+    def test_014(self):
+        # The image fills a too-wide parent; the container is the overflow case.
+        self._assert_fit_case('014_img_in_wide_parent')
+
     def test_015(self):
         # The parent is normal, so the image itself is the overflow case.
         self._assert_fit_case('015_img_in_normal_parent')
+
+    def test_016(self):
+        # The image fills a too-wide table branch; the branch is the overflow case.
+        self._assert_fit_case('016_img_in_wide_table')
 
     def test_020(self):
         # Wide inline image.
@@ -44,6 +52,10 @@ class Test(BaseCase):
     def test_050(self):
         # Wide image inside a flex item.
         self._assert_fit_case('050_flex_item', item_3)
+
+    def test_070(self):
+        # Wide nested SVG.
+        self._assert_fit_case('070_svg_nested', item_3)
 
     def test_100(self):
         # Wide iframe.

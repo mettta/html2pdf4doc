@@ -206,8 +206,8 @@ attribute. The `detail` of the event has:
     - `noHangingRowMayStayAlone`: in a table or a grid, a no-hanging row may
       stay alone at the bottom of a page, because the row after it does not
       fit under it even reduced;
-    - `contentWiderThanPage`: an element goes past the right edge of the
-      printed area, so in print it is cut there;
+    - `contentWiderThanPage`: an element goes past an edge of the printed
+      area, so in print it is cut there;
   - not supported yet:
     - `unsupportedGridLayout`: the layout of a grid is not supported yet, so
       the grid is laid out as one block, reduced to fit the page if needed;
@@ -232,6 +232,8 @@ attribute. The `detail` of the event has:
       block;
     - `cellHeightReleased`: the set height of a cell of a table or a grid is
       more than a page can hold, and it is reduced or removed;
+    - `wideContentReduced`: a table, a grid or a flex container wider than
+      the page is reduced as a whole to fit the width of the page;
 - `group`: the group of the kind: `layoutProblems`, `notSupportedYet` or
   `layoutNotes` (the resource issues are the group `resources` in the
   panel);

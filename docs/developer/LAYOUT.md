@@ -631,11 +631,38 @@ once for an element:
    padding and the borders of the block are taken from the room; a block
    whose padding and borders alone take the room is left to the next steps.
    Then the wide elements are measured again.
-4. Each element that is still wide is a layout issue `contentWiderThanPage`.
-   Text that the document asks not to wrap (`white-space: nowrap`) and has
-   no long word stays wide: the document asked for it.
-
-Planned next, before the report: the rest reduced as a whole. Tests:
+4. Tables, grids and flex containers. One that is still wide is reduced
+   as a whole with CSS zoom, to the room from its left edge to the right
+   edge of the printed area. Unlike a transform, zoom reduces the element
+   in the layout too, and the parts of a table or a grid split later are
+   copies of it with the same zoom. Their splitters measure with
+   `getBoundingClientRect`, which gives the sizes after the zoom. Borders of
+   1px do not get thinner with zoom, so the element is measured once more
+   and reduced by the rest. A zoom the document gives the element is kept:
+   the new one is multiplied by it. The user gets a note,
+   `wideContentReduced`, in the group of layout notes.
+   A width in percent wider than the parent, such as `width: 160%`, is not
+   reduced by zoom: a percentage is counted from the parent after the zoom.
+   Such an element stays wide.
+5. Each element that is still wide is a layout issue `contentWiderThanPage`:
+   - text that the document asks not to wrap (`white-space: nowrap`) and
+     that has no long word: the document asked for it;
+   - a PRE: its splitter measures with `offsetHeight`, which gives the size
+     before a zoom, and its parts would go past the bottom of their pages.
+     It waits for the splitter to measure exactly (with the research on
+     zoom, #233);
+   - a block whose padding and borders alone are wider than the page;
+   - an element moved past an edge by the document: a negative margin, a
+     relative shift or a transform;
+   - the content of a shadow root, which the document cannot change.
+   The search compares both edges of the printed area: an element that
+   starts before the left edge is cut there the same way. An inline element
+   that is wide by its text, such as a link or a code with a long word,
+   counts as the block it stands in, and the items of a grid or a flex
+   container as the container. A block or a table around a media element,
+   such as a div with only an image in it, is taken as media by the layout,
+   which then reduces only the image; when the wrapper itself is wide, it is
+   narrowed or reduced as a block or a table. Tests:
 `test/end2end/1300_horizontal_overflow`.
 
 ## Measuring

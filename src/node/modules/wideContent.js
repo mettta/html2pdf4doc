@@ -11,7 +11,9 @@ const _isDebug = debugFor('wideContent');
 // * edge is still cut. So such content is found before the layout, once.
 // * See docs/developer/LAYOUT.md, "Content wider than the page".
 
-const WIDE_MESSAGE = 'An element is wider than the printed page. In print, what goes past the right edge of the page is cut, and the browser may print all pages smaller to hold it.';
+const REDUCED_MESSAGE = 'A table, a grid or a flex container is wider than the printed page. It is reduced as a whole to fit the width of the page.';
+
+const WIDE_MESSAGE = 'An element goes past the edge of the printed page. In print, what goes past the edge is cut, and the browser may print all pages smaller to hold it.';
 
 /**
  * Makes the content that goes past the right edge of the printed area fit
@@ -36,7 +38,12 @@ const WIDE_MESSAGE = 'An element is wider than the printed page. In print, what 
  *    than the room from its left edge to the right edge of the printed
  *    area, and its text wraps in it (see _narrowWideBlocks). Then the wide
  *    elements are measured again.
- * 4. Report each element that is still wide (contentWiderThanPage).
+ * 4. A table, a grid or a flex container that is still wide is reduced as
+ *    a whole with CSS zoom, to the room from its left edge to the right
+ *    edge of the printed area (see _zoomWideStructures). The user gets a
+ *    note (wideContentReduced). Then the wide elements are measured again.
+ * 5. Report each element that is still wide (contentWiderThanPage), such
+ *    as a PRE or a block whose padding alone is wider than the page.
  * Each step reads first and writes after, so the browser lays out the
  * document once for each step, not once for each element.
  *
@@ -71,6 +78,22 @@ export function fitWideContent(root, { width }) {
   const narrowed = _narrowWideBlocks.call(this, wide, root, width);
   if (narrowed.length) {
     _isDebug(this) && console.log('blocks wider than the page narrowed', narrowed);
+    wide = this.findWideContent(root, { width, scopes: wide });
+  }
+
+  const zoomed = _zoomWideStructures.call(this, wide, root, width);
+  if (zoomed.length) {
+    zoomed.forEach(({ element, zoom }) => {
+      // * The library changes the look of the document: the user is told
+      // * (see LayoutIssues.report).
+      this._context?.layoutIssues.report({
+        kind: LAYOUT_ISSUE.wideContentReduced,
+        message: REDUCED_MESSAGE,
+        element,
+        scale: zoom,
+        record: { values: { zoom } },
+      });
+    });
     wide = this.findWideContent(root, { width, scopes: wide });
   }
 
@@ -130,6 +153,9 @@ export function findWideContent(root, { width, scopes = null }) {
   const rootLeft = this._DOM.getElementBCR(root).left;
   // * One pixel is a rounding of the layout, as in _fitWideAtomicElements.
   const limit = rootLeft + width + 1;
+  // * An element that starts before the left edge, such as one with a
+  // * negative margin, is cut there in print the same way.
+  const leftLimit = rootLeft - 1;
   const elements = scopes
     ? scopes.flatMap(scope => [scope, ...this._DOM.getAll('*', scope)])
     : [...this._DOM.getAll('*', root)];
@@ -140,7 +166,7 @@ export function findWideContent(root, { width, scopes = null }) {
   // * before its children.
   elements.forEach(element => {
     const box = this._DOM.getElementBCR(element);
-    if (box.right > limit) {
+    if (box.right > limit || (box.width > 0 && box.left < leftLimit)) {
       boxWide.push(element);
       contentWide.add(element);
       return;
@@ -150,11 +176,21 @@ export function findWideContent(root, { width, scopes = null }) {
     }
   });
 
-  // * A grid is as wide as its parent, and its columns may go past its own
-  // * box: then its items are wide, and the grid itself is the wide element.
+  // * A grid or a flex container is as wide as its parent, and its columns
+  // * or items may go past its own box: then its items are wide, and the
+  // * container itself is the wide element.
+  // * An inline element, such as a link or a code with a long word, is wide
+  // * by its text: the block it stands in is the wide element.
   const lifted = [...new Set(boxWide.map(element => {
-    const parent = this._DOM.getParentNode(element);
-    return parent !== root && this.isGrid(parent) ? parent : element;
+    let current = element;
+    while (current !== root && this._DOM.getParentNode(current) !== root
+      && this._DOM.getComputedStyle(current).display === 'inline') {
+      current = this._DOM.getParentNode(current);
+    }
+    const parent = this._DOM.getParentNode(current);
+    if (parent === root) return current;
+    const display = this._DOM.getComputedStyle(parent).display;
+    return display === 'grid' || display === 'flex' ? parent : current;
   }))];
   const outermostBoxes = lifted.filter(element => !lifted.some(outer => outer !== element && outer.contains(element)));
   const textSources = [...contentWide].filter(element => (
@@ -165,7 +201,7 @@ export function findWideContent(root, { width, scopes = null }) {
 
   return [...outermostBoxes, ...textSources]
     .filter(element => !_isLeftOutOnPurpose.call(this, element, root))
-    .filter(element => !(this.getAtomicType(element) && this._DOM.getElementBCR(element).width > width + 1));
+    .filter(element => !(this.getAtomicType(element) && _isOnlyTooWide.call(this, element, root, width)));
 }
 
 // * The media elements of the content that are wider than the page: an
@@ -211,6 +247,52 @@ function _fitWideMedia(media) {
   }));
 }
 
+// * Reduces each wide table, grid or flex container as a whole with CSS
+// * zoom, to the room from its left edge to the right edge of the printed
+// * area, and returns the elements reduced with their zoom.
+// *
+// * Unlike a transform, zoom reduces the element in the layout too: the
+// * layout of the content stays inside the printed area, and the parts made
+// * when a table or a grid is split are copies of it with the same zoom.
+// * The splitters of tables and grids measure with getBoundingClientRect,
+// * which gives the sizes after the zoom (see getTop). A PRE is not reduced
+// * so: its splitter measures with offsetHeight, which gives the size before
+// * a zoom, and its parts would go past the bottom of their pages. It waits
+// * for its splitter to measure exactly (see #233).
+// * The width is the width on the screen, with the content that goes past
+// * the box (see _getContentRight). The zoom of the element, if the document
+// * gives it one, is kept: the new one is multiplied by it. Borders of 1px
+// * do not get thinner with zoom, so the first zoom leaves the element a few
+// * pixels too wide: the element is measured once more and reduced by the
+// * rest. Each round reads all elements first, then writes all.
+function _zoomWideStructures(wide, root, width) {
+  const right = this._DOM.getElementBCR(root).left + width;
+  const candidates = wide.filter(element => {
+    if (this.getAtomicType(element) && !_isWrapperOfMedia.call(this, element)) return false;
+    const style = this._DOM.getComputedStyle(element);
+    return this.isTableNode(element, style) || this.isTableLikeNode(element, style)
+      || this.isGrid(element, style) || style.display === 'flex';
+  });
+  const zooms = new Map();
+  for (let round = 0; round < 2; round++) {
+    const plan = candidates.map(element => {
+      const box = this._DOM.getElementBCR(element);
+      const drawn = Math.max(box.right, _getContentRight.call(this, element, box)) - box.left;
+      const room = right - box.left;
+      if (!(drawn > room + 0.5) || !(room > 0)) return null;
+      const zoom = (parseFloat(this._DOM.getComputedStyle(element).zoom) || 1) * room / drawn;
+      return { element, zoom };
+    }).filter(Boolean);
+    if (!plan.length) break;
+    plan.forEach(({ element, zoom }) => {
+      this._DOM.setStyles(element, { zoom: String(zoom) });
+      zooms.set(element, zoom);
+    });
+  }
+  _isDebug(this) && zooms.size && console.log('tables, grids and flex containers reduced to the width of the page', zooms);
+  return [...zooms].map(([element, zoom]) => ({ element, zoom }));
+}
+
 // * The display of a block whose width the layout may set: an ordinary
 // * block, not a table, a grid or a flex container, whose columns or items
 // * would not follow the width.
@@ -236,7 +318,7 @@ const NARROWED_DISPLAYS = new Set(['block', 'flow-root', 'list-item']);
 function _narrowWideBlocks(wide, root, width) {
   const right = this._DOM.getElementBCR(root).left + width;
   const plan = wide.map(element => {
-    if (this.getAtomicType(element)) return null;
+    if (this.getAtomicType(element) && !_isWrapperOfMedia.call(this, element)) return null;
     const box = this._DOM.getElementBCR(element);
     if (box.right <= right + 1) return null;
     const style = this._DOM.getComputedStyle(element);
@@ -252,6 +334,27 @@ function _narrowWideBlocks(wide, root, width) {
     'min-width': '0',
   }));
   return plan.map(({ element }) => element);
+}
+
+// * Whether the atomic element is wider than the page and starts inside the
+// * printed area: then the layout reduces it to fit (see
+// * _fitWideAtomicElements in pages.js), and it is not a problem to report.
+// * One that starts before the left edge, such as a block with a negative
+// * margin, stays out of the page after the reduction.
+// * A block or a table around a media element, such as a div with only an
+// * image in it, is taken as media too (see getAtomicType), but the layout
+// * reduces only the media in it, and the wrapper stays as wide: it is not
+// * left to the layout (see _isWrapperOfMedia).
+function _isOnlyTooWide(element, root, width) {
+  const box = this._DOM.getElementBCR(element);
+  return box.width > width + 1 && box.left >= this._DOM.getElementBCR(root).left - 1
+    && !_isWrapperOfMedia.call(this, element);
+}
+
+// * Whether the element is taken as media only for the media in it: it is
+// * not a media element itself, but a block or a table around one.
+function _isWrapperOfMedia(element) {
+  return this.getAtomicType(element) === 'media' && !this.isReplacedElement(element);
 }
 
 // * Where the content of the element ends on the screen, from the left edge
