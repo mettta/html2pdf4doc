@@ -706,6 +706,16 @@ once for an element:
   all three from it. A row that is cut costs two layouts of the table:
   this one, and the one after the cut is written, when the lines of the
   next paragraph are read.
+- The same goes for reading styles after a change: `getComputedStyle`
+  then makes the browser work out the styles of the document again. The
+  forced page breaks of the selectors are planned in a pass that only
+  reads and inserted in a pass that only writes
+  (`_planForcedPageBreaks` and `_insertForcedPageBreaks` in
+  `src/pages/pages.js`). The checks of the plan see the planned breaks as
+  if they were inserted already, so the breaks go where a check after each
+  insert put them. With a check after each insert, a document with
+  thousands of breaks took most of its time in this step, and the time
+  grew as the square of the number of breaks.
 - The library turns off `contain` and `content-visibility` for all
   elements of the content flow (`src/utils/forceLayoutParticipation.js`),
   so that the document cannot make the browser skip the layout of parts
