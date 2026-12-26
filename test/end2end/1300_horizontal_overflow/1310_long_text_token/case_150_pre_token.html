@@ -23,10 +23,10 @@
 </head>
 
 <!--
-A PRE with a long word on its line. A PRE keeps its lines as they are: its
-words are not wrapped (a PRE wider than the page is reduced as a whole, a
-later step). Expected: nothing is wrapped, and the user is told
-(contentWiderThanPage).
+A PRE with a long word on its line. The words of a PRE are not wrapped one
+by one: the whole PRE is adapted (white-space: pre-wrap and overflow-wrap:
+anywhere), so its long word breaks too. Expected: no soft token, the PRE
+fits the printed area, and the user gets a note (wideContentAdapted).
 -->
 
 <body>

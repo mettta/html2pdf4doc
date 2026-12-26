@@ -14,8 +14,9 @@ export function wrapNodeChildrenWithNeutralBlock(node) {
   return wrapper
 }
 
-// * The elements whose text is not wrapped: a PRE keeps its lines as they
-// * are (a PRE wider than the page is reduced as a whole), and the text of a
+// * The elements whose text is not wrapped: a PRE is adapted as a whole, its
+// * long lines wrap and its long words break with it (see _wrapPreformatted
+// * in wideContent.js), and the text of a
 // * script, a style, a form field, an SVG or a formula is not text of the
 // * page, or an element inside it would break it.
 const LONG_TOKEN_SKIP_TAGS = new Set(['PRE', 'SCRIPT', 'STYLE', 'TEXTAREA', 'svg', 'math']);

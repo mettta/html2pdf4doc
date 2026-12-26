@@ -103,6 +103,7 @@ split again after it moves. The user gets it once.
 | `spanGroupReducedAsBlock` | A group of rows joined by a cell with ROWSPAN is taller than a page, and is reduced as one block. | no |
 | `tfootAccident` | The TFOOT leaves no room for the last row of the table even on a new page: the last part of the table is reduced as one block. The message says why: the TFOOT is taller than a page, the TFOOT and the smallest piece of the last row do not fit together, or the last row cannot be reduced enough. | no |
 | `cellHeightReleased` | The set height of a row or a cell is more than the room of a part: it is reduced to half of that room, or removed when the content of the row is taller than the room. | no |
+| `wideContentAdapted` | An element wider than the page is adapted for print: its set width is limited to the page (a table, a grid, a block), or the long lines of a PRE wrap with its spaces kept. | no |
 | `wideContentReduced` | A table, a grid or a flex container wider than the page is reduced as a whole to fit the width of the page (see [developer/LAYOUT.md](developer/LAYOUT.md), "Content wider than the page"). The scale is in `scale`. | no |
 
 Tests: `assert_layout_issue_recorded` in `test/end2end/helpers/helper.py`

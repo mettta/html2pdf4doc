@@ -23,10 +23,10 @@
 </head>
 
 <!--
-A PRE with a line of short words longer than the printed area. A PRE keeps
-its lines, and it is not reduced yet: its splitter measures with
-offsetHeight, which a zoom does not change. Expected: the PRE stays wider
-than the page, and the user is told (contentWiderThanPage).
+A PRE with a line of short words longer than the printed area. Expected:
+the PRE is adapted for print: its lines wrap (white-space: pre-wrap), its
+spaces are kept, it fits the printed area, and the user gets a note
+(wideContentAdapted).
 -->
 
 <body>

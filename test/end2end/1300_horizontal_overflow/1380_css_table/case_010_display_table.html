@@ -24,9 +24,10 @@
 
 <!--
 A CSS display table is wider than the printable width. Expected: before
-the layout, the CSS table is reduced as a whole with CSS zoom to the width
-of the printed area, the user gets a note (wideContentReduced), and
-nothing goes past the right edge.
+the layout, the set width of the CSS table is limited to the room (max-
+width, and min-width: 0, which would win over it), its content wraps, it
+fits the printed area, and the user gets a note that it is adapted for
+print (wideContentAdapted).
 -->
 
 <body>

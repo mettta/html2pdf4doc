@@ -30,9 +30,15 @@ class Test(BaseCase):
         )
         assert issues == ['target'], issues
 
+    def assert_adapted(self, case_name: str):
+        # The PRE fits the printed area, and the user is told that it was
+        # adapted for print.
+        self._assert_fit_case(case_name)
+        self.helper.assert_layout_issue_recorded('wideContentAdapted', count=1)
+
     def test_010(self):
-        # PRE with a long line: not reduced yet, reported.
-        self.assert_reported('010_pre')
+        # PRE with a long line: its lines wrap.
+        self.assert_adapted('010_pre')
 
     def test_020(self):
         # Block with white-space nowrap and short words: reported.
@@ -43,9 +49,23 @@ class Test(BaseCase):
         self._assert_fit_case('030_nowrap_inline')
 
     def test_040(self):
-        # Code block with a long line: not reduced yet, reported.
-        self.assert_reported('040_code_block')
+        # Code block with a long line: its lines wrap.
+        self.assert_adapted('040_code_block')
 
     def test_050(self):
         # Textarea-like preformatted content.
         self._assert_fit_case('050_textarea')
+
+
+    def test_060(self):
+        # A PRE of code with indents: the long lines wrap, the indents stay.
+        self.assert_adapted('060_indented_code')
+        lefts = self.execute_script(
+            "const flow = document.querySelector('html2pdf4doc-content-flow');"
+            "return [1, 3].map(n => flow.querySelector(`[data-testid=line-${n}]`).getClientRects()[0].left);"
+        )
+        # * The word after an indent of 8 spaces starts at least 4 characters
+        # * of the monospace font to the right of the word without an indent.
+        # * The first piece of the word is measured: the long line wraps, and
+        # * its next pieces start at the left edge of the PRE.
+        assert lefts[1] - lefts[0] > 25, lefts

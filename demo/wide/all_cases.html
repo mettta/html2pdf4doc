@@ -60,7 +60,7 @@
     <p class="demo-essence">23 cases of content wider than the page, each on a page of its own, with its title and what is expected.</p>
     <h2>Expected</h2>
     <p>Each case starts a new page, with its title and a description of what is expected for it now. Turn on the source HTML to compare: the source of a wide case goes past the right edge of the printed area.</p>
-    <p>The tables, grids and flex containers reduced with zoom have a note in the status panel. The two cases that stay wider than the page, a table set wider in percent and a PRE, are listed there as problems, each with a link to its page. They also make Chrome print this whole document smaller, every page of it.</p>
+    <p>The elements that the library adapted or reduced have a note in the status panel, each with a link to its page. Nothing stays wider than the page, so Chrome prints this document at its own size.</p>
     <p class="demo-tests">Tests: <code>test/end2end/1300_horizontal_overflow</code></p>
   </div>
 
@@ -83,19 +83,19 @@
     <p>One cell holds an image wider than the page, which made its column as wide as the image. Expected: the image is made no wider than its cell before the layout, and the table fits the page.</p>
     <table><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td></tr><tr><td>r2 c1</td><td><img class="" src="../assets/star_wide.jpg" width="900" height="300" alt="star"></td><td>r2 c3</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">5. Table: min-width: 800px</h2>
-    <p>The table has a minimum width wider than the page. A table is not narrowed: its columns would not follow. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
+    <p>The table has a minimum width wider than the page. Expected: its set width is limited to the width of the page, its text wraps, and the status panel has a note that it is adapted for print.</p>
     <table style="min-width: 800px"><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td></tr><tr><td>r2 c1</td><td>r2 c2</td><td>r2 c3</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">6. Table: width: 160%</h2>
-    <p>The table is set wider than its parent, in percent. A zoom does not reduce it: a percentage is counted from the parent after the zoom. Expected: it stays wider than the page and is reported.</p>
+    <p>The table is set wider than its parent, in percent. A zoom would not reduce it: a percentage is counted from the parent after the zoom. Expected: its set width is limited to the width of the page, its text wraps, and the status panel has a note that it is adapted for print.</p>
     <table style="width: 160%"><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td></tr><tr><td>r2 c1</td><td>r2 c2</td><td>r2 c3</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">7. Table: table-layout: fixed; width: 800px</h2>
-    <p>A table with fixed layout and a set width of 800px. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
+    <p>A table with fixed layout and a set width of 800px. Expected: its set width is limited to the width of the page, its text wraps, and the status panel has a note that it is adapted for print.</p>
     <table style="table-layout: fixed; width: 800px"><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th><th>Head 4</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td><td>r1 c4</td></tr><tr><td>r2 c1</td><td>r2 c2</td><td>r2 c3</td><td>r2 c4</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td><td>r3 c4</td></tr></tbody></table>
     <h2 class="demo-wide-case">8. Table: text that must not wrap</h2>
     <p>The cells of the second column hold text with white-space: nowrap, longer than the page. The words are short, so there is nothing to break: the document asks not to wrap this text. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
     <table><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td><span style="white-space: nowrap">a long line of text that does not wrap a long line of text that does not wrap a long line of text that does not wrap </span></td><td>r1 c3</td></tr><tr><td>r2 c1</td><td><span style="white-space: nowrap">a long line of text that does not wrap a long line of text that does not wrap a long line of text that does not wrap </span></td><td>r2 c3</td></tr><tr><td>r3 c1</td><td><span style="white-space: nowrap">a long line of text that does not wrap a long line of text that does not wrap a long line of text that does not wrap </span></td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">9. Table: a PRE with a long line in a cell</h2>
-    <p>One cell holds a PRE with a line of code longer than the page. A PRE keeps its lines. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
+    <p>One cell holds a PRE with a line of code longer than the page. Expected: the lines of the PRE wrap, with its spaces kept, and the table fits the page; the status panel has a note that the PRE is adapted for print.</p>
     <table><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td></tr><tr><td>r2 c1</td><td><pre style="margin: 0">for (let index = 0; index < items.length; index++) { process(items[index], options); }</pre></td><td>r2 c3</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">10. Table: a wide table in a wrapper that scrolls</h2>
     <p>A common pattern for wide tables on the screen: the table scrolls in a wrapper with overflow-x: auto. Paper cannot be scrolled. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
@@ -116,7 +116,7 @@
     <p>One item holds an image wider than the page. Expected: the image is made no wider than its item before the layout, and the grid fits the page.</p>
     <div class="demo-wide-grid" style="grid-template-columns: repeat(3, 1fr); "><div>Head 1</div><div>Head 2</div><div>Head 3</div><div>r1 c1</div><div>r1 c2</div><div>r1 c3</div><div>r2 c1</div><div><img class="" src="../assets/star_wide.jpg" width="900" height="300" alt="star"></div><div>r2 c3</div><div>r3 c1</div><div>r3 c2</div><div>r3 c3</div></div>
     <h2 class="demo-wide-case">16. Grid: min-width: 800px</h2>
-    <p>The grid has a minimum width wider than the page. A grid is not narrowed: its columns would not follow. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
+    <p>The grid has a minimum width wider than the page. Expected: its set width is limited to the width of the page, its text wraps, and the status panel has a note that it is adapted for print.</p>
     <div class="demo-wide-grid" style="grid-template-columns: repeat(3, 1fr); min-width: 800px"><div>Head 1</div><div>Head 2</div><div>Head 3</div><div>r1 c1</div><div>r1 c2</div><div>r1 c3</div><div>r2 c1</div><div>r2 c2</div><div>r2 c3</div><div>r3 c1</div><div>r3 c2</div><div>r3 c3</div></div>
     <h2 class="demo-wide-case">17. Grid: text that must not wrap</h2>
     <p>The items of the second column hold text with white-space: nowrap. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
@@ -137,9 +137,12 @@
     <p>A paragraph with a word of about 100 letters. Expected: the word may break anywhere, and the paragraph fits the page.</p>
     <p>Before the word SupercalifragilisticexpialidociousSupercalifragilisticexpialidociousSupercalifragilisticexpialidocious after the word.</p>
     <h2 class="demo-wide-case">23. A PRE with long lines</h2>
-    <p>A PRE whose lines are longer than the page. A PRE keeps its lines, and it is not reduced yet: its splitter measures in a way that a zoom does not change. Expected: it stays wider than the page and is reported.</p>
-    <pre>for (let index = 0; index < items.length; index++) { process(items[index], options); }
-for (let index = 0; index < items.length; index++) { process(items[index], options); }</pre>
+    <p>A PRE of code whose lines are longer than the page, with indents. Expected: its long lines wrap, its indents stay, and the status panel has a note that it is adapted for print.</p>
+    <pre>function example() {
+    if (condition) {
+        for (let index = 0; index < items.length; index++) { process(items[index], options); }
+    }
+}</pre>
       </div>
     </div>
 
@@ -157,19 +160,19 @@ for (let index = 0; index < items.length; index++) { process(items[index], optio
     <p>One cell holds an image wider than the page, which made its column as wide as the image. Expected: the image is made no wider than its cell before the layout, and the table fits the page.</p>
     <table><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td></tr><tr><td>r2 c1</td><td><img class="" src="../assets/star_wide.jpg" width="900" height="300" alt="star"></td><td>r2 c3</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">5. Table: min-width: 800px</h2>
-    <p>The table has a minimum width wider than the page. A table is not narrowed: its columns would not follow. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
+    <p>The table has a minimum width wider than the page. Expected: its set width is limited to the width of the page, its text wraps, and the status panel has a note that it is adapted for print.</p>
     <table style="min-width: 800px"><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td></tr><tr><td>r2 c1</td><td>r2 c2</td><td>r2 c3</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">6. Table: width: 160%</h2>
-    <p>The table is set wider than its parent, in percent. A zoom does not reduce it: a percentage is counted from the parent after the zoom. Expected: it stays wider than the page and is reported.</p>
+    <p>The table is set wider than its parent, in percent. A zoom would not reduce it: a percentage is counted from the parent after the zoom. Expected: its set width is limited to the width of the page, its text wraps, and the status panel has a note that it is adapted for print.</p>
     <table style="width: 160%"><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td></tr><tr><td>r2 c1</td><td>r2 c2</td><td>r2 c3</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">7. Table: table-layout: fixed; width: 800px</h2>
-    <p>A table with fixed layout and a set width of 800px. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
+    <p>A table with fixed layout and a set width of 800px. Expected: its set width is limited to the width of the page, its text wraps, and the status panel has a note that it is adapted for print.</p>
     <table style="table-layout: fixed; width: 800px"><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th><th>Head 4</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td><td>r1 c4</td></tr><tr><td>r2 c1</td><td>r2 c2</td><td>r2 c3</td><td>r2 c4</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td><td>r3 c4</td></tr></tbody></table>
     <h2 class="demo-wide-case">8. Table: text that must not wrap</h2>
     <p>The cells of the second column hold text with white-space: nowrap, longer than the page. The words are short, so there is nothing to break: the document asks not to wrap this text. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
     <table><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td><span style="white-space: nowrap">a long line of text that does not wrap a long line of text that does not wrap a long line of text that does not wrap </span></td><td>r1 c3</td></tr><tr><td>r2 c1</td><td><span style="white-space: nowrap">a long line of text that does not wrap a long line of text that does not wrap a long line of text that does not wrap </span></td><td>r2 c3</td></tr><tr><td>r3 c1</td><td><span style="white-space: nowrap">a long line of text that does not wrap a long line of text that does not wrap a long line of text that does not wrap </span></td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">9. Table: a PRE with a long line in a cell</h2>
-    <p>One cell holds a PRE with a line of code longer than the page. A PRE keeps its lines. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
+    <p>One cell holds a PRE with a line of code longer than the page. Expected: the lines of the PRE wrap, with its spaces kept, and the table fits the page; the status panel has a note that the PRE is adapted for print.</p>
     <table><thead><tr><th>Head 1</th><th>Head 2</th><th>Head 3</th></tr></thead><tbody><tr><td>r1 c1</td><td>r1 c2</td><td>r1 c3</td></tr><tr><td>r2 c1</td><td><pre style="margin: 0">for (let index = 0; index < items.length; index++) { process(items[index], options); }</pre></td><td>r2 c3</td></tr><tr><td>r3 c1</td><td>r3 c2</td><td>r3 c3</td></tr></tbody></table>
     <h2 class="demo-wide-case">10. Table: a wide table in a wrapper that scrolls</h2>
     <p>A common pattern for wide tables on the screen: the table scrolls in a wrapper with overflow-x: auto. Paper cannot be scrolled. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
@@ -190,7 +193,7 @@ for (let index = 0; index < items.length; index++) { process(items[index], optio
     <p>One item holds an image wider than the page. Expected: the image is made no wider than its item before the layout, and the grid fits the page.</p>
     <div class="demo-wide-grid" style="grid-template-columns: repeat(3, 1fr); "><div>Head 1</div><div>Head 2</div><div>Head 3</div><div>r1 c1</div><div>r1 c2</div><div>r1 c3</div><div>r2 c1</div><div><img class="" src="../assets/star_wide.jpg" width="900" height="300" alt="star"></div><div>r2 c3</div><div>r3 c1</div><div>r3 c2</div><div>r3 c3</div></div>
     <h2 class="demo-wide-case">16. Grid: min-width: 800px</h2>
-    <p>The grid has a minimum width wider than the page. A grid is not narrowed: its columns would not follow. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
+    <p>The grid has a minimum width wider than the page. Expected: its set width is limited to the width of the page, its text wraps, and the status panel has a note that it is adapted for print.</p>
     <div class="demo-wide-grid" style="grid-template-columns: repeat(3, 1fr); min-width: 800px"><div>Head 1</div><div>Head 2</div><div>Head 3</div><div>r1 c1</div><div>r1 c2</div><div>r1 c3</div><div>r2 c1</div><div>r2 c2</div><div>r2 c3</div><div>r3 c1</div><div>r3 c2</div><div>r3 c3</div></div>
     <h2 class="demo-wide-case">17. Grid: text that must not wrap</h2>
     <p>The items of the second column hold text with white-space: nowrap. Expected: it is reduced as a whole with CSS zoom to the width of the page, and the status panel has a note about it.</p>
@@ -211,9 +214,12 @@ for (let index = 0; index < items.length; index++) { process(items[index], optio
     <p>A paragraph with a word of about 100 letters. Expected: the word may break anywhere, and the paragraph fits the page.</p>
     <p>Before the word SupercalifragilisticexpialidociousSupercalifragilisticexpialidociousSupercalifragilisticexpialidocious after the word.</p>
     <h2 class="demo-wide-case">23. A PRE with long lines</h2>
-    <p>A PRE whose lines are longer than the page. A PRE keeps its lines, and it is not reduced yet: its splitter measures in a way that a zoom does not change. Expected: it stays wider than the page and is reported.</p>
-    <pre>for (let index = 0; index < items.length; index++) { process(items[index], options); }
-for (let index = 0; index < items.length; index++) { process(items[index], options); }</pre>
+    <p>A PRE of code whose lines are longer than the page, with indents. Expected: its long lines wrap, its indents stay, and the status panel has a note that it is adapted for print.</p>
+    <pre>function example() {
+    if (condition) {
+        for (let index = 0; index < items.length; index++) { process(items[index], options); }
+    }
+}</pre>
     </div>
   </div>
 </body>

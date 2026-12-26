@@ -98,6 +98,10 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * A table, a grid or a flex container wider than the page is reduced as
   // * a whole to fit the width of the page (see fitWideContent).
   wideContentReduced: 'wideContentReduced',
+  // * An element wider than the page is adapted for print: its set width is
+  // * limited to the page, or the long lines of a PRE wrap (see
+  // * fitWideContent).
+  wideContentAdapted: 'wideContentAdapted',
 });
 
 // * The kinds of issues that make the layout leave an element past the bottom
@@ -142,6 +146,7 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.tfootAccident]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.cellHeightReleased]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.wideContentReduced]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.wideContentAdapted]: ISSUE_GROUP.layoutNotes,
 });
 
 export default class LayoutIssues {

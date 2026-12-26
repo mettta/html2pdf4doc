@@ -60,3 +60,8 @@ class Test(BaseCase):
     def test_100(self):
         # Table widened by nowrap cell content.
         self._assert_fit_case('100_nowrap_cell')
+
+    def test_110(self):
+        # Table set wider than its parent in percent: its width is limited.
+        self._assert_fit_case('110_width_percent')
+        self.helper.assert_layout_issue_recorded('wideContentAdapted', count=1)

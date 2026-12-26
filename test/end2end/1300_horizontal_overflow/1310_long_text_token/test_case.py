@@ -95,11 +95,13 @@ class Test(BaseCase):
         self.helper.assert_no_element(soft_token)
 
     def test_150(self):
-        # A long word in a PRE is not wrapped, and the user is told.
+        # A long word in a PRE is not wrapped one by one: the whole PRE is
+        # adapted, and the word breaks in it.
         self.helper.open_case(path_to_this_test_file_folder, '150_pre_token')
         self.helper.assert_html2pdf4doc_success()
         self.helper.assert_no_element(soft_token)
-        assert self.wide_issues() == ['target'], self.wide_issues()
+        self.helper.assert_element_fits_print_width(target)
+        self.helper.assert_layout_issue_recorded('wideContentAdapted', count=1)
 
     def test_160(self):
         # A paragraph with long words on several pages is split as usual:

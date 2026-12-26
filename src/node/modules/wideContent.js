@@ -11,6 +11,9 @@ const _isDebug = debugFor('wideContent');
 // * edge is still cut. So such content is found before the layout, once.
 // * See docs/developer/LAYOUT.md, "Content wider than the page".
 
+const NARROWED_MESSAGE = 'An element wider than the printed page is adapted for print: its width is limited to the width of the page.';
+const PRE_WRAPPED_MESSAGE = 'A preformatted text wider than the printed page is adapted for print: its long lines wrap, and its spaces are kept.';
+
 const REDUCED_MESSAGE = 'A table, a grid or a flex container is wider than the printed page. It is reduced as a whole to fit the width of the page.';
 
 const WIDE_MESSAGE = 'An element goes past the edge of the printed page. In print, what goes past the edge is cut, and the browser may print all pages smaller to hold it.';
@@ -27,23 +30,28 @@ const WIDE_MESSAGE = 'An element goes past the edge of the printed page. In prin
  * 2. Then:
  *    - each media element wider than the page is made no wider than its
  *      parent, with its proportions (see _fitWideMedia);
+ *    - each PRE in a wide element, or a wide PRE, wraps its long lines and
+ *      keeps its spaces (see _wrapPreformatted);
  *    - in each wide element, the long words may break anywhere: a URL, a hash or an identifier
  *      of at least `longTokenLength` characters is wrapped in its own
  *      element, and the rest of the text keeps its rules (see
  *      wrapLongTokenTextNodes).
  *    Both changes are written together, and then the wide elements are
  *    measured again.
- * 3. A block that is still wide because of its own width, such as
- *    `width: 900px`, `min-width` or `width: max-content`, is made no wider
- *    than the room from its left edge to the right edge of the printed
- *    area, and its text wraps in it (see _narrowWideBlocks). Then the wide
- *    elements are measured again.
+ * 3. A block, a table, a grid or a flex container that is still wide
+ *    because of its own width, such as `width: 900px`, `width: 160%`,
+ *    `min-width` or `width: max-content`, is made no wider than the room
+ *    from its left edge to the right edge of the printed area, and its
+ *    content wraps in it (see _narrowWideBlocks). Then the wide elements
+ *    are measured again. Each element that fits now, and each PRE of step
+ *    2, gives the user a note (wideContentAdapted).
  * 4. A table, a grid or a flex container that is still wide is reduced as
  *    a whole with CSS zoom, to the room from its left edge to the right
  *    edge of the printed area (see _zoomWideStructures). The user gets a
  *    note (wideContentReduced). Then the wide elements are measured again.
  * 5. Report each element that is still wide (contentWiderThanPage), such
- *    as a PRE or a block whose padding alone is wider than the page.
+ *    as a block of text that must not wrap, or a block whose padding alone
+ *    is wider than the page.
  * Each step reads first and writes after, so the browser lays out the
  * document once for each step, not once for each element.
  *
@@ -66,10 +74,13 @@ export function fitWideContent(root, { width }) {
 
   const minTokenLength = Number(this._config.longTokenLength) || 24;
   const textNodes = wide.flatMap(element => this.findLongTokenTextNodes(element, { minTokenLength }));
-  if (media.length || textNodes.length) {
+  const preformatted = _findWidePreformatted.call(this, wide);
+  if (media.length || textNodes.length || preformatted.length) {
     _fitWideMedia.call(this, media);
     const wrapped = this.wrapLongTokenTextNodes(textNodes, { minTokenLength });
-    _isDebug(this) && console.log('fitted media and wrapped long words of content wider than the page', media, wrapped);
+    _wrapPreformatted.call(this, preformatted);
+    preformatted.forEach(element => _reportAdapted.call(this, element, PRE_WRAPPED_MESSAGE));
+    _isDebug(this) && console.log('fitted media, wrapped long words and preformatted text of content wider than the page', media, wrapped, preformatted);
     // * The media that stand on their own are not in the wide elements: only
     // * the wide elements are measured again.
     wide = wide.length ? this.findWideContent(root, { width, scopes: wide }) : wide;
@@ -82,6 +93,11 @@ export function fitWideContent(root, { width }) {
   }
 
   const zoomed = _zoomWideStructures.call(this, wide, root, width);
+  // * A narrowed element that fits now is told about as adapted; one that
+  // * stays wide and is reduced with zoom is told about as reduced.
+  narrowed
+    .filter(element => !zoomed.some(item => item.element === element))
+    .forEach(element => _reportAdapted.call(this, element, NARROWED_MESSAGE));
   if (zoomed.length) {
     zoomed.forEach(({ element, zoom }) => {
       // * The library changes the look of the document: the user is told
@@ -257,8 +273,8 @@ function _fitWideMedia(media) {
 // * The splitters of tables and grids measure with getBoundingClientRect,
 // * which gives the sizes after the zoom (see getTop). A PRE is not reduced
 // * so: its splitter measures with offsetHeight, which gives the size before
-// * a zoom, and its parts would go past the bottom of their pages. It waits
-// * for its splitter to measure exactly (see #233).
+// * a zoom, and its parts would go past the bottom of their pages. Its lines
+// * wrap instead (see _wrapPreformatted).
 // * The width is the width on the screen, with the content that goes past
 // * the box (see _getContentRight). The zoom of the element, if the document
 // * gives it one, is kept: the new one is multiplied by it. Borders of 1px
@@ -293,10 +309,12 @@ function _zoomWideStructures(wide, root, width) {
   return [...zooms].map(([element, zoom]) => ({ element, zoom }));
 }
 
-// * The display of a block whose width the layout may set: an ordinary
-// * block, not a table, a grid or a flex container, whose columns or items
-// * would not follow the width.
-const NARROWED_DISPLAYS = new Set(['block', 'flow-root', 'list-item']);
+// * The display of an element whose width the layout may limit: a block,
+// * and also a table, a grid or a flex container, whose set width, such as
+// * `width: 160%` or `min-width`, keeps it wide. A table cannot become
+// * narrower than its content, and a grid keeps its tracks of set widths:
+// * such an element stays wide and is reduced with zoom in the next step.
+const NARROWED_DISPLAYS = new Set(['block', 'flow-root', 'list-item', 'table', 'grid', 'flex']);
 
 // * Makes each wide block no wider than the room from its left edge to the
 // * right edge of the printed area, and returns the blocks changed.
@@ -334,6 +352,38 @@ function _narrowWideBlocks(wide, root, width) {
     'min-width': '0',
   }));
   return plan.map(({ element }) => element);
+}
+
+// * Tells the user that the library changed the look of a wide element so
+// * that it fits the page (see LayoutIssues.report).
+function _reportAdapted(element, message) {
+  this._context?.layoutIssues.report({
+    kind: LAYOUT_ISSUE.wideContentAdapted,
+    message,
+    element,
+  });
+}
+
+// * The PRE elements in the wide elements, and the wide PRE elements. The
+// * tag is read only, no position.
+function _findWidePreformatted(wide) {
+  return [...new Set(wide.flatMap(element => [
+    ...(this._DOM.getElementTagName(element) === 'PRE' ? [element] : []),
+    ...this._DOM.getAll('pre', element),
+  ]))];
+}
+
+// * The long lines of a PRE wrap, and its spaces, its indents and its line
+// * breaks are kept: white-space: pre-wrap. pre-line would join the spaces,
+// * and the indents of code would be lost. A long word in it, such as a
+// * long string of code, may break anywhere.
+// * A PRE is not reduced with zoom: its splitter measures with offsetHeight,
+// * which gives the size before a zoom (see _zoomWideStructures).
+function _wrapPreformatted(elements) {
+  elements.forEach(element => this._DOM.setStyles(element, {
+    'white-space': 'pre-wrap',
+    'overflow-wrap': 'anywhere',
+  }));
 }
 
 // * Whether the atomic element is wider than the page and starts inside the

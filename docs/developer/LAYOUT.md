@@ -616,21 +616,32 @@ once for an element:
    content, so a column of a table can become narrower than the word. The
    soft token has `white-space: normal` too: `overflow-wrap` does nothing
    where the text may not wrap, and a word has no spaces, so nothing else
-   in it changes. The words of a PRE are not wrapped: a PRE keeps its lines.
+   in it changes. The words of a PRE are not wrapped one by one; the PRE is
+   adapted as a whole (see below).
+   A PRE in a wide element, or a wide PRE, gets `white-space: pre-wrap` and
+   `overflow-wrap: anywhere`: its long lines wrap, and its spaces, indents
+   and line breaks are kept (`pre-line` would join the spaces and lose the
+   indents of code). The user gets a note, `wideContentAdapted`. A PRE is
+   not reduced with zoom: its splitter measures with `offsetHeight`, which
+   gives the size before a zoom.
    Only strings are read to find the words; the wide elements are measured
    again after the change.
    The media and the words are changed together, and then the wide
    elements are measured once.
-3. Blocks with their own width. An ordinary block (not a table, a grid or
-   a flex container, and not a block laid out as one piece, such as a
-   block of a set height) that is still wide because of its own width,
-   such as `width: 900px`, `min-width` or `width: max-content`, is made no
-   wider than the room from its own left edge to the right edge of the
-   printed area, and its text wraps in it. `max-width` wins over `width`,
-   and `min-width` wins over `max-width`, so `min-width` is set to 0. The
-   padding and the borders of the block are taken from the room; a block
-   whose padding and borders alone take the room is left to the next steps.
-   Then the wide elements are measured again.
+3. Elements with their own width. A block, a table, a grid or a flex
+   container (not a block laid out as one piece, such as a block of a set
+   height) that is still wide because of its own width, such as
+   `width: 900px`, `width: 160%`, `min-width` or `width: max-content`, is
+   made no wider than the room from its own left edge to the right edge of
+   the printed area, and its content wraps in it. A table cannot become
+   narrower than its content, and a grid keeps its tracks of set widths:
+   such an element stays wide and goes to the next step. The user gets a
+   note, `wideContentAdapted`, for each element that fits after this.
+   `max-width` wins over `width`, and `min-width` wins over `max-width`, so
+   `min-width` is set to 0. The padding and the borders of the element are
+   taken from the room; an element whose padding and borders alone take the
+   room is left to the next steps. Then the wide elements are measured
+   again.
 4. Tables, grids and flex containers. One that is still wide is reduced
    as a whole with CSS zoom, to the room from its left edge to the right
    edge of the printed area. Unlike a transform, zoom reduces the element
@@ -642,15 +653,12 @@ once for an element:
    the new one is multiplied by it. The user gets a note,
    `wideContentReduced`, in the group of layout notes.
    A width in percent wider than the parent, such as `width: 160%`, is not
-   reduced by zoom: a percentage is counted from the parent after the zoom.
-   Such an element stays wide.
+   reduced by zoom, since a percentage is counted from the parent after the
+   zoom; it is limited in step 3.
 5. Each element that is still wide is a layout issue `contentWiderThanPage`:
-   - text that the document asks not to wrap (`white-space: nowrap`) and
-     that has no long word: the document asked for it;
-   - a PRE: its splitter measures with `offsetHeight`, which gives the size
-     before a zoom, and its parts would go past the bottom of their pages.
-     It waits for the splitter to measure exactly (with the research on
-     zoom, #233);
+   - a block of text that the document asks not to wrap
+     (`white-space: nowrap`) and that has no long word: the document asked
+     for it;
    - a block whose padding and borders alone are wider than the page;
    - an element moved past an edge by the document: a negative margin, a
      relative shift or a transform;
