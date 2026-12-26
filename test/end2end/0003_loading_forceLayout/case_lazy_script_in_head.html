@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8">
+  <title>Test page</title>
+  <!-- Case: the script of the library is in the head, without defer, so it
+  starts before the browser has read the rest of the HTML. A lazy image far
+  below the screen is not requested by the browser until the page is
+  scrolled to it. The library must still find the image and make it load
+  at once, so it waits until the HTML is read before it looks for images. -->
+  <!-- The timeout is long on purpose: the result must come from the loading
+  of the image, not from the timeout, which a slow machine could reach first. -->
+  <script data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <p>Lazy image with the script in the head.</p>
+  <!-- Keeps the image far below the screen. -->
+  <div style="height: 10000px;"></div>
+  <img data-testid="lazy_image" loading="lazy" src="test-img-sm.png" alt="">
+</body>
+
+</html>

@@ -103,3 +103,16 @@ class Test(BaseCase):
     #     self.helper.open_case(path_to_this_test_file_folder, 'contain_content')
     #     self.helper.assert_element(sanitize_style)
     #     self.helper.assert_style_contains_text(sanitize_style, 'textContent', 'contain: none !important')
+
+    def test_lazy_image_with_script_in_head(self):
+        # The script starts before the HTML is read, and the image comes
+        # later in the HTML. The library still makes it load at once, and
+        # waits for it: it is loaded, and it is not reported.
+        self.helper.open_case(path_to_this_test_file_folder, 'lazy_script_in_head')
+        self.helper.assert_element_attribute_equals(lazy_image, 'loading', 'eager')
+        loaded = self.execute_script(
+            "const img = document.querySelector('[data-testid=lazy_image]');"
+            " return img.complete && img.naturalWidth > 0;"
+        )
+        assert loaded, "The lazy image has not loaded"
+        self.helper.assert_element_attribute_absent_direct(lazy_image, 'html2pdf4doc-resource-status')

@@ -26,22 +26,19 @@ An image with `loading="lazy"` is not requested at all while it is below
 the screen. Left so, it would keep its empty box during the layout and get
 its picture only when the page is scrolled down to it, after the pages were
 counted, and the content would move past the ends of its pages. A printed
-document needs all its images at once. So when its script starts, the
-library makes every image load at once (`loading="eager"`), and takes the
-address of an image that a script library would load lazily from
-attributes such as `data-src` (`src/utils/forceLayoutParticipation.js`,
-tests in `0003_loading_forceLayout`).
+document needs all its images at once. So the library makes every image
+load at once (`loading="eager"`), and takes the address of an image that a
+script library would load lazily from attributes such as `data-src`
+(`src/utils/forceLayoutParticipation.js`, tests in
+`0003_loading_forceLayout`).
 
 The browser does not hold the load event of the window for an image that
 was switched to eager after the HTML was read, so the library waits for
 these images itself, like for any image (`decode()`).
 
-This runs at once when the work starts, before the library waits for the
-HTML to be read to its end. A script included with `defer`, as in the
-tests, starts after that, and so does a manual start (`init()`) called
-once the page is ready: both find every image. A script that starts its
-work in the head of the page, without `defer`, would find none. This is
-not handled yet.
+This runs after the whole HTML is read (DOMContentLoaded), so it finds
+every image also when the script of the library is in the head of the
+page without `defer` and starts before the rest of the HTML is read.
 
 ## The timeout is a last resort
 
@@ -83,9 +80,11 @@ page declares are loaded before the layout, not only those already in use
 when it did not come within the limit, or when a script of the page
 declares it later. The library watches for fonts that finish loading from
 the end of the waiting to the end of the validator, and reports each one
-as a problem of the layout. To lay out the page again in this case, the
-library would need a copy of the page taken before the layout; this is
-planned after its cost is measured. The watching is tested with a unit
+as a problem of the layout. Laying the page out again would need a copy
+of the page taken before the layout, and documents can be very large, so
+a copy on every run is too heavy: another way is to be found. At worst,
+the library refuses and asks the user to reload the page, and says why in
+plain words. The watching is tested with a unit
 test: a test in the browser could let the font go in the middle of the
 layout only by guessing the moment.
 A font that fails to load does not spoil the layout, because the text is
