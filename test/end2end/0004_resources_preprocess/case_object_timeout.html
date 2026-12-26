@@ -3,8 +3,12 @@
 <head>
   <meta charset="utf-8">
   <title>Resource preprocess: object timeout</title>
-  <!-- Case: missing object data should be marked as timeout -->
-  <script defer data-resource-timeout="200" src="../../../dist/bundle.js"></script>
+  <!-- Case: an OBJECT whose SVG picture is missing shows its fallback
+  content, so it is reported as an error. -->
+  <!-- The timeout is long on purpose: the result must come from the events
+  of the element and from its fallback content, not from the timeout, which
+  a slow machine could reach first. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
 </head>
 <body>
   <div html2pdf4doc>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: failed object without fallback</title>
+  <!-- Case: an OBJECT whose SVG picture is missing and which has no fallback
+  content. It fires no event after the layout moves it, so it is found by
+  its empty box (its width and height no longer apply) and reported as an
+  error at once. -->
+  <!-- The timeout is long on purpose: the result must come from the events
+  of the element and from its fallback content, not from the timeout, which
+  a slow machine could reach first. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Failed object without fallback case.</p>
+    <object data-testid="object_failed_empty" type="image/svg+xml" data="missing-object-empty.svg" width="200" height="100"></object>
+  </div>
+</body>
+</html>

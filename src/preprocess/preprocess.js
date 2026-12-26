@@ -1,3 +1,5 @@
+import ObjectsAndEmbeds from './objectsAndEmbeds.js';
+
 const RESOURCE_STATUS_ATTR = 'html2pdf4doc-resource-status';
 const RESOURCE_ISSUE_EVENT = 'html2pdf4doc:resource-issue';
 
@@ -8,6 +10,13 @@ export default class Preprocess {
     this._DOM = DOM;
     this._debugMode = config.debugMode;
     this._resourceIssues = [];
+    this._objectsAndEmbeds = new ObjectsAndEmbeds(DOM);
+  }
+
+  // Called right before the layout moves the content of the page, in the
+  // same task (see objectsAndEmbeds.js).
+  watch() {
+    this._objectsAndEmbeds.watch(this._getRootElement());
   }
 
   async run() {
@@ -15,12 +24,16 @@ export default class Preprocess {
     return this._resourceIssues;
   }
 
-  async _awaitResources() {
-    const timeoutMs = this._config.resourceTimeout ?? this._config.resourceTimeoutMs ?? 2000;
+  _getRootElement() {
     const rootSelector = this._config.initialRoot;
-    const rootElement = rootSelector
+    return rootSelector
       ? this._DOM.document.querySelector(rootSelector) || this._DOM.body
       : this._DOM.body;
+  }
+
+  async _awaitResources() {
+    const timeoutMs = this._config.resourceTimeout ?? this._config.resourceTimeoutMs ?? 2000;
+    const rootElement = this._getRootElement();
     const rootScope = rootElement ? [rootElement, ...rootElement.querySelectorAll('*')] : [];
 
     // Fonts affect text metrics; wait for them before measuring layout.
@@ -49,24 +62,37 @@ export default class Preprocess {
       return urls.map((url) => this._preloadUrl(url, element, timeoutMs));
     });
 
-    // Object/Embed: wait for load/error; treat "load without content" as error.
-    const objectPromises = [...rootElement.querySelectorAll('object, embed')].map((el) => {
-      const basePromise = new Promise((resolve) => {
-        el.addEventListener('load', () => {
-          // Object may dispatch "load" even if the content failed to load.
-          if (el.tagName === 'OBJECT' && !el.contentDocument) {
-            this._markResourceStatus(el, 'error');
-          }
-          resolve();
-        }, { once: true });
-        el.addEventListener('error', () => {
-          // Explicit error from the resource loader.
-          this._markResourceStatus(el, 'error');
-          resolve();
-        }, { once: true });
-      });
-      return withTimeout(basePromise, timeoutMs, () => this._markResourceStatus(el, 'timeout'));
-    });
+    // Object/Embed: their second loading, after the layout has moved them
+    // (see objectsAndEmbeds.js and watch).
+    const objectPromises = this._objectsAndEmbeds.settle(
+      timeoutMs,
+      withTimeout,
+      (element, status) => this._markResourceStatus(element, status),
+    );
+
+    // LEGACY(object-load-wait): the listeners were added here, after the
+    // layout had moved the elements and after the fonts were awaited. By then
+    // the second loading of a local resource was over, so every OBJECT and
+    // EMBED waited for the whole timeout and was reported as "timeout". The
+    // rule "load without contentDocument is an error" was also wrong for an
+    // OBJECT with an image and for a page of another origin.
+    // const objectPromises = [...rootElement.querySelectorAll('object, embed')].map((el) => {
+    //   const basePromise = new Promise((resolve) => {
+    //     el.addEventListener('load', () => {
+    //       // Object may dispatch "load" even if the content failed to load.
+    //       if (el.tagName === 'OBJECT' && !el.contentDocument) {
+    //         this._markResourceStatus(el, 'error');
+    //       }
+    //       resolve();
+    //     }, { once: true });
+    //     el.addEventListener('error', () => {
+    //       // Explicit error from the resource loader.
+    //       this._markResourceStatus(el, 'error');
+    //       resolve();
+    //     }, { once: true });
+    //   });
+    //   return withTimeout(basePromise, timeoutMs, () => this._markResourceStatus(el, 'timeout'));
+    // });
 
     await Promise.all([
       ...imagePromises,

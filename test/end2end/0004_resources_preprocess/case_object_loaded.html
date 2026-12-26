@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="">
+<head>
+  <meta charset="utf-8">
+  <title>Resource preprocess: loaded object and embed</title>
+  <!-- Case: an OBJECT and an EMBED with an SVG picture and without a set size.
+  The layout moves them, and they load their picture again. They are
+  measured after that second loading, with the size of the picture
+  (200 by 100 px, not the default 300 by 150 px), and they are not reported. -->
+  <!-- The timeout is long on purpose: the result must come from the events
+  of the element and from its fallback content, not from the timeout, which
+  a slow machine could reach first. -->
+  <script defer data-resource-timeout="60000" src="../../../dist/bundle.js"></script>
+</head>
+<body>
+  <div html2pdf4doc>
+    <p>Loaded object and embed case.</p>
+    <object data-testid="object_svg" type="image/svg+xml" data="object_picture.svg">Object fallback.</object>
+    <embed data-testid="embed_svg" type="image/svg+xml" src="object_picture.svg">
+  </div>
+</body>
+</html>

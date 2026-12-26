@@ -894,3 +894,10 @@ class Helper:
 
     def wait_for(self, element_xpath: str) -> None:
         self.test_case.wait_for_element(element_xpath, by=By.XPATH)
+
+    def wait_for_preview(self) -> None:
+        # The sheets of paper are drawn only after the resources of the page
+        # have been awaited. A test that checks that a resource is NOT
+        # reported waits for them, so that it does not look before the
+        # library has decided.
+        self.test_case.wait_for_element(_paper_, by=By.XPATH)

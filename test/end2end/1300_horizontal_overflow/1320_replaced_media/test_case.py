@@ -57,6 +57,14 @@ class Test(BaseCase):
         # Wide nested SVG.
         self._assert_fit_case('070_svg_nested', item_3)
 
+    def test_080(self):
+        # Wide object element.
+        self._assert_fit_case('080_object')
+
+    def test_090(self):
+        # Wide embed element.
+        self._assert_fit_case('090_embed')
+
     def test_100(self):
         # Wide iframe.
         self._assert_fit_case('100_iframe')

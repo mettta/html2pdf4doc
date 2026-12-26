@@ -21,6 +21,8 @@ from them later. They are of two kinds:
   These notes are in [developer/](developer/). Start with
   [developer/LAYOUT.md](developer/LAYOUT.md), an overview of the layout
   from the code, which also says which older notes are outdated.
+  How the library waits for images, fonts and the content of OBJECT and
+  EMBED before the layout: [developer/RESOURCES.md](developer/RESOURCES.md).
 
 A product note may refer to a code note for the details of how a rule is
 implemented, and the other way round.
