@@ -312,7 +312,162 @@ export default class Pages {
     }
   }
 
+  // * The forced page breaks are found in two passes: one that only reads
+  // * the page and plans where the breaks go (_planForcedPageBreaks), and one
+  // * that only inserts them (_insertForcedPageBreaks). A check after each
+  // * insert reads the styles, and for the start of the content the heights,
+  // * of the elements around; a read right after a change makes the browser
+  // * work out the styles and the layout of the whole document again. With a
+  // * check and an insert for every break, a document with many breaks took
+  // * a time that grew as the square of their number. In two passes the
+  // * browser does that work once.
   _prepareForcedPageBreakElements({ beforeSelectors, afterSelectors, forcedSelectors }) {
+    // ** Must be called after _prepareNoHangingElements()
+
+    const pageStarters = beforeSelectors.length
+                       ? this._node.resolveConfigSelectorConstraints(beforeSelectors, this._contentFlow, 'pageStarters')
+                       : [];
+    const pageEnders = afterSelectors.length
+                     ? this._node.resolveConfigSelectorConstraints(afterSelectors, this._contentFlow, 'pageEnders')
+                     : [];
+    // there's at least one element:
+    const forcedPageStarters = this._node.resolveConfigSelectorConstraints(forcedSelectors, this._contentFlow, 'forcedPageStarters');
+
+    // ** If the element is the FIRST child of nested FIRST children of a content flow,
+    // ** we do not process it further for page breaks.
+    // ** This ensures that page breaks are only made where they have not already been made for other reasons.
+    // *** And consider that the first element is actually a service element ContentFlowStart.
+    // ** The matches are grouped by selector, not in document order,
+    // ** and nested matches can share the same first-child parent.
+    // ** So check every element, not only the first one in the list.
+    for (let i = pageStarters.length - 1; i >= 0; i -= 1) {
+      if (this._startsContent(pageStarters[i])) {
+        pageStarters.splice(i, 1);
+      }
+    }
+    // ** If the element is the LAST child of nested LAST children of a content flow,
+    // ** we do not process it further for page breaks.
+    // ** This ensures that page breaks are only made where they have not already been made for other reasons.
+    // *** And consider that the last element is actually a service element ContentFlowEnd.
+    // ** As for the starters, the matches are grouped by selector, so the
+    // ** element that ends the content may be anywhere in the list.
+    // ** So check every element, not only the last one in the list.
+    for (let i = pageEnders.length - 1; i >= 0; i -= 1) {
+      if (this._endsContent(pageEnders[i])) {
+        pageEnders.splice(i, 1);
+      }
+    }
+    // LEGACY(page-break-edges): only the last match in the list was checked.
+    // if (pageEnders.length) {
+    //   const inspectedElement = pageEnders.at(-1);
+    //   if (this._endsContent(inspectedElement)) {
+    //     pageEnders.pop()
+    //   };
+    // }
+
+    const plan = this._planForcedPageBreaks({ pageStarters, forcedPageStarters, pageEnders });
+    this._insertForcedPageBreaks(plan);
+  }
+
+  // * Decides where the forced page breaks go, without changing the page.
+  // * The checks see the planned breaks as if they were inserted already, in
+  // * the order the breaks were inserted before (see
+  // * LEGACY(forced-breaks-one-pass)): first the "before" selectors, then the
+  // * forced ones, then the "after" ones. A planned break before an element
+  // * stands right before it, and one after an element right after it.
+  // * Returns the elements that get a break before them and after them,
+  // * each in the order they were planned.
+  _planForcedPageBreaks({ pageStarters, forcedPageStarters, pageEnders }) {
+    const before = new Set();
+    const after = new Set();
+
+    // * Whether a break stands right before the element: the elements that
+    // * do not take part in the flow (SCRIPT, TEMPLATE, display:none, ...)
+    // * do not count (see _hasForcedPageBreakBefore).
+    const hasBreakBefore = (element) => {
+      if (before.has(element)) return true;
+      let left = this._DOM.getLeftNeighbor(element);
+      while (left && this._node.shouldSkipFlowElement(left, { context: '_planForcedPageBreaks' })) {
+        if (before.has(left)) return true;
+        left = this._DOM.getLeftNeighbor(left);
+      }
+      return this._node.isForcedPageBreak(left);
+    };
+
+    // * Whether a break stands right after the element, the same way (see
+    // * getFlowRightNeighbor).
+    const hasBreakAfter = (element) => {
+      if (after.has(element)) return true;
+      let right = this._DOM.getRightNeighbor(element);
+      while (right) {
+        if (before.has(right)) return true;
+        if (!this._node.shouldSkipFlowElement(right, { context: '_planForcedPageBreaks' })) break;
+        if (after.has(right)) return true;
+        right = this._DOM.getRightNeighbor(right);
+      }
+      return this._node.isForcedPageBreak(right);
+    };
+
+    pageStarters.forEach(element => {
+      const candidate = this._node.findBetterForcedPageStarter(element, this._contentFlow);
+      this.strictAssert(candidate, 'findBetterForcedPageStarter should return an element. Returns:', candidate);
+      // * A break inside a row of a table or a grid is not followed. The
+      // * candidate climbs out of the row when the element starts it: then the
+      // * break goes before the table or the grid.
+      if (this._isPageBreakInRow(candidate, element)) return;
+      // * Nested matches climb to the same candidate: plan only one break.
+      if (hasBreakBefore(candidate)) return;
+      before.add(candidate);
+      this._debug._ && console.log('📄⤵️ pageStarters • break planned before', {candidate, element});
+    });
+
+    forcedPageStarters.forEach(element => {
+      // ** A forced page break element inserted by hand into the code is left
+      // ** as it is.
+      if (this._node.isForcedPageBreak(element)) return;
+      const candidate = this._node.findBetterForcedPageStarter(element, this._contentFlow);
+      this.strictAssert(candidate, 'findBetterForcedPageStarter should return an element. Returns:', candidate);
+      // * A break inside a row of a table or a grid is not followed.
+      if (this._isPageBreakInRow(candidate, element)) return;
+      // * A selector match at the start of the content is dropped, as for
+      // * the "before" selectors: a break there would leave the first page
+      // * empty. A selector says where chapters start, and the first one
+      // * starts the document anyway. A planned break before it counts, as
+      // * an inserted one would.
+      const firstChildParent = this._node.findFirstChildParent(element, this._contentFlow) || element;
+      if (this._node.isAfterContentFlowStart(firstChildParent, { breaksBefore: before })) return;
+      // * A "before" selector may already have planned a break here.
+      if (hasBreakBefore(candidate)) return;
+      before.add(candidate);
+      this._debug._ && console.log('📄⤵️⤵️ forcedPageStarters • break planned before', {candidate, element});
+    });
+
+    pageEnders.forEach(element => {
+      const matched = element;
+      const place = this._node.findLastChildParent(element, this._contentFlow) || element;
+      // * A break inside a row of a table or a grid is not followed.
+      if (this._isPageBreakInRow(place, matched)) return;
+      // * If there are AFTER and BEFORE breaks - plan only one.
+      // * Non-flow elements between them do not count.
+      if (hasBreakAfter(place)) return;
+      after.add(place);
+      this._debug._ && console.log('📄⤴️ pageEnders • break planned after', {element: place});
+    });
+
+    return { before: [...before], after: [...after] };
+  }
+
+  // * Inserts the planned breaks (see _planForcedPageBreaks). Only writes.
+  _insertForcedPageBreaks({ before, after }) {
+    before.forEach(element => this._DOM.insertBefore(element, this._node.createForcedPageBreak()));
+    after.forEach(element => this._DOM.insertAfter(element, this._node.createForcedPageBreak()));
+  }
+
+  // LEGACY(forced-breaks-one-pass): each break was checked and inserted in
+  // one pass, so every check after an insert made the browser work out the
+  // styles and the layout of the document again (see
+  // _prepareForcedPageBreakElements). Not called; kept for reference.
+  _prepareForcedPageBreakElementsInOnePass({ beforeSelectors, afterSelectors, forcedSelectors }) {
     // ** Must be called after _prepareNoHangingElements()
 
     const pageStarters = beforeSelectors.length
@@ -445,6 +600,9 @@ export default class Pages {
     return this._node.isBeforeContentFlowEnd(lastChildParent);
   }
 
+  // LEGACY(forced-breaks-one-pass): used only by
+  // _prepareForcedPageBreakElementsInOnePass; the plan checks the same way
+  // in hasBreakBefore of _planForcedPageBreaks.
   _hasForcedPageBreakBefore(element) {
     // * Non-flow elements (SCRIPT, TEMPLATE, display:none, ...) do not count.
     let left = this._DOM.getLeftNeighbor(element);

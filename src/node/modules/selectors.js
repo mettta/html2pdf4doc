@@ -144,8 +144,15 @@ export function isContentFlowStart(element) {
 
 /**
  * @this {Node}
+ * @param {Element} element
+ * @param {Object} [options]
+ * @param {Set<Element>} [options.breaksBefore] - the elements that get a
+ *   forced page break before them, planned but not inserted yet (see
+ *   _planForcedPageBreaks in pages.js). Such a break stands between the
+ *   element and the start, as an inserted one would.
  */
-export function isAfterContentFlowStart(element) {
+export function isAfterContentFlowStart(element, { breaksBefore } = {}) {
+  if (breaksBefore?.has(element)) return false;
   let elementBeforeInspected = this._DOM.getLeftNeighbor(element);
   while (
     elementBeforeInspected
@@ -154,6 +161,7 @@ export function isAfterContentFlowStart(element) {
       || isZeroHeightContent.call(this, elementBeforeInspected)
     )
   ) {
+    if (breaksBefore?.has(elementBeforeInspected)) return false;
     elementBeforeInspected = this._DOM.getLeftNeighbor(elementBeforeInspected);
   }
   return this.isSelectorMatching(elementBeforeInspected, this._selector.contentFlowStart)
