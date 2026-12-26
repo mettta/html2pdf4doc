@@ -208,6 +208,15 @@
     </ol>
   </section>
   <section>
+    <h2>Content wider than the page</h2>
+    <p class="demo-intro">Content that goes past the right edge of the printed area is cut there in print, and Chrome then prints every page of the document smaller. Before the layout, the library finds such content and makes it fit where the document allows it: a media element is made no wider than its parent, a long word such as a URL may break, and a block with its own width is narrowed so that its text wraps. What stays wider than the page is reported in the status panel. See "Content wider than the page" in docs/developer/LAYOUT.md.</p>
+    <ol>
+      <li><a href="wide/all_cases.html">Wide tables, grids and blocks, one case on each page</a>
+        <span class="demo-essence">23 cases of content wider than the page, each on a page of its own, with its title and what is expected.</span>
+        <span class="demo-short">Expected: Each case says on its page what is expected; what stays wide is listed in the status panel.</span></li>
+    </ol>
+  </section>
+  <section>
     <h2>Reports</h2>
     <p class="demo-intro">While the library works, a panel at the bottom right of the window shows its progress; at the end it shows the number of pages and the time, and the issues, if there were any. An issue is a result worse than planned. The panel shows the issues by their groups, from the problems on the pages, in red, to the notes about the layout, in gray, and a link leads to each page. The issues are also sent as the html2pdf4doc:layout-issue event, and written to the browser console once at the end. The panel is never printed. A page can show the panel inside one of its elements and style it. See "Status panel" and "Reporting issues" in the README.</p>
     <ol>

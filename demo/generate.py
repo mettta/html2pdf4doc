@@ -1166,6 +1166,173 @@ case('no_signposts', 'Table without signposts',
             'test/end2end/2000_splitters/2100_table_base'])
 
 # * ------------------------------------------------------------------
+section('wide', 'Content wider than the page', """Content that goes past the
+right edge of the printed area is cut there in print, and Chrome then prints
+every page of the document smaller. Before the layout, the library finds
+such content and makes it fit where the document allows it: a media element
+is made no wider than its parent, a long word such as a URL may break, and a
+block with its own width is narrowed so that its text wraps. What stays
+wider than the page is reported in the status panel. See "Content wider
+than the page" in docs/developer/LAYOUT.md.""")
+
+WIDE_WORD = 'Supercalifragilisticexpialidocious' * 3
+WIDE_LINE = 'for (let index = 0; index < items.length; index++) { process(items[index], options); }'
+WIDE_NOWRAP = '<span style="white-space: nowrap">' + 'a long line of text that does not wrap ' * 3 + '</span>'
+WIDE_STYLE = ('  <style>\n'
+              '    .demo-stage table {\n      border-collapse: collapse;\n    }\n\n'
+              '    .demo-stage td,\n    .demo-stage th {\n      border: 1px solid #889;\n      padding: 2px 4px;\n'
+              '      font-size: 12px;\n      line-height: 16px;\n      vertical-align: top;\n    }\n\n'
+              '    .demo-stage th {\n      background: #dde;\n    }\n\n'
+              '    .demo-wide-grid {\n      display: grid;\n    }\n\n'
+              '    .demo-wide-grid > div {\n      box-shadow: inset 0 0 0 1px #889;\n      padding: 2px 4px;\n'
+              '      font-size: 12px;\n      line-height: 16px;\n    }\n\n'
+              '    .demo-wide-scroll {\n      overflow-x: auto;\n    }\n'
+              '  </style>\n')
+
+
+def wide_table(cols=3, cell=None, attrs='', rows=3):
+    cell = cell or (lambda r, c: f'r{r} c{c}')
+    head = ''.join(f'<th>Head {c}</th>' for c in range(1, cols + 1))
+    body = ''.join('<tr>' + ''.join(f'<td>{cell(r, c)}</td>' for c in range(1, cols + 1)) + '</tr>'
+                   for r in range(1, rows + 1))
+    return f'<table{attrs}><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+
+
+def wide_grid(columns='repeat(3, 1fr)', n=3, cell=None, style='', rows=3):
+    cell = cell or (lambda r, c: f'r{r} c{c}')
+    items = ''.join(f'<div>Head {c}</div>' for c in range(1, n + 1))
+    items += ''.join(f'<div>{cell(r, c)}</div>' for r in range(1, rows + 1) for c in range(1, n + 1))
+    return f'<div class="demo-wide-grid" style="grid-template-columns: {columns}; {style}">{items}</div>'
+
+
+def numbers(r, c):
+    return f'{r * 1000 + c * 37}0'
+
+
+def at(row, col, content):
+    return lambda r, c: content if (r, c) == (row, col) else f'r{r} c{c}'
+
+
+WIDE_CASES = [
+    ('Table: many columns of numbers',
+     'A table of 14 columns of numbers, which do not break: the smallest width of the table is more than the page. '
+     'Expected now: it stays wider than the page and is reported. It waits for the reduction of the whole table, a later step.',
+     wide_table(14, numbers)),
+    ('Table: a long word in a cell',
+     'One cell holds a word of about 100 letters without spaces, which made its column as wide as the word. '
+     'Expected: the word may break anywhere, and the table fits the page.',
+     wide_table(3, at(2, 2, WIDE_WORD))),
+    ('Table: a long URL in a cell',
+     'One cell holds a long URL as a link. '
+     'Expected: the browser breaks it at its slashes and hyphens; the table fits the page without help.',
+     wide_table(3, at(2, 3, '<a href="https://example.com/a/very/long/path/without/any/spaces/segment-segment-segment-end.html">'
+                            'https://example.com/a/very/long/path/without/any/spaces/segment-segment-segment-end.html</a>'))),
+    ('Table: an image 900px wide in a cell',
+     'One cell holds an image wider than the page, which made its column as wide as the image. '
+     'Expected: the image is made no wider than its cell before the layout, and the table fits the page.',
+     wide_table(3, at(2, 2, img(900, 300, cls='', src=STAR_WIDE)))),
+    ('Table: min-width: 800px',
+     'The table has a minimum width wider than the page. A table is not narrowed. '
+     'Expected now: it stays wider than the page and is reported.',
+     wide_table(3, attrs=' style="min-width: 800px"')),
+    ('Table: width: 160%',
+     'The table is set wider than its parent. '
+     'Expected now: it stays wider than the page and is reported.',
+     wide_table(3, attrs=' style="width: 160%"')),
+    ('Table: table-layout: fixed; width: 800px',
+     'A table with fixed layout and a set width of 800px. '
+     'Expected now: it stays wider than the page and is reported.',
+     wide_table(4, attrs=' style="table-layout: fixed; width: 800px"')),
+    ('Table: text that must not wrap',
+     'The cells of the second column hold text with white-space: nowrap, longer than the page. The words are short, so there is nothing to break: the document asks not to wrap this text. '
+     'Expected: it stays wider than the page and is reported.',
+     wide_table(3, lambda r, c: WIDE_NOWRAP if c == 2 else f'r{r} c{c}')),
+    ('Table: a PRE with a long line in a cell',
+     'One cell holds a PRE with a line of code longer than the page. A PRE keeps its lines. '
+     'Expected now: it stays wider than the page and is reported.',
+     wide_table(3, at(2, 2, f'<pre style="margin: 0">{WIDE_LINE}</pre>'))),
+    ('Table: a wide table in a wrapper that scrolls',
+     'A common pattern for wide tables on the screen: the table scrolls in a wrapper with overflow-x: auto. Paper cannot be scrolled. '
+     'Expected now: the table stays wider than the page and is reported.',
+     f'<div class="demo-wide-scroll">{wide_table(14, numbers)}</div>'),
+    ('Table: a table of numbers inside a cell',
+     'A table of the width of the page; one cell holds a table of 10 columns of numbers. '
+     'Expected: the browser squeezes both tables into the page; nothing to do.',
+     wide_table(2, at(2, 2, wide_table(10, numbers, rows=2)), attrs=' style="width: 100%"')),
+    ('Table: fixed layout of the width of the page, with a long word',
+     'With table-layout: fixed the table keeps the width of the page, and the long word went out of its cell. '
+     'Expected: the word may break anywhere, and it stays in its cell.',
+     wide_table(3, at(2, 2, WIDE_WORD), attrs=' style="table-layout: fixed; width: 100%"')),
+    ('Grid: 10 columns of 100px',
+     'grid-template-columns: repeat(10, 100px): the grid is 1000px wide. '
+     'Expected now: it stays wider than the page and is reported. It waits for the reduction of the whole grid.',
+     wide_grid('repeat(10, 100px)', 10)),
+    ('Grid: 1fr columns and a long word',
+     'A 1fr column cannot be narrower than its content, so the long word made the grid wider than the page. '
+     'Expected: the word may break anywhere, and the grid fits the page.',
+     wide_grid(cell=at(2, 2, WIDE_WORD))),
+    ('Grid: an image 900px wide in a cell',
+     'One item holds an image wider than the page. '
+     'Expected: the image is made no wider than its item before the layout, and the grid fits the page.',
+     wide_grid(cell=at(2, 2, img(900, 300, cls='', src=STAR_WIDE)))),
+    ('Grid: min-width: 800px',
+     'The grid has a minimum width wider than the page. A grid is not narrowed: its columns would not follow. '
+     'Expected now: it stays wider than the page and is reported.',
+     wide_grid(style='min-width: 800px')),
+    ('Grid: text that must not wrap',
+     'The items of the second column hold text with white-space: nowrap. '
+     'Expected: it stays wider than the page and is reported.',
+     wide_grid(cell=lambda r, c: WIDE_NOWRAP if c == 2 else f'r{r} c{c}')),
+    ('Grid: a wide grid in a wrapper that scrolls',
+     'A grid of 10 columns of 100px in a wrapper with overflow-x: auto. '
+     'Expected now: the grid stays wider than the page and is reported.',
+     f'<div class="demo-wide-scroll">{wide_grid("repeat(10, 100px)", 10)}</div>'),
+    ('Grid: columns that may shrink, with a long word',
+     'grid-template-columns: repeat(3, minmax(0, 1fr)): the grid keeps the width of the page, and the long word went out of its item. '
+     'Expected: the word may break anywhere, and it stays in its item.',
+     wide_grid('repeat(3, minmax(0, 1fr))', cell=at(2, 2, WIDE_WORD))),
+    ('An image 900px wide',
+     'An image wider than the page, on its own. '
+     'Expected: it is reduced to the width of the page, in the layout too, so the other pages are not printed smaller.',
+     img(900, 300, src=STAR_WIDE)),
+    ('A block of text with min-width: 800px',
+     'A block of text whose minimum width is wider than the page. '
+     'Expected: the block is narrowed to the width of the page, and its text wraps in it; nothing is reduced.',
+     '<div style="min-width: 800px; background: #eef">' + 'Some text in a wide block. ' * 30 + '</div>'),
+    ('A long word in a paragraph',
+     'A paragraph with a word of about 100 letters. '
+     'Expected: the word may break anywhere, and the paragraph fits the page.',
+     f'<p>Before the word {WIDE_WORD} after the word.</p>'),
+    ('A PRE with long lines',
+     'A PRE whose lines are longer than the page. A PRE keeps its lines. '
+     'Expected now: it stays wider than the page and is reported. It waits for the reduction of the whole block.',
+     f'<pre>{WIDE_LINE}\n{WIDE_LINE}</pre>'),
+]
+
+
+def wide_cases():
+    return ''.join(f'    <h2 class="demo-wide-case">{n}. {html.escape(title)}</h2>\n'
+                   f'    <p>{html.escape(text)}</p>\n'
+                   f'    {content}\n'
+                   for n, (title, text, content) in enumerate(WIDE_CASES, 1))
+
+
+case('all_cases', 'Wide tables, grids and blocks, one case on each page',
+     f'{len(WIDE_CASES)} cases of content wider than the page, each on a page of its own, with its title and what is expected.',
+     'Each case says on its page what is expected; what stays wide is listed in the status panel.',
+     ['Each case starts a new page, with its title and a description of '
+      'what is expected for it now. Turn on the source HTML to compare: the '
+      'source of a wide case goes past the right edge of the printed area.',
+      'The cases that stay wider than the page are listed in the status '
+      'panel at the end, each with a link to its page. They wait for the '
+      'last step, the reduction of the whole element. Until then, they also '
+      'make Chrome print this whole document smaller, every page of it.'],
+     wide_cases(),
+     style=WIDE_STYLE,
+     config="\n    data-page-break-before-selectors='.demo-wide-case'",
+     tests=['test/end2end/1300_horizontal_overflow'])
+
+# * ------------------------------------------------------------------
 section('reports', 'Reports', """While the library works, a panel at the
 bottom right of the window shows its progress; at the end it shows the
 number of pages and the time, and the issues, if there were any. An issue is
