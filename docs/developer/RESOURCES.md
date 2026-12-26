@@ -26,22 +26,19 @@ An image with `loading="lazy"` is not requested at all while it is below
 the screen. Left so, it would keep its empty box during the layout and get
 its picture only when the page is scrolled down to it, after the pages were
 counted, and the content would move past the ends of its pages. A printed
-document needs all its images at once. So when its script starts, the
-library makes every image load at once (`loading="eager"`), and takes the
-address of an image that a script library would load lazily from
-attributes such as `data-src` (`src/utils/forceLayoutParticipation.js`,
-tests in `0003_loading_forceLayout`).
+document needs all its images at once. So the library makes every image
+load at once (`loading="eager"`), and takes the address of an image that a
+script library would load lazily from attributes such as `data-src`
+(`src/utils/forceLayoutParticipation.js`, tests in
+`0003_loading_forceLayout`).
 
 The browser does not hold the load event of the window for an image that
 was switched to eager after the HTML was read, so the library waits for
 these images itself, like for any image (`decode()`).
 
-This runs at once when the work starts, before the library waits for the
-HTML to be read to its end. A script included with `defer`, as in the
-tests, starts after that, and so does a manual start (`init()`) called
-once the page is ready: both find every image. A script that starts its
-work in the head of the page, without `defer`, would find none. This is
-not handled yet.
+This runs after the whole HTML is read (DOMContentLoaded), so it finds
+every image also when the script of the library is in the head of the
+page without `defer` and starts before the rest of the HTML is read.
 
 ## The timeout is a last resort
 

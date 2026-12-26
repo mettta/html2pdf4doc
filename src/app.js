@@ -69,7 +69,9 @@ export default class App {
     // * page before the context exists.
     const stageTimes = new StageTimes();
 
-    forceLayoutParticipation();
+    // LEGACY(lazy-early): called here, before the HTML was read to its end, so
+    // a script that starts in the head of the page found no images.
+    // forceLayoutParticipation();
 
     this.debugMode && console.log('🏁 document.readyState:', document.readyState)
 
@@ -93,6 +95,15 @@ export default class App {
     }
     this.debugMode && console.timeEnd("⏱️ await DOMContentLoaded time");
     stageTimes.end('waitForDocument');
+
+    // * Lazy images load at once, and a page without the library's styles
+    // * does not skip the layout of hidden parts (see
+    // * forceLayoutParticipation). This needs the whole HTML read: a script
+    // * that starts in the head of the page would find no images before.
+    // * The browser does not hold the load event of the window for an image
+    // * switched here, so the library waits for it with the other resources
+    // * (see preprocess.js).
+    forceLayoutParticipation();
 
     this.debugMode && console.time("⏱️ create Preloader time");
     const preloader = new Preloader(this.params);

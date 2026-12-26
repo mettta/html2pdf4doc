@@ -6,9 +6,17 @@
  * - Ensure all layout-relevant resources are allowed to load eagerly.
  * - Prevent CSS optimizations that skip layout/paint outside the viewport.
  *
- * Must be called:
- * - After DOM is fully built (DOM available),
- * - BEFORE the browser makes lazy / layout-skipping decisions.
+ * Must be called after the whole HTML is read (DOMContentLoaded): before
+ * that, the images later in the HTML are not in the document yet. By then
+ * the browser has decided not to load a lazy image below the screen, but
+ * an image switched to eager starts to load at once. The browser does not
+ * hold the load event of the window for it, so the library waits for it
+ * with the other resources (see preprocess.js).
+ *
+ * LEGACY(lazy-early): "Must be called: after DOM is fully built (DOM
+ * available), BEFORE the browser makes lazy / layout-skipping decisions."
+ * It was called at the very start of the work, before the HTML was read to
+ * its end.
  */
 export function forceLayoutParticipation({
   kickReload = false,
