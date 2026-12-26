@@ -120,6 +120,20 @@ export function wrapReducedElement(element, { scale, height }) {
   scaler.style.verticalAlign = 'top';
   scaler.style.width = '100%';
   scaler.style.height = height + 'px';
+  // * The transform reduces the element only in the drawing: in the layout
+  // * it keeps its full width, which goes past the wrapper. When it goes
+  // * past the printed area, the layout of the content is wider than the
+  // * page, and Chrome prints every page of the document smaller. The
+  // * wrapper clips that width of the layout. Nothing drawn is lost: the
+  // * element is reduced to fit the wrapper (see _fitWideAtomicElements in
+  // * pages.js), and only the width is clipped, so a part of the element
+  // * that goes below the reduced height is still drawn.
+  // TODO(zoom-reduction): with CSS zoom, an element is reduced in the
+  // layout too, and needs neither a wrapper nor this clip. Decide when the
+  // research on zoom is done (#233): its measurements, offsetHeight and the
+  // others, give the size before the reduction. Then change this code to
+  // zoom, or say here why the wrapper stays.
+  scaler.style.overflowX = 'clip';
 
   this._DOM.wrap(element, scaler);
   this.keepSpaceAboveReducedElement(element, scaler, topBefore);

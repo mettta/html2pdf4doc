@@ -40,3 +40,19 @@ class Test(BaseCase):
         # A wide block that starts to the right of the edge of the page: it
         # gets the room from its own left edge.
         self._assert_fit_case('100_indented_block')
+
+    def test_030(self):
+        # Max-content sized element.
+        self._assert_fit_case('030_max_content')
+
+    def test_040(self):
+        # Fit-content sized element.
+        self._assert_fit_case('040_fit_content')
+
+    def test_050(self):
+        # Wide inline-block.
+        self._assert_fit_case('050_inline_block')
+
+    def test_060(self):
+        # Block with large intrinsic width.
+        self._assert_fit_case('060_intrinsic_block')

@@ -844,8 +844,14 @@ export default class Pages {
         const { target } = this._node.getReducedPart(element);
         const width = this._DOM.getElementBCR(target).width;
         if (!(width > limit)) return;
+        // * The element is reduced to the room its wrapper gets: the wrapper
+        // * is as wide as the content of the parent (see wrapReducedElement),
+        // * which may be narrower than the page, and it clips the layout at
+        // * its width. An inline parent has no width of its own: then the
+        // * room is the page.
+        const room = Math.min(this._referenceWidth, this._node.getContentWidth(this._DOM.getParentNode(target)) || Infinity);
         const height = this._DOM.getElementOffsetHeight(target);
-        this._node.fitElementWithinHeight(target, Math.trunc(height * this._referenceWidth / width));
+        this._node.fitElementWithinHeight(target, Math.trunc(height * room / width));
         fitted.push(element);
       });
     this._debug._ && fitted.length && console.log('fitted to the width of a page', fitted);

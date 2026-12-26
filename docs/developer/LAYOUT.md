@@ -593,6 +593,16 @@ once for an element:
    not changed: its column could become much narrower than it. An SVG
    without a viewBox does not scale its drawing to a new size, it would be
    cut, so it is left for the later steps.
+   Another atomic element wider than the page, such as an inline-block or a
+   button, is still reduced after the layout with a transform
+   (`_fitWideAtomicElements`), to the room of its wrapper: the content of
+   its parent, but no wider than the page. The wrapper clips the full width
+   the element keeps in the layout (`overflow-x: clip` in
+   `wrapReducedElement`), so the layout of the content stays inside the
+   printed area. With CSS zoom the element would be reduced in the layout
+   too, without a wrapper, but the measurements of the main flow
+   (`offsetHeight` and the others) give the size before a zoom; this waits
+   for the research on zoom (#233, `TODO(zoom-reduction)`).
 2. Long words. In each wide element, a word of at least `longTokenLength`
    characters without spaces (24 by default, the option
    `data-long-token-length`), such as a URL or a hash, is wrapped in its own

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-forced-debug-mode="true"
+    data-mask="false"
+    data-print-height='600px'
+    data-print-width='600px'
+    data-forced-page-break-selectors=""
+    data-page-break-after-selectors=""
+    data-page-break-before-selectors=".html2pdf4doc-break-before"
+    data-no-break-selectors=".html2pdf4doc-no-break"
+    data-no-hanging-selectors=".html2pdf4doc-no-hanging"
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+A block with width: max-content and a padding, around an inline-block
+900px wide. The block is narrowed to the room. The inline-block is laid
+out as one piece, and it is reduced to the room of its wrapper with a
+transform; the wrapper clips the full width the inline-block keeps in the
+layout. Expected: nothing goes past the right edge, and the layout of the
+content flow is not wider than the printed area, so Chrome does not print
+the page smaller.
+-->
+
+<body>
+  <p>The gist of this case is as follows: a flow element sized to max-content is wider than the printable width.</p>
+  <div data-testid="target" style="width: max-content; background: #d8e8ff; padding: 16px;">
+    <span data-testid="item-1" style="display: inline-block; width: 900px;">Max-content child.</span>
+  </div>
+</body>
+
+</html>
