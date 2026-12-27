@@ -36,10 +36,10 @@
 A document of one page with a bottom margin of 0. A block that ends at the
 bottom of the body of the page is moved down by 1px with position:
 relative. The layout places the box of the block, which fits, and does not
-see the shift. Expected: the shift is reported (contentDrawnPastPage). In
-print, the sheet has no bottom margin to take the 1px in, and the printer
-adds a page: the test holds this until a way to place such content is
-found.
+see the shift. The sheet has no bottom margin to take the 1px in, so the
+printer would add a page. Expected: what goes past the body is cut at the
+bottom of the body and reported (contentDrawnPastPage), and one page is
+printed.
 -->
 
 <body>

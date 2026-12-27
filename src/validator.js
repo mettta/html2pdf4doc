@@ -142,9 +142,9 @@ export default class Validator {
     const tolerance = 0.1;
     const bottomMargin = (parseFloat(this._config.printBottomMargin) || 0) + tolerance;
     const fitsABody = (top, bottom) => bodies.some(body => top >= body.top - tolerance && bottom <= body.bottom + bottomMargin);
-    // * The page of a drawn box: the page whose body holds its top, or the
+    // * The page of a drawn band: the page whose body holds its top, or the
     // * last page whose body starts above it.
-    const pageOf = top => (bodies.filter(body => body.top - tolerance <= top).at(-1) || bodies[0]).page;
+    const bodyOf = top => bodies.filter(body => body.top - tolerance <= top).at(-1) || bodies[0];
 
     // * The wrapper of an element reduced with a transform holds the reduced
     // * height, but the browser counts the size of the element before the
@@ -174,16 +174,22 @@ export default class Validator {
       const top = drawn.top - rootTop;
       const bottom = drawn.bottom - rootTop;
       if (fitsABody(top, bottom)) continue;
-      found.push({ element, page: pageOf(top) });
+      found.push({ element, drawn, body: bodyOf(top) });
     }
     // * Content that goes past an element goes past the elements around it
     // * too. The issue is about the element that draws it: the innermost one.
     const causes = found.filter(item => !found.some(other => other !== item && item.element.contains(other.element)));
-    causes.forEach(({ element, page }) => layoutIssues.report({
+    // * What goes past the body is cut at the bottom of the body, so that
+    // * nothing is left for the printer to print on a new sheet. The bottom
+    // * margin of the sheet stays a safety for what is not found here.
+    const cut = this._cutAtBottomOfBodies(causes, rootTop);
+    causes.forEach(({ element, body }) => layoutIssues.report({
       kind: LAYOUT_ISSUE.contentDrawnPastPage,
-      message: 'Unplanned blank page: content drawn outside its element goes past the bottom of the page.',
+      message: cut.has(element)
+        ? 'Content cut at the bottom of the page: content drawn outside its element went past the page.'
+        : 'Unplanned blank page: content drawn outside its element goes past the bottom of the page.',
       element,
-      page,
+      page: body.page,
     }));
     // * Something drawn below the body of the last page that no element
     // * above explains, such as content that the styles above do not show.
@@ -192,7 +198,7 @@ export default class Validator {
     const lastPage = bodies.at(-1).page;
     const flowDrawnBottom = this._getScrollBottom(flow) - rootTop;
     if (flowDrawnBottom > Math.max(bodies.at(-1).bottom + bottomMargin, reducedBottomIn(flow) - rootTop + tolerance)
-      && !causes.some(cause => cause.page === lastPage)) {
+      && !causes.some(cause => cause.body.page === lastPage)) {
       layoutIssues.report({
         kind: LAYOUT_ISSUE.contentDrawnPastPage,
         message: 'Unplanned blank page: content drawn outside its element goes past the bottom of the page.',
@@ -234,18 +240,64 @@ export default class Validator {
       && element.scrollHeight > element.clientHeight + 1) {
       const scrollBottom = this._getScrollBottom(element);
       if (scrollBottom > Math.max(box.bottom, reducedBottomIn(element)) + 0.1) {
-        return { top: box.bottom, bottom: scrollBottom };
+        return { top: box.bottom, bottom: scrollBottom, kind: 'content', box };
       }
     }
     if (style.position === 'relative') {
       const shift = (parseFloat(style.top) || 0) || -(parseFloat(style.bottom) || 0);
-      if (shift > 0) return { top: box.bottom - shift, bottom: box.bottom };
-      if (shift < 0) return { top: box.top, bottom: box.top - shift };
+      if (shift > 0) return { top: box.bottom - shift, bottom: box.bottom, kind: 'shift', box };
+      if (shift < 0) return { top: box.top, bottom: box.top - shift, kind: 'shift', box };
     }
     if (style.transform !== 'none' && !element.querySelector(this._selector.pageDivider)) {
-      return { top: box.top, bottom: box.bottom };
+      return { top: box.top, bottom: box.bottom, kind: 'shift', box };
     }
     return null;
+  }
+
+  // * Cuts what each element draws past the bottom of the body of its page,
+  // * and returns the set of the elements that were cut.
+  // * The cut is overflow-y: clip, with overflow-clip-margin from the border
+  // * box down to the bottom of the body: what is drawn above that line
+  // * stays as the author made it, such as a picture that lies over the text
+  // * after it, and only what goes past the body is not drawn. clip, unlike
+  // * hidden, does not start a new formatting context, so the margins around
+  // * do not change, and it clips only the axis it is set for.
+  // * - Content past the height of an element is cut by the element itself.
+  // * - An element moved by position: relative or a transform cannot cut
+  // *   itself: its own box is what is moved. It is put in a wrapper of the
+  // *   library that cuts it. Only a block is wrapped: a wrapper around an
+  // *   inline element would change the lines around it, so such an element
+  // *   is only reported.
+  // * The wrappers are put first and measured after, so the layout is
+  // * computed once for all of them.
+  _cutAtBottomOfBodies(causes, rootTop) {
+    const cut = new Set();
+    const wrapped = [];
+    causes.forEach(({ element, drawn, body }) => {
+      const bodyBottom = body.bottom + rootTop;
+      if (drawn.kind === 'content') {
+        setClip(element, bodyBottom - drawn.box.bottom);
+        cut.add(element);
+        return;
+      }
+      if (this._DOM.getComputedStyle(element).display !== 'block') return;
+      const wrapper = this._node.createNeutral();
+      wrapper.style.display = 'block';
+      this._DOM.wrap(element, wrapper);
+      wrapped.push({ element, wrapper, bodyBottom });
+    });
+    wrapped
+      .map(item => ({ ...item, bottom: item.wrapper.getBoundingClientRect().bottom }))
+      .forEach(({ element, wrapper, bodyBottom, bottom }) => {
+        setClip(wrapper, bodyBottom - bottom);
+        cut.add(element);
+      });
+    return cut;
+
+    function setClip(element, margin) {
+      element.style.overflowY = 'clip';
+      element.style.overflowClipMargin = `border-box ${Math.max(0, margin)}px`;
+    }
   }
 
   // * Where the content of an element ends on the screen: the top of its box
