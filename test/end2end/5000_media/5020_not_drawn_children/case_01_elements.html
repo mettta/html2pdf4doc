@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    .pusher {
+      height: 150px;
+      background: #eee;
+    }
+  </style>
+  <script>
+    // * A web component that draws a block 800px tall from its data and has
+    // * no slot: its children are data, and they are not drawn. Defined
+    // * before the document is parsed, as on a real page. The shadow root is
+    // * closed, so the library does not see it.
+    customElements.define('data-chart', class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'closed' }).innerHTML =
+          '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">drawn from the data</div>';
+      }
+    });
+  </script>
+</head>
+
+<!--
+A web component with a closed shadow root that draws a block 800px tall
+and has no slot, with three paragraphs of data as its children, after
+a block of 150px. The paragraphs are not drawn: they have no box. Expected:
+the layout does not split the component by them (before, it put page
+breaks into these paragraphs, which were not drawn); the component has
+nothing to split by, so it moves to page 2 and is reduced to fit the page.
+-->
+
+<body>
+  <div class="pusher"></div>
+  <data-chart data-testid="target"><p>A line of the data of the component, which no slot takes, so it is not drawn.</p><p>A line of the data of the component, which no slot takes, so it is not drawn.</p><p>A line of the data of the component, which no slot takes, so it is not drawn.</p></data-chart>
+  <p data-testid="after">The paragraph after the component.</p>
+</body>
+
+</html>
