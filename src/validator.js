@@ -22,14 +22,19 @@ export default class Validator {
     this._accumulatedAssertions = previewValidations;
 
     this._assert = config.consoleAssert ? true : false;
+    // * The line at which each element cut by _cutAtBottomOfBodies is cut,
+    // * from the top of the root.
+    this._cutLines = new Map();
     Object.assign(this, Logging);
   }
 
   // * Returns true when every page lies on its sheet and fits on it.
   init() {
     this._config.debugMode && console.log('🐙 i am Validator!');
-    this._validateLayout();
+    // * Content drawn past the pages is cut first, so that the checks of the
+    // * pages see the pages as they are printed (see _cutAtBottomOfBodies).
     this._reportContentDrawnPastPages();
+    this._validateLayout();
     return Object.keys(this._accumulatedAssertions).length === 0;
   }
 
@@ -183,6 +188,10 @@ export default class Validator {
     // * nothing is left for the printer to print on a new sheet. The bottom
     // * margin of the sheet stays a safety for what is not found here.
     const cut = this._cutAtBottomOfBodies(causes, rootTop);
+    // TODO(issue-modes): the message about content that is cut is for the
+    // journal and for the debug mode, not for the user: the user decides on
+    // the sets of messages of the status panel for each mode. Until then it
+    // is given to the user as an issue.
     causes.forEach(({ element, body }) => layoutIssues.report({
       kind: LAYOUT_ISSUE.contentDrawnPastPage,
       message: cut.has(element)
@@ -278,6 +287,7 @@ export default class Validator {
       if (drawn.kind === 'content') {
         setClip(element, bodyBottom - drawn.box.bottom);
         cut.add(element);
+        this._cutLines.set(element, body.bottom);
         return;
       }
       if (this._DOM.getComputedStyle(element).display !== 'block') return;
@@ -285,6 +295,7 @@ export default class Validator {
       wrapper.style.display = 'block';
       this._DOM.wrap(element, wrapper);
       wrapped.push({ element, wrapper, bodyBottom });
+      this._cutLines.set(element, body.bottom);
     });
     wrapped
       .map(item => ({ ...item, bottom: item.wrapper.getBoundingClientRect().bottom }))
@@ -397,7 +408,18 @@ export default class Validator {
     }
 
     const bodyBottoms = _bodySpacersByPageNum.map(body => body ? this._node.getBottom(body, this._root) : undefined);
-    const pageEndBottoms = _pageEndByPage.map(el => el ? this._node.getBottom(el, this._root) : undefined);
+    // * An element that was cut is drawn down to the line of its cut at most
+    // * (see _cutAtBottomOfBodies), whatever its box on the screen says, as
+    // * for an element moved by position: relative.
+    const cutLineOf = el => {
+      for (let current = el; current && current !== this._root; current = current.parentElement) {
+        if (this._cutLines.has(current)) return this._cutLines.get(current);
+      }
+      return Infinity;
+    };
+    const pageEndBottoms = _pageEndByPage.map(el => el
+      ? Math.min(this._node.getBottom(el, this._root), cutLineOf(el))
+      : undefined);
     for (let index = 0; index < bodyBottoms.length; index += 1) {
       const bodyBottom = bodyBottoms[index];
       const pageEndBottom = pageEndBottoms[index];

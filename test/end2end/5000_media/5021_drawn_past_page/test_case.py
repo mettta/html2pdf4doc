@@ -7,6 +7,7 @@ from test.end2end.helpers.helper import Helper
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 TARGET = '//*[@data-testid="target"]'
+BLUE = (0, 0, 255)
 
 
 class Test(BaseCase):
@@ -62,3 +63,32 @@ class Test(BaseCase):
         self.helper.assert_document_has_pages(1)
         assert self.drawn_issues() == [], self.drawn_issues()
         self.helper.assert_printed_pages(1)
+
+    def check_cut(self, case, pages):
+        # * The block is cut and reported; the printed pages are the pages of
+        # * the layout, and the solid color of the block is printed only on
+        # * page 1: nothing of it goes on to the next sheet.
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_document_has_pages(pages)
+        assert self.drawn_issues() == ['target'], self.drawn_issues()
+        # * The checks of the pages see the block as it is printed, cut: the
+        # * last element of page 1 does not go past it.
+        issues = self.execute_script("return HTML2PDF4DOC.getLayoutIssues().map(i => i.kind)")
+        assert 'pageOverflow' not in issues, issues
+        self.helper.assert_printed_pages(pages)
+        self.helper.assert_color_printed_on_page(BLUE, 1)
+
+    def test_06(self):
+        self.check_cut('06_content_end', 1)
+
+    def test_07(self):
+        self.check_cut('07_transform_end', 1)
+
+    def test_08(self):
+        self.check_cut('08_content_middle', 2)
+
+    def test_09(self):
+        self.check_cut('09_transform_middle', 2)
+
+    def test_10(self):
+        self.check_cut('10_relative_middle', 2)

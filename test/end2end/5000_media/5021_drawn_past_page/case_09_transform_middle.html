@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    .filler {
+      height: 400px;
+      background: #eee;
+    }
+
+    .after {
+      height: 100px;
+      background: #cfc;
+    }
+
+    /* * A solid color, so that the test finds on which printed pages the
+       * block is drawn. */
+    .drawn {
+      background: rgb(0, 0, 255);
+    }
+  </style>
+</head>
+
+<!--
+The block of case 07 with a block after it on page 2. Expected: as in
+case 08.
+-->
+
+<body>
+  <div class="filler"></div>
+  <div data-testid="target" class="drawn" style="height: 100px; transform: translateY(80px)">moved 80px down by a transform</div>
+  <div class="after" data-testid="after">The block after it, on page 2.</div>
+</body>
+
+</html>
