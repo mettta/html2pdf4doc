@@ -124,6 +124,30 @@
     </ol>
   </section>
   <section>
+    <h2>Content drawn outside its element</h2>
+    <p class="demo-intro">Some content is drawn outside the box of its element: content that goes past a set height, or an element moved by position: relative or by a transform. The layout places the box and does not see it. The bottom margin of the sheet takes in what goes past the bottom of the body by less than the margin; what goes further would make the printer add a page, or print its tail at the top of the next sheet. The library cuts it at the bottom of the body after the layout, and keeps what is drawn above that line as it is. See "Content drawn outside the box of its element" in docs/OVERFLOW.md.</p>
+    <ol>
+      <li><a href="drawn_outside/content_end.html">Content past a set height, at the end of the document</a>
+        <span class="demo-essence">A block 100px tall, its outline dashed, whose content is 200px tall, ending the document at the bottom of the body of page 1.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; one page is printed.</span></li>
+      <li><a href="drawn_outside/content_middle.html">Content past a set height, in the middle of the document</a>
+        <span class="demo-essence">A block 100px tall, its outline dashed, whose content is 200px tall, at the bottom of page 1, with paragraphs after it on page 2.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; nothing of it is printed on page 2.</span></li>
+      <li><a href="drawn_outside/relative_end.html">Block moved by position: relative, at the end of the document</a>
+        <span class="demo-essence">A block 100px tall moved 80px down by position: relative, ending the document at the bottom of the body of page 1.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; one page is printed.</span></li>
+      <li><a href="drawn_outside/relative_middle.html">Block moved by position: relative, in the middle of the document</a>
+        <span class="demo-essence">A block 100px tall moved 80px down by position: relative, at the bottom of page 1, with paragraphs after it on page 2.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; nothing of it is printed on page 2.</span></li>
+      <li><a href="drawn_outside/transform_end.html">Block moved by a transform, at the end of the document</a>
+        <span class="demo-essence">A block 100px tall moved 80px down by a transform, ending the document at the bottom of the body of page 1.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; one page is printed.</span></li>
+      <li><a href="drawn_outside/transform_middle.html">Block moved by a transform, in the middle of the document</a>
+        <span class="demo-essence">A block 100px tall moved 80px down by a transform, at the bottom of page 1, with paragraphs after it on page 2.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; nothing of it is printed on page 2.</span></li>
+    </ol>
+  </section>
+  <section>
     <h2>Tables and grids</h2>
     <p class="demo-intro">A table or a grid row is cut between pages by the content of its cells. Each cell decides on its own blocks, by the same rules as the main flow of the page.</p>
     <ol>

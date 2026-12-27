@@ -567,6 +567,61 @@ case('tall_lines', 'Paragraph of lines taller than a page',
      style=TALL_STYLE)
 
 # * ------------------------------------------------------------------
+# * Content drawn outside the box of its element. The layout places the box;
+# * what is drawn past the bottom of the body by more than the bottom margin
+# * is cut at the bottom of the body after the layout (_cutAtBottomOfBodies
+# * in validator.js, see docs/OVERFLOW.md).
+DRAWN_STYLE = ('  <style>\n    .demo-drawn {\n      background: rgba(0, 0, 255, 0.4);\n    }\n\n'
+               '    .demo-drawn-box {\n      outline: 2px dashed #c60;\n    }\n  </style>\n')
+DRAWN_KINDS = [
+    ('content', 'Content past a set height',
+     'A block 100px tall, its outline dashed, whose content is 200px tall',
+     '<div class="demo-drawn-box" style="height: 100px"><div class="demo-drawn" style="height: 200px">'
+     'The content of the block is 200px tall, 100px past its height.</div></div>'),
+    ('relative', 'Block moved by position: relative',
+     'A block 100px tall moved 80px down by position: relative',
+     '<div class="demo-drawn" style="height: 100px; position: relative; top: 80px">'
+     'This block is moved 80px down by position: relative.</div>'),
+    ('transform', 'Block moved by a transform',
+     'A block 100px tall moved 80px down by a transform',
+     '<div class="demo-drawn" style="height: 100px; transform: translateY(80px)">'
+     'This block is moved 80px down by a transform.</div>'),
+]
+
+section('drawn_outside', 'Content drawn outside its element', """Some content is
+drawn outside the box of its element: content that goes past a set height,
+or an element moved by position: relative or by a transform. The layout
+places the box and does not see it. The bottom margin of the sheet takes in
+what goes past the bottom of the body by less than the margin; what goes
+further would make the printer add a page, or print its tail at the top of
+the next sheet. The library cuts it at the bottom of the body after the
+layout, and keeps what is drawn above that line as it is. See "Content drawn
+outside the box of its element" in docs/OVERFLOW.md.""")
+
+for slug, title, essence, block in DRAWN_KINDS:
+    case(f'{slug}_end', f'{title}, at the end of the document',
+         f'{essence}, ending the document at the bottom of the body of page 1.',
+         'Cut at the bottom of the body; one page is printed.',
+         ['The box of the block fits on page 1, and what it draws goes past the '
+          'bottom of the body by more than the bottom margin of 50px. Without '
+          'the cut, the printer would add a page for it. It is cut at the bottom '
+          'of the body: what is drawn above that line stays, and one page is '
+          'printed.'],
+         pusher(400) + f'    {block}\n',
+         style=DRAWN_STYLE,
+         tests=['test/end2end/5000_media/5021_drawn_past_page'])
+    case(f'{slug}_middle', f'{title}, in the middle of the document',
+         f'{essence}, at the bottom of page 1, with paragraphs after it on page 2.',
+         'Cut at the bottom of the body; nothing of it is printed on page 2.',
+         ['The paragraphs after the block start page 2. Without the cut, the '
+          'part of what the block draws past the bottom margin would be printed '
+          'at the top of page 2, over them. It is cut at the bottom of the body, '
+          'and page 2 starts clean.'],
+         pusher(400) + f'    {block}\n' + after(),
+         style=DRAWN_STYLE,
+         tests=['test/end2end/5000_media/5021_drawn_past_page'])
+
+# * ------------------------------------------------------------------
 section('tables', 'Tables and grids', '''A table or a grid row is cut
 between pages by the content of its cells. Each cell decides on its own
 blocks, by the same rules as the main flow of the page.''')

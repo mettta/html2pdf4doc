@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Content past a set height, in the middle of the document</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-drawn {
+      background: rgba(0, 0, 255, 0.4);
+    }
+
+    .demo-drawn-box {
+      outline: 2px dashed #c60;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Content drawn outside its element</p>
+    <h1>Content past a set height, in the middle of the document</h1>
+    <p class="demo-essence">A block 100px tall, its outline dashed, whose content is 200px tall, at the bottom of page 1, with paragraphs after it on page 2.</p>
+    <h2>Expected</h2>
+    <p>The paragraphs after the block start page 2. Without the cut, the part of what the block draws past the bottom margin would be printed at the top of page 2, over them. It is cut at the bottom of the body, and page 2 starts clean.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5021_drawn_past_page</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 400px"></div>
+    <div class="demo-drawn-box" style="height: 100px"><div class="demo-drawn" style="height: 200px">The content of the block is 200px tall, 100px past its height.</div></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 400px"></div>
+    <div class="demo-drawn-box" style="height: 100px"><div class="demo-drawn" style="height: 200px">The content of the block is 200px tall, 100px past its height.</div></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>
