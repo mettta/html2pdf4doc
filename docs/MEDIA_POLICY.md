@@ -15,8 +15,12 @@ down with a CSS transform, in a wrapper of the reduced height that holds
 its place in the layout (`fitElementWithinHeight`). The size of the
 element itself is not changed: the styles of a document may set the size
 of an image with `!important` or with a minimum height, and a new size
-would not take effect. The element is scaled from the point that keeps its
-alignment in its line, so an image in the center stays in the center
+would not take effect. An element that a transform does not reduce, an
+inline element that is not replaced, such as a custom element, and a shadow
+host, is reduced with CSS zoom in the same wrapper instead (done:
+`setReductionScale`, tests in `test/end2end/5000_media/5019_inline_reduced`;
+temporary until the research on zoom, #233). The element is scaled from the
+point that keeps its alignment in its line, so an image in the center stays in the center
 (tests: `test/end2end/5000_media/5012_reduce_by_transform`). The wrapper
 keeps the space above the element as it was: the top margin of the element
 does not stay inside the wrapper, where it would push the drawn element

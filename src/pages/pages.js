@@ -782,10 +782,7 @@ export default class Pages {
       const scaledHeight = Math.max(0, Math.trunc(currentElementHeight * scale));
       let place = this._DOM.getParentNode(currentElement);
       if (place && this._node.isNeutral(place)) {
-        this._DOM.setStyles(currentElement, {
-          'transform': `scale(${scale})`,
-          'transform-origin': `${this._node.getHorizontalAlignment(currentElement) * 100}% 0`,
-        });
+        this._node.setReductionScale(currentElement, scale, `${this._node.getHorizontalAlignment(currentElement) * 100}% 0`);
         this._DOM.setStyles(place, { height: `${scaledHeight}px` });
       } else {
         place = this._node.wrapReducedElement(currentElement, { scale, height: scaledHeight });

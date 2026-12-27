@@ -83,7 +83,8 @@ export function fitElementWithinHeight(element, targetHeight) {
 }
 
 /**
- * Reduces an element in the drawing with transform: scale, and puts it in
+ * Reduces an element in the drawing with transform: scale, or with zoom
+ * where a transform does not apply (see setReductionScale), and puts it in
  * a wrapper of its reduced height, which holds its place in the layout.
  * Returns the wrapper. All the code that reduces an element in a wrapper
  * uses it: fitElementWithinHeight, fitElementWithinHeightExactly, and the
@@ -112,8 +113,7 @@ export function wrapReducedElement(element, { scale, height }) {
   const topBefore = this._DOM.getElementBCR(element).top;
   const spaceBelow = getSpaceBelow.call(this, element);
 
-  element.style.transformOrigin = `${this.getHorizontalAlignment(element) * 100}% 0`;
-  element.style.transform = `scale(${scale})`;
+  this.setReductionScale(element, scale, `${this.getHorizontalAlignment(element) * 100}% 0`);
 
   const scaler = this.createNeutral();
   scaler.style.display = 'inline-block';
@@ -289,7 +289,7 @@ export function fitElementWithinHeightExactly(element, targetHeight) {
   const place = reducedElementPlaces.get(element);
   if (place && this._DOM.getParentNode(element) === place) {
     if (this.getHeight(place) <= targetHeight) return null;
-    element.style.transform = `scale(${scale})`;
+    this.setReductionScale(element, scale);
     place.style.height = targetHeight + 'px';
     this.replaceUnreducedElement({ element, place, height: targetHeight });
     _isDebug(this) && console.warn(
@@ -317,6 +317,80 @@ export function fitElementWithinHeightExactly(element, targetHeight) {
 // * The wrapper that holds the place of an element in the layout, for each
 // * element reduced by fitElementWithinHeightExactly.
 const reducedElementPlaces = new WeakMap();
+
+// * For each element reduced with zoom (see setReductionScale): the zoom the
+// * document gave it, and the scale of the reduction.
+const zoomBases = new WeakMap();
+const zoomScales = new WeakMap();
+
+/**
+ * Reduces an element by a scale, in the drawing. All the code that
+ * reduces an element in a wrapper uses it (see wrapReducedElement).
+ *
+ * An element is reduced with transform: scale, from the point `origin`
+ * (see getHorizontalAlignment). A transform does not apply to every
+ * element, so some are reduced with zoom instead (see reducesWithZoom).
+ * Zoom reduces the element in the layout too, so it fits its wrapper
+ * either way. Its offsetHeight and the other offsets keep the size before
+ * the zoom, so the reduced element is measured through its wrapper, and
+ * its size before the reduction is found with getReductionZoomScale.
+ * A zoom the document gives the element is kept: the new one is
+ * multiplied by it. A second reduction of the same element replaces the
+ * first one, as a new transform does.
+ * TODO(zoom-reduction): this is a temporary way, until the research on
+ * zoom for all reductions is done (#233).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {number} scale
+ * @param {string} [origin] - the transform-origin; kept as it is when not given
+ */
+export function setReductionScale(element, scale, origin) {
+  if (this.reducesWithZoom(element)) {
+    if (!zoomBases.has(element)) {
+      zoomBases.set(element, parseFloat(this._DOM.getComputedStyle(element).zoom) || 1);
+    }
+    element.style.zoom = String(zoomBases.get(element) * scale);
+    zoomScales.set(element, scale);
+    return;
+  }
+  if (origin !== undefined) {
+    element.style.transformOrigin = origin;
+  }
+  element.style.transform = `scale(${scale})`;
+}
+
+/**
+ * Whether an element is reduced with zoom, not with a transform (see
+ * setReductionScale):
+ * - an inline element that is not replaced, such as a custom element,
+ *   which is inline by default: a transform does not apply to it, and it
+ *   would be drawn at its full size, past its wrapper;
+ * - a shadow host: it draws a shadow tree that the library does not see,
+ *   and it is reduced with zoom by decision, whatever its display.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function reducesWithZoom(element) {
+  if (element.shadowRoot) {
+    return true;
+  }
+  return this._DOM.getComputedStyle(element).display === 'inline'
+    && !this.isReplacedElement(element);
+}
+
+/**
+ * The scale of the zoom that setReductionScale gave an element, or 1.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {number}
+ */
+export function getReductionZoomScale(element) {
+  return zoomScales.get(element) || 1;
+}
 
 /**
  * Tells where an element stands across the content box of its parent,

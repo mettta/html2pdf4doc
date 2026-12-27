@@ -373,7 +373,9 @@ export function getHeight(element) {
  * @this {Node}
  */
 export function getUntransformedHeight(element) {
-  const height = this.getHeight(element);
+  // * An element reduced with zoom is measured smaller by that zoom (see
+  // * setReductionScale in fitters.js).
+  const height = this.getHeight(element) / this.getReductionZoomScale(element);
   if (!height) return height;
   const transform = this._DOM.getComputedStyle(element).transform;
   if (!transform || transform === 'none') return height;
