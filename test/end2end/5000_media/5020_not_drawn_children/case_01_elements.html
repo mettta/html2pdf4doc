@@ -49,8 +49,10 @@ A web component with a closed shadow root that draws a block 800px tall
 and has no slot, with three paragraphs of data as its children, after
 a block of 150px. The paragraphs are not drawn: they have no box. Expected:
 the layout does not split the component by them (before, it put page
-breaks into these paragraphs, which were not drawn); the component has
-nothing to split by, so it moves to page 2 and is reduced to fit the page.
+breaks into these paragraphs, which were not drawn). The component has no
+content that is drawn, so it is a box, as an empty block with a height is,
+and it is placed like an image: 350px are left on page 1, more than half
+of the page, so it is reduced into that space and stays there.
 -->
 
 <body>

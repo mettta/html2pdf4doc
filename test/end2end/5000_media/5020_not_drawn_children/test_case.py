@@ -21,14 +21,16 @@ class Test(BaseCase):
         #   in children.js). Before, an element with no box was taken for one
         #   with display: contents, and the layout put page breaks into it,
         #   which were not drawn either; a text node was wrapped and laid out.
-        #   Now such children are skipped, and the component has nothing to
-        #   split by: it is placed whole and reduced (docs/OVERFLOW.md).
+        #   Now such children and such text are skipped (shouldSkipFlowElement,
+        #   isDirectTextDrawn), and the component has no content that is
+        #   drawn: it is a box, placed like an image (docs/OVERFLOW.md).
 
     def check_placed_whole(self, case):
         self.helper.open_case(path_to_this_test_file_folder, case)
-        self.helper.assert_element_on_the_page(TARGET, 2)
-        self.helper.assert_element_height_between(TARGET, 400, self.helper.get_print_area_height() + 0.5)
-        self.helper.assert_element_on_the_page(AFTER, 3)
+        # * 350px are left on page 1 under the block of 150px.
+        self.helper.assert_element_on_the_page(TARGET, 1)
+        self.helper.assert_element_height_between(TARGET, 300, 351)
+        self.helper.assert_element_on_the_page(AFTER, 2)
         breaks = self.execute_script(
             "return document.querySelectorAll('html2pdf4doc-content-flow [data-testid=\"target\"] html2pdf4doc-page').length")
         assert breaks == 0, f'{breaks} page breaks inside the component'

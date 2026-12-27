@@ -469,14 +469,15 @@ export function isEmptyBox(element) {
 }
 
 /**
- * Whether a block takes a height in the layout by itself, from any source:
- * a set height, the padding, the border, a ::before element or a shadow
- * tree. Only reads.
- * The elements that hasSetHeight leaves out are left out here too, for the
- * same reasons: an inline element and an element with display: contents
- * have no block of their own, tables, grids and the cells of a structure
- * have their own rules, and the wrappers of the library are not elements
- * of the document.
+ * Whether an element takes a height in the layout by itself, from any
+ * source: a set height, the padding, the border, a ::before element or a
+ * shadow tree. Only reads.
+ * Most of the elements that hasSetHeight leaves out are left out here too,
+ * for the same reasons: an element with display: contents has no box of its
+ * own, tables, grids and the cells of a structure have their own rules, and
+ * the wrappers of the library are not elements of the document. An inline
+ * element is not left out: a height cannot be set on it, but it can draw
+ * one, as a custom element, inline by default, draws its shadow tree.
  *
  * @this {Node}
  * @param {Element} element
@@ -487,7 +488,7 @@ export function hasDrawnHeight(element) {
     return false;
   }
   const style = this._DOM.getComputedStyle(element);
-  return holdsOwnHeight.call(this, element, style)
+  return (style.display === 'inline' || holdsOwnHeight.call(this, element, style))
     && this._DOM.getElementOffsetHeight(element) > 0;
 }
 
@@ -1105,7 +1106,10 @@ export function isSizedBlock(element) {
 /**
  * Whether an element has content in the flow: elements or text.
  * Elements out of the flow, such as the absolutely positioned layers
- * of a chart, are not counted (see getFlowChildren).
+ * of a chart, are not counted, nor elements that are not drawn (see
+ * getFlowChildren). Text that is not drawn, such as the text of a shadow
+ * host that no slot takes, is not counted either (see isDirectTextDrawn):
+ * it takes no place on the page, as such an element does not.
  *
  * @this {Node}
  * @param {Element} element
@@ -1117,7 +1121,7 @@ export function hasFlowContent(element) {
   }
   return [...this._DOM.getChildNodes(element)].some(node => (
     !this._DOM.isElementNode(node) && /\S/.test(node.textContent || '')
-  ));
+  )) && this.isDirectTextDrawn(element);
 }
 
 /**

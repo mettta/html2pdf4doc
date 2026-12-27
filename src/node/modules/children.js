@@ -53,11 +53,9 @@ export function getPreparedChildren(element) {
     return [];
   } else {
 
-    // * The text of the element is drawn or not as a whole: in a shadow
-    // * host, all its text goes to the slot with no name, and when there is
-    // * no such slot, none of it is drawn. It is checked once, before the
-    // * text is wrapped (see _isDirectTextDrawn).
-    const isTextDrawn = _isDirectTextDrawn.call(this, element);
+    // * The text of the element is drawn or not as a whole (see
+    // * isDirectTextDrawn). It is checked once, before the text is wrapped.
+    const isTextDrawn = this.isDirectTextDrawn(element);
 
     // * Studying children
     _isDebug(this) && console.groupCollapsed(`⚗️🚸 distill children`);
@@ -93,15 +91,11 @@ export function getPreparedChildren(element) {
             if (this.shouldSkipFlowElement(item, { context: 'getPreparedChildren' })) {
               return acc;
             }
+            // * An element that is not drawn at all, such as a child of
+            // * a shadow host that no slot takes, is skipped above (see
+            // * shouldSkipFlowElement). An element without an offset parent
+            // * that is left here is drawn through its children.
             const offsetParent = this._DOM.getElementOffsetParent(item);
-            // * An element without an offset parent may have no box because
-            // * it is not drawn at all, such as a child of a shadow host that
-            // * no slot takes. It is not content to lay out: the layout would
-            // * put page breaks into it, and they would not be drawn either.
-            if (!offsetParent && _isNotDrawn.call(this, item)) {
-              _isDebug(this) && console.info('🚸 (getPreparedChildren) ignore an element that is not drawn', [item]);
-              return acc;
-            }
             if (!offsetParent) {
               // Likely a flowless container (e.g., display: contents).
               // Recursively unwrap its children into the current context.
@@ -723,33 +717,19 @@ function _isVerticalFlowDisrupted(arrayOfElements) {
 }
 
 /**
- * Whether an HTML element is not drawn: it has no box, and not because of
- * display: contents, whose children are drawn in its place. Such is
- * a child of a shadow host that no slot takes. Only reads.
- * An SVG or a MathML element has no offsets of its own, and is left to the
- * code that handles it.
- *
- * @this {Node}
- * @param {Element} element
- * @returns {boolean}
- */
-function _isNotDrawn(element) {
-  if (!(element instanceof HTMLElement)) return false;
-  if (this._DOM.getComputedStyle(element).display === 'contents') return false;
-  return element.getClientRects().length === 0;
-}
-
-/**
  * Whether the text right inside an element is drawn. All of it is drawn
- * or none: in a shadow host it goes to the slot with no name, if there is
- * one. So only the first piece of text is checked, with a range, before
- * any change of the DOM. An element without text gets true.
+ * or none: in a shadow host, all the text of the host goes to the slot
+ * with no name, and when there is no such slot, none of it is drawn. So
+ * only the first piece of text is checked, with a range. An element
+ * without text gets true. Only reads.
+ * The elements that are not drawn are found by shouldSkipFlowElement;
+ * a text node is not an element, so it is checked here.
  *
  * @this {Node}
  * @param {Element} element
  * @returns {boolean}
  */
-function _isDirectTextDrawn(element) {
+export function isDirectTextDrawn(element) {
   const text = [...this._DOM.getChildNodes(element)].find(node => this.isSignificantTextNode(node));
   if (!text) return true;
   const range = document.createRange();

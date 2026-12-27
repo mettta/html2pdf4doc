@@ -38,6 +38,24 @@ const SKIP_RULES = [
     },
   },
   {
+    // * An element that is not drawn at all: it has no box, and not because
+    // * of display: contents, whose children are drawn in its place. Such is
+    // * a child of a shadow host that no slot takes, or the content of a
+    // * closed DETAILS. It takes no place on the page, so the layout does not
+    // * split by it and does not start a page at it. An SVG or a MathML
+    // * element has no box of its own in this sense, and is left to the code
+    // * that handles it. The check reads the layout, so it comes after the
+    // * checks of the style.
+    test: (style, element) => element instanceof HTMLElement
+      && element.isConnected
+      && style.display !== 'contents'
+      && element.getClientRects().length === 0,
+    cache: {
+      reason: 'not drawn',
+      message: '* not drawn (no box) — skipped',
+    },
+  },
+  {
     test: (style, element) => {
       if (style.float && style.float !== 'none') {
         // Mark floats without skipping: some paths handle them explicitly later.
