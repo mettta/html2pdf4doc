@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='0px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    .filler {
+      height: 450px;
+      background: #eee;
+    }
+
+    [data-testid="target"] {
+      height: 100px;
+      position: relative;
+      top: 1px;
+      background: rgba(255, 0, 0, 0.5);
+    }
+  </style>
+</head>
+
+<!--
+A document of one page with a bottom margin of 0. A block that ends at the
+bottom of the body of the page is moved down by 1px with position:
+relative. The layout places the box of the block, which fits, and does not
+see the shift. Expected: the shift is reported (contentDrawnPastPage). In
+print, the sheet has no bottom margin to take the 1px in, and the printer
+adds a page: the test holds this until a way to place such content is
+found.
+-->
+
+<body>
+  <div class="filler"></div>
+  <div data-testid="target">A block moved down by position: relative.</div>
+</body>
+
+</html>

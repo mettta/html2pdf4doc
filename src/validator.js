@@ -29,6 +29,7 @@ export default class Validator {
   init() {
     this._config.debugMode && console.log('🐙 i am Validator!');
     this._validateLayout();
+    this._reportContentDrawnPastPages();
     return Object.keys(this._accumulatedAssertions).length === 0;
   }
 
@@ -85,6 +86,173 @@ export default class Validator {
         difference: differences.length ? Math.max(...differences) : null,
       });
     }
+  }
+
+  // * Check 3: content that is drawn outside the box of its element and
+  // * past the body of its page.
+  // *
+  // * The checks above compare the boxes of the elements, as the layout
+  // * places them. Some content is drawn outside the box of its element:
+  // * content that goes past a set height (overflow: visible), and an
+  // * element moved by position: relative or by a transform. The layout and
+  // * the checks above do not see it, but the printer does: such content is
+  // * cut at the edge of the sheet, or, at the end of the document, it is
+  // * printed on an extra page (see docs/OVERFLOW.md).
+  // *
+  // * The browser counts such content in the scrollHeight of the elements
+  // * around it, up to the first one that clips it. So one read of the
+  // * scrollHeight of the content flow tells whether something is drawn
+  // * below the end of the last page. It does not tell what, and it does not
+  // * see content that is drawn past a page in the middle of the document,
+  // * inside a wrapper that goes on to the next page: the wrapper is taller
+  // * than that content. So the elements that can draw outside their box
+  // * are found by their styles, and the box of what each of them draws is
+  // * compared with the bodies of the pages. This is done after the layout
+  // * and the preview, when the document no longer changes, so it only
+  // * reads.
+  // *
+  // * The bottom margin of the sheet takes in what is drawn a little below
+  // * the body: the margin of the page is 0 in print, and the bottom margin
+  // * of the paper is drawn by the library (see _pageStyles in style.js and
+  // * the safety placeholder in preview.js). Content that goes past the
+  // * body by more than that margin makes the printer add a page, at the
+  // * end of the document even a blank one. The margin is set by the user
+  // * and may be 0, and then any such content does it. Only this content is
+  // * an issue (contentDrawnPastPage). It does not change the result of the
+  // * validation: the pages are where they were computed, and what to do
+  // * with such content is to be decided.
+  _reportContentDrawnPastPages() {
+    const layoutIssues = this._node._context?.layoutIssues;
+    if (!layoutIssues) return;
+    const flow = this._DOM.getElement(this._selector.contentFlow);
+    if (!flow) return;
+    const rootTop = this._root.getBoundingClientRect().top;
+    // * The bodies of the pages, in the order of the document.
+    const bodies = [...this._DOM.getAllElements(`${this._selector.pageChrome} ${this._selector.pageBodySpacer}`)]
+      .map(body => {
+        const box = body.getBoundingClientRect();
+        return { page: this._node.getRegisteredPageNumberForElement?.(body), top: box.top - rootTop, bottom: box.bottom - rootTop };
+      })
+      .filter(body => Number.isFinite(body.page))
+      .sort((a, b) => a.top - b.top);
+    if (!bodies.length) return;
+    const tolerance = 0.5;
+    const bottomMargin = Math.max(tolerance, parseFloat(this._config.printBottomMargin) || 0);
+    const fitsABody = (top, bottom) => bodies.some(body => top >= body.top - tolerance && bottom <= body.bottom + bottomMargin);
+    // * The page of a drawn box: the page whose body holds its top, or the
+    // * last page whose body starts above it.
+    const pageOf = top => (bodies.filter(body => body.top - tolerance <= top).at(-1) || bodies[0]).page;
+
+    // * The wrapper of an element reduced with a transform holds the reduced
+    // * height, but the browser counts the size of the element before the
+    // * reduction in the scrollHeight of the wrapper and of every element
+    // * around it. That size is not drawn. So the bottom it gives is found
+    // * once for each wrapper, and an element counts as drawing past its box
+    // * only when what it draws goes lower than its box and than these
+    // * bottoms of the wrappers in it. An element reduced with zoom does not
+    // * need this: zoom reduces it in the layout too (see setReductionScale).
+    // TODO(zoom-reduction): when every reduction is made with zoom, this
+    // correction is not needed.
+    const reducedBottoms = [...this._DOM.getAllElements('*', flow)]
+      .filter(element => this._node.isNeutral(element) && element.firstElementChild
+        && this._DOM.getComputedStyle(element.firstElementChild).transform !== 'none')
+      .map(wrapper => ({ wrapper, bottom: this._getScrollBottom(wrapper) }));
+    const reducedBottomIn = element => Math.max(-Infinity, ...reducedBottoms
+      .filter(item => element.contains(item.wrapper))
+      .map(item => item.bottom));
+
+    const found = [];
+    for (const element of this._DOM.getAllElements('*', flow)) {
+      // * The page breaks are made by the library and hold the margins of
+      // * the sheets.
+      if (element.closest(this._selector.pageDivider)) continue;
+      const drawn = this._getDrawnOutsideElement(element, reducedBottomIn);
+      if (!drawn) continue;
+      const top = drawn.top - rootTop;
+      const bottom = drawn.bottom - rootTop;
+      if (fitsABody(top, bottom)) continue;
+      found.push({ element, page: pageOf(top) });
+    }
+    // * Content that goes past an element goes past the elements around it
+    // * too. The issue is about the element that draws it: the innermost one.
+    const causes = found.filter(item => !found.some(other => other !== item && item.element.contains(other.element)));
+    causes.forEach(({ element, page }) => layoutIssues.report({
+      kind: LAYOUT_ISSUE.contentDrawnPastPage,
+      message: 'Unplanned blank page: content drawn outside its element goes past the bottom of the page.',
+      element,
+      page,
+    }));
+    // * Something drawn below the body of the last page that no element
+    // * above explains, such as content that the styles above do not show.
+    // * The flow may end in the middle of its last page: what is drawn below
+    // * the flow and still on the page is not a problem.
+    const lastPage = bodies.at(-1).page;
+    const flowDrawnBottom = this._getScrollBottom(flow) - rootTop;
+    if (flowDrawnBottom > Math.max(bodies.at(-1).bottom + bottomMargin, reducedBottomIn(flow) - rootTop + tolerance)
+      && !causes.some(cause => cause.page === lastPage)) {
+      layoutIssues.report({
+        kind: LAYOUT_ISSUE.contentDrawnPastPage,
+        message: 'Unplanned blank page: content drawn outside its element goes past the bottom of the page.',
+        page: lastPage,
+      });
+    }
+  }
+
+  // * The part of what an element draws that lies outside its own box, as
+  // * a band from top to bottom, or null. Only this band is compared with
+  // * the bodies of the pages: an element that goes on to the next page is
+  // * cut there by the layout, and only what it draws outside its box is not.
+  // * The elements that can draw outside their box:
+  // * - an element whose content goes past its height, when it does not
+  // *   clip it (overflow: visible): the band from the bottom of its box to
+  // *   the bottom of its content (see _getScrollBottom), unless that bottom
+  // *   comes from a reduced element in it (see reducedBottomIn);
+  // * - an element moved by position: relative: it is drawn at its box on
+  // *   the screen, which holds the shift, and the band is the part of it
+  // *   that its place in the layout does not cover;
+  // * - an element moved by a transform: the layout does not tell where
+  // *   its place is, so the whole box on the screen is the band. A transform
+  // *   on an element that goes on to the next page is left out: its band
+  // *   would cross a page anyway.
+  // * The styles are read first, and the sizes only for the elements that
+  // * may draw outside.
+  _getDrawnOutsideElement(element, reducedBottomIn) {
+    // * The wrapper of a reduced element is made by the library: the element
+    // * in it is reduced to fit it, and the browser still counts its size
+    // * before the reduction in the scrollHeight of the wrapper. The reduced
+    // * element itself is measured instead, by its box on the screen.
+    if (this._node.isNeutral(element)) return null;
+    const style = this._DOM.getComputedStyle(element);
+    if (style.display === 'none' || style.display === 'contents') return null;
+    // * An element that is not drawn has no box to compare.
+    if (element.getClientRects().length === 0) return null;
+    const box = element.getBoundingClientRect();
+    if (style.overflowY === 'visible' && style.display !== 'inline' && element.offsetHeight > 0
+      && element.scrollHeight > element.clientHeight + 1) {
+      const scrollBottom = this._getScrollBottom(element);
+      if (scrollBottom > Math.max(box.bottom, reducedBottomIn(element)) + 0.5) {
+        return { top: box.bottom, bottom: scrollBottom };
+      }
+    }
+    if (style.position === 'relative') {
+      const shift = (parseFloat(style.top) || 0) || -(parseFloat(style.bottom) || 0);
+      if (shift > 0) return { top: box.bottom - shift, bottom: box.bottom };
+      if (shift < 0) return { top: box.top, bottom: box.top - shift };
+    }
+    if (style.transform !== 'none' && !element.querySelector(this._selector.pageDivider)) {
+      return { top: box.top, bottom: box.bottom };
+    }
+    return null;
+  }
+
+  // * Where the content of an element ends on the screen: the top of its box
+  // * and its scrollHeight. scrollHeight is in the units of the element, so
+  // * it is scaled by the ratio of the box on the screen to offsetHeight, for
+  // * an element inside a zoom or a transform.
+  _getScrollBottom(element) {
+    const box = element.getBoundingClientRect();
+    const ratio = element.offsetHeight > 0 ? box.height / element.offsetHeight : 1;
+    return box.top + element.scrollHeight * ratio;
   }
 
   _collectPageOverflowAssertions() {

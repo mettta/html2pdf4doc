@@ -97,6 +97,12 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * Tables and grids: a cell is set taller than a page, and its set height
   // * is removed (see releaseTallCells in unsupported.js).
   cellHeightReleased: 'cellHeightReleased',
+  // * Content is drawn outside the box of its element and past the body of
+  // * its page: content past a set height, or an element moved by
+  // * position: relative or a transform (see _reportContentDrawnPastPages in
+  // * validator.js). The layout does not see it; in print it is cut at the
+  // * edge of the sheet or goes on an extra page.
+  contentDrawnPastPage: 'contentDrawnPastPage',
   // * An element goes past the right edge of the printed area: in print it is
   // * cut there (see findWideContent in wideContent.js).
   contentWiderThanPage: 'contentWiderThanPage',
@@ -145,6 +151,7 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.bottomSignpostDoesNotFit]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.noHangingRowMayStayAlone]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.contentWiderThanPage]: ISSUE_GROUP.layoutProblems,
+  [LAYOUT_ISSUE.contentDrawnPastPage]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.fontLoadedDuringLayout]: ISSUE_GROUP.layoutProblems,
   [LAYOUT_ISSUE.unsupportedGridLayout]: ISSUE_GROUP.notSupportedYet,
   [LAYOUT_ISSUE.unsupportedCellLayout]: ISSUE_GROUP.notSupportedYet,
