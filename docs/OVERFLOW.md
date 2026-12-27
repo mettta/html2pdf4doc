@@ -1,0 +1,63 @@
+# Content that goes past the bottom of a page
+
+Content that goes past the bottom of a page is cut there in print, or the
+browser prints it on an extra page that the layout did not plan. This
+document lists what causes it, what the library does about each cause, and
+what is still to be done. Content wider than the page is a separate topic
+(see "Content wider than the page" in [developer/LAYOUT.md](developer/LAYOUT.md)).
+
+## The rule
+
+For each cause, the library takes the first way that fits:
+
+1. **Keep what the author made.** When the content can be kept as the
+   author made it with reasonable effort, a piece that cannot be split is
+   placed whole and reduced, keeping its proportions, to fit the room of
+   its part. The library does not know what the content means, unless the
+   user tells it with selectors, so it does not change the content itself.
+   The user is told when a piece is reduced a lot.
+2. **Not supported.** When keeping it is too complex, the case is listed in
+   [UNSUPPORTED.md](UNSUPPORTED.md), and the library uses a fallback,
+   usually the same reduction of the whole element.
+
+The library does not replace large spaces, such as a padding taller than a
+page, with smaller values: everything goes to the reduction. This keeps the
+document as it was made, it is simple, and the user sees what happened.
+
+The limit is always the room of the part, not the height of the page: a
+part may have less room, for example under the signposts of a table.
+
+Some details of the rule:
+
+- A space that holds room for content out of the flow, such as a
+  `padding-bottom: 56.25%` around a video in `position: absolute`, is part
+  of that content. If finding such content costs too much, the block is
+  reduced as a box.
+- A line taller than the room is reduced: a large `line-height` is often a
+  way to center a line in its block.
+- A block with a set height is reduced as a whole, as before (see
+  [MEDIA_POLICY.md](MEDIA_POLICY.md), the type `sized`).
+- The library cannot read what a closed shadow root draws, so such a host
+  always goes to the reduction.
+
+## The causes
+
+Each cause has a probe: a page that shows it. The probes are made by hand
+for now, and are added to `demo/` when the cause is understood.
+
+| Cause | What happens now | To do |
+|---|---|---|
+| An element that has nothing to split by and does not fit the room of a part: a block whose height comes from its padding, its border, a `::before` element or a shadow tree; a paragraph of fewer than four lines (it is not cut, see `_minParagraphBreakableLines`); a line taller than the room | It is moved to the next page as it is, and it is not reduced (the end of `_parseNode` in `src/pages/pages.js`, the branch for an element with no children). It goes past the bottom of the page. The validator reports it. | A block with no content to split and with a height, from any source, is a `box`. An element that is still left without a type and is taller than the room is placed whole and reduced, as an `unimplemented` element. |
+| A wrapper whose padding or border is taller than the room, with content in it | The space is split between pages, and the content after it goes past the bottom. The validator reports it. | Decide how such a wrapper is reduced. |
+| A box made by a padding in percent, with content in `position: absolute` in it | It goes past the bottom. The validator reports it. | Reduce it as a box. |
+| Content drawn outside the box of its element: content that goes past a set height (`overflow: visible`), a shift with `position: relative` or `transform` | The layout places the box, and what is drawn outside it goes past the bottom of the page or over the content after it. **Nothing is reported**: the validator measures the boxes. The printer adds a page. | Find such content and report it, then decide the fallback. |
+| An element in a shadow host with children that no slot takes | The layout splits by these children, which are not drawn, and puts page breaks into them (`getPreparedChildren` in `src/node/modules/children.js` takes an element with no box for `display: contents`). | Skip children that are not drawn: check `display: contents` itself. |
+| A shadow host with a closed shadow root whose children are in named slots | A page break that the library inserts as a child of the host is not taken by any slot and is not drawn. | Take a host whose children have a `slot` attribute as whole. |
+| An element with `display: inline` that is reduced | `transform` does not apply to an inline element: the wrapper gets the reduced height, and the element is drawn at its full size. Nothing is reported. A custom element is inline by default. | Reduce shadow hosts and inline elements with `zoom` in the same wrapper, and measure the wrapper. |
+| A row of a table taller than a page that cannot be reduced, for example because of the padding of a cell | It goes past the bottom of its page. It is reported (`rowTallerThanPageKept`). | |
+| Floats, flex rows, text in columns | Not laid out yet (see [MEDIA_POLICY.md](MEDIA_POLICY.md) for flex rows). | Separate tasks. |
+
+What does not cause overflow:
+
+- A large top or bottom margin, even taller than a page: the margin at a
+  page break is removed, so it does not move content past the bottom.
