@@ -55,10 +55,11 @@ decides how the element is placed (`getAtomicType` in
   a grid has no element of its own (see [KEEP_TOGETHER.md](KEEP_TOGETHER.md));
 - `unimplemented`: an element that the library knows but has no way to cut
   yet: a formula, a short table inside a table cell, an element of a form,
-  an inline-block. Its text must stay readable, so it is never reduced into
-  the space left on a page: it moves on, and only when it is taller than
-  the page it moves to is it reduced to fit there. At the top of a page
-  it is reduced where it stands, as a sized block is.
+  an inline-block, a shadow host (see below). Its text must stay readable,
+  so it is never reduced into the space left on a page: it moves on, and
+  only when it is taller than the page it moves to is it reduced to fit
+  there. At the top of a page it is reduced where it stands, as a sized
+  block is.
 
 A block of any of these types that is the last child of a wrapper with
 a bottom padding or border gets the room above them, on the page where it
@@ -234,6 +235,28 @@ Other content that is not cut:
   (see unsupported.js): it is an `unimplemented` element. Its text must
   stay readable, so it is never reduced into the space left, it moves on.
   The parts of a table that the library cut are not such tables.
+- A shadow host, the element of a web component, is placed whole as an
+  `unimplemented` element, whatever its shadow tree holds, also when its
+  slot holds a long text such as an article: such a text is reduced to one
+  page, not continued on the next pages (decided, done: `getAtomicType`;
+  tests in `test/end2end/1300_horizontal_overflow/1395_shadow_host`).
+  Why: a web component is foreign code. The host draws its shadow tree,
+  not its children, and only the author of the component knows how the
+  two go together: how many slots there are, what is drawn around them,
+  and which styles count on the host being one element. Splitting by the
+  children in a slot would work only for a simple component, the library
+  would have to recognize that case with checks of its own and keep them
+  up to date, and the result would still depend on how each component is
+  written. A copy of a host made for a next page gets its shadow tree only
+  from a defined custom element or from a shadow root created as
+  `clonable`, so the same is true of any way that copies the host. The
+  library keeps what it can promise: the host stays whole, as its author
+  drew it, and is reduced when it is larger than the page.
+  A closed shadow root cannot be seen from the document, so its host is
+  not recognized yet (see [UNSUPPORTED.md](UNSUPPORTED.md)).
+- An atomic element reduced so much that its text may not be readable,
+  such as a long text in a shadow host, must be told to the user as a
+  layout issue (decided, to do).
 - Blocks side by side in a flex row, such as a row of cards or columns
   of text, are not media either. A flex row is a separate type of element,
   like a table row or a grid row, and it needs its own way of cutting.

@@ -163,20 +163,20 @@ a long table (`replaceUnreducedElement` in
 `src/node/modules/unsupported.js`). No document is known to do this yet:
 the check is there so that such a case is seen when it comes.
 
-## A shadow host with a long text in its slot
+## A shadow host with a closed shadow root
 
-A shadow host draws its shadow tree, which the layout does not see: the
-children of the host are not what is drawn. They are drawn only through a
-slot, inside the layout of the shadow tree, such as a web component that
-draws a frame around the text given to it. The layout can neither split
-such a host nor change what is in it, so it is laid out as one piece, like
-an inline-block: it moves whole, and it is reduced when it is wider or
-taller than the page (see `getAtomicType` in `src/node/modules/media.js`).
+A shadow host draws its shadow tree, not its children: the children are
+drawn only through a slot, and a child that no slot takes is not drawn at
+all. An open shadow root is seen from the document (`element.shadowRoot`),
+and its host is placed whole and reduced when needed (see
+[MEDIA_POLICY.md](MEDIA_POLICY.md)). A long text in its slot is reduced to
+one page by decision, it is not a case to support.
 
-For a host whose slot holds a long text, such as an article, this is wrong:
-the article does not go on to the next pages, it is reduced to the height
-of one page. Whether the article can be split by the children in the slot,
-which the layout does see, is not checked yet. A closed shadow root cannot
-be seen from the document at all, so its host is laid out as an ordinary
-element. Tests: `test/end2end/1300_horizontal_overflow/1395_shadow_host`
-(case 030 holds the behavior of now), `TODO(shadow-host-slots)` in the code.
+A closed shadow root cannot be seen from the document. The library takes
+its host for an ordinary element and lays it out by its children, but what
+is drawn is the shadow tree. The pages may then be wrong in ways that are
+not known yet: the children that the layout measures and moves may be
+drawn in another order, inside a frame, or not drawn at all. To do: find
+what the library sees of such a host and what it does with it, then find
+the host by what is drawn and place it whole, as an open one. Tests: none
+yet. `TODO(closed-shadow-root)` in the code.

@@ -43,11 +43,12 @@ class Test(BaseCase):
         assert 'pageOverflow' not in issues, issues
 
     def test_030(self):
-        # KNOWN ISSUE. TODO(shadow-host-slots): a long article in the slot of
-        # a web component is one piece, reduced to one page. This holds what
-        # happens now; when the article is split by the children in the slot,
-        # this test changes.
+        # A long article in the slot of a web component is not split by the
+        # children in the slot: the host moves whole to page 2 and is reduced
+        # to the height of the page (decided, see docs/MEDIA_POLICY.md).
         self.helper.open_case(path_to_this_test_file_folder, '030_slot_long_article')
         self.helper.assert_document_has_pages(2)
         self.helper.assert_element_on_the_page(target, 2)
         self.helper.assert_element_height_between(target, 0, self.helper.get_print_area_height() + 0.5)
+        issues = self.execute_script("return HTML2PDF4DOC.getLayoutIssues().map(i => i.kind)")
+        assert 'pageOverflow' not in issues, issues

@@ -256,12 +256,15 @@ export function getAtomicType(element) {
   // * the children of the host are not what is drawn (they are drawn only
   // * through a slot, inside the layout of the shadow tree). The layout can
   // * neither split it nor change what is in it, so it is placed whole, and
-  // * reduced when it is taller or wider than the page. A closed shadow
-  // * root cannot be seen from the document: its host is not found here.
-  // TODO(shadow-host-slots): a host whose slot holds a long text, such as a
-  // web component around an article, becomes one piece and is reduced to
-  // the height of a page. Whether such a text can be split by the children
-  // in the slot is not checked yet (see docs/UNSUPPORTED.md).
+  // * reduced when it is taller or wider than the page. This holds also for
+  // * a host whose slot holds a long text, such as a web component around
+  // * an article: the text is reduced to one page. Only the author of the
+  // * component knows how its children and its shadow tree go together, so
+  // * splitting by the children in a slot would be a guess (the decision
+  // * and its reasons are in docs/MEDIA_POLICY.md).
+  // TODO(closed-shadow-root): a closed shadow root cannot be seen from the
+  // document, so its host is not found here and is laid out by its
+  // children, which are not what is drawn (see docs/UNSUPPORTED.md).
   if (element.shadowRoot) {
     return 'unimplemented';
   }

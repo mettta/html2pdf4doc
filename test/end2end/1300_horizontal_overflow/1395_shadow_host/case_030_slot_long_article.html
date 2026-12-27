@@ -23,13 +23,14 @@
 </head>
 
 <!--
-KNOWN ISSUE, TODO(shadow-host-slots). A web component: the host has a long
-article as its own children, and its shadow tree draws a frame with a
-slot, where the article is drawn. The host is laid out as one piece, like
-any shadow host, so the article does not go on to the next pages: the host
-moves whole to page 2 and is reduced to the height of one page. Whether
-the article can be split by the children in the slot is not checked yet.
-The test holds what happens now, so that a change is seen.
+A web component: the host has a long article as its own children, and its
+shadow tree draws a frame with a slot, where the article is drawn. A
+shadow host is placed whole by decision, also with a long text in its slot
+(see docs/MEDIA_POLICY.md): the library does not split a foreign
+component by its children.
+Expected: the host moves whole to page 2, after the paragraph, and is
+reduced to the height of one page; the article does not go on to the next
+pages.
 -->
 
 <body>
