@@ -85,6 +85,11 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * page, and stays where it is: it goes past the bottom of its page
   // * (see _forwardOverflowFallback in rowSplitter.js). A cause of pageOverflow.
   rowTallerThanPageKept: 'rowTallerThanPageKept',
+  // * An element that has nothing to split by and no type, such as a short
+  // * paragraph of tall lines or a part of a table that its splitter could not
+  // * cut, is taller than the room of a page, and it is reduced as a whole to
+  // * fit (see the end of _parseNode in pages.js, and docs/OVERFLOW.md).
+  wholeElementReduced: 'wholeElementReduced',
   // * An element of a case that is not supported yet is replaced with a note:
   // * a long table inside a table cell, a long grid inside a grid (see
   // * unsupported.js). The element of the issue is the note.
@@ -148,6 +153,7 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.rowReducedBeyondLimitAfterNoHanging]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.tablePartReducedForSignpost]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.spanGroupReducedAsBlock]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.wholeElementReduced]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.tfootAccident]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.cellHeightReleased]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.wideContentReduced]: ISSUE_GROUP.layoutNotes,
@@ -247,6 +253,7 @@ export default class LayoutIssues {
       }
     });
     this._dropRepeatedIssues();
+    this._dropCausesInsideReducedElements();
     this._joinCausesWithOverflows();
     this._issues.forEach(issue => {
       this._document.dispatchEvent(new CustomEvent(LAYOUT_ISSUE_EVENT, { detail: { ...issue } }));
@@ -270,6 +277,23 @@ export default class LayoutIssues {
     });
   }
 
+  _dropCausesInsideReducedElements() {
+    // * A cause of an overflow, such as a row that could not be reduced, may
+    // * stand inside an element that the layout then reduced as a whole to
+    // * fit the page (wholeElementReduced). Then nothing goes past the bottom
+    // * of the page, and the cause does not tell the truth any more: the user
+    // * gets the note about the reduced element instead. The journal keeps
+    // * both records.
+    const reduced = this._issues
+      .filter(issue => issue.kind === LAYOUT_ISSUE.wholeElementReduced && issue.element)
+      .map(issue => issue.element);
+    if (!reduced.length) return;
+    this._issues = this._issues.filter(issue => !(
+      CAUSES_OF_OVERFLOW.has(issue.kind)
+      && issue.element
+      && reduced.some(element => element.contains(issue.element))
+    ));
+  }
   _joinCausesWithOverflows() {
     // * The overflow of a page and the issues on that page that caused it
     // * become one issue for the user: the overflow, with the causes in

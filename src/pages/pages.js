@@ -719,13 +719,18 @@ export default class Pages {
    * height. Its height here includes the space to the next element.
    * On the next page, a block wider than the page is reduced to fit its
    * width too, keeping its proportions.
+   * The type is the type of the element (see getAtomicType), or the one
+   * that the caller gives: an element that has nothing to split by and no
+   * type is placed as an `unimplemented` one (see _parseNode).
+   * Returns the scale the block was reduced with, or null when it was not
+   * reduced.
    * In a figure with its caption, only the image is reduced (see
    * getReducedPart), and the rules count the image and the space left for
    * it under the caption and frames. In a figure with several images, the
    * images of the figure above the block on this page are reduced with it,
    * with one scale (see getFigureImagesAbove).
    */
-  _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow = 0 }) {
+  _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow = 0, kind = this._node.getAtomicType(currentElement) }) {
 
     // * The bottom edges of the parents below the block, when it is their
     // * last child (tailBelow), end on the page of the block, under it: the
@@ -846,7 +851,7 @@ export default class Pages {
       fullWindow: this._referenceHeight - part.fixed - tailBelow,
       width: currentElementWidth,
       fullWidth: this._referenceWidth,
-      kind: this._node.getAtomicType(currentElement),
+      kind,
       element: currentElement,
       isBestWindow: noScaleStart?.isBestWindow,
     })) {
@@ -856,7 +861,8 @@ export default class Pages {
       // If, in order for it to fit, it needs to be scaled by no more than 20%,
       // we can afford to scale:
       this._reduceFigureImages(above, availableSpaceFactor);
-      reduce(Math.min(availableSpaceFactor, widthFactor));
+      const scale = Math.min(availableSpaceFactor, widthFactor);
+      reduce(scale);
       // and start a new page with the next element:
       this._registerPageStartAfterReduction({
         nextElement,
@@ -866,7 +872,7 @@ export default class Pages {
       this._node.markProcessed(nextElement, `the previous one was scaled down within 20%, and this one starts a new page.`);
       this._debug._parseNode && console.log('%c END _parseNode (has height & scale)', CONSOLE_CSS_END_LABEL);
       this._debug._parseNode && console.groupEnd();
-      return
+      return scale;
     }
 
     // * Otherwise the element is placed on the next page.
@@ -889,17 +895,20 @@ export default class Pages {
     // * the whole block is reduced.
     const nextPageFactor = Math.min((roomOnNextPage - part.fixed) / part.height, widthFactor);
     let note = null;
+    let scale = null;
     if (!(nextPageFactor > 0) && !isWhole) {
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
-      note = applyScaleWithWrapper(Math.min(
+      scale = Math.min(
         roomOnNextPage / currentElementHeight,
         this._referenceWidth / this._DOM.getElementBCR(currentElement).width,
-      ));
+      );
+      note = applyScaleWithWrapper(scale);
     } else if (nextPageFactor < 1) {
       this._debug._parseNode && console.log(
         '🥁 nextPageFactor < 1: ', nextPageFactor
       );
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
+      scale = nextPageFactor;
       note = reduce(nextPageFactor);
     }
 
@@ -926,6 +935,7 @@ export default class Pages {
     this._node.markProcessed(currentElement, `processed as a image, starts new page`);
     this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
     this._debug._parseNode && console.groupEnd();
+    return scale;
   }
 
   /**
@@ -1899,6 +1909,28 @@ export default class Pages {
           this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow });
           this._debug._parseNode && console.log(`%c END _parseNode [•••]`, CONSOLE_CSS_END_LABEL, { currentElement });
           this._debug._parseNode && console.groupEnd();
+          return;
+        }
+
+        // * An element that has nothing to split by and no type, such as
+        // * a paragraph of fewer lines than can be split or a line of text,
+        // * is moved to the next page below. When it is taller than the room
+        // * it gets there, under the elements that move with it, it would go
+        // * past the bottom of that page. Such an element is placed whole as
+        // * one that the library cannot split yet: it moves on and is reduced
+        // * to fit the room, and it is not reduced into the space left here,
+        // * since it may hold text (see docs/OVERFLOW.md).
+        if (nextElementTop >= currentElementBottom
+          && currentElementBottom - currentElementTop > roomUnderElementsBefore - tailBelow) {
+          const scale = this._placeWholeBlock({
+            currentElement, nextElement, currentElementTop, nextElementTop, tailBelow, kind: 'unimplemented',
+          });
+          scale && this._node._context?.layoutIssues.report({
+            kind: LAYOUT_ISSUE.wholeElementReduced,
+            message: 'An element that cannot be split is taller than a page, and was reduced as a whole to fit it.',
+            element: currentElement,
+            scale,
+          });
           return;
         }
 

@@ -44,7 +44,7 @@ decides how the element is placed (`getAtomicType` in
   does not leave the page empty;
 - `media`: an image or a similar element, which cannot be cut by its
   nature (see below);
-- `box`: an empty block with a set height (see below). The library would
+- `box`: an empty block with a height (see below). The library would
   cut it by its children, but it has none;
 - `protected`: an element that the user does not allow to cut
   (`data-no-break-selectors`). The library does not look inside it, so it
@@ -111,7 +111,12 @@ A block is media, or a box, when:
   drawn. It has no content in the flow, neither elements nor text, so there
   is nothing to cut. It is printed as it is, with whatever is drawn in it
   out of the flow, and it is scaled as a whole, with a CSS transform, to
-  fit the page (done: `isEmptyBox`, `hasSetHeight`). A block with a set
+  fit the page (done: `isEmptyBox`, `hasSetHeight`). An empty block whose
+  height comes from elsewhere, such as its padding, its border, a
+  `::before` element or a shadow tree, is a box too: where the height
+  comes from does not change that there is nothing to cut (done:
+  `hasDrawnHeight`, tests in `test/end2end/5000_media/5018_nothing_to_split`,
+  see [OVERFLOW.md](OVERFLOW.md)). A block with a set
   height and content is a sized block (done: `isSizedBlock`, tests in
   `test/end2end/5000_media/5013_sized`). Only a height
   that describes the block in the document counts: a length in absolute

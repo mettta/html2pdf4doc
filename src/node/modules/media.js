@@ -219,8 +219,10 @@ const FORM_TAGS = new Set([
  *   CANVAS and so on, alone in its wrappers), a block that the user lists
  *   as media (data-media-selectors), or a figure with its caption.
  *   It cannot be split by its nature;
- * - 'box': a block with a set height and no content (see isEmptyBox).
- *   The layout would split it by its children, but it has none;
+ * - 'box': a block with a height and no content (see isEmptyBox). The
+ *   height may be set or come from the padding, the border, a ::before
+ *   element or a shadow tree. The layout would split it by its children,
+ *   but it has none;
  * - 'protected': the user does not allow to split it
  *   (data-no-break-selectors). The layout does not look inside it, so for
  *   the code it is not text, whatever it holds;
@@ -445,18 +447,48 @@ export function hasRowsOfSetHeights(element) {
 }
 
 /**
- * Whether a block is a box: its height is set (see hasSetHeight), and it
- * has no content in the flow, neither elements nor text. The layout would
- * split such a block by its children, but it has none, so it is placed
- * whole. Such blocks are made for the design of a page, as a place for a
- * chart that is drawn in layers out of the flow, or in tests.
+ * Whether a block is a box: it has no content in the flow, neither
+ * elements nor text, and it has a height. The layout would split such
+ * a block by its children, but it has none, so it is placed whole. Such
+ * blocks are made for the design of a page, as a place for a chart that is
+ * drawn in layers out of the flow, or in tests.
+ *
+ * Where the height comes from does not matter: it may be set (see
+ * hasSetHeight), or come from the padding, the border, a ::before element
+ * or a shadow tree (see hasDrawnHeight). Without a type, such a block
+ * would be moved to the next page as it is, and a block taller than a page
+ * would go past its bottom (see docs/OVERFLOW.md).
  *
  * @this {Node}
  * @param {Element} element
  * @returns {boolean}
  */
 export function isEmptyBox(element) {
-  return !this.hasFlowContent(element) && this.hasSetHeight(element);
+  return !this.hasFlowContent(element)
+    && (this.hasSetHeight(element) || this.hasDrawnHeight(element));
+}
+
+/**
+ * Whether a block takes a height in the layout by itself, from any source:
+ * a set height, the padding, the border, a ::before element or a shadow
+ * tree. Only reads.
+ * The elements that hasSetHeight leaves out are left out here too, for the
+ * same reasons: an inline element and an element with display: contents
+ * have no block of their own, tables, grids and the cells of a structure
+ * have their own rules, and the wrappers of the library are not elements
+ * of the document.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasDrawnHeight(element) {
+  if (this.isNeutral(element)) {
+    return false;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  return holdsOwnHeight.call(this, element, style)
+    && this._DOM.getElementOffsetHeight(element) > 0;
 }
 
 /**
@@ -805,6 +837,19 @@ export function hasSetHeight(element) {
   if (!holdsHeight) {
     return false;
   }
+  return holdsOwnHeight.call(this, element, style);
+}
+
+/**
+ * Whether an element is a block that can hold a height of its own (see
+ * hasSetHeight for the elements that cannot).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {CSSStyleDeclaration} style
+ * @returns {boolean}
+ */
+function holdsOwnHeight(element, style) {
   return style.display !== 'inline' && style.display !== 'contents'
     && !this.isTableNode(element, style) && !this.isTableLikeNode(element, style)
     && !this.isStructureCell(element, style)
