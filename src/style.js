@@ -18,6 +18,18 @@ export default class Style {
     this._flowPreviewPaddingBottom = '100px';
 
     // * safe space for the first / last element's border:
+    // * The header and the footer of a page are covered with the color of the
+    // * paper (their ::before), so that what goes past the body into them is
+    // * hidden. The cover stops this far from the body, so that the border of
+    // * the last element of the page, such as the bottom border of a table
+    // * that ends at the bottom of the body, stays seen; and the same for the
+    // * top border of the first element under the header.
+    // * The space is limited to the height of the header or the footer
+    // * (min(..., 100%)). Without a footer, the footer has no height, and a
+    // * cover moved 2px down from it would lie 2px below the page chrome.
+    // * With a bottom margin of 0, the page chrome fills the printable area,
+    // * so these 2px went past it, and the printer added a page to every
+    // * document (see docs/OVERFLOW.md).
     this._chromeBorderSafeSpace = '2px';
 
     // * establish a new block formatting context (BFC) so neighboring margins
@@ -161,11 +173,11 @@ ${SELECTOR.pageHeader}::before {
 }
 
 ${SELECTOR.pageFooter}::before {
-  top: ${this._chromeBorderSafeSpace};
+  top: min(${this._chromeBorderSafeSpace}, 100%);
 }
 
 ${SELECTOR.pageHeader}::before {
-  bottom: ${this._chromeBorderSafeSpace};
+  bottom: min(${this._chromeBorderSafeSpace}, 100%);
 }
 
 ${SELECTOR.virtualPaperTopMargin} {

@@ -136,8 +136,11 @@ export default class Validator {
       .filter(body => Number.isFinite(body.page))
       .sort((a, b) => a.top - b.top);
     if (!bodies.length) return;
-    const tolerance = 0.5;
-    const bottomMargin = Math.max(tolerance, parseFloat(this._config.printBottomMargin) || 0);
+    // * The printer adds a page for a quarter of a pixel past the bottom
+    // * margin, so the tolerance is only for the steps in which the browser
+    // * keeps positions far down a long document (up to 1/16px).
+    const tolerance = 0.1;
+    const bottomMargin = (parseFloat(this._config.printBottomMargin) || 0) + tolerance;
     const fitsABody = (top, bottom) => bodies.some(body => top >= body.top - tolerance && bottom <= body.bottom + bottomMargin);
     // * The page of a drawn box: the page whose body holds its top, or the
     // * last page whose body starts above it.
@@ -230,7 +233,7 @@ export default class Validator {
     if (style.overflowY === 'visible' && style.display !== 'inline' && element.offsetHeight > 0
       && element.scrollHeight > element.clientHeight + 1) {
       const scrollBottom = this._getScrollBottom(element);
-      if (scrollBottom > Math.max(box.bottom, reducedBottomIn(element)) + 0.5) {
+      if (scrollBottom > Math.max(box.bottom, reducedBottomIn(element)) + 0.1) {
         return { top: box.bottom, bottom: scrollBottom };
       }
     }

@@ -57,6 +57,24 @@ for now, and are added to `demo/` when the cause is understood.
 | A row of a table taller than a page that cannot be reduced, for example because of the padding of a cell | It goes past the bottom of its page. It is reported (`rowTallerThanPageKept`). | |
 | Floats, flex rows, text in columns | Not laid out yet (see [MEDIA_POLICY.md](MEDIA_POLICY.md) for flex rows). | Separate tasks. |
 
+Found and fixed:
+
+- A bottom margin of 0 (`data-print-bottom-margin`) made the printer add
+  a page to every document, also one without any overflow. The cover of
+  the footer (`page-footer::before`) stops 2px from the body to keep the
+  border of the last element seen, and without a footer it lay 2px below
+  the page chrome, which fills the printable area when the margin is 0.
+  The space is now limited to the height of the footer (see
+  `_chromeBorderSafeSpace` in `src/style.js`). Test: case 05 of
+  `test/end2end/5000_media/5021_drawn_past_page`.
+
+How the bottom of a sheet behaves (checked by printing):
+
+- The bottom margin of the sheet takes in what goes past the body by less
+  than the margin, under the safety placeholder of the paper: it is not
+  seen on paper, and no page is added. Anything past the margin, even
+  a quarter of a pixel, adds a page.
+
 What does not cause overflow:
 
 - A large top or bottom margin, even taller than a page: the margin at a

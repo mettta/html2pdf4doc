@@ -21,8 +21,8 @@ class Test(BaseCase):
         #   the boxes of the elements and does not see such content; in print
         #   it makes the printer add a page. The bottom margin takes in what
         #   goes past the body by less than the margin.
-        #   The printed pages are checked too: cases 01 and 03 print one page
-        #   more than the layout has. This is the problem that is reported,
+        #   The printed pages are checked too: cases 01, 03 and 04 print one
+        #   page more than the layout has. This is the problem that is reported,
         #   and it stays until a way to place such content is found.
 
     def drawn_issues(self):
@@ -49,3 +49,17 @@ class Test(BaseCase):
         self.helper.assert_document_has_pages(1)
         assert self.drawn_issues() == ['target'], self.drawn_issues()
         self.helper.assert_printed_pages(2)
+
+    def test_04(self):
+        # * The smallest overflow past the bottom margin.
+        self.helper.open_case(path_to_this_test_file_folder, '04_margin_50_by_50_25px')
+        self.helper.assert_document_has_pages(1)
+        assert self.drawn_issues() == ['target'], self.drawn_issues()
+        self.helper.assert_printed_pages(2)
+
+    def test_05(self):
+        # * A bottom margin of 0 without any overflow prints one page.
+        self.helper.open_case(path_to_this_test_file_folder, '05_margin_0_no_overflow')
+        self.helper.assert_document_has_pages(1)
+        assert self.drawn_issues() == [], self.drawn_issues()
+        self.helper.assert_printed_pages(1)
