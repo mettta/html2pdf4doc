@@ -501,11 +501,11 @@ case('listed_as_media', 'Block listed as media in the config',
      tests=['test/end2end/5000_media/5014_media_config'])
 
 # * ------------------------------------------------------------------
-# * Blocks taller than a page whose height does not come from a set height
-# * or from children that the layout can split. The library places a block
-# * whole only by its type (see getAtomicType). A block of no type with no
-# * children to split by is moved to the next page as it is (the end of
-# * _parseNode in pages.js), with no check of its height there.
+# * Blocks and lines taller than a page whose height does not come from a
+# * set height or from children that the layout can split. An empty block is
+# * a box whatever gives it its height (isEmptyBox), and an element of no
+# * type with nothing to split by is reduced as a whole when it is taller
+# * than a page (the end of _parseNode in pages.js). See docs/OVERFLOW.md.
 TALL_STYLE = ('  <style>\n    .demo-tall {\n      background: var(--demo-box);\n'
               '      border: 4px solid var(--demo-line);\n    }\n\n'
               '    .demo-tall-before::before {\n      content: "";\n      display: block;\n'
@@ -525,41 +525,41 @@ case('set_height', 'Empty block with a set height of 800px',
 
 case('padding', 'Empty block 800px tall by its padding',
      'An empty block with a padding of 400px at the top and at the bottom, after a block of 150px.',
-     'Known issue: moves to page 2 at its own size and goes past the bottom.',
-     ['The block has no set height and no content, so it has no type. It does '
-      'not fit on page 1, it has no children to split by, and it is moved to '
-      'page 2 as it is. Nothing reduces it there, and the status panel '
-      'reports that the content goes past the bottom of the page.'],
+     'Placed like an image: reduced into the 350px left, stays on page 1.',
+     ['The block has no content, so there is nothing to cut. Where its height '
+      'comes from does not matter: it is a box, as the block with a set height '
+      'is, and it is placed like an image. 350px are left on page 1, more than '
+      'half of the page, so it is reduced into that space and stays.'],
      pusher(150) + '    <div class="demo-tall" style="padding: 400px 0"></div>\n' + after(),
      style=TALL_STYLE)
 
 case('before_element', 'Block 800px tall by its ::before element',
      'A block whose only content is a ::before element 800px tall, after a block of 150px.',
-     'Known issue: moves to page 2 at its own size and goes past the bottom.',
+     'Placed like an image: reduced into the 350px left, stays on page 1.',
      ['A ::before element is not a child that the library sees, so the block '
-      'has no content to split by and no type. It is placed as the block with '
-      'the padding is.'],
+      'has no content to cut. It is a box, placed as the block with the '
+      'padding is.'],
      pusher(150) + '    <div class="demo-tall demo-tall-before"></div>\n' + after(),
      style=TALL_STYLE)
 
 case('tall_line', 'Line of text taller than a page',
      'A paragraph of one line with a line-height of 800px, after a block of 150px.',
-     'Known issue: moves to page 2 at its own size and goes past the bottom.',
-     ['The paragraph is cut into lines, and one line cannot be cut further. '
-      'It does not fit on page 1, so it is moved to page 2 as it is, and '
-      'nothing reduces it there. The orange background shows the box of the '
-      'paragraph.'],
+     'Moves to page 2 and is reduced to the height of the page.',
+     ['A line cannot be cut, and it is taller than a page. It is text, so it '
+      'is not reduced into the space left on page 1: it moves to page 2 and '
+      'is reduced to fit the page there. The status panel has a note about '
+      'it. The orange background shows the box of the paragraph.'],
      pusher(150) + '    <p class="demo-tall-line" style="line-height: 800px">One tall line.</p>\n' + after(),
      style=TALL_STYLE)
 
 case('tall_lines', 'Paragraph of lines taller than a page',
      'A paragraph of two lines, each with a line-height of 700px, after a block of 150px.',
-     'Known issue: not cut between its lines; moves on whole and goes past the bottom.',
-     ['Each line is taller than a page. The paragraph is not cut between its '
-      'lines: it moves to page 2 whole, at its own size, and goes past the '
-      'bottom of pages 2 and 3. Why it is not cut between its lines is still '
-      'to be found in the code. The orange background shows the box of the '
-      'paragraph.'],
+     'Not cut between its lines: moves to page 2 whole and is reduced to fit the page.',
+     ['Each line is taller than a page. A paragraph of fewer than four lines '
+      'is not cut, so that a cut never leaves one line alone. So the paragraph '
+      'has nothing to split by: it moves to page 2 whole and is reduced to fit '
+      'the page there. The status panel has a note about it. The orange '
+      'background shows the box of the paragraph.'],
      pusher(150)
      + '    <p class="demo-tall-line" style="line-height: 700px; width: 200px">'
        'First line of text. Second line of text.</p>\n'

@@ -41,7 +41,7 @@
     <h1>Empty block 800px tall by its padding</h1>
     <p class="demo-essence">An empty block with a padding of 400px at the top and at the bottom, after a block of 150px.</p>
     <h2>Expected</h2>
-    <p>The block has no set height and no content, so it has no type. It does not fit on page 1, it has no children to split by, and it is moved to page 2 as it is. Nothing reduces it there, and the status panel reports that the content goes past the bottom of the page.</p>
+    <p>The block has no content, so there is nothing to cut. Where its height comes from does not matter: it is a box, as the block with a set height is, and it is placed like an image. 350px are left on page 1, more than half of the page, so it is reduced into that space and stays.</p>
   </div>
 
   <input type="checkbox" class="demo-original-switch" id="show-original">

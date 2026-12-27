@@ -41,7 +41,7 @@
     <h1>Paragraph of lines taller than a page</h1>
     <p class="demo-essence">A paragraph of two lines, each with a line-height of 700px, after a block of 150px.</p>
     <h2>Expected</h2>
-    <p>Each line is taller than a page. The paragraph is not cut between its lines: it moves to page 2 whole, at its own size, and goes past the bottom of pages 2 and 3. Why it is not cut between its lines is still to be found in the code. The orange background shows the box of the paragraph.</p>
+    <p>Each line is taller than a page. A paragraph of fewer than four lines is not cut, so that a cut never leaves one line alone. So the paragraph has nothing to split by: it moves to page 2 whole and is reduced to fit the page there. The status panel has a note about it. The orange background shows the box of the paragraph.</p>
   </div>
 
   <input type="checkbox" class="demo-original-switch" id="show-original">
