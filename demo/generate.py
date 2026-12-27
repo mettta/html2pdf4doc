@@ -566,6 +566,38 @@ case('tall_lines', 'Paragraph of lines taller than a page',
      + after(),
      style=TALL_STYLE)
 
+# * A wrapper whose padding or border is taller than a page is not supported:
+# * it is reduced as a whole, with its content (see docs/UNSUPPORTED.md).
+WRAPPER_EDGE_TEXT = ('      <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>\n'
+                     '      <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>\n')
+WRAPPER_EDGE_ABOUT = ('A page break is inserted between the children of a block, so the {what} '
+                      'stays in one piece, and it does not fit on any page. This is not supported. '
+                      'The block is placed whole: it moves to page 2 and is reduced with its content '
+                      'to fit that page, so that the pages after it stay right. The text becomes '
+                      'small: this is the price of keeping the document whole. The status panel '
+                      'tells about it, with the number of the page.')
+for slug, title, essence, what, wrapper_style in [
+    ('wrapper_padding_top', 'Wrapper with a padding taller than a page above its content',
+     'A block with a padding-top of 700px and two paragraphs in it, after a block of 150px.',
+     'padding above the first paragraph', 'padding-top: 700px'),
+    ('wrapper_padding_bottom', 'Wrapper with a padding taller than a page below its content',
+     'A block with two paragraphs in it and a padding-bottom of 700px, after a block of 150px.',
+     'padding below the last paragraph', 'padding-bottom: 700px'),
+    ('wrapper_border_top', 'Wrapper with a border taller than a page',
+     'A block with a border-top of 600px and two paragraphs in it, after a block of 150px.',
+     'border above the first paragraph', 'border-top: 600px solid rgba(0, 160, 0, 0.3)'),
+]:
+    case(slug, title, essence,
+         'Not supported: moves to page 2 and is reduced as a whole, with its text, to fit it.',
+         [WRAPPER_EDGE_ABOUT.format(what=what)],
+         pusher(150)
+         + f'    <div class="demo-tall-line" style="{wrapper_style}">\n'
+         + WRAPPER_EDGE_TEXT
+         + '    </div>\n'
+         + after(),
+         style=TALL_STYLE,
+         tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
 # * ------------------------------------------------------------------
 # * Content drawn outside the box of its element. The layout places the box;
 # * what is drawn past the bottom of the body by more than the bottom margin
