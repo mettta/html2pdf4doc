@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"] {
+      background: rgba(255, 120, 0, 0.25);
+    }
+  </style>
+</head>
+
+<!--
+A block with a padding-top of 700px and two paragraphs in it, after a
+block of 150px. The page has room for 500px, so the padding cannot fit on
+any page, and the block cannot be split by its children. Expected: this is
+not supported, and the block is placed whole: it moves to page 2 and is
+reduced with its content to fit that page. The paragraph after it starts
+page 3, nothing goes past the bottom of a page, and the user is told
+(oversizedEdgeMitigated).
+-->
+
+<body>
+  <div filler style="height: 150px"></div>
+  <div data-testid="block" style="padding-top: 700px">
+    <p data-testid="inner">Text of the block, a few words to make a line or two of ordinary text in it.</p>
+    <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>
+  </div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

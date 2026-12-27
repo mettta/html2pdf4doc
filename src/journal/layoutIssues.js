@@ -90,6 +90,13 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * cut, is taller than the room of a page, and it is reduced as a whole to
   // * fit (see the end of _parseNode in pages.js, and docs/OVERFLOW.md).
   wholeElementReduced: 'wholeElementReduced',
+  // * A block whose padding or border is taller than a page cannot be split
+  // * by its children. The case is not supported: the block is reduced as
+  // * a whole, with its content, to fit a page, and the layout of the
+  // * document stays right (see hasEdgeTallerThan and docs/UNSUPPORTED.md).
+  // * It is a note: the pages are right, and only the content of the block
+  // * may become hard to read.
+  oversizedEdgeMitigated: 'oversizedEdgeMitigated',
   // * An element of a case that is not supported yet is replaced with a note:
   // * a long table inside a table cell, a long grid inside a grid (see
   // * unsupported.js). The element of the issue is the note.
@@ -124,6 +131,14 @@ export const LAYOUT_ISSUE = Object.freeze({
 // * user gets one issue, the overflow with these causes (see send).
 export const CAUSES_OF_OVERFLOW = Object.freeze(new Set([
   LAYOUT_ISSUE.rowTallerThanPageKept,
+]));
+
+// * The kinds of issues about an element that the layout reduced as a whole
+// * to fit a page: nothing inside it goes past the bottom of the page (see
+// * _dropCausesInsideReducedElements).
+const REDUCED_AS_WHOLE = Object.freeze(new Set([
+  LAYOUT_ISSUE.wholeElementReduced,
+  LAYOUT_ISSUE.oversizedEdgeMitigated,
 ]));
 
 // * The groups of the issues, from the most serious to the least (see
@@ -161,6 +176,7 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.tablePartReducedForSignpost]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.spanGroupReducedAsBlock]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.wholeElementReduced]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.oversizedEdgeMitigated]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.tfootAccident]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.cellHeightReleased]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.wideContentReduced]: ISSUE_GROUP.layoutNotes,
@@ -287,12 +303,12 @@ export default class LayoutIssues {
   _dropCausesInsideReducedElements() {
     // * A cause of an overflow, such as a row that could not be reduced, may
     // * stand inside an element that the layout then reduced as a whole to
-    // * fit the page (wholeElementReduced). Then nothing goes past the bottom
-    // * of the page, and the cause does not tell the truth any more: the user
-    // * gets the note about the reduced element instead. The journal keeps
-    // * both records.
+    // * fit the page (wholeElementReduced, oversizedEdgeMitigated). Then
+    // * nothing goes past the bottom of the page, and the cause does not tell
+    // * the truth any more: the user gets the issue about the reduced element
+    // * instead. The journal keeps both records.
     const reduced = this._issues
-      .filter(issue => issue.kind === LAYOUT_ISSUE.wholeElementReduced && issue.element)
+      .filter(issue => REDUCED_AS_WHOLE.has(issue.kind) && issue.element)
       .map(issue => issue.element);
     if (!reduced.length) return;
     this._issues = this._issues.filter(issue => !(

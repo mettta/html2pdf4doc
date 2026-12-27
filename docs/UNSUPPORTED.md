@@ -163,6 +163,33 @@ a long table (`replaceUnreducedElement` in
 `src/node/modules/unsupported.js`). No document is known to do this yet:
 the check is there so that such a case is seen when it comes.
 
+## A wrapper whose padding or border is taller than a page
+
+A wrapper whose padding or border is taller than the room of a page, with
+content in it, cannot be laid out by its children: a page break is
+inserted before a child, and the padding or the border above the first
+child, or below the last one, stays in one piece that does not fit on a
+page. The pages after it go wrong, and the printer adds pages.
+
+What the library does: such a wrapper is placed as one piece that cannot be
+split. It moves to a new page and is reduced as a whole, with its content,
+to fit it, whatever the content is. The user is told about the problem,
+with the number of the page, in a note (`oversizedEdgeMitigated`): the
+pages are right, and only the content of the block may be hard to read. The wrapper is
+found before it is split by its children: its padding and border above its
+first child, or below its last child, do not fit in a page (`hasEdgeTallerThan` in
+`src/node/modules/media.js`, used in `_parseNode` in
+`src/pages/pages.js`). Tests: `test/end2end/5000_media/5022_wrapper_edge`.
+
+Why: the whole document comes first. The pages must be split correctly,
+and their numbers must be right. An element whose sizes do not fit the
+format of the paper is transformed so that it stays whole and keeps its
+proportions, and it is put on a page of its own. Its content may become
+hard to read: this is the price, and for this case there is no other way
+that keeps the document whole. Probes: the wrappers with a top padding,
+a bottom padding and a top border taller than a page (see
+[OVERFLOW.md](OVERFLOW.md)).
+
 ## A shadow host with a closed shadow root
 
 A shadow host draws its shadow tree, not its children: the children are

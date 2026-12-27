@@ -493,6 +493,35 @@ export function hasDrawnHeight(element) {
 }
 
 /**
+ * Whether the padding and the border of a block above its content are
+ * taller than the room `top`, or the ones below its content are taller
+ * than the room `bottom`. Only reads the computed style.
+ * A page break is inserted between the children of a block, so these
+ * spaces stay in one piece: such a block cannot be split by its children
+ * (see docs/UNSUPPORTED.md). The elements that hasDrawnHeight leaves out
+ * are left out here too: the vertical padding of an inline element takes
+ * no room in the layout, and tables, grids and the cells of a structure
+ * have their own rules.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {{ top: number, bottom: number }} room
+ * @returns {boolean}
+ */
+export function hasEdgeTallerThan(element, { top, bottom }) {
+  if (this.isNeutral(element)) {
+    return false;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  if (!holdsOwnHeight.call(this, element, style)) {
+    return false;
+  }
+  const above = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0);
+  const below = (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+  return above > top || below > bottom;
+}
+
+/**
  * Whether a block is one illustration with its caption. It is placed as one
  * block, so that the caption is not separated from the picture.
  *

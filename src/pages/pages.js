@@ -1833,6 +1833,35 @@ export default class Pages {
       const nextPageStart = this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
       const roomUnderElementsBefore = this._referenceHeight
         - (currentElementTop - this._node.getTop(nextPageStart, this._root));
+
+      // * A block whose padding or border above its first child, or below
+      // * its last child, does not fit in a page cannot be split by its
+      // * children: the space stays in one piece and goes past the bottom
+      // * of its page. This is not supported. The block is placed whole, as
+      // * one that the library cannot split: it moves to the next page and
+      // * is reduced with its content to fit there, whatever the content is,
+      // * so that the pages after it stay right (see docs/UNSUPPORTED.md).
+      // * The space above is compared with a whole page, not with the room
+      // * under the elements that move with the block: those elements, such
+      // * as a chain of headings, may take most of the page, and then an
+      // * ordinary block with a small padding would be reduced to nothing.
+      if (nextElementTop >= currentElementBottom
+        && this._node.hasEdgeTallerThan(currentElement, {
+          top: this._referenceHeight,
+          bottom: this._referenceHeight - tailBelow,
+        })) {
+        const scale = this._placeWholeBlock({
+          currentElement, nextElement, currentElementTop, nextElementTop, tailBelow, kind: 'unimplemented',
+        });
+        this._node._context?.layoutIssues.report({
+          kind: LAYOUT_ISSUE.oversizedEdgeMitigated,
+          message: 'A block whose padding or border is taller than a page was reduced as a whole, with its content, to fit a page.',
+          element: currentElement,
+          scale,
+        });
+        return;
+      }
+
       const children = await this._node.getSplitChildren(
         currentElement,
         this.pages.at(-1).pageBottom,
