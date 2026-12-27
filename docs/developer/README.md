@@ -90,6 +90,44 @@ Notes:
   commits: `git log --merges --oneline v0.3.0..main`. Group them as upgrade
   notes, new features and fixes. List what changed for the user.
 
+## Commits and pull requests
+
+The title of a commit is `type(scope): statement`.
+
+- `type` says what kind of work it is:
+  - `feat`: new behavior;
+  - `fix`: wrong behavior made right;
+  - `perf`: the same result, faster;
+  - `refactor`: the code is reorganized, the behavior stays the same;
+  - `docs`: documentation, also the demo pages (`docs(demo)`);
+  - `test`: tests and their helpers;
+  - `build`: the settings of the bundle build;
+  - `ci`: the workflows of GitHub Actions;
+  - `chore`: tasks and other tools.
+- `scope` is the part of the library, such as `layout`, `media`, `pages`,
+  `table`, `grid`, `preprocess`, `issues`, `helpers`, `tasks`. Two parts
+  are joined with a comma: `fix(table, grid)`.
+- `statement` says what is true of the library after the commit, as a
+  plain sentence in lower case with no period: "a shadow host stays
+  whole, also with a long text in its slot". It describes the result, not
+  the work: not "add", "fix", "make".
+
+The body of a commit starts with the main point: its first paragraph says
+what the code does now and why. Then it explains how the code works, in
+plain words. Lines are up to 72 characters. It does not name commit
+hashes.
+
+A pull request goes to `main` and is merged with a merge commit. Its
+title is the statement of its main commit, starting with a capital letter
+and without the type. Its description starts with the main point: one or
+two sentences that say what the library does after the PR and why. Then
+come the sections:
+
+- `## Problem`: what was wrong or missing, and why it matters;
+- `## Solution`: how the code solves it (`## Decision` when the PR records
+  a decision and changes no behavior);
+- `## Testing`: what was checked and how.
+
 ## Repository
 
 - GitHub: `mettta/html2pdf4doc`. It was renamed from `mettta/html2pdf`; the
