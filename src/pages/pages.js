@@ -2009,16 +2009,6 @@ export default class Pages {
         return
       }
 
-      // otherwise try to break it and loop the children:
-      // * If nothing of the element stays on this page, it moves to the next
-      // * page whole, and the elements that must stay with it, such as the
-      // * title of the block it is in, move with it (see findBetterPageStart).
-      // * Then it gets only the room under them on the next page, and it is
-      // * measured for that room (firstFullPageHeight).
-      const nextPageStart = this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
-      const roomUnderElementsBefore = this._referenceHeight
-        - (currentElementTop - this._node.getTop(nextPageStart, this._root));
-
       // * A padding or border that is too tall for a page is cut off the
       // * block: above the content first, then the block is laid out again
       // * without it, and the edge below the content is looked at then.
@@ -2096,6 +2086,16 @@ export default class Pages {
         });
         return;
       }
+
+      // otherwise try to break it and loop the children:
+      // * If nothing of the element stays on this page, it moves to the next
+      // * page whole, and the elements that must stay with it, such as the
+      // * title of the block it is in, move with it (see findBetterPageStart).
+      // * Then it gets only the room under them on the next page, and it is
+      // * measured for that room (firstFullPageHeight).
+      const nextPageStart = this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
+      const roomUnderElementsBefore = this._referenceHeight
+        - (currentElementTop - this._node.getTop(nextPageStart, this._root));
 
       const children = await this._node.getSplitChildren(
         currentElement,
