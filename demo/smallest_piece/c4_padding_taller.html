@@ -31,8 +31,8 @@
     <h1>C4. A padding taller than a page</h1>
     <p class="demo-essence">A block with padding-top 501px and 40 paragraphs, after a block of 40px.</p>
     <h2>Expected</h2>
-    <p>Now: the block is reduced as a whole, with its 40 paragraphs, to fit page 2 (a note, oversizedEdgeMitigated).</p>
-    <p>Expected: the piece with the edge is cut off, takes a page of its own and is reduced to fit it; the paragraphs are split as usual.</p>
+    <p>Now: the padding is cut off into a separate piece and reduced to fit page 2. The paragraphs are split as usual.</p>
+    <p>Expected: the same.</p>
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5022_wrapper_edge</code></p>
   </div>
 

@@ -41,7 +41,7 @@
     <h1>Wrapper with a padding taller than a page above its content</h1>
     <p class="demo-essence">A block with a padding-top of 700px and two paragraphs in it, after a block of 150px.</p>
     <h2>Expected</h2>
-    <p>A page break is inserted between the children of a block, so the padding above the first paragraph stays in one piece, and it does not fit on any page. This is not supported. The block is placed whole: it moves to page 2 and is reduced with its content to fit that page, so that the pages after it stay right. The text becomes small: this is the price of keeping the document whole. The status panel tells about it, with the number of the page.</p>
+    <p>The padding above the first paragraph does not fit a page, so it is cut off into a separate piece, which is reduced to fit page 2. The text of the block starts page 3 at its own size. The status panel has a note with the number of the page.</p>
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5022_wrapper_edge</code></p>
   </div>
 
@@ -52,7 +52,7 @@
     <div class="demo-original">
       <div class="demo-original-content">
     <div class="demo-pusher" style="height: 150px"></div>
-    <div class="demo-tall-line" style="padding-top: 700px">
+    <div class="demo-tall-line" style="border: 4px solid #c60; padding-top: 700px">
       <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>
       <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>
     </div>
@@ -63,7 +63,7 @@
 
     <div html2pdf4doc>
     <div class="demo-pusher" style="height: 150px"></div>
-    <div class="demo-tall-line" style="padding-top: 700px">
+    <div class="demo-tall-line" style="border: 4px solid #c60; padding-top: 700px">
       <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>
       <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>
     </div>

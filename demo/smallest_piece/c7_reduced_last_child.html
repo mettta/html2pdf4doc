@@ -29,7 +29,7 @@
   <div class="demo-about">
     <p class="demo-nav"><a href="../index.html">All cases</a> / The smallest piece does not fit the room</p>
     <h1>C7. A reduced block at the end of a wrapper</h1>
-    <p class="demo-essence">A block with no padding around a block with padding-top 501px and 40 paragraphs, after a block of 40px.</p>
+    <p class="demo-essence">A block with no padding around a block with padding-top 501px, set with !important, and 40 paragraphs, after a block of 40px.</p>
     <h2>Expected</h2>
     <p>Now: the inner block is reduced to 500px, but the margin of its last paragraph stays under it inside the wrapper, and the room does not count it.</p>
     <p>Expected: the space is counted in the room.</p>
@@ -43,7 +43,7 @@
       <div class="demo-original-content">
     <div class="demo-pusher" style="height: 40px"></div>
     <div class="sp">
-    <div class="sp-in" style="padding-top: 501px">
+    <div class="sp-in" style="padding-top: 501px !important">
       <p>Paragraph 1.</p>
       <p>Paragraph 2.</p>
       <p>Paragraph 3.</p>
@@ -92,7 +92,7 @@
     <div html2pdf4doc>
     <div class="demo-pusher" style="height: 40px"></div>
     <div class="sp">
-    <div class="sp-in" style="padding-top: 501px">
+    <div class="sp-in" style="padding-top: 501px !important">
       <p>Paragraph 1.</p>
       <p>Paragraph 2.</p>
       <p>Paragraph 3.</p>

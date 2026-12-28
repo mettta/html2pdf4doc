@@ -31,8 +31,9 @@
     <h1>C4. A padding taller than a page after a chain of headings</h1>
     <p class="demo-essence">Ten headings of 40px, then a block with padding-top 501px and 40 paragraphs, after a block of 40px.</p>
     <h2>Expected</h2>
-    <p>Now: the headings move with the block, and it is reduced to fit the 100px left under them.</p>
-    <p>Expected: geometry first: the headings stay, and the piece with the edge takes a page of its own.</p>
+    <p>Now: the padding is cut off into a separate piece. The headings would take most of its page, so they stay: geometry first.</p>
+    <p>Expected: the same.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5022_wrapper_edge</code></p>
   </div>
 
   <input type="checkbox" class="demo-original-switch" id="show-original">

@@ -566,30 +566,31 @@ case('tall_lines', 'Paragraph of lines taller than a page',
      + after(),
      style=TALL_STYLE)
 
-# * A wrapper whose padding or border is taller than a page is not supported:
-# * it is reduced as a whole, with its content (see docs/UNSUPPORTED.md).
+# * A padding or border too tall for a page is cut off into a piece of its own
+# * (see "An edge that is too tall" in docs/OVERFLOW.md). The border shows
+# * where the block is cut.
 WRAPPER_EDGE_TEXT = ('      <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>\n'
                      '      <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>\n')
-WRAPPER_EDGE_ABOUT = ('A page break is inserted between the children of a block, so the {what} '
-                      'stays in one piece, and it does not fit on any page. This is not supported. '
-                      'The block is placed whole: it moves to page 2 and is reduced with its content '
-                      'to fit that page, so that the pages after it stay right. The text becomes '
-                      'small: this is the price of keeping the document whole. The status panel '
-                      'tells about it, with the number of the page.')
-for slug, title, essence, what, wrapper_style in [
+WRAPPER_EDGE_ABOUT = ('The {what} does not fit a page, so it is cut off into a separate piece, which is '
+                      'reduced to fit page 2. {rest} The status panel has a note with the number of '
+                      'the page.')
+ABOVE_TEXT = 'The text of the block starts page 3 at its own size.'
+BELOW_TEXT = 'The text of the block stays on page 1 at its own size.'
+for slug, title, essence, what, rest, wrapper_style in [
     ('wrapper_padding_top', 'Wrapper with a padding taller than a page above its content',
      'A block with a padding-top of 700px and two paragraphs in it, after a block of 150px.',
-     'padding above the first paragraph', 'padding-top: 700px'),
+     'padding above the first paragraph', ABOVE_TEXT, 'border: 4px solid #c60; padding-top: 700px'),
     ('wrapper_padding_bottom', 'Wrapper with a padding taller than a page below its content',
      'A block with two paragraphs in it and a padding-bottom of 700px, after a block of 150px.',
-     'padding below the last paragraph', 'padding-bottom: 700px'),
+     'padding below the last paragraph', BELOW_TEXT, 'border: 4px solid #c60; padding-bottom: 700px'),
     ('wrapper_border_top', 'Wrapper with a border taller than a page',
      'A block with a border-top of 600px and two paragraphs in it, after a block of 150px.',
-     'border above the first paragraph', 'border-top: 600px solid rgba(0, 160, 0, 0.3)'),
+     'border above the first paragraph', ABOVE_TEXT,
+     'border: 4px solid #c60; border-top: 600px solid rgba(0, 160, 0, 0.3)'),
 ]:
     case(slug, title, essence,
-         'Not supported: moves to page 2 and is reduced as a whole, with its text, to fit it.',
-         [WRAPPER_EDGE_ABOUT.format(what=what)],
+         'The edge is cut off into a separate piece and reduced to fit a page; the text keeps its size.',
+         [WRAPPER_EDGE_ABOUT.format(what=what, rest=rest)],
          pusher(150)
          + f'    <div class="demo-tall-line" style="{wrapper_style}">\n'
          + WRAPPER_EDGE_TEXT
@@ -1822,20 +1823,18 @@ sp_case('c1_top_fits', 'C1. Padding and the first line fit a page',
 
 sp_case('c2_heading_padding_page', 'C2. A heading and a padding on a page without content',
         'A heading of 40px, then a block with padding-top 441px and 40 paragraphs, after a block of 40px.',
-        'Now: page 2 holds the heading and the padding only. To do: the block starts the page alone.',
-        'the heading moves to page 2 with the block (no-hanging). The heading, the padding and the first line take '
-        '501px, so the first paragraph goes on to page 3: page 2 has the heading and an empty padding.',
-        'geometry first: the first piece does not fit under the heading, so the heading stays on page 1 and the block '
-        'starts page 2.',
+        'Now: a page with the heading only. To do: the heading stays on page 1.',
+        'the heading moves to page 2 with the block (no-hanging). The heading, the padding and the first line take 501px, so the block moves on to page 3, and page 2 holds the heading only.',
+        'geometry first: the first piece does not fit under the heading, so the heading stays on page 1 and the block starts page 2.',
         pusher(40) + sp_headings(1) + sp_block('padding-top: 441px'))
 
 sp_case('c2_heading_overflow', 'C2. A heading, a padding and the first line go past the page',
         'A heading of 40px, then a block with padding-top 499px and 40 paragraphs, after a block of 40px.',
-        'Now: the content goes past the bottom of page 3. To do: the block starts the page alone.',
-        'the heading moves with the block, then the heading alone moves again with the first line; together they do '
-        'not fit, and nothing checks it.',
-        'as in the case above.',
-        pusher(40) + sp_headings(1) + sp_block('padding-top: 499px'))
+        'The heading stays on page 1, the padding is a separate piece on page 2.',
+        'the padding and the first line do not fit a page, so the padding is cut off into a separate piece. It does not fit under the heading, so the heading stays. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_headings(1) + sp_block('padding-top: 499px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c2_chain_overflow', 'C2. A chain of headings before a block',
         'Ten headings of 40px, then a block with padding-top 450px and 40 paragraphs, after a block of 40px.',
@@ -1847,52 +1846,52 @@ sp_case('c2_chain_overflow', 'C2. A chain of headings before a block',
 
 sp_case('c3_padding_page', 'C3. The padding fits a page, the first line does not',
         'A block with padding-top 481px and 40 paragraphs, after a block of 40px.',
-        'Now: page 2 holds the padding only, the user is not told. To do: decide.',
-        'the padding and the first line take 501px. The block moves to page 2, the first line does not fit there '
-        'either and starts page 3: page 2 has only the padding.',
-        'to decide with the oversized edge: keep the page of the padding and tell the user.',
-        pusher(40) + sp_block('padding-top: 481px'))
+        'The padding is a separate piece on page 2, the text starts page 3.',
+        'the padding and the first line take 501px, so the padding is cut off into a separate piece. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_block('padding-top: 481px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c3_padding_and_margin', 'C3. A padding and a margin of the first child',
         'A block with padding-top 300px whose first paragraph has margin-top 190px, after a block of 40px.',
-        'Now: page 2 holds the padding and the margin only. To do: decide.',
-        'the margin inside a padding does not collapse: the padding, the margin and the first line take 510px.',
-        'as in the case above.',
+        'Page 2 holds the padding only, the user is not told.',
+        'a page break removes the margin, so the padding is not too tall and is not cut. The first line does not fit under the padding and the margin and starts page 3.',
+        'open: a note to the user.',
         pusher(40) + '    <div class="sp" style="padding-top: 300px">\n      <p style="margin-top: 190px">Paragraph 1.</p>\n'
         + ''.join(f'      <p>Paragraph {i}.</p>\n' for i in range(2, 41)) + '    </div>\n')
 
 sp_case('c4_exactly_a_page', 'C4. A padding of exactly a page',
         'A block with padding-top 500px and 40 paragraphs, after a block of 40px.',
-        'Now: the padding goes past the bottom of page 1. To do: the oversized edge.',
-        'the check of an edge taller than a page does not take it, and the first paragraph starts page 2 without '
-        'the block (the tail at the beginning of the block): the padding stays on page 1 and goes past its bottom.',
-        'the edge takes a page of its own.',
-        pusher(40) + sp_block('padding-top: 500px'))
+        'The padding is a separate piece on page 2, the text starts page 3.',
+        'the padding is cut off into a separate piece that takes a page. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_block('padding-top: 500px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c4_stacked_edges', 'C4. The paddings of two wrappers add up to a page',
         'A block with padding-top 250px around a block with padding-top 250px and 40 paragraphs, after a block of 40px.',
-        'Now: the paddings go past the bottom of page 1. To do: the oversized edge.',
-        'each padding fits a page, so the check of one edge does not take them. Together they are the tail at the '
-        'beginning of the block, which stays on page 1.',
-        'the edges are counted together: they take a page of their own.',
+        'The two paddings are one separate piece on page 2.',
+        'the paddings are counted together and cut off into one separate piece. The status panel has a note.',
+        'the same.',
         pusher(40) + '    <div class="sp" style="padding-top: 250px">\n    <div class="sp-in" style="padding-top: 250px">\n'
-        + sp_paras(40) + '    </div>\n    </div>\n')
+        + sp_paras(40) + '    </div>\n    </div>\n',
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c4_padding_taller', 'C4. A padding taller than a page',
         'A block with padding-top 501px and 40 paragraphs, after a block of 40px.',
-        'Now: the whole block is reduced to a page. To do: only the piece with the edge.',
-        'the block is reduced as a whole, with its 40 paragraphs, to fit page 2 (a note, oversizedEdgeMitigated).',
-        'the piece with the edge is cut off, takes a page of its own and is reduced to fit it; the paragraphs are '
-        'split as usual.',
+        'The padding is a separate piece reduced to a page, the text keeps its size.',
+        'the padding is cut off into a separate piece and reduced to fit page 2. The paragraphs are split as usual.',
+        'the same.',
         pusher(40) + sp_block('padding-top: 501px'),
         tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c4_padding_taller_chain', 'C4. A padding taller than a page after a chain of headings',
         'Ten headings of 40px, then a block with padding-top 501px and 40 paragraphs, after a block of 40px.',
-        'Now: reduced to fit under the headings, to 6%. To do: the headings do not move with it.',
-        'the headings move with the block, and it is reduced to fit the 100px left under them.',
-        'geometry first: the headings stay, and the piece with the edge takes a page of its own.',
-        pusher(40) + sp_headings(10) + sp_block('padding-top: 501px'))
+        'The headings stay on page 1, the padding is a separate piece on page 2.',
+        'the padding is cut off into a separate piece. The headings would take most of its page, so they stay: geometry first.',
+        'the same.',
+        pusher(40) + sp_headings(10) + sp_block('padding-top: 501px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c5_bottom_fits', 'C5. The last line and a bottom padding fit a page',
         'A block with 40 paragraphs and padding-bottom 472px, after a block of 40px.',
@@ -1903,18 +1902,19 @@ sp_case('c5_bottom_fits', 'C5. The last line and a bottom padding fit a page',
 
 sp_case('c5_bottom_overflow', 'C5. The last line and a bottom padding go past the page',
         'A block with 40 paragraphs and padding-bottom 473px, after a block of 40px.',
-        'Now: the padding goes past the bottom of page 4. To do: the oversized edge.',
-        'the last paragraph moves to a new page, but the padding under it is not counted: 501px.',
-        'as for the top edge: the edge takes a page of its own.',
-        pusher(40) + sp_block('padding-bottom: 473px'))
+        'The padding is a separate piece on page 4.',
+        'the last line, its margin and the padding take 501px, so the padding is cut off into a separate piece. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_block('padding-bottom: 473px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c5_bottom_padding_page', 'C5. A bottom padding on a page of its own',
         'A block with 40 paragraphs and padding-bottom 492px, after a block of 40px.',
-        'Now: the padding takes a page of its own, the user is not told. To do: decide.',
-        'the margin of the last paragraph and the padding take 500px or more: the layout ends the page after the '
-        'last paragraph, and the padding takes the next page.',
-        'to decide with the oversized edge.',
-        pusher(40) + sp_block('padding-bottom: 492px'))
+        'The padding is a separate piece on page 4.',
+        'the padding is cut off into a separate piece. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_block('padding-bottom: 492px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c6_fraction', 'C6. Lines of exactly a page, with a fraction',
         'A paragraph of three lines with line-height 166.667px (500px in all), after a block of 150px.',
@@ -1924,12 +1924,12 @@ sp_case('c6_fraction', 'C6. Lines of exactly a page, with a fraction',
         pusher(150) + '    <p class="sp-line sp" style="line-height: 166.667px">Line 1<br>Line 2<br>Line 3</p>\n' + after())
 
 sp_case('c7_reduced_last_child', 'C7. A reduced block at the end of a wrapper',
-        'A block with no padding around a block with padding-top 501px and 40 paragraphs, after a block of 40px.',
+        'A block with no padding around a block with padding-top 501px, set with !important, and 40 paragraphs, after a block of 40px.',
         'Now: the wrapper goes past the bottom of page 2 by 8px. To do: count the space.',
         'the inner block is reduced to 500px, but the margin of its last paragraph stays under it inside the '
         'wrapper, and the room does not count it.',
         'the space is counted in the room.',
-        pusher(40) + '    <div class="sp">\n    <div class="sp-in" style="padding-top: 501px">\n' + sp_paras(40)
+        pusher(40) + '    <div class="sp">\n    <div class="sp-in" style="padding-top: 501px !important">\n' + sp_paras(40)
         + '    </div>\n    </div>\n')
 
 sp_case('image_first', 'An image as the first child: the edge is not to blame',
