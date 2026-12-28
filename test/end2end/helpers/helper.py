@@ -180,6 +180,18 @@ class Helper:
         assert pages == [page_number], \
             f'the color {color} is printed on pages {pages}, expected only on page {page_number}'
 
+    def assert_color_printed_between(self, color, page_number: int, bottom: float, top: float) -> None:
+        # The fills of this color on the printed page reach from `bottom` to
+        # `top`, in CSS px from the bottom of the sheet: nothing that must
+        # be seen is cut away, and nothing goes past.
+        boxes = self.get_printed_pages()[page_number - 1].get('boxes', {}).get(tuple(color), [])
+        assert boxes, f'the color {color} is not printed on page {page_number}'
+        points_per_px = 0.75
+        printed = (min(box[1] for box in boxes) / points_per_px,
+                   max(box[3] for box in boxes) / points_per_px)
+        assert abs(printed[0] - bottom) <= 1 and abs(printed[1] - top) <= 1, \
+            f'the color {color} is printed from {printed[0]:.1f}px to {printed[1]:.1f}px, expected {bottom} to {top}'
+
     def assert_images_printed_whole(self) -> None:
         # Every image of the document is drawn once: none is cut across
         # pages, which Chrome draws twice, once on each page.

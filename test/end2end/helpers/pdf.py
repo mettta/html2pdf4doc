@@ -108,8 +108,10 @@ def _read_drawing(reader: PdfReader, content, resources, drawing: Dict, matrix, 
                     clip = _overlap(rectangle, clip) or (0, 0, 0, 0)
                 pending_clip = False
             if operator in FILL_OPERATORS and color is not None:
-                if any(_overlap(rectangle, clip) for rectangle in rectangles):
+                visible = [box for box in (_overlap(rectangle, clip) for rectangle in rectangles) if box]
+                if visible:
                     drawing['colors'].add(color)
+                    drawing.setdefault('boxes', {}).setdefault(color, []).extend(visible)
             rectangles = []
         elif operator == b'Do' and xobjects is not None:
             xobject = xobjects.raw_get(operands[0]).get_object()
@@ -128,7 +130,8 @@ def _read_drawing(reader: PdfReader, content, resources, drawing: Dict, matrix, 
 
 def read_pages(reader: PdfReader) -> List[Dict]:
     """For each page: the set of solid fill colors (r, g, b) that can be seen
-    on it, and the number of times an image can be seen on it."""
+    on it, the seen rectangles of each color, in points from the bottom left
+    corner of the page, and the number of times an image can be seen on it."""
     pages = []
     for page in reader.pages:
         drawing = {'colors': set(), 'images': 0}

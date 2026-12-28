@@ -64,10 +64,13 @@ class Test(BaseCase):
         assert self.drawn_issues() == [], self.drawn_issues()
         self.helper.assert_printed_pages(1)
 
-    def check_cut(self, case, pages):
+    def check_cut(self, case, pages, seen):
         # * The block is cut and reported; the printed pages are the pages of
         # * the layout, and the solid color of the block is printed only on
         # * page 1: nothing of it goes on to the next sheet.
+        # * `seen` is the height of the part of the block above the bottom of
+        # * the body: all of it is printed, the cut takes nothing more. The
+        # * body ends 50px above the bottom of the sheet.
         self.helper.open_case(path_to_this_test_file_folder, case)
         self.helper.assert_document_has_pages(pages)
         assert self.drawn_issues() == ['target'], self.drawn_issues()
@@ -77,18 +80,19 @@ class Test(BaseCase):
         assert 'pageOverflow' not in issues, issues
         self.helper.assert_printed_pages(pages)
         self.helper.assert_color_printed_on_page(BLUE, 1)
+        self.helper.assert_color_printed_between(BLUE, 1, bottom=50, top=50 + seen)
 
     def test_06(self):
-        self.check_cut('06_content_end', 1)
+        self.check_cut('06_content_end', 1, seen=100)
 
     def test_07(self):
-        self.check_cut('07_transform_end', 1)
+        self.check_cut('07_transform_end', 1, seen=20)
 
     def test_08(self):
-        self.check_cut('08_content_middle', 2)
+        self.check_cut('08_content_middle', 2, seen=100)
 
     def test_09(self):
-        self.check_cut('09_transform_middle', 2)
+        self.check_cut('09_transform_middle', 2, seen=20)
 
     def test_10(self):
-        self.check_cut('10_relative_middle', 2)
+        self.check_cut('10_relative_middle', 2, seen=20)
