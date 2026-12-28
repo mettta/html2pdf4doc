@@ -135,10 +135,20 @@ export default class Preview {
       maskWindow: _bodyHeight,
     });
 
+    // * A mask acts only inside the box of its element, and the box of the
+    // * content flow ends with its last element: what is drawn below it, such
+    // * as a shadow or content past a set height, would not be shown at the
+    // * end of the document. On the screen the box goes down to the end of
+    // * the body of the last page. Not further: the validator takes what is
+    // * below it for content that goes past the page.
+    const _previewContentFlowHeight = this._pages.length * _previewMaskStep
+      - _virtualPagesGap - _printBottomMargin - _pageFooterHeight;
+
     const maskCSS = `
     @media screen {
       ${this._selector.contentFlow} {
         ${previewContentFlowMaskCSS}
+        min-height: ${_previewContentFlowHeight}px;
       }
     }
     @media print {
