@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>A break element put by hand</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Page breaks asked by the user</p>
+    <h1>A break element put by hand</h1>
+    <p class="demo-essence">The element html2pdf4doc-print-forced-page-break at the very start of the document.</p>
+    <h2>Expected</h2>
+    <p>A selector says where chapters start, so a break before the first one is dropped. A marker put by hand is a request for a break at its place, also at the start of the document.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/1400_service_elements/forced_page_break_at_content_edge</code>, <code>test/end2end/1400_service_elements/forced_page_break</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>
+    <p>A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all.</p><p>When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty. Both choices have a cost, and the rules of the library weigh them.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>
+    <p>A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all.</p><p>When a block does not fit in the space left at the bottom of a page, the layout has two choices: to make the block smaller so that it stays, or to move it to the next page and leave the space empty. Both choices have a cost, and the rules of the library weigh them.</p>
+    </div>
+  </div>
+</body>
+
+</html>

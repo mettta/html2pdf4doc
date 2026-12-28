@@ -1755,6 +1755,26 @@ case('children_not_drawn', 'Component whose children no slot takes',
      style=COMPONENTS,
      tests=['test/end2end/5000_media/5020_not_drawn_children'])
 
+case('slot_long_article', 'Shadow host with a long article in its slot',
+     'A web component whose own children are a long article, drawn in the slot of its shadow tree inside a frame.',
+     'Placed whole: moves to page 2 and is reduced to the height of one page.',
+     ['A shadow host is placed whole, also when its slot holds a long text. '
+      'Only the author of a component knows how its children and its shadow '
+      'tree go together, so splitting it by the children would be a guess '
+      '(see docs/MEDIA_POLICY.md). The article does not go on to the next '
+      'pages: the whole component is reduced to fit page 2.'],
+     '    <p>A web component with a long article in its slot.</p>\n'
+     '    <div class="demo-slot-host">' + text(12) + '</div>\n'
+     # * The shadow tree is made while the page is read, before the
+     # * library starts (its script is deferred).
+     '    <script>\n'
+     "      for (const host of document.querySelectorAll('.demo-slot-host')) {\n"
+     "        host.shadowRoot || (host.attachShadow({ mode: 'open' }).innerHTML =\n"
+     "          '<div style=\"border: 4px solid #789; padding: 8px\"><slot></slot></div>');\n"
+     '      }\n'
+     '    </script>\n' + after(),
+     tests=['test/end2end/1300_horizontal_overflow/1395_shadow_host'])
+
 # * ------------------------------------------------------------------
 section('smallest_piece', 'The smallest piece does not fit the room', """The
 smallest piece of an element that can start a page is its top edge (border
@@ -1920,6 +1940,226 @@ sp_case('image_first', 'An image as the first child: the edge is not to blame',
         pusher(40) + '    <div class="sp" style="padding-top: 100px">\n'
         f'      <img src="{STAR}" style="display: block; height: 800px; width: 100px" alt="star">\n'
         + sp_paras(10) + '    </div>\n')
+
+# * ------------------------------------------------------------------
+section('resources', 'Resources that are missing or fail', """Before the
+layout, the library waits for the resources that change the size of the
+content: images, backgrounds, fonts, OBJECT and EMBED. A resource that
+cannot be loaded is reported in the group "Resources" of the status panel,
+with its page, and the page is laid out without it. A lazy image is loaded
+at once: a printed document needs all its images. A resource that comes
+late is shown by the tests with a local server that holds it
+(test/end2end/helpers/held_resources.py), not here: these pages are opened
+from the disk. See docs/developer/RESOURCES.md.""")
+
+OBJECTS = '../../test/end2end/0004_resources_preprocess'
+
+case('image_missing', 'Image whose file is missing',
+     'An IMG whose file does not exist.',
+     'Laid out without it; the panel shows a resource error with the page.',
+     ['The browser tells at once that the file is missing. The image is '
+      'reported as an error in the group "Resources", and the page is laid '
+      'out with the box the image has.'],
+     '    <p>An image whose file is missing:</p>\n'
+     '    <img src="missing-image.jpg" alt="Missing image">\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('image_broken', 'Image with broken data',
+     'An IMG whose data URI is broken: it loads with no picture.',
+     'Reported as an error, as a missing file is.',
+     ['The browser fires "load" for it, but the image has no size '
+      '(naturalWidth is 0). The library takes this as an error.'],
+     '    <p>An image with broken data:</p>\n'
+     '    <img src="data:image/png;base64,broken" alt="Broken image">\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('background_missing', 'Background image whose file is missing',
+     'A block 120px tall whose background image does not exist.',
+     'Reported as an error; the block keeps its size.',
+     ['A background does not change the size of its block, but it is a '
+      'part of what is printed, so a missing one is reported.'],
+     '    <div style="height: 120px; border: 1px solid #999; background-image: url(missing-background.png)"></div>\n'
+     + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('svg_image_missing', 'SVG image whose file is missing',
+     'An SVG with an image element whose file does not exist.',
+     'Reported as an error.',
+     ['An image inside an SVG is waited for and reported as an IMG is.'],
+     '    <svg width="200" height="120" viewBox="0 0 200 120" role="img" aria-label="Missing SVG image">\n'
+     '      <rect width="200" height="120" fill="none" stroke="#999"/>\n'
+     '      <image href="missing-svg-image.jpg" width="200" height="120"></image>\n'
+     '    </svg>\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('object_loaded', 'OBJECT and EMBED with a picture and no size',
+     'An OBJECT and an EMBED that show an SVG picture of 200 by 100px and have no set size.',
+     'Measured with the size of the picture, not the default 300 by 150px; not reported.',
+     ['When the layout moves an OBJECT or an EMBED, it loads its content '
+      'again and has the default size for a moment. The library waits for '
+      'that second loading and measures them after it.'],
+     f'    <object type="image/svg+xml" data="{OBJECTS}/object_picture.svg">Object fallback.</object>\n'
+     f'    <embed type="image/svg+xml" src="{OBJECTS}/object_picture.svg">\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('object_missing', 'OBJECT whose picture is missing, with a fallback',
+     'An OBJECT whose SVG does not exist; it shows its fallback text.',
+     'Reported as an error.',
+     ['An OBJECT that shows its fallback content has failed to load its '
+      'picture, so it is reported.'],
+     '    <object type="image/svg+xml" data="missing-object.svg" width="200" height="120">Object fallback.</object>\n'
+     + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('object_failed_empty', 'OBJECT whose picture is missing, without a fallback',
+     'An OBJECT of 200 by 100px whose SVG does not exist and that has no fallback content.',
+     'Found by its empty box and reported as an error at once, without waiting for the limit.',
+     ['After the layout moves it, such an OBJECT fires no event, and its set '
+      'width and height no longer apply. The library finds it by its empty '
+      'box and does not wait for the limit of time.'],
+     '    <object type="image/svg+xml" data="missing-object-empty.svg" width="200" height="100"></object>\n'
+     + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('object_image', 'OBJECT with an image, loaded and missing',
+     'Two OBJECTs with a PNG: one exists, the other does not.',
+     'The loaded one is not reported, the missing one is an error.',
+     ['An OBJECT with an image fires "load" or "error" again after the '
+      'layout moves it, and the library waits for that event.'],
+     f'    <object type="image/png" data="{OBJECTS}/object_picture.png"><span>Object fallback.</span></object>\n'
+     '    <object type="image/png" data="missing-object-picture.png"><span>Object fallback.</span></object>\n'
+     + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('embed_missing', 'EMBED whose picture is missing',
+     'An EMBED whose SVG does not exist.',
+     'Not reported: the browser fires "load" for it anyway.',
+     ['The library cannot tell that a missing EMBED has failed: the browser '
+      'gives it a load event. It does not wait for it until the limit '
+      'either.'],
+     '    <embed type="image/svg+xml" src="missing-embed.svg">\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('lazy_image', 'Lazy image far below the screen',
+     'An image with loading="lazy" after several pages of text.',
+     'Loaded before the layout and printed on its page.',
+     ['The browser does not request a lazy image until the page is scrolled '
+      'to it. The library makes every lazy image load at once, also when its '
+      'script starts in the head, before the rest of the HTML is read: it '
+      'looks for the images when the HTML has been read.'],
+     '    ' + text(24) + '\n'
+     f'    {img(300, 300, extra=chr(32) + "loading=" + chr(34) + "lazy" + chr(34))}\n' + after(),
+     tests=['test/end2end/0003_loading_forceLayout'])
+
+# * ------------------------------------------------------------------
+section('text', 'Text split between pages', """A paragraph is cut between
+its lines. The library finds the lines by reading where the text is, and
+keeps each line where it was: the parts of a paragraph look as the
+paragraph looked before it was cut. The positions are measured in
+fractions of a pixel, so a line height with a fraction does not add up to
+an overflow over a page.""")
+
+MIXED = ('Culpa aliquip <b>cupidatat</b> fugiat sit <span style="font-size: 24px">consequat</span> voluptate '
+         'aliquip <sup>pariatur</sup> labore eiusmod <span style="line-height: 40px">sunt</span>. Esse dolor '
+         '<i>tempor</i> minim <span style="padding: 2px 6px; border: 1px solid #c60; background: #fff3e0">exercitation</span> '
+         'occaecat laboris aliqua mollit duis ea. Proident do <code>duis</code> minim sit officia duis occaecat. ')
+
+case('lines_of_different_heights', 'Paragraphs with lines of different heights',
+     'Long paragraphs with inline elements of other sizes, a framed word, a centered paragraph and text from right to left.',
+     'Cut between lines; each line stays where it was.',
+     ['Each paragraph is longer than a page, so it is cut between its lines. '
+      'The lines have different heights because of the inline elements. '
+      'Compare the parts with the source HTML (the switch at the top): no '
+      'letter moves.'],
+     f'    <p>{MIXED * 8}</p>\n'
+     f'    <p style="text-align: center">{MIXED * 6}</p>\n'
+     '    <p dir="rtl">' + 'שלום עולם זהו טקסט לבדיקה של שורות בפסקה ארוכה מאוד. ' * 30 + '</p>\n' + after(),
+     tests=['test/end2end/2000_splitters/2035_paragraph_lines'])
+
+case('fractional_line_height', 'Line height with a fraction of a pixel',
+     'Five long paragraphs of short lines with a line height of 19.6px.',
+     'No page overflows: every page ends within its body.',
+     ['With positions rounded to whole pixels, the rounding adds up over a '
+      'page: the last line of a page seems to fit and ends about a pixel '
+      'below it. The positions are measured exactly, so it does not happen.'],
+     ''.join('    <p style="line-height: 19.6px; font-size: 14px">'
+             + '<br>'.join(f'Paragraph {n + 1}, line {i + 1}.' for i in range(30 + (n * 7) % 11)) + '</p>\n'
+             for n in range(5)),
+     tests=['test/end2end/2000_splitters/2036_fractional_line_height'])
+
+# * ------------------------------------------------------------------
+section('page_breaks', 'Page breaks asked by the user', """A user can ask for
+a new page before or after the elements that match a selector, or put the
+element html2pdf4doc-print-forced-page-break by hand. The breaks are
+planned first and inserted after, in one pass. See docs/PAGE_BREAKS.md.""")
+
+case('before_chapter', 'Break before each chapter',
+     'Three chapters; the config asks for a page break before each heading of a chapter.',
+     'Each chapter starts a page; no empty page before the first one.',
+     ['The first chapter starts the document anyway, so the break before it '
+      'is dropped: it would give an empty page.'],
+     ''.join(f'    <h2 class="chapter">Chapter {i}</h2>\n    {text(2, i)}\n' for i in range(1, 4)),
+     config="\n    data-page-break-before-selectors='.chapter'",
+     tests=['test/end2end/1400_service_elements/forced_page_break_at_content_edge'])
+
+case('before_first_child', 'Break before a heading that starts its section',
+     'A section whose first element is the heading the config asks a break before.',
+     'The break goes before the section, not between the section and its heading.',
+     ['A break asked before an element that starts its parent is put before '
+      'the parent: the top of both is at the same place, and the section '
+      'keeps its frame on the new page.'],
+     f'    {text(1)}\n'
+     '    <section style="border: 2px solid #789; padding: 8px">\n'
+     f'      <h2 class="chapter">A section</h2>\n      {text(2, 2)}\n    </section>\n' + after(),
+     config="\n    data-page-break-before-selectors='.chapter'",
+     tests=['test/end2end/1400_service_elements/page_break_before_dedup'])
+
+case('one_break_for_two_rules', 'Two rules at one place',
+     'A break asked after a paragraph and another one before the heading after it.',
+     'One break, no empty page.',
+     ['Both rules point to the same place between the two elements. Only one '
+      'break is made there.'],
+     f'    <p class="end-of-part">{TEXT[0]}</p>\n'
+     f'    <h2 class="chapter">The next chapter</h2>\n    {text(2, 1)}\n',
+     config="\n    data-page-break-before-selectors='.chapter'"
+            "\n    data-page-break-after-selectors='.end-of-part'",)
+
+case('marker_by_hand', 'A break element put by hand',
+     'The element html2pdf4doc-print-forced-page-break at the very start of the document.',
+     'An empty first page: the user asked for it.',
+     ['A selector says where chapters start, so a break before the first one '
+      'is dropped. A marker put by hand is a request for a break at its '
+      'place, also at the start of the document.'],
+     '    <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>\n'
+     f'    {text(2)}\n',
+     tests=['test/end2end/1400_service_elements/forced_page_break_at_content_edge',
+            'test/end2end/1400_service_elements/forced_page_break'])
+
+case('margins_at_break', 'Margins at a page break',
+     'A chapter heading with a margin-top of 80px and a padding-top of 40px, after a break.',
+     'The margin is removed at the top of the page, the padding stays.',
+     ['The elements on both sides of a page break lose their outer margins, '
+      'so a page starts with its content. To keep space above a heading at '
+      'the top of a page, use a padding.'],
+     f'    {text(1)}\n'
+     '    <h2 class="chapter" style="margin-top: 80px; padding-top: 40px; border-top: 1px solid #999">A chapter</h2>\n'
+     f'    {text(1, 2)}\n',
+     config="\n    data-page-break-before-selectors='.chapter'",)
+
+# * ------------------------------------------------------------------
+section('page_state', 'The page while the library works', """While the
+library measures the document, the page is scrolled to its top and held
+there; at the end the scroll is given back as it was.""")
+
+case('scrolled_before_layout', 'Page scrolled down before the layout',
+     'A long document that scrolls itself down as soon as it is read.',
+     'At the end the page is at the same place as before the layout.',
+     ['Reload the page. The page scrolls down while it is read; the library '
+      'holds it at the top while it measures, so that the measures do not '
+      'depend on the scroll, and gives the scroll back at the end.'],
+     '    ' + text(40) + '\n'
+     '    <script>scrollTo(0, 1500);</script>\n',
+     original=False)
 
 
 def write(path, text):

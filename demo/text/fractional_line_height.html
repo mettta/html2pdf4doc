@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Line height with a fraction of a pixel</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Text split between pages</p>
+    <h1>Line height with a fraction of a pixel</h1>
+    <p class="demo-essence">Five long paragraphs of short lines with a line height of 19.6px.</p>
+    <h2>Expected</h2>
+    <p>With positions rounded to whole pixels, the rounding adds up over a page: the last line of a page seems to fit and ends about a pixel below it. The positions are measured exactly, so it does not happen.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2036_fractional_line_height</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 1, line 1.<br>Paragraph 1, line 2.<br>Paragraph 1, line 3.<br>Paragraph 1, line 4.<br>Paragraph 1, line 5.<br>Paragraph 1, line 6.<br>Paragraph 1, line 7.<br>Paragraph 1, line 8.<br>Paragraph 1, line 9.<br>Paragraph 1, line 10.<br>Paragraph 1, line 11.<br>Paragraph 1, line 12.<br>Paragraph 1, line 13.<br>Paragraph 1, line 14.<br>Paragraph 1, line 15.<br>Paragraph 1, line 16.<br>Paragraph 1, line 17.<br>Paragraph 1, line 18.<br>Paragraph 1, line 19.<br>Paragraph 1, line 20.<br>Paragraph 1, line 21.<br>Paragraph 1, line 22.<br>Paragraph 1, line 23.<br>Paragraph 1, line 24.<br>Paragraph 1, line 25.<br>Paragraph 1, line 26.<br>Paragraph 1, line 27.<br>Paragraph 1, line 28.<br>Paragraph 1, line 29.<br>Paragraph 1, line 30.</p>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 2, line 1.<br>Paragraph 2, line 2.<br>Paragraph 2, line 3.<br>Paragraph 2, line 4.<br>Paragraph 2, line 5.<br>Paragraph 2, line 6.<br>Paragraph 2, line 7.<br>Paragraph 2, line 8.<br>Paragraph 2, line 9.<br>Paragraph 2, line 10.<br>Paragraph 2, line 11.<br>Paragraph 2, line 12.<br>Paragraph 2, line 13.<br>Paragraph 2, line 14.<br>Paragraph 2, line 15.<br>Paragraph 2, line 16.<br>Paragraph 2, line 17.<br>Paragraph 2, line 18.<br>Paragraph 2, line 19.<br>Paragraph 2, line 20.<br>Paragraph 2, line 21.<br>Paragraph 2, line 22.<br>Paragraph 2, line 23.<br>Paragraph 2, line 24.<br>Paragraph 2, line 25.<br>Paragraph 2, line 26.<br>Paragraph 2, line 27.<br>Paragraph 2, line 28.<br>Paragraph 2, line 29.<br>Paragraph 2, line 30.<br>Paragraph 2, line 31.<br>Paragraph 2, line 32.<br>Paragraph 2, line 33.<br>Paragraph 2, line 34.<br>Paragraph 2, line 35.<br>Paragraph 2, line 36.<br>Paragraph 2, line 37.</p>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 3, line 1.<br>Paragraph 3, line 2.<br>Paragraph 3, line 3.<br>Paragraph 3, line 4.<br>Paragraph 3, line 5.<br>Paragraph 3, line 6.<br>Paragraph 3, line 7.<br>Paragraph 3, line 8.<br>Paragraph 3, line 9.<br>Paragraph 3, line 10.<br>Paragraph 3, line 11.<br>Paragraph 3, line 12.<br>Paragraph 3, line 13.<br>Paragraph 3, line 14.<br>Paragraph 3, line 15.<br>Paragraph 3, line 16.<br>Paragraph 3, line 17.<br>Paragraph 3, line 18.<br>Paragraph 3, line 19.<br>Paragraph 3, line 20.<br>Paragraph 3, line 21.<br>Paragraph 3, line 22.<br>Paragraph 3, line 23.<br>Paragraph 3, line 24.<br>Paragraph 3, line 25.<br>Paragraph 3, line 26.<br>Paragraph 3, line 27.<br>Paragraph 3, line 28.<br>Paragraph 3, line 29.<br>Paragraph 3, line 30.<br>Paragraph 3, line 31.<br>Paragraph 3, line 32.<br>Paragraph 3, line 33.</p>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 4, line 1.<br>Paragraph 4, line 2.<br>Paragraph 4, line 3.<br>Paragraph 4, line 4.<br>Paragraph 4, line 5.<br>Paragraph 4, line 6.<br>Paragraph 4, line 7.<br>Paragraph 4, line 8.<br>Paragraph 4, line 9.<br>Paragraph 4, line 10.<br>Paragraph 4, line 11.<br>Paragraph 4, line 12.<br>Paragraph 4, line 13.<br>Paragraph 4, line 14.<br>Paragraph 4, line 15.<br>Paragraph 4, line 16.<br>Paragraph 4, line 17.<br>Paragraph 4, line 18.<br>Paragraph 4, line 19.<br>Paragraph 4, line 20.<br>Paragraph 4, line 21.<br>Paragraph 4, line 22.<br>Paragraph 4, line 23.<br>Paragraph 4, line 24.<br>Paragraph 4, line 25.<br>Paragraph 4, line 26.<br>Paragraph 4, line 27.<br>Paragraph 4, line 28.<br>Paragraph 4, line 29.<br>Paragraph 4, line 30.<br>Paragraph 4, line 31.<br>Paragraph 4, line 32.<br>Paragraph 4, line 33.<br>Paragraph 4, line 34.<br>Paragraph 4, line 35.<br>Paragraph 4, line 36.<br>Paragraph 4, line 37.<br>Paragraph 4, line 38.<br>Paragraph 4, line 39.<br>Paragraph 4, line 40.</p>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 5, line 1.<br>Paragraph 5, line 2.<br>Paragraph 5, line 3.<br>Paragraph 5, line 4.<br>Paragraph 5, line 5.<br>Paragraph 5, line 6.<br>Paragraph 5, line 7.<br>Paragraph 5, line 8.<br>Paragraph 5, line 9.<br>Paragraph 5, line 10.<br>Paragraph 5, line 11.<br>Paragraph 5, line 12.<br>Paragraph 5, line 13.<br>Paragraph 5, line 14.<br>Paragraph 5, line 15.<br>Paragraph 5, line 16.<br>Paragraph 5, line 17.<br>Paragraph 5, line 18.<br>Paragraph 5, line 19.<br>Paragraph 5, line 20.<br>Paragraph 5, line 21.<br>Paragraph 5, line 22.<br>Paragraph 5, line 23.<br>Paragraph 5, line 24.<br>Paragraph 5, line 25.<br>Paragraph 5, line 26.<br>Paragraph 5, line 27.<br>Paragraph 5, line 28.<br>Paragraph 5, line 29.<br>Paragraph 5, line 30.<br>Paragraph 5, line 31.<br>Paragraph 5, line 32.<br>Paragraph 5, line 33.<br>Paragraph 5, line 34.<br>Paragraph 5, line 35.<br>Paragraph 5, line 36.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 1, line 1.<br>Paragraph 1, line 2.<br>Paragraph 1, line 3.<br>Paragraph 1, line 4.<br>Paragraph 1, line 5.<br>Paragraph 1, line 6.<br>Paragraph 1, line 7.<br>Paragraph 1, line 8.<br>Paragraph 1, line 9.<br>Paragraph 1, line 10.<br>Paragraph 1, line 11.<br>Paragraph 1, line 12.<br>Paragraph 1, line 13.<br>Paragraph 1, line 14.<br>Paragraph 1, line 15.<br>Paragraph 1, line 16.<br>Paragraph 1, line 17.<br>Paragraph 1, line 18.<br>Paragraph 1, line 19.<br>Paragraph 1, line 20.<br>Paragraph 1, line 21.<br>Paragraph 1, line 22.<br>Paragraph 1, line 23.<br>Paragraph 1, line 24.<br>Paragraph 1, line 25.<br>Paragraph 1, line 26.<br>Paragraph 1, line 27.<br>Paragraph 1, line 28.<br>Paragraph 1, line 29.<br>Paragraph 1, line 30.</p>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 2, line 1.<br>Paragraph 2, line 2.<br>Paragraph 2, line 3.<br>Paragraph 2, line 4.<br>Paragraph 2, line 5.<br>Paragraph 2, line 6.<br>Paragraph 2, line 7.<br>Paragraph 2, line 8.<br>Paragraph 2, line 9.<br>Paragraph 2, line 10.<br>Paragraph 2, line 11.<br>Paragraph 2, line 12.<br>Paragraph 2, line 13.<br>Paragraph 2, line 14.<br>Paragraph 2, line 15.<br>Paragraph 2, line 16.<br>Paragraph 2, line 17.<br>Paragraph 2, line 18.<br>Paragraph 2, line 19.<br>Paragraph 2, line 20.<br>Paragraph 2, line 21.<br>Paragraph 2, line 22.<br>Paragraph 2, line 23.<br>Paragraph 2, line 24.<br>Paragraph 2, line 25.<br>Paragraph 2, line 26.<br>Paragraph 2, line 27.<br>Paragraph 2, line 28.<br>Paragraph 2, line 29.<br>Paragraph 2, line 30.<br>Paragraph 2, line 31.<br>Paragraph 2, line 32.<br>Paragraph 2, line 33.<br>Paragraph 2, line 34.<br>Paragraph 2, line 35.<br>Paragraph 2, line 36.<br>Paragraph 2, line 37.</p>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 3, line 1.<br>Paragraph 3, line 2.<br>Paragraph 3, line 3.<br>Paragraph 3, line 4.<br>Paragraph 3, line 5.<br>Paragraph 3, line 6.<br>Paragraph 3, line 7.<br>Paragraph 3, line 8.<br>Paragraph 3, line 9.<br>Paragraph 3, line 10.<br>Paragraph 3, line 11.<br>Paragraph 3, line 12.<br>Paragraph 3, line 13.<br>Paragraph 3, line 14.<br>Paragraph 3, line 15.<br>Paragraph 3, line 16.<br>Paragraph 3, line 17.<br>Paragraph 3, line 18.<br>Paragraph 3, line 19.<br>Paragraph 3, line 20.<br>Paragraph 3, line 21.<br>Paragraph 3, line 22.<br>Paragraph 3, line 23.<br>Paragraph 3, line 24.<br>Paragraph 3, line 25.<br>Paragraph 3, line 26.<br>Paragraph 3, line 27.<br>Paragraph 3, line 28.<br>Paragraph 3, line 29.<br>Paragraph 3, line 30.<br>Paragraph 3, line 31.<br>Paragraph 3, line 32.<br>Paragraph 3, line 33.</p>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 4, line 1.<br>Paragraph 4, line 2.<br>Paragraph 4, line 3.<br>Paragraph 4, line 4.<br>Paragraph 4, line 5.<br>Paragraph 4, line 6.<br>Paragraph 4, line 7.<br>Paragraph 4, line 8.<br>Paragraph 4, line 9.<br>Paragraph 4, line 10.<br>Paragraph 4, line 11.<br>Paragraph 4, line 12.<br>Paragraph 4, line 13.<br>Paragraph 4, line 14.<br>Paragraph 4, line 15.<br>Paragraph 4, line 16.<br>Paragraph 4, line 17.<br>Paragraph 4, line 18.<br>Paragraph 4, line 19.<br>Paragraph 4, line 20.<br>Paragraph 4, line 21.<br>Paragraph 4, line 22.<br>Paragraph 4, line 23.<br>Paragraph 4, line 24.<br>Paragraph 4, line 25.<br>Paragraph 4, line 26.<br>Paragraph 4, line 27.<br>Paragraph 4, line 28.<br>Paragraph 4, line 29.<br>Paragraph 4, line 30.<br>Paragraph 4, line 31.<br>Paragraph 4, line 32.<br>Paragraph 4, line 33.<br>Paragraph 4, line 34.<br>Paragraph 4, line 35.<br>Paragraph 4, line 36.<br>Paragraph 4, line 37.<br>Paragraph 4, line 38.<br>Paragraph 4, line 39.<br>Paragraph 4, line 40.</p>
+    <p style="line-height: 19.6px; font-size: 14px">Paragraph 5, line 1.<br>Paragraph 5, line 2.<br>Paragraph 5, line 3.<br>Paragraph 5, line 4.<br>Paragraph 5, line 5.<br>Paragraph 5, line 6.<br>Paragraph 5, line 7.<br>Paragraph 5, line 8.<br>Paragraph 5, line 9.<br>Paragraph 5, line 10.<br>Paragraph 5, line 11.<br>Paragraph 5, line 12.<br>Paragraph 5, line 13.<br>Paragraph 5, line 14.<br>Paragraph 5, line 15.<br>Paragraph 5, line 16.<br>Paragraph 5, line 17.<br>Paragraph 5, line 18.<br>Paragraph 5, line 19.<br>Paragraph 5, line 20.<br>Paragraph 5, line 21.<br>Paragraph 5, line 22.<br>Paragraph 5, line 23.<br>Paragraph 5, line 24.<br>Paragraph 5, line 25.<br>Paragraph 5, line 26.<br>Paragraph 5, line 27.<br>Paragraph 5, line 28.<br>Paragraph 5, line 29.<br>Paragraph 5, line 30.<br>Paragraph 5, line 31.<br>Paragraph 5, line 32.<br>Paragraph 5, line 33.<br>Paragraph 5, line 34.<br>Paragraph 5, line 35.<br>Paragraph 5, line 36.</p>
+    </div>
+  </div>
+</body>
+
+</html>

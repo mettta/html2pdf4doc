@@ -310,6 +310,9 @@
       <li><a href="components/children_not_drawn.html">Component whose children no slot takes</a>
         <span class="demo-essence">A web component with a closed shadow root that draws a block 800px tall, with three paragraphs of data as its children, after a block of 150px.</span>
         <span class="demo-short">Expected: A box: reduced into the 350px left, stays on page 1.</span></li>
+      <li><a href="components/slot_long_article.html">Shadow host with a long article in its slot</a>
+        <span class="demo-essence">A web component whose own children are a long article, drawn in the slot of its shadow tree inside a frame.</span>
+        <span class="demo-short">Expected: Placed whole: moves to page 2 and is reduced to the height of one page.</span></li>
     </ol>
   </section>
   <section>
@@ -364,6 +367,84 @@
       <li><a href="smallest_piece/image_first.html">An image as the first child: the edge is not to blame</a>
         <span class="demo-essence">A block with padding-top 100px whose first child is an image 100px wide and 800px tall, then 10 paragraphs, after a block of 40px.</span>
         <span class="demo-short">Expected: The image is reduced to fit under the padding.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Resources that are missing or fail</h2>
+    <p class="demo-intro">Before the layout, the library waits for the resources that change the size of the content: images, backgrounds, fonts, OBJECT and EMBED. A resource that cannot be loaded is reported in the group "Resources" of the status panel, with its page, and the page is laid out without it. A lazy image is loaded at once: a printed document needs all its images. A resource that comes late is shown by the tests with a local server that holds it (test/end2end/helpers/held_resources.py), not here: these pages are opened from the disk. See docs/developer/RESOURCES.md.</p>
+    <ol>
+      <li><a href="resources/image_missing.html">Image whose file is missing</a>
+        <span class="demo-essence">An IMG whose file does not exist.</span>
+        <span class="demo-short">Expected: Laid out without it; the panel shows a resource error with the page.</span></li>
+      <li><a href="resources/image_broken.html">Image with broken data</a>
+        <span class="demo-essence">An IMG whose data URI is broken: it loads with no picture.</span>
+        <span class="demo-short">Expected: Reported as an error, as a missing file is.</span></li>
+      <li><a href="resources/background_missing.html">Background image whose file is missing</a>
+        <span class="demo-essence">A block 120px tall whose background image does not exist.</span>
+        <span class="demo-short">Expected: Reported as an error; the block keeps its size.</span></li>
+      <li><a href="resources/svg_image_missing.html">SVG image whose file is missing</a>
+        <span class="demo-essence">An SVG with an image element whose file does not exist.</span>
+        <span class="demo-short">Expected: Reported as an error.</span></li>
+      <li><a href="resources/object_loaded.html">OBJECT and EMBED with a picture and no size</a>
+        <span class="demo-essence">An OBJECT and an EMBED that show an SVG picture of 200 by 100px and have no set size.</span>
+        <span class="demo-short">Expected: Measured with the size of the picture, not the default 300 by 150px; not reported.</span></li>
+      <li><a href="resources/object_missing.html">OBJECT whose picture is missing, with a fallback</a>
+        <span class="demo-essence">An OBJECT whose SVG does not exist; it shows its fallback text.</span>
+        <span class="demo-short">Expected: Reported as an error.</span></li>
+      <li><a href="resources/object_failed_empty.html">OBJECT whose picture is missing, without a fallback</a>
+        <span class="demo-essence">An OBJECT of 200 by 100px whose SVG does not exist and that has no fallback content.</span>
+        <span class="demo-short">Expected: Found by its empty box and reported as an error at once, without waiting for the limit.</span></li>
+      <li><a href="resources/object_image.html">OBJECT with an image, loaded and missing</a>
+        <span class="demo-essence">Two OBJECTs with a PNG: one exists, the other does not.</span>
+        <span class="demo-short">Expected: The loaded one is not reported, the missing one is an error.</span></li>
+      <li><a href="resources/embed_missing.html">EMBED whose picture is missing</a>
+        <span class="demo-essence">An EMBED whose SVG does not exist.</span>
+        <span class="demo-short">Expected: Not reported: the browser fires &quot;load&quot; for it anyway.</span></li>
+      <li><a href="resources/lazy_image.html">Lazy image far below the screen</a>
+        <span class="demo-essence">An image with loading=&quot;lazy&quot; after several pages of text.</span>
+        <span class="demo-short">Expected: Loaded before the layout and printed on its page.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Text split between pages</h2>
+    <p class="demo-intro">A paragraph is cut between its lines. The library finds the lines by reading where the text is, and keeps each line where it was: the parts of a paragraph look as the paragraph looked before it was cut. The positions are measured in fractions of a pixel, so a line height with a fraction does not add up to an overflow over a page.</p>
+    <ol>
+      <li><a href="text/lines_of_different_heights.html">Paragraphs with lines of different heights</a>
+        <span class="demo-essence">Long paragraphs with inline elements of other sizes, a framed word, a centered paragraph and text from right to left.</span>
+        <span class="demo-short">Expected: Cut between lines; each line stays where it was.</span></li>
+      <li><a href="text/fractional_line_height.html">Line height with a fraction of a pixel</a>
+        <span class="demo-essence">Five long paragraphs of short lines with a line height of 19.6px.</span>
+        <span class="demo-short">Expected: No page overflows: every page ends within its body.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Page breaks asked by the user</h2>
+    <p class="demo-intro">A user can ask for a new page before or after the elements that match a selector, or put the element html2pdf4doc-print-forced-page-break by hand. The breaks are planned first and inserted after, in one pass. See docs/PAGE_BREAKS.md.</p>
+    <ol>
+      <li><a href="page_breaks/before_chapter.html">Break before each chapter</a>
+        <span class="demo-essence">Three chapters; the config asks for a page break before each heading of a chapter.</span>
+        <span class="demo-short">Expected: Each chapter starts a page; no empty page before the first one.</span></li>
+      <li><a href="page_breaks/before_first_child.html">Break before a heading that starts its section</a>
+        <span class="demo-essence">A section whose first element is the heading the config asks a break before.</span>
+        <span class="demo-short">Expected: The break goes before the section, not between the section and its heading.</span></li>
+      <li><a href="page_breaks/one_break_for_two_rules.html">Two rules at one place</a>
+        <span class="demo-essence">A break asked after a paragraph and another one before the heading after it.</span>
+        <span class="demo-short">Expected: One break, no empty page.</span></li>
+      <li><a href="page_breaks/marker_by_hand.html">A break element put by hand</a>
+        <span class="demo-essence">The element html2pdf4doc-print-forced-page-break at the very start of the document.</span>
+        <span class="demo-short">Expected: An empty first page: the user asked for it.</span></li>
+      <li><a href="page_breaks/margins_at_break.html">Margins at a page break</a>
+        <span class="demo-essence">A chapter heading with a margin-top of 80px and a padding-top of 40px, after a break.</span>
+        <span class="demo-short">Expected: The margin is removed at the top of the page, the padding stays.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>The page while the library works</h2>
+    <p class="demo-intro">While the library measures the document, the page is scrolled to its top and held there; at the end the scroll is given back as it was.</p>
+    <ol>
+      <li><a href="page_state/scrolled_before_layout.html">Page scrolled down before the layout</a>
+        <span class="demo-essence">A long document that scrolls itself down as soon as it is read.</span>
+        <span class="demo-short">Expected: At the end the page is at the same place as before the layout.</span></li>
     </ol>
   </section>
 </body>

@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Background image whose file is missing</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Resources that are missing or fail</p>
+    <h1>Background image whose file is missing</h1>
+    <p class="demo-essence">A block 120px tall whose background image does not exist.</p>
+    <h2>Expected</h2>
+    <p>A background does not change the size of its block, but it is a part of what is printed, so a missing one is reported.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/0004_resources_preprocess</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div style="height: 120px; border: 1px solid #999; background-image: url(missing-background.png)"></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div style="height: 120px; border: 1px solid #999; background-image: url(missing-background.png)"></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>
