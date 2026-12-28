@@ -77,7 +77,7 @@ are taller than a page.
 | Case | What happens now | Tests | To do |
 |---|---|---|---|
 | C1. The first piece fits in the room of the part. | Laid out as usual. | `5022_wrapper_edge` 04 | |
-| C2. The first piece fits on a page, but not under the elements that move with it, such as a heading. | The heading moves with the element, the first line of the content does not fit under it and goes on to the next page: a page with a heading and a padding only. With a chain of headings, the content goes past the bottom of the page. | `5022_wrapper_edge` 05 is a control case for a padding that fits | Geometry first: the element starts the page alone, the heading stays. |
+| C2. The first piece fits on a page, but not under the elements that move with it, such as a heading. | Geometry comes first: the headings stay, and the element starts the next page. From a chain of headings that does not fit, the last heading moves alone, when the first piece fits under it. | `5022_wrapper_edge` 05, 24, 25 | |
 | C3. The first piece is taller than a page, the edge alone fits on a page. | The edge is cut into a piece of its own, and the user is told. | `5022_wrapper_edge` 07, 08, 14, 15 | |
 | C4. The edge alone is taller than a page. | The edge is cut off, and the piece is reduced to fit a page. | `5022_wrapper_edge` 01, 03, 16, 17 | |
 | C5. The last piece is taller than a page. | As C3 and C4, at the bottom. | `5022_wrapper_edge` 02, 18-22 | |

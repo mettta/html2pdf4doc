@@ -1233,7 +1233,8 @@ export default class Pages {
       pageStart = this._node.findBetterPageStart(
         pageStart,
         this.pages.at(-1)?.pageStart,
-        this._root
+        this._root,
+        this._referenceHeight
       )
     }
 

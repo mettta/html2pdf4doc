@@ -10,6 +10,7 @@ BLOCK = '//*[@data-testid="block"]'
 INNER = '//*[@data-testid="inner"]'
 AFTER = '//*[@data-testid="after"]'
 WRAPPER = '//*[@data-testid="wrapper"]'
+HEADING = '//*[@data-testid="heading"]'
 
 
 class Test(BaseCase):
@@ -74,6 +75,12 @@ class Test(BaseCase):
         assert 'oversizedEdgeMitigated' not in kinds, kinds
         assert 'pageOverflow' not in kinds, kinds
 
+    def assert_block_starts_page_without_headings(self):
+        self.helper.assert_element_on_the_page(HEADING, 1)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_on_the_page(INNER, 2)
+        self.assert_not_cut()
+
     def test_01(self):
         self.helper.open_case(path_to_this_test_file_folder, '01_padding_top')
         self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
@@ -98,14 +105,17 @@ class Test(BaseCase):
         assert 'pageOverflow' not in kinds, kinds
 
     def test_05(self):
-        #   A chain of headings moves with an ordinary block and takes most
-        #   of its room: the block is split as usual, not reduced.
+        #   A chain of headings is too long to move with an ordinary block:
+        #   the last heading moves with it, and the block is split as usual,
+        #   not reduced.
         self.helper.open_case(path_to_this_test_file_folder, '05_headings_before')
         kinds = [i['kind'] for i in self.get_issues()]
         assert 'oversizedEdgeMitigated' not in kinds, kinds
         assert 'pageOverflow' not in kinds, kinds
+        self.helper.assert_element_on_the_page(HEADING, 2)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
         # * The block is split over three pages at its own size.
-        self.helper.assert_element_on_the_page(AFTER, 5)
+        self.helper.assert_element_on_the_page(AFTER, 4)
 
     def test_06(self):
         self.helper.open_case(path_to_this_test_file_folder, '06_edge_and_line_fit')
@@ -206,3 +216,11 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(WRAPPER, 400, 460.5)
         kinds = [i['kind'] for i in self.get_issues()]
         assert 'pageOverflow' not in kinds, kinds
+
+    def test_24(self):
+        self.helper.open_case(path_to_this_test_file_folder, '24_heading_stays')
+        self.assert_block_starts_page_without_headings()
+
+    def test_25(self):
+        self.helper.open_case(path_to_this_test_file_folder, '25_heading_chain_stays')
+        self.assert_block_starts_page_without_headings()

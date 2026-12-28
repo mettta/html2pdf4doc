@@ -33,14 +33,13 @@
 
 <!--
 A control case: an ordinary block with a padding-top of 120px and forty
-paragraphs, after a block of 40px and a chain of ten headings of 40px. The
-headings must not be left at the bottom of a page, so they move to the next
-page with the block, and they take 400px of its room there. The padding
-does not fit in the 100px left under them, but it fits on a page. Expected:
-the block is not taken for a block with a padding taller than a page: it is
-split by its children over several pages at its own size, and the user is
-not told about anything. The space above the block is compared with a
-whole page, not with the room under the headings.
+paragraphs, after a block of 40px and a chain of ten headings of 40px. All
+ten headings and the first lines of the block do not fit a page, but the
+last heading does. Expected: the last heading moves to page 2 with the
+block, so that it is not left without its content, and the other headings
+stay on page 1. The block is not taken for a block with a padding taller
+than a page: it is split by its children at its own size, and the user is
+not told about anything.
 -->
 
 <body>
@@ -54,7 +53,7 @@ whole page, not with the room under the headings.
   <h2 style="margin: 0; height: 40px; line-height: 40px">Heading 7</h2>
   <h2 style="margin: 0; height: 40px; line-height: 40px">Heading 8</h2>
   <h2 style="margin: 0; height: 40px; line-height: 40px">Heading 9</h2>
-  <h2 style="margin: 0; height: 40px; line-height: 40px">Heading 10</h2>
+  <h2 style="margin: 0; height: 40px; line-height: 40px" data-testid="heading">Heading 10</h2>
   <div data-testid="block" style="padding-top: 120px">
     <p>Paragraph 1 of the block, ordinary text.</p>
     <p>Paragraph 2 of the block, ordinary text.</p>

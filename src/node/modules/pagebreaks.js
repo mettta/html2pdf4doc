@@ -66,7 +66,7 @@ export function findBetterForcedPageStarter(element, root) {
  * @param {Element} root - Pagination root container.
  * @returns {Element} - A safe, normalized page-start element for the current page.
  */
-export function findBetterPageStart(pageStart, lastPageStart, root) {
+export function findBetterPageStart(pageStart, lastPageStart, root, room) {
   _isDebug(this) && console.group('➗ findBetterPageStart');
   let interruptedWithUndefined = false;
   // ** undefined from helpers => we touched a hard limit (page start / top limit)
@@ -215,6 +215,25 @@ export function findBetterPageStart(pageStart, lastPageStart, root) {
     result = (lastNoHanging && !this.isAfterContentFlowStart(lastNoHanging))
       ? lastNoHanging
       : pageStart;
+  }
+
+  // * Geometry comes before the no-hanging rule. The elements above the
+  // * baseline move only when the first piece of the page start still fits a
+  // * page under them: a move would leave a page with the headings alone, or
+  // * send the content past the bottom of the page. When the whole chain
+  // * does not fit, the last no-hanging element moves alone, if it fits.
+  // * Otherwise the page starts at the baseline.
+  if (room && result !== betterCandidate && result !== lastPageStart) {
+    const firstPieceBottom = this.getFirstPieceBottom(pageStart, root);
+    const fitsUnder = element => firstPieceBottom - this.getTop(element, root) <= room;
+    if (firstPieceBottom !== null && !fitsUnder(result)) {
+      const lastNoHanging = this.isNoHanging(betterCandidate)
+        ? null
+        : this.findPreviousNonHangingsFromPage(betterCandidate, topLimit, root, { maxSteps: 1 });
+      result = lastNoHanging && !this.isAfterContentFlowStart(lastNoHanging) && fitsUnder(lastNoHanging)
+        ? lastNoHanging
+        : betterCandidate;
+    }
   }
 
   // ** Normalize 3/3: avoid returning a skipped/hidden wrapper; prefer baseline fallback.

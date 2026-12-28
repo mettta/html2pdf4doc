@@ -627,15 +627,61 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
 
   // * The text of the innermost wrapper, or a table or a grid in it.
   const { wrapper, style: wrapperStyle } = chain.at(-1);
+  const { height: smallest, isShort } = getSmallestText.call(this, wrapper, wrapperStyle, content);
+  return space + smallest <= room ? null : { wrappers, unsplittable: isOnlyContent && isShort };
+}
+
+/**
+ * The smallest part of the text of an element that a split does not break:
+ * the lines that stay together, or the whole of a short paragraph. A table
+ * or a grid in the element (content) is taken whole.
+ *
+ * @this {Node}
+ * @returns {{ height: number, isShort: boolean }} the height of that part,
+ *   and whether it is the whole of the text
+ */
+function getSmallestText(wrapper, style, content) {
   const height = content
     ? this._DOM.getElementOffsetHeight(content)
-    : this._DOM.getElementOffsetHeight(wrapper)
-      - getEdge(wrapperStyle, 'top') - getEdge(wrapperStyle, 'bottom');
+    : this._DOM.getElementOffsetHeight(wrapper) - getEdge(style, 'top') - getEdge(style, 'bottom');
   const lineHeight = this.getLineHeight(wrapper);
   const lines = Math.round(height / lineHeight);
   const isShort = lines < this._paragraph._minParagraphBreakableLines;
-  const smallest = isShort ? height : this._paragraph._minParagraphLeftLines * lineHeight;
-  return space + smallest <= room ? null : { wrappers, unsplittable: isOnlyContent && isShort };
+  return { height: isShort ? height : this._paragraph._minParagraphLeftLines * lineHeight, isShort };
+}
+
+/**
+ * Where the first piece of an element ends: the lines at the start of its
+ * first text, with the edges and the margins above them.
+ *
+ * Returns null when the element starts with content that is not text, such
+ * as an image, a table or a grid: an image is reduced to fit, and a table is
+ * split by its own rules.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {Element} root
+ * @returns {number|null}
+ */
+export function getFirstPieceBottom(element, root) {
+  for (let current = element; ;) {
+    const style = this._DOM.getComputedStyle(current);
+    if (this.getAtomicType(current) || !holdsOwnHeight.call(this, current, style) || this.isFlexRow(current, style)) {
+      return null;
+    }
+    const first = [...this._DOM.getChildNodes(current)].find(node => this._DOM.isElementNode(node)
+      ? !this.isSTYLE(node) && !this.shouldSkipFlowElement(node, { context: 'getFirstPieceBottom' })
+      : this.isSignificantTextNode(node));
+    if (!first) {
+      return null;
+    }
+    const firstDisplay = this._DOM.isElementNode(first) && this._DOM.getComputedStyle(first).display;
+    if (!firstDisplay || firstDisplay === 'inline' || firstDisplay === 'contents') {
+      return this.getTop(current, root) + getEdge(style, 'top')
+        + getSmallestText.call(this, current, style, null).height;
+    }
+    current = first;
+  }
 }
 
 /** The padding and the border on one side, from a computed style. */
