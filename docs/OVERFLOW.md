@@ -27,6 +27,19 @@ document as it was made, it is simple, and the user sees what happened.
 The limit is always the room of the part, not the height of the page: a
 part may have less room, for example under the signposts of a table.
 
+Geometry comes before semantics. Right geometry, a flow without content
+past the bottom of a page, is the base of the result: without it the
+rules for reading do not work. When the geometry is fine, the layout
+makes corrections for reading, such as keeping a heading with the content
+after it (no-hanging). When an element breaks the geometry, for example
+an edge taller than a page, the layout first restores an even flow, and
+the rules for reading give way, as they already give way at the start of
+a page or in a long chain of headings. The boundary of this compromise:
+an image or a table that is reduced anyway stays under its heading when
+moving it would leave more than half of a page empty after the heading.
+A little more reduction of an element that is already reduced changes
+nothing, and the flow stays even: here the geometry keeps the semantics.
+
 Some details of the rule:
 
 - A space that holds room for content out of the flow, such as a
@@ -39,6 +52,37 @@ Some details of the rule:
   [MEDIA_POLICY.md](MEDIA_POLICY.md), the type `sized`).
 - The library cannot read what a closed shadow root draws, so such a host
   always goes to the reduction.
+
+## The smallest piece of an element does not fit the room
+
+This is one problem with many forms. The layout places an element in
+pieces, one piece on each page. The smallest piece that can start a page,
+the first piece, is made of:
+
+- the top edge of the element: its border and padding, and the edges of
+  the wrappers around it of which it is the first child, with the margins
+  between them (a margin inside a padding does not collapse);
+- the smallest first piece of its first child: two lines of a paragraph
+  of four lines or more, the whole of a shorter paragraph, a line, or the
+  whole of an element that cannot be split.
+
+The smallest last piece is made the same way at the bottom. The elements
+that must move to the next page with the element, such as a chain of
+headings (no-hanging), take a part of the room.
+
+An image does not make a piece too big: it is reduced to fit. So the
+edges are to blame when the edges and the content that cannot be reduced
+are taller than a page.
+
+| Case | What happens now | Tests | To do |
+|---|---|---|---|
+| C1. The first piece fits in the room of the part. | Laid out as usual. | `5022_wrapper_edge` 04 | |
+| C2. The first piece fits on a page, but not under the elements that move with it, such as a heading. | The heading moves with the element, the first line of the content does not fit under it and goes on to the next page: a page with a heading and a padding only. With a chain of headings, the content goes past the bottom of the page. | `5022_wrapper_edge` 05 is a control case for a padding that fits | Geometry first: the element starts the page alone, the heading stays. |
+| C3. The first piece is taller than a page, the edge alone fits on a page. | The edge stays on a page of its own, without content, and the content starts the next page. The user is not told. | none | Decide: keep the page of the edge, with a note to the user. |
+| C4. The edge alone is taller than a page. | An edge of one element taller than a page: the whole element is reduced to fit a page (`oversizedEdgeMitigated`). With headings before it, it is reduced to fit under them, to a few percent. An edge of exactly a page, or the edges of several wrappers that add up to a page or more: the content goes past the bottom of the page. | `5022_wrapper_edge` 01-03 | The new decision: the piece with the edge is cut off, takes a page of its own and is reduced to fit it; the element is split as usual. |
+| C5. The last piece is taller than a page. | When the bottom edge with the margin of the last child is less than a page: the content goes past the bottom of the page. When it is a page or more, the edge takes a page of its own, without content. When the edge is taller than a page: the whole element is reduced, as in C4. | `5022_wrapper_edge` 02 | As C3 and C4. |
+| C6. The element has nothing to split by: the first piece is the whole element. | Done: a box is reduced into the space left; text moves on and is reduced to fit (see the first cause below). At an exact height of a page with a fraction of a pixel, the content goes past the bottom by that fraction. | `5018_nothing_to_split` | The fraction: measure the exact height. |
+| C7. A reduced element is the last child of a wrapper. | The space below the reduced element, kept by its wrapper, is not counted in the room: the wrapper goes past the bottom of the page by that space. | none | Count it. |
 
 ## The causes
 
