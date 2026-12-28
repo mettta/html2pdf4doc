@@ -84,6 +84,9 @@ are taller than a page.
 | C6. The element has nothing to split by: the first piece is the whole element. | Done: a box is reduced into the space left; text moves on and is reduced to fit (see the first cause below). At an exact height of a page with a fraction of a pixel, the content goes past the bottom by that fraction. | `5018_nothing_to_split` | The fraction: measure the exact height. |
 | C7. A reduced element is the last child of a wrapper. | The space below the reduced element, kept by its wrapper, is not counted in the room: the wrapper goes past the bottom of the page by that space. | none | Count it. |
 
+Each case has demo pages with a value at its threshold, which say what
+the layout does now and what is expected: `demo/smallest_piece/`.
+
 ## The causes
 
 Each cause has a probe: a page that shows it. The probes are made by hand

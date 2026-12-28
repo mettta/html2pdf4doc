@@ -294,6 +294,78 @@
         <span class="demo-short">Expected: After the layout, the dark blue fill of the preview grows over the light blue bar.</span></li>
     </ol>
   </section>
+  <section>
+    <h2>Web components and inline elements</h2>
+    <p class="demo-intro">A shadow host draws its shadow tree, which the library does not split: it is placed whole and reduced to fit when it is taller than the room. A custom element is inline by default, and a transform does not reduce an inline element, so such an element is reduced with zoom. Children that no slot takes are not drawn, and the library does not split by them.</p>
+    <ol>
+      <li><a href="components/open_host_tall.html">Shadow host taller than a page</a>
+        <span class="demo-essence">A custom element with an open shadow root, inline by default, whose shadow tree is 900px tall, after a block of 150px.</span>
+        <span class="demo-short">Expected: Moves to page 2 and is reduced with zoom to the height of the page.</span></li>
+      <li><a href="components/closed_host_no_break.html">Closed shadow host listed as not to split</a>
+        <span class="demo-essence">A custom element with a closed shadow root, 800px tall, listed in data-no-break-selectors, after a block of 150px.</span>
+        <span class="demo-short">Expected: Reduced with zoom into the 350px left, stays on page 1.</span></li>
+      <li><a href="components/inline_span_no_break.html">Inline element listed as not to split</a>
+        <span class="demo-essence">A span that holds a block 800px tall, listed in data-no-break-selectors, after a block of 150px.</span>
+        <span class="demo-short">Expected: Reduced with zoom into the 350px left, stays on page 1.</span></li>
+      <li><a href="components/children_not_drawn.html">Component whose children no slot takes</a>
+        <span class="demo-essence">A web component with a closed shadow root that draws a block 800px tall, with three paragraphs of data as its children, after a block of 150px.</span>
+        <span class="demo-short">Expected: A box: reduced into the 350px left, stays on page 1.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>The smallest piece does not fit the room</h2>
+    <p class="demo-intro">The smallest piece of an element that can start a page is its top edge (border and padding, also of the wrappers it is the first child of) with the smallest piece of its content: two lines of a long paragraph, a short paragraph whole, a line. The last piece is the same at the bottom. A page here has a room of 500px, a paragraph is a line of 20px with a margin of 8px, a heading is 40px. Each case is one value at a threshold: the pages say what the library does now and what is expected. The cases are listed in docs/OVERFLOW.md (C1 to C7).</p>
+    <ol>
+      <li><a href="smallest_piece/c1_top_fits.html">C1. Padding and the first line fit a page</a>
+        <span class="demo-essence">A block with padding-top 480px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The block starts page 2 with its padding and the first paragraph.</span></li>
+      <li><a href="smallest_piece/c2_heading_padding_page.html">C2. A heading and a padding on a page without content</a>
+        <span class="demo-essence">A heading of 40px, then a block with padding-top 441px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: page 2 holds the heading and the padding only. To do: the block starts the page alone.</span></li>
+      <li><a href="smallest_piece/c2_heading_overflow.html">C2. A heading, a padding and the first line go past the page</a>
+        <span class="demo-essence">A heading of 40px, then a block with padding-top 499px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: the content goes past the bottom of page 3. To do: the block starts the page alone.</span></li>
+      <li><a href="smallest_piece/c2_chain_overflow.html">C2. A chain of headings before a block</a>
+        <span class="demo-essence">Ten headings of 40px, then a block with padding-top 450px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: the content goes past the bottom of page 3. To do: the block starts the page alone.</span></li>
+      <li><a href="smallest_piece/c3_padding_page.html">C3. The padding fits a page, the first line does not</a>
+        <span class="demo-essence">A block with padding-top 481px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: page 2 holds the padding only, the user is not told. To do: decide.</span></li>
+      <li><a href="smallest_piece/c3_padding_and_margin.html">C3. A padding and a margin of the first child</a>
+        <span class="demo-essence">A block with padding-top 300px whose first paragraph has margin-top 190px, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: page 2 holds the padding and the margin only. To do: decide.</span></li>
+      <li><a href="smallest_piece/c4_exactly_a_page.html">C4. A padding of exactly a page</a>
+        <span class="demo-essence">A block with padding-top 500px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: the padding goes past the bottom of page 1. To do: the oversized edge.</span></li>
+      <li><a href="smallest_piece/c4_stacked_edges.html">C4. The paddings of two wrappers add up to a page</a>
+        <span class="demo-essence">A block with padding-top 250px around a block with padding-top 250px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: the paddings go past the bottom of page 1. To do: the oversized edge.</span></li>
+      <li><a href="smallest_piece/c4_padding_taller.html">C4. A padding taller than a page</a>
+        <span class="demo-essence">A block with padding-top 501px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: the whole block is reduced to a page. To do: only the piece with the edge.</span></li>
+      <li><a href="smallest_piece/c4_padding_taller_chain.html">C4. A padding taller than a page after a chain of headings</a>
+        <span class="demo-essence">Ten headings of 40px, then a block with padding-top 501px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: reduced to fit under the headings, to 6%. To do: the headings do not move with it.</span></li>
+      <li><a href="smallest_piece/c5_bottom_fits.html">C5. The last line and a bottom padding fit a page</a>
+        <span class="demo-essence">A block with 40 paragraphs and padding-bottom 472px, after a block of 40px.</span>
+        <span class="demo-short">Expected: The last paragraph and the padding end the block on a page.</span></li>
+      <li><a href="smallest_piece/c5_bottom_overflow.html">C5. The last line and a bottom padding go past the page</a>
+        <span class="demo-essence">A block with 40 paragraphs and padding-bottom 473px, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: the padding goes past the bottom of page 4. To do: the oversized edge.</span></li>
+      <li><a href="smallest_piece/c5_bottom_padding_page.html">C5. A bottom padding on a page of its own</a>
+        <span class="demo-essence">A block with 40 paragraphs and padding-bottom 492px, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: the padding takes a page of its own, the user is not told. To do: decide.</span></li>
+      <li><a href="smallest_piece/c6_fraction.html">C6. Lines of exactly a page, with a fraction</a>
+        <span class="demo-essence">A paragraph of three lines with line-height 166.667px (500px in all), after a block of 150px.</span>
+        <span class="demo-short">Expected: Now: it goes past the bottom of page 2 by a fraction of a pixel. To do: measure exactly.</span></li>
+      <li><a href="smallest_piece/c7_reduced_last_child.html">C7. A reduced block at the end of a wrapper</a>
+        <span class="demo-essence">A block with no padding around a block with padding-top 501px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: Now: the wrapper goes past the bottom of page 2 by 8px. To do: count the space.</span></li>
+      <li><a href="smallest_piece/image_first.html">An image as the first child: the edge is not to blame</a>
+        <span class="demo-essence">A block with padding-top 100px whose first child is an image 100px wide and 800px tall, then 10 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The image is reduced to fit under the padding.</span></li>
+    </ol>
+  </section>
 </body>
 
 </html>

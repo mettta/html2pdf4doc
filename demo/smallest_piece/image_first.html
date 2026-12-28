@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>An image as the first child: the edge is not to blame</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .sp > p, .sp-in > p, p.sp-line { margin: 0 0 8px 0; line-height: 20px; }
+    .sp { background: rgba(255, 120, 0, 0.25); }
+    .sp-in { background: rgba(0, 120, 255, 0.2); }
+    h2.sp-h { margin: 0; height: 40px; line-height: 40px; font-size: 20px; }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / The smallest piece does not fit the room</p>
+    <h1>An image as the first child: the edge is not to blame</h1>
+    <p class="demo-essence">A block with padding-top 100px whose first child is an image 100px wide and 800px tall, then 10 paragraphs, after a block of 40px.</p>
+    <h2>Expected</h2>
+    <p>Now: the image is reduced: the content makes the first piece big, not the edge.</p>
+    <p>Expected: the same.</p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 40px"></div>
+    <div class="sp" style="padding-top: 100px">
+      <img src="../assets/star.jpg" style="display: block; height: 800px; width: 100px" alt="star">
+      <p>Paragraph 1.</p>
+      <p>Paragraph 2.</p>
+      <p>Paragraph 3.</p>
+      <p>Paragraph 4.</p>
+      <p>Paragraph 5.</p>
+      <p>Paragraph 6.</p>
+      <p>Paragraph 7.</p>
+      <p>Paragraph 8.</p>
+      <p>Paragraph 9.</p>
+      <p>Paragraph 10.</p>
+    </div>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 40px"></div>
+    <div class="sp" style="padding-top: 100px">
+      <img src="../assets/star.jpg" style="display: block; height: 800px; width: 100px" alt="star">
+      <p>Paragraph 1.</p>
+      <p>Paragraph 2.</p>
+      <p>Paragraph 3.</p>
+      <p>Paragraph 4.</p>
+      <p>Paragraph 5.</p>
+      <p>Paragraph 6.</p>
+      <p>Paragraph 7.</p>
+      <p>Paragraph 8.</p>
+      <p>Paragraph 9.</p>
+      <p>Paragraph 10.</p>
+    </div>
+    </div>
+  </div>
+</body>
+
+</html>

@@ -1685,6 +1685,243 @@ case('many_pages', 'Many short pages',
      original=False)
 
 
+# * ------------------------------------------------------------------
+section('components', 'Web components and inline elements', """A shadow host
+draws its shadow tree, which the library does not split: it is placed whole
+and reduced to fit when it is taller than the room. A custom element is
+inline by default, and a transform does not reduce an inline element, so
+such an element is reduced with zoom. Children that no slot takes are not
+drawn, and the library does not split by them.""")
+
+COMPONENTS = '''  <script>
+    // * Web components defined before the document is parsed, as on a real
+    // * page. A custom element is inline by default.
+    function component(name, mode, inner) {
+      customElements.define(name, class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode }).innerHTML = inner;
+        }
+      });
+    }
+    component('tall-open', 'open',
+      '<div style="height: 900px; background: rgba(255, 120, 0, 0.25)">a shadow tree 900px tall</div>');
+    component('tall-closed', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">a closed shadow tree 800px tall</div>');
+    component('data-chart', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">drawn from the data, no slot</div>');
+  </script>
+'''
+
+case('open_host_tall', 'Shadow host taller than a page',
+     'A custom element with an open shadow root, inline by default, whose shadow tree is 900px tall, after a block of 150px.',
+     'Moves to page 2 and is reduced with zoom to the height of the page.',
+     ['A shadow host is placed whole. It is inline, and a transform does not '
+      'reduce an inline element, so it is reduced with zoom, in a wrapper '
+      'that the layout measures. Nothing goes past the bottom of a page.'],
+     pusher(150) + '    <tall-open></tall-open>\n' + after(),
+     style=COMPONENTS,
+     tests=['test/end2end/5000_media/5019_inline_reduced'])
+
+case('closed_host_no_break', 'Closed shadow host listed as not to split',
+     'A custom element with a closed shadow root, 800px tall, listed in data-no-break-selectors, after a block of 150px.',
+     'Reduced with zoom into the 350px left, stays on page 1.',
+     ['The library cannot see a closed shadow root. The selector makes the '
+      'element one that the user does not allow to split, placed like an '
+      'image: more than half of the page is left, so it is reduced into it.'],
+     pusher(150) + '    <tall-closed class="keep-whole"></tall-closed>\n' + after(),
+     style=COMPONENTS,
+     config="\n    data-no-break-selectors='.keep-whole'",
+     tests=['test/end2end/5000_media/5019_inline_reduced'])
+
+case('inline_span_no_break', 'Inline element listed as not to split',
+     'A span that holds a block 800px tall, listed in data-no-break-selectors, after a block of 150px.',
+     'Reduced with zoom into the 350px left, stays on page 1.',
+     ['A span is inline, so a transform would not reduce it. It is reduced '
+      'with zoom, as a shadow host is.'],
+     pusher(150) + '    <span class="keep-whole"><div style="height: 800px; background: rgba(255, 120, 0, 0.25)">'
+     'a block in a span</div></span>\n' + after(),
+     config="\n    data-no-break-selectors='.keep-whole'",
+     tests=['test/end2end/5000_media/5019_inline_reduced'])
+
+case('children_not_drawn', 'Component whose children no slot takes',
+     'A web component with a closed shadow root that draws a block 800px tall, with three paragraphs of data as its children, after a block of 150px.',
+     'A box: reduced into the 350px left, stays on page 1.',
+     ['The paragraphs are not drawn: no slot takes them, and they have no '
+      'box. The layout does not split the component by them. It has no '
+      'content that is drawn, so it is a box, placed like an image.'],
+     pusher(150) + '    <data-chart>' + '<p>A line of the data of the component, which no slot takes.</p>' * 3
+     + '</data-chart>\n' + after(),
+     style=COMPONENTS,
+     tests=['test/end2end/5000_media/5020_not_drawn_children'])
+
+# * ------------------------------------------------------------------
+section('smallest_piece', 'The smallest piece does not fit the room', """The
+smallest piece of an element that can start a page is its top edge (border
+and padding, also of the wrappers it is the first child of) with the
+smallest piece of its content: two lines of a long paragraph, a short
+paragraph whole, a line. The last piece is the same at the bottom. A page
+here has a room of 500px, a paragraph is a line of 20px with a margin of
+8px, a heading is 40px. Each case is one value at a threshold: the pages
+say what the library does now and what is expected. The cases are listed
+in docs/OVERFLOW.md (C1 to C7).""")
+
+SP_STYLE = '''  <style>
+    .sp > p, .sp-in > p, p.sp-line { margin: 0 0 8px 0; line-height: 20px; }
+    .sp { background: rgba(255, 120, 0, 0.25); }
+    .sp-in { background: rgba(0, 120, 255, 0.2); }
+    h2.sp-h { margin: 0; height: 40px; line-height: 40px; font-size: 20px; }
+  </style>
+'''
+
+
+def sp_paras(n):
+    return ''.join(f'      <p>Paragraph {i}.</p>\n' for i in range(1, n + 1))
+
+
+def sp_block(style, n=40):
+    return f'    <div class="sp" style="{style}">\n{sp_paras(n)}    </div>\n'
+
+
+def sp_headings(n):
+    return ''.join(f'    <h2 class="sp-h">Heading {i}</h2>\n' for i in range(1, n + 1))
+
+
+def sp_case(slug, title, essence, short, now, expected, body, tests=()):
+    case(slug, title, essence, short, [f'Now: {now}', f'Expected: {expected}'], body,
+         style=SP_STYLE, tests=tests)
+
+
+sp_case('c1_top_fits', 'C1. Padding and the first line fit a page',
+        'A block with padding-top 480px and 40 paragraphs, after a block of 40px.',
+        'The block starts page 2 with its padding and the first paragraph.',
+        'the padding and the first line take 500px: the block moves to page 2 and is split by its paragraphs as usual.',
+        'the same.',
+        pusher(40) + sp_block('padding-top: 480px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c2_heading_padding_page', 'C2. A heading and a padding on a page without content',
+        'A heading of 40px, then a block with padding-top 441px and 40 paragraphs, after a block of 40px.',
+        'Now: page 2 holds the heading and the padding only. To do: the block starts the page alone.',
+        'the heading moves to page 2 with the block (no-hanging). The heading, the padding and the first line take '
+        '501px, so the first paragraph goes on to page 3: page 2 has the heading and an empty padding.',
+        'geometry first: the first piece does not fit under the heading, so the heading stays on page 1 and the block '
+        'starts page 2.',
+        pusher(40) + sp_headings(1) + sp_block('padding-top: 441px'))
+
+sp_case('c2_heading_overflow', 'C2. A heading, a padding and the first line go past the page',
+        'A heading of 40px, then a block with padding-top 499px and 40 paragraphs, after a block of 40px.',
+        'Now: the content goes past the bottom of page 3. To do: the block starts the page alone.',
+        'the heading moves with the block, then the heading alone moves again with the first line; together they do '
+        'not fit, and nothing checks it.',
+        'as in the case above.',
+        pusher(40) + sp_headings(1) + sp_block('padding-top: 499px'))
+
+sp_case('c2_chain_overflow', 'C2. A chain of headings before a block',
+        'Ten headings of 40px, then a block with padding-top 450px and 40 paragraphs, after a block of 40px.',
+        'Now: the content goes past the bottom of page 3. To do: the block starts the page alone.',
+        'the chain moves to page 2, page 2 cannot hold it with the block, and the last heading moves on with the '
+        'block and the first line: 510px on page 3.',
+        'as in the cases above.',
+        pusher(40) + sp_headings(10) + sp_block('padding-top: 450px'))
+
+sp_case('c3_padding_page', 'C3. The padding fits a page, the first line does not',
+        'A block with padding-top 481px and 40 paragraphs, after a block of 40px.',
+        'Now: page 2 holds the padding only, the user is not told. To do: decide.',
+        'the padding and the first line take 501px. The block moves to page 2, the first line does not fit there '
+        'either and starts page 3: page 2 has only the padding.',
+        'to decide with the oversized edge: keep the page of the padding and tell the user.',
+        pusher(40) + sp_block('padding-top: 481px'))
+
+sp_case('c3_padding_and_margin', 'C3. A padding and a margin of the first child',
+        'A block with padding-top 300px whose first paragraph has margin-top 190px, after a block of 40px.',
+        'Now: page 2 holds the padding and the margin only. To do: decide.',
+        'the margin inside a padding does not collapse: the padding, the margin and the first line take 510px.',
+        'as in the case above.',
+        pusher(40) + '    <div class="sp" style="padding-top: 300px">\n      <p style="margin-top: 190px">Paragraph 1.</p>\n'
+        + ''.join(f'      <p>Paragraph {i}.</p>\n' for i in range(2, 41)) + '    </div>\n')
+
+sp_case('c4_exactly_a_page', 'C4. A padding of exactly a page',
+        'A block with padding-top 500px and 40 paragraphs, after a block of 40px.',
+        'Now: the padding goes past the bottom of page 1. To do: the oversized edge.',
+        'the check of an edge taller than a page does not take it, and the first paragraph starts page 2 without '
+        'the block (the tail at the beginning of the block): the padding stays on page 1 and goes past its bottom.',
+        'the edge takes a page of its own.',
+        pusher(40) + sp_block('padding-top: 500px'))
+
+sp_case('c4_stacked_edges', 'C4. The paddings of two wrappers add up to a page',
+        'A block with padding-top 250px around a block with padding-top 250px and 40 paragraphs, after a block of 40px.',
+        'Now: the paddings go past the bottom of page 1. To do: the oversized edge.',
+        'each padding fits a page, so the check of one edge does not take them. Together they are the tail at the '
+        'beginning of the block, which stays on page 1.',
+        'the edges are counted together: they take a page of their own.',
+        pusher(40) + '    <div class="sp" style="padding-top: 250px">\n    <div class="sp-in" style="padding-top: 250px">\n'
+        + sp_paras(40) + '    </div>\n    </div>\n')
+
+sp_case('c4_padding_taller', 'C4. A padding taller than a page',
+        'A block with padding-top 501px and 40 paragraphs, after a block of 40px.',
+        'Now: the whole block is reduced to a page. To do: only the piece with the edge.',
+        'the block is reduced as a whole, with its 40 paragraphs, to fit page 2 (a note, oversizedEdgeMitigated).',
+        'the piece with the edge is cut off, takes a page of its own and is reduced to fit it; the paragraphs are '
+        'split as usual.',
+        pusher(40) + sp_block('padding-top: 501px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c4_padding_taller_chain', 'C4. A padding taller than a page after a chain of headings',
+        'Ten headings of 40px, then a block with padding-top 501px and 40 paragraphs, after a block of 40px.',
+        'Now: reduced to fit under the headings, to 6%. To do: the headings do not move with it.',
+        'the headings move with the block, and it is reduced to fit the 100px left under them.',
+        'geometry first: the headings stay, and the piece with the edge takes a page of its own.',
+        pusher(40) + sp_headings(10) + sp_block('padding-top: 501px'))
+
+sp_case('c5_bottom_fits', 'C5. The last line and a bottom padding fit a page',
+        'A block with 40 paragraphs and padding-bottom 472px, after a block of 40px.',
+        'The last paragraph and the padding end the block on a page.',
+        'the last line, its margin and the padding take 500px.',
+        'the same.',
+        pusher(40) + sp_block('padding-bottom: 472px'))
+
+sp_case('c5_bottom_overflow', 'C5. The last line and a bottom padding go past the page',
+        'A block with 40 paragraphs and padding-bottom 473px, after a block of 40px.',
+        'Now: the padding goes past the bottom of page 4. To do: the oversized edge.',
+        'the last paragraph moves to a new page, but the padding under it is not counted: 501px.',
+        'as for the top edge: the edge takes a page of its own.',
+        pusher(40) + sp_block('padding-bottom: 473px'))
+
+sp_case('c5_bottom_padding_page', 'C5. A bottom padding on a page of its own',
+        'A block with 40 paragraphs and padding-bottom 492px, after a block of 40px.',
+        'Now: the padding takes a page of its own, the user is not told. To do: decide.',
+        'the margin of the last paragraph and the padding take 500px or more: the layout ends the page after the '
+        'last paragraph, and the padding takes the next page.',
+        'to decide with the oversized edge.',
+        pusher(40) + sp_block('padding-bottom: 492px'))
+
+sp_case('c6_fraction', 'C6. Lines of exactly a page, with a fraction',
+        'A paragraph of three lines with line-height 166.667px (500px in all), after a block of 150px.',
+        'Now: it goes past the bottom of page 2 by a fraction of a pixel. To do: measure exactly.',
+        'the paragraph is 500.016px tall, and the layout reads its height in whole pixels (500).',
+        'it moves to page 2 and fits, or is reduced by that fraction.',
+        pusher(150) + '    <p class="sp-line sp" style="line-height: 166.667px">Line 1<br>Line 2<br>Line 3</p>\n' + after())
+
+sp_case('c7_reduced_last_child', 'C7. A reduced block at the end of a wrapper',
+        'A block with no padding around a block with padding-top 501px and 40 paragraphs, after a block of 40px.',
+        'Now: the wrapper goes past the bottom of page 2 by 8px. To do: count the space.',
+        'the inner block is reduced to 500px, but the margin of its last paragraph stays under it inside the '
+        'wrapper, and the room does not count it.',
+        'the space is counted in the room.',
+        pusher(40) + '    <div class="sp">\n    <div class="sp-in" style="padding-top: 501px">\n' + sp_paras(40)
+        + '    </div>\n    </div>\n')
+
+sp_case('image_first', 'An image as the first child: the edge is not to blame',
+        'A block with padding-top 100px whose first child is an image 100px wide and 800px tall, then 10 paragraphs, after a block of 40px.',
+        'The image is reduced to fit under the padding.',
+        'the image is reduced: the content makes the first piece big, not the edge.',
+        'the same.',
+        pusher(40) + '    <div class="sp" style="padding-top: 100px">\n'
+        f'      <img src="{STAR}" style="display: block; height: 800px; width: 100px" alt="star">\n'
+        + sp_paras(10) + '    </div>\n')
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
