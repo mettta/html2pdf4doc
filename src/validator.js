@@ -191,9 +191,9 @@ export default class Validator {
     // TODO(issue-modes): the message about content that is cut is for the
     // journal and for the debug mode, not for the user: the user decides on
     // the sets of messages of the status panel for each mode. Until then it
-    // is given to the user as an issue.
+    // is given to the user as a note.
     causes.forEach(({ element, body }) => layoutIssues.report({
-      kind: LAYOUT_ISSUE.contentDrawnPastPage,
+      kind: cut.has(element) ? LAYOUT_ISSUE.contentCutAtPageBottom : LAYOUT_ISSUE.contentDrawnPastPage,
       message: cut.has(element)
         ? 'Content cut at the bottom of the page: content drawn outside its element went past the page.'
         : 'Unplanned blank page: content drawn outside its element goes past the bottom of the page.',

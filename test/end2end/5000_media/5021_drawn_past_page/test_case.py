@@ -28,7 +28,8 @@ class Test(BaseCase):
     def drawn_issues(self):
         return self.execute_script(
             "return HTML2PDF4DOC.getLayoutIssues()"
-            ".filter(i => i.kind === 'contentDrawnPastPage').map(i => i.elementTestId)")
+            ".filter(i => i.kind === 'contentCutAtPageBottom' && i.group === 'layoutNotes')"
+            ".map(i => i.elementTestId)")
 
     def test_01(self):
         self.helper.open_case(path_to_this_test_file_folder, '01_margin_0_by_1px')

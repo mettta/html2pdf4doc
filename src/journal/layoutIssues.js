@@ -107,8 +107,11 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * its page: content past a set height, or an element moved by
   // * position: relative or a transform (see _reportContentDrawnPastPages in
   // * validator.js). The layout does not see it; in print it is cut at the
-  // * edge of the sheet or goes on an extra page.
+  // * edge of the sheet or goes on an extra page. This kind is for content
+  // * that the library cannot cut.
   contentDrawnPastPage: 'contentDrawnPastPage',
+  // * The same content, cut at the bottom of the body: the pages are right.
+  contentCutAtPageBottom: 'contentCutAtPageBottom',
   // * An element goes past the right edge of the printed area: in print it is
   // * cut there (see findWideContent in wideContent.js).
   contentWiderThanPage: 'contentWiderThanPage',
@@ -180,6 +183,7 @@ export const ISSUE_GROUP_OF_KIND = Object.freeze({
   [LAYOUT_ISSUE.cellHeightReleased]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.wideContentReduced]: ISSUE_GROUP.layoutNotes,
   [LAYOUT_ISSUE.wideContentAdapted]: ISSUE_GROUP.layoutNotes,
+  [LAYOUT_ISSUE.contentCutAtPageBottom]: ISSUE_GROUP.layoutNotes,
 });
 
 export default class LayoutIssues {
