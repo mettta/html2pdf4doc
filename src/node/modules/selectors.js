@@ -205,6 +205,31 @@ export function getFlowRightNeighbor(element, context = 'getFlowRightNeighbor') 
 }
 
 /**
+ * The element that follows a page break element in the flow, or null when
+ * the given element is not a page break, or nothing but the end of the
+ * content or another break follows it.
+ *
+ * A break that the user asks for is an empty element of the library, and
+ * a page starts at it. The content of that page starts with the element
+ * returned here: its top margin is the margin at the cut.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {HTMLElement|null}
+ */
+export function getElementAfterPageBreak(element) {
+  if (!this.isForcedPageBreak(element)) return null;
+  let next = null;
+  // * A break may be the last child of a wrapper.
+  for (let current = element; current && !next; current = this._DOM.getParentNode(current)) {
+    next = this.getFlowRightNeighbor(current, 'getElementAfterPageBreak');
+  }
+  return next instanceof HTMLElement && !this.isContentFlowEnd(next) && !this.isForcedPageBreak(next)
+    ? next
+    : null;
+}
+
+/**
  * Mirrors isAfterContentFlowStart() for the end of the content flow.
  *
  * @this {Node}

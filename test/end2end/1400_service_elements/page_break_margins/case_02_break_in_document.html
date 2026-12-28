@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="heading"] {
+      margin: 80px 0 0 0;
+      height: 40px;
+      line-height: 40px;
+      background: rgba(255, 120, 0, 0.25);
+    }
+
+    [data-testid="block"] {
+      height: 460px;
+      outline: 4px solid #c60;
+    }
+  </style>
+</head>
+
+<!--
+A break that the document holds, before a wrapper that starts with the
+heading. A heading of 40px with a margin-top of 80px and a block of 460px fill a
+page of 500px only when the margin is removed. Expected: as in case 01, the margin is removed inside the
+wrapper too.
+-->
+
+<body>
+  <p>The paragraph before the break.</p>
+  <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>
+  <div>
+    <h2 data-testid="heading">A chapter</h2>
+    <div data-testid="block"></div>
+  </div>
+</body>
+
+</html>

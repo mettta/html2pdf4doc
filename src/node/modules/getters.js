@@ -28,6 +28,13 @@ export function getPageStartTopInfo(element, root) {
     return;
   }
 
+  // * A page that starts at a break starts, for its room, with the content
+  // * after the break: the margin there is removed, as at any cut.
+  const afterBreak = this.getElementAfterPageBreak(element);
+  if (afterBreak) {
+    return this.getPageStartTopInfo(afterBreak, root);
+  }
+
   const style = this._DOM.getComputedStyle(element);
   const isContentsWrapper = style?.display === 'contents';
   const isInlineWrapper = !isContentsWrapper && this.isInline(element, style);
