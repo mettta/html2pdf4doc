@@ -1084,7 +1084,7 @@ export default class Pages {
   _reportEdgeCut(side, piece, scale) {
     this._node._context?.layoutIssues.report({
       kind: LAYOUT_ISSUE.oversizedEdgeMitigated,
-      message: `The ${side} padding or border of a block is too tall to share a page with its content, so it was cut off and takes a page of its own.`,
+      message: `The ${side} padding or border of a block is too tall to share a page with its content, so it was cut off into a separate piece.`,
       element: piece,
       scale,
     });
