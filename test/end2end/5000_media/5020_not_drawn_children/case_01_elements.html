@@ -9,6 +9,7 @@
 
   <link rel="stylesheet" href="../../../shared/css/main.css">
   <script defer
+    data-debug-mode='true'
     data-console-assert="true"
     data-paper-height='600px'
     data-paper-width='600px'
@@ -38,7 +39,7 @@
       constructor() {
         super();
         this.attachShadow({ mode: 'closed' }).innerHTML =
-          '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">drawn from the data</div>';
+          '<div style="height: 800px; background: rgba(255, 120, 0, 0.5)">drawn from the data</div>';
       }
     });
   </script>

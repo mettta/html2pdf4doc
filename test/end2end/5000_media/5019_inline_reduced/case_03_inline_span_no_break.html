@@ -9,6 +9,7 @@
 
   <link rel="stylesheet" href="../../../shared/css/main.css">
   <script defer
+    data-debug-mode='true'
     data-console-assert="true"
     data-paper-height='600px'
     data-paper-width='600px'
@@ -43,11 +44,11 @@
       });
     }
     component('tall-open', 'open',
-      '<div style="height: 900px; background: rgba(255, 120, 0, 0.25)">tall shadow content</div>');
+      '<div style="height: 900px; background: rgba(255, 120, 0, 0.5)">tall shadow content</div>');
     component('tall-closed', 'closed',
-      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">tall shadow content</div>');
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.5)">tall shadow content</div>');
     component('wide-open', 'open',
-      '<div style="width: 900px; height: 100px; background: rgba(255, 120, 0, 0.25)">wide shadow content</div>');
+      '<div style="width: 900px; height: 100px; background: rgba(255, 120, 0, 0.5)">wide shadow content</div>');
   </script>
 </head>
 
@@ -59,7 +60,7 @@ case 02, it is reduced into the 350px left on page 1 with zoom.
 
 <body>
   <div class="pusher"></div>
-  <span class="keep-whole" data-testid="target"><div style="height: 800px; background: rgba(255, 120, 0, 0.25)">a block in a span</div></span>
+  <span class="keep-whole" data-testid="target"><div style="height: 800px; background: rgba(255, 120, 0, 0.5)">a block in a span</div></span>
   <p data-testid="after">The paragraph after the element.</p>
 </body>
 
