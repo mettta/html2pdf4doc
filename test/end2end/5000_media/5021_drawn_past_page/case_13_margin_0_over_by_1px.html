@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='0px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    [data-testid="first"] {
+      line-height: 275px;
+      background: rgba(255, 120, 0, 0.3);
+    }
+
+    [data-testid="second"] {
+      line-height: 276px;
+      background: rgba(0, 120, 255, 0.3);
+    }
+  </style>
+</head>
+
+<!--
+A bottom margin of 0 and no header or footer: the body of a page is 550px,
+the sheet of 600px less the top margin of 50px. The second block is 1px taller than
+what is left. Expected: it moves to page 2, and two pages are printed.
+-->
+
+<body>
+  <div data-testid="first">The first block, one line.</div>
+  <div data-testid="second">The second block, one line.</div>
+</body>
+
+</html>

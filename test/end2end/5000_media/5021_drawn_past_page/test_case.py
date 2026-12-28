@@ -96,3 +96,24 @@ class Test(BaseCase):
 
     def test_10(self):
         self.check_cut('10_relative_middle', 2, seen=20)
+
+    def check_room(self, case, pages):
+        # * The exact room of a page with a bottom margin of 0.
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_document_has_pages(pages)
+        self.helper.assert_element_on_the_page('//*[@data-testid="second"]', pages)
+        issues = self.execute_script("return HTML2PDF4DOC.getLayoutIssues().map(i => i.kind)")
+        assert issues == [], issues
+        self.helper.assert_printed_pages(pages)
+
+    def test_12(self):
+        self.check_room('12_margin_0_full_page', 1)
+
+    def test_13(self):
+        self.check_room('13_margin_0_over_by_1px', 2)
+
+    def test_14(self):
+        self.check_room('14_margin_0_full_page_with_chrome', 1)
+
+    def test_15(self):
+        self.check_room('15_margin_0_over_by_1px_with_chrome', 2)
