@@ -265,12 +265,15 @@ export default class Validator {
 
   // * Cuts what each element draws past the bottom of the body of its page,
   // * and returns the set of the elements that were cut.
-  // * The cut is overflow-y: clip, with overflow-clip-margin from the border
-  // * box down to the bottom of the body: what is drawn above that line
-  // * stays as the author made it, such as a picture that lies over the text
-  // * after it, and only what goes past the body is not drawn. clip, unlike
-  // * hidden, does not start a new formatting context, so the margins around
-  // * do not change, and it clips only the axis it is set for.
+  // * The cut is overflow: clip, with overflow-clip-margin from the border
+  // * box by the distance down to the bottom of the body: what is drawn above
+  // * that line stays as the author made it, such as a picture that lies over
+  // * the text after it, and only what goes past the body is not drawn. clip,
+  // * unlike hidden, does not start a new formatting context, so the margins
+  // * around do not change.
+  // * Both axes are clipped, because Chrome ignores overflow-clip-margin when
+  // * only one is. The margin is the same on every side, so what sticks out
+  // * to a side or above the box by more than it is not drawn either.
   // * - Content past the height of an element is cut by the element itself.
   // * - An element moved by position: relative or a transform cannot cut
   // *   itself: its own box is what is moved. It is put in a wrapper of the
@@ -306,7 +309,7 @@ export default class Validator {
     return cut;
 
     function setClip(element, margin) {
-      element.style.overflowY = 'clip';
+      element.style.overflow = 'clip';
       element.style.overflowClipMargin = `border-box ${Math.max(0, margin)}px`;
     }
   }

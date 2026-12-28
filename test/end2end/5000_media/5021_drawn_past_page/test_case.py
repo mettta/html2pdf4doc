@@ -78,6 +78,9 @@ class Test(BaseCase):
         # * last element of page 1 does not go past it.
         issues = self.execute_script("return HTML2PDF4DOC.getLayoutIssues().map(i => i.kind)")
         assert 'pageOverflow' not in issues, issues
+        # * The preview shows the same part as the print.
+        self.helper.assert_blue_on_screen(
+            'html2pdf4doc-content-flow [data-testid="target"]', seen)
         self.helper.assert_printed_pages(pages)
         self.helper.assert_color_printed_on_page(BLUE, 1)
         self.helper.assert_color_printed_between(BLUE, 1, bottom=50, top=50 + seen)
@@ -96,6 +99,10 @@ class Test(BaseCase):
 
     def test_10(self):
         self.check_cut('10_relative_middle', 2, seen=20)
+
+    def test_11(self):
+        # * The block starts 350px down the body, and 150px of it are seen.
+        self.check_cut('11_cut_below_the_block', 2, seen=150)
 
     def check_room(self, case, pages):
         # * The exact room of a page with a bottom margin of 0.
