@@ -90,11 +90,11 @@ export const LAYOUT_ISSUE = Object.freeze({
   // * cut, is taller than the room of a page, and it is reduced as a whole to
   // * fit (see the end of _parseNode in pages.js, and docs/OVERFLOW.md).
   wholeElementReduced: 'wholeElementReduced',
-  // * The padding or border of a block is too tall for a page. Above the
-  // * content, it is cut off into a piece of its own (see findTopEdgeToCut).
-  // * Below it, the case is not supported: the block is reduced as a whole,
-  // * with its content, to fit a page (see hasEdgeTallerThan and
-  // * docs/UNSUPPORTED.md). It is a note: the pages are right.
+  // * The padding or border of a block is too tall for a page. It is cut off
+  // * into a piece of its own (see findEdgeToCut). When it cannot be cut off,
+  // * the block is reduced as a whole, with its content, to fit a page (see
+  // * hasEdgeTallerThan and docs/UNSUPPORTED.md). It is a note: the pages are
+  // * right.
   oversizedEdgeMitigated: 'oversizedEdgeMitigated',
   // * An element of a case that is not supported yet is replaced with a note:
   // * a long table inside a table cell, a long grid inside a grid (see

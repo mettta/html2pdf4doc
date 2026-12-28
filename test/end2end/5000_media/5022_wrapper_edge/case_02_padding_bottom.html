@@ -32,10 +32,12 @@
 </head>
 
 <!--
-A block with two paragraphs in it and a padding-bottom of 700px, after
-a block of 150px. The padding below the last paragraph cannot fit on any
-page. Expected: as in case 01, the block moves to page 2 and is reduced
-as a whole to fit it.
+A block with a padding-bottom of 700px and two paragraphs in it, after
+a block of 150px. The padding is taller than a page. Expected: the
+paragraphs stay on page 1 at their own size, the padding is cut off into
+a piece of its own, which takes page 2 and is reduced to fit it, and the
+paragraph after the block starts page 3. The user is told
+(oversizedEdgeMitigated). The border of the block is open at the cut.
 -->
 
 <body>

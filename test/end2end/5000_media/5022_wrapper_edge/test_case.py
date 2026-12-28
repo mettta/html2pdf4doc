@@ -56,6 +56,20 @@ class Test(BaseCase):
         noted = [i['page'] for i in issues if i['kind'] == 'oversizedEdgeMitigated']
         assert noted == [piece_page], issues
 
+    def assert_bottom_edge_cut(self, piece_page, pages):
+        #   `pages` is also the page of the paragraph after the block: it
+        #   follows the piece on its page when it fits under it.
+        #   The content stays where it was, and the piece, a copy of the block
+        #   after it, is the second BLOCK.
+        self.helper.assert_element_on_the_page(INNER, piece_page - 1)
+        self.helper.assert_element_on_the_page(BLOCK, piece_page, element_order=2)
+        self.helper.assert_element_on_the_page(AFTER, pages)
+        self.helper.assert_document_has_pages(pages)
+        issues = self.get_issues()
+        assert 'pageOverflow' not in [i['kind'] for i in issues], issues
+        noted = [i['page'] for i in issues if i['kind'] == 'oversizedEdgeMitigated']
+        assert noted == [piece_page], issues
+
     def assert_not_cut(self):
         kinds = [i['kind'] for i in self.get_issues()]
         assert 'oversizedEdgeMitigated' not in kinds, kinds
@@ -69,7 +83,7 @@ class Test(BaseCase):
 
     def test_02(self):
         self.helper.open_case(path_to_this_test_file_folder, '02_padding_bottom')
-        self.assert_reduced_on_own_page()
+        self.assert_bottom_edge_cut(piece_page=2, pages=3)
 
     def test_03(self):
         self.helper.open_case(path_to_this_test_file_folder, '03_border_top')
@@ -155,3 +169,30 @@ class Test(BaseCase):
         assert len(self.find_elements('[data-testid="block"]')) == 2
         self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
         self.helper.assert_element_on_the_page(WRAPPER, 2)
+
+    def test_18(self):
+        self.helper.open_case(path_to_this_test_file_folder, '18_bottom_line_and_edge_fit')
+        self.assert_not_cut()
+
+    def test_19(self):
+        self.helper.open_case(path_to_this_test_file_folder, '19_bottom_line_and_edge_over')
+        #   The piece of 473px leaves room for the paragraph after the block.
+        self.assert_bottom_edge_cut(piece_page=2, pages=2)
+
+    def test_20(self):
+        self.helper.open_case(path_to_this_test_file_folder, '20_bottom_two_wrappers')
+        self.assert_bottom_edge_cut(piece_page=2, pages=3)
+
+    def test_21(self):
+        self.helper.open_case(path_to_this_test_file_folder, '21_both_edges')
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_on_the_page(INNER, 3)
+        self.helper.assert_element_on_the_page(BLOCK, 4, element_order=3)
+        self.helper.assert_element_on_the_page(AFTER, 5)
+        self.helper.assert_document_has_pages(5)
+        issues = self.get_issues()
+        assert [i['page'] for i in issues] == [2, 4], issues
+
+    def test_22(self):
+        self.helper.open_case(path_to_this_test_file_folder, '22_both_edges_nothing_to_split')
+        self.assert_reduced_on_own_page()

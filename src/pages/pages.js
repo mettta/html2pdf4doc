@@ -956,41 +956,56 @@ export default class Pages {
   }
 
   /**
-   * Cuts the top padding and border off a block, and off the wrappers in it
-   * that begin with its content, into a piece of their own, places the piece,
-   * and starts the next page with the block (see findTopEdgeToCut). Returns
-   * the piece, or its wrapper, or null when an edge stays on the block: a
-   * style of the document that beats the cut, such as `!important` in the
-   * style attribute, keeps it in both places.
+   * Cuts the padding and border of one side off a block, and off the wrappers
+   * in it that begin or end with its content, into a piece of their own (see
+   * findEdgeToCut). Returns the piece, or null when an edge stays on the
+   * block: a style of the document that beats the cut, such as `!important`
+   * in the style attribute, keeps it in both places.
    *
    * The piece is a copy of the wrappers without their content, one in
-   * another, placed as a block that cannot be split. It is reduced only when
-   * it is taller than a page. The elements that must stay with the block,
-   * such as a heading, move with the piece when it fits under them. For
-   * a piece taller than a page, which is reduced anyway, they move with it
-   * when they leave more than half of a page. Otherwise they stay where they
-   * are: the geometry comes first.
+   * another, before the block or after it. The piece above the content is
+   * placed at once, and the next page starts with the block.
    */
-  _cutTopEdge({ wrappers }) {
+  _cutEdge(wrappers, side) {
+    const isTop = side === 'top';
+    const cutOnBlock = isTop ? 'cleanTopCut' : 'cleanBottomCut';
     const block = wrappers[0];
     const copies = wrappers.map(wrapper => this._node.createSliceWrapper(wrapper));
     copies.forEach((copy, index) => {
-      this._node.markCleanBottomCut(copy);
+      isTop ? this._node.markCleanBottomCut(copy) : this._node.markCleanTopCut(copy);
       index && this._DOM.insertAtEnd(copies[index - 1], copy);
     });
     const piece = copies[0];
-    this._DOM.insertBefore(block, piece);
-    wrappers.forEach(wrapper => this._node.markCleanTopCut(wrapper));
+    isTop ? this._DOM.insertBefore(block, piece) : this._DOM.insertAfter(block, piece);
+    wrappers.forEach(wrapper => isTop
+      ? this._node.markCleanTopCut(wrapper)
+      : this._node.markCleanBottomCut(wrapper));
     const edgeStays = wrappers.some(wrapper => {
       const style = this._DOM.getComputedStyle(wrapper);
-      return parseFloat(style.paddingTop) || parseFloat(style.borderTopWidth);
+      return isTop
+        ? parseFloat(style.paddingTop) || parseFloat(style.borderTopWidth)
+        : parseFloat(style.paddingBottom) || parseFloat(style.borderBottomWidth);
     });
     if (edgeStays) {
-      wrappers.forEach(wrapper => this._node.clearMark(wrapper, 'cleanTopCut'));
+      wrappers.forEach(wrapper => this._node.clearMark(wrapper, cutOnBlock));
       this._DOM.removeNode(piece);
       return null;
     }
+    return isTop ? this._placeTopEdgePiece({ piece, block }) : piece;
+  }
 
+  /**
+   * Places the piece cut off above a block, and starts the next page with the
+   * block. Returns the piece, or its wrapper.
+   *
+   * The piece is placed as a block that cannot be split. It is reduced only
+   * when it is taller than a page. The elements that must stay with the
+   * block, such as a heading, move with the piece when it fits under them.
+   * For a piece taller than a page, which is reduced anyway, they move with
+   * it when they leave more than half of a page. Otherwise they stay where
+   * they are: the geometry comes first.
+   */
+  _placeTopEdgePiece({ piece, block }) {
     // * A page that started with the block starts with the piece now.
     if (this.pages.at(-1).pageStart === block) {
       this._movePageStart(block, piece);
@@ -1024,21 +1039,55 @@ export default class Pages {
     }
 
     // * A reduced piece is wrapped: a page starts at the wrapper, not inside it.
-    const parent = this._DOM.getParentNode(piece);
-    const placed = this._node.isNeutral(parent) ? parent : piece;
-    if (placed !== piece) {
-      this._movePageStart(piece, placed);
-    }
-
+    const placed = this._getPlacedPiece(piece);
     this._node.markProcessed(piece, 'the piece of a top edge');
     this._registerPageStart({ element: block, context: 'the block whose top edge was cut off' });
+    this._reportEdgeCut('top', piece, scale);
+    return placed;
+  }
+
+  /**
+   * Places the piece cut off below a block, after the block is laid out. It
+   * stays where it is when it fits, and takes the next page otherwise. It is
+   * reduced only when it is taller than a page.
+   */
+  _placeBottomEdgePiece({ piece, nextElement, tailBelow }) {
+    let scale = null;
+    if (this._node.getBottom(piece, this._root) + tailBelow > this.pages.at(-1).pageBottom) {
+      this._registerPageStart({ element: piece, context: 'the piece of a bottom edge takes a page of its own' });
+      // * With the margins between the wrappers, which the piece keeps.
+      if (this._DOM.getElementOffsetHeight(piece) > this._referenceHeight - tailBelow) {
+        scale = this._placeWholeBlock({
+          currentElement: piece,
+          nextElement,
+          currentElementTop: this._node.getTop(piece, this._root),
+          nextElementTop: this._node.getTop(nextElement, this._root),
+          tailBelow,
+          kind: 'unimplemented',
+        });
+      }
+    }
+    this._getPlacedPiece(piece);
+    this._node.markProcessed(piece, 'the piece of a bottom edge');
+    this._registerPageStartAfterReduction({ nextElement, context: 'after the piece of a bottom edge' });
+    this._reportEdgeCut('bottom', piece, scale);
+  }
+
+  /** The piece, or its wrapper when it was reduced; a page starts there. */
+  _getPlacedPiece(piece) {
+    const parent = this._DOM.getParentNode(piece);
+    if (!this._node.isNeutral(parent)) return piece;
+    this._movePageStart(piece, parent);
+    return parent;
+  }
+
+  _reportEdgeCut(side, piece, scale) {
     this._node._context?.layoutIssues.report({
       kind: LAYOUT_ISSUE.oversizedEdgeMitigated,
-      message: 'The top padding or border of a block is too tall to share a page with its content, so it was cut off and takes a page of its own.',
+      message: `The ${side} padding or border of a block is too tall to share a page with its content, so it was cut off and takes a page of its own.`,
       element: piece,
       scale,
     });
-    return placed;
   }
 
   /** Moves the start of a page from one element to another at the same place. */
@@ -1929,15 +1978,23 @@ export default class Pages {
       const roomUnderElementsBefore = this._referenceHeight
         - (currentElementTop - this._node.getTop(nextPageStart, this._root));
 
-      // * A top padding or border that is too tall for a page is cut off the
-      // * block, and the block is laid out again without it.
+      // * A padding or border that is too tall for a page is cut off the
+      // * block: above the content first, then the block is laid out again
+      // * without it, and the edge below the content is looked at then.
+      let hasNothingToSplit = false;
       if (nextElementTop >= currentElementBottom) {
-        const found = this._node.findTopEdgeToCut(currentElement, {
+        const [top, bottom] = ['top', 'bottom'].map(side => this._node.findEdgeToCut(currentElement, {
+          side,
+          // * The whole page: the edges of the parents are counted when the
+          // * parents are looked at, and their margins can be broken at.
           room: this._referenceHeight,
-          roomBelow: this._referenceHeight - tailBelow,
           fullWidth: this._referenceWidth,
-        });
-        const piece = found && this._cutTopEdge(found);
+          root: this._root,
+        }));
+        // * With both edges too tall around content that cannot be split,
+        // * there is nothing to lay out apart from them.
+        hasNothingToSplit = Boolean(top?.unsplittable && bottom);
+        const piece = !hasNothingToSplit && top && this._cutEdge(top.wrappers, 'top');
         if (piece) {
           await this._parseNode({
             isFirstChild: false,
@@ -1949,6 +2006,23 @@ export default class Pages {
             arrayBottomParent,
           });
           this._debug._parseNode && console.log('%c END _parseNode (top edge cut off)', CONSOLE_CSS_END_LABEL);
+          this._debug._parseNode && console.groupEnd();
+          return;
+        }
+        const tail = !hasNothingToSplit && !top && bottom && this._cutEdge(bottom.wrappers, 'bottom');
+        if (tail) {
+          // * The piece is the last one now: the block is laid out before it.
+          await this._parseNode({
+            isFirstChild,
+            isLastChild: false,
+            previousElement,
+            currentElement,
+            nextElement: tail,
+            arrayTopParent,
+            arrayBottomParent: undefined,
+          });
+          this._placeBottomEdgePiece({ piece: tail, nextElement, tailBelow });
+          this._debug._parseNode && console.log('%c END _parseNode (bottom edge cut off)', CONSOLE_CSS_END_LABEL);
           this._debug._parseNode && console.groupEnd();
           return;
         }
@@ -1966,10 +2040,10 @@ export default class Pages {
       // * as a chain of headings, may take most of the page, and then an
       // * ordinary block with a small padding would be reduced to nothing.
       if (nextElementTop >= currentElementBottom
-        && this._node.hasEdgeTallerThan(currentElement, {
+        && (hasNothingToSplit || this._node.hasEdgeTallerThan(currentElement, {
           top: this._referenceHeight,
           bottom: this._referenceHeight - tailBelow,
-        })) {
+        }))) {
         const scale = this._placeWholeBlock({
           currentElement, nextElement, currentElementTop, nextElementTop, tailBelow, kind: 'unimplemented',
         });
