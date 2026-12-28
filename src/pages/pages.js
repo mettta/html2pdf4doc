@@ -735,6 +735,10 @@ export default class Pages {
     // * The bottom edges of the parents below the block, when it is their
     // * last child (tailBelow), end on the page of the block, under it: the
     // * block has the room above them, on this page and on the next one.
+    // * So do the margins that its parents will hold under the reduced block
+    // * (see getSpaceKeptUnderReducedElement). A parent with a bottom edge
+    // * holds them already, and they are a part of tailBelow.
+    tailBelow = Math.max(tailBelow, this._node.getSpaceKeptUnderReducedElement(currentElement));
     const availableSpace = this.pages.at(-1).pageBottom - currentElementTop - tailBelow;
     // * With the space below the block, for the log, and for
     // * applyScaleWithWrapperLegacy.

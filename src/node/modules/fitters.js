@@ -193,6 +193,30 @@ function getSpaceBelow(element) {
 }
 
 /**
+ * The space below an element that its parent will hold once the element is
+ * reduced (see wrapReducedElement), in px.
+ * The bottom margin of a last child usually falls through the bottom of its
+ * parent, and takes no room at the end of a page. The wrapper of a reduced
+ * element is an inline-block, and its margin does not fall through: the
+ * parent grows by it. So the room for the reduced element is smaller by
+ * that space.
+ * Nothing is held when a sibling follows the element, or when the element
+ * stands in the content flow itself.
+ *
+ * @this {Node}
+ * @param {Element} element - the element to reduce, not wrapped yet
+ * @returns {number}
+ */
+export function getSpaceKeptUnderReducedElement(element) {
+  const parent = this._DOM.getParentNode(element);
+  const next = this._DOM.getRightNeighbor(element);
+  if (parent === this._root || this.isNeutral(parent) || next?.getClientRects().length) {
+    return 0;
+  }
+  return Math.max(0, getSpaceBelow.call(this, element));
+}
+
+/**
  * Keeps the space below a reduced element as it was before the element
  * was put in its wrapper (see wrapReducedElement).
  * The bottom margin of the element would stay inside the wrapper, below

@@ -21,12 +21,11 @@ class Test(BaseCase):
         #   padding or border, above its content or below it, is too tall for
         #   a page. A page break is inserted between the children of a block,
         #   so such a space stays in one piece.
-        #   Above the content, the space is cut off into a piece of its own,
-        #   reduced only when it is taller than a page, and the block is split
-        #   as usual (findTopEdgeToCut and _cutTopEdge in pages.js, "An edge
-        #   that is too tall" in docs/OVERFLOW.md). Below the content, this is
-        #   not done yet: the block is placed whole and reduced with its
-        #   content to fit a page (hasEdgeTallerThan, docs/UNSUPPORTED.md).
+        #   The space is cut off into a piece of its own, reduced only when
+        #   it is taller than a page, and the block is split as usual
+        #   (findEdgeToCut in media.js, _cutEdge in pages.js, "An edge that
+        #   is too tall" in docs/OVERFLOW.md). A block with nothing to split
+        #   by is placed whole and reduced to fit a page.
         #   In both cases the user is told, with the page.
 
     def get_issues(self):
@@ -196,3 +195,14 @@ class Test(BaseCase):
     def test_22(self):
         self.helper.open_case(path_to_this_test_file_folder, '22_both_edges_nothing_to_split')
         self.assert_reduced_on_own_page()
+
+    def test_23(self):
+        self.helper.open_case(path_to_this_test_file_folder, '23_reduced_block_at_wrapper_end')
+        self.helper.assert_element_on_the_page(INNER, 1)
+        self.helper.assert_element_on_the_page(AFTER, 2)
+        self.helper.assert_document_has_pages(2)
+        #   The wrapper holds the reduced box and the margin below it, in the
+        #   460px left under the block of 40px.
+        self.helper.assert_element_height_between(WRAPPER, 400, 460.5)
+        kinds = [i['kind'] for i in self.get_issues()]
+        assert 'pageOverflow' not in kinds, kinds
