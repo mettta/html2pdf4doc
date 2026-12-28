@@ -1823,9 +1823,9 @@ sp_case('c1_top_fits', 'C1. Padding and the first line fit a page',
 
 sp_case('c2_heading_padding_page', 'C2. A heading and a padding on a page without content',
         'A heading of 40px, then a block with padding-top 441px and 40 paragraphs, after a block of 40px.',
-        'Now: a page with the heading only. To do: the heading stays on page 1.',
-        'the heading moves to page 2 with the block (no-hanging). The heading, the padding and the first line take 501px, so the block moves on to page 3, and page 2 holds the heading only.',
-        'geometry first: the first piece does not fit under the heading, so the heading stays on page 1 and the block starts page 2.',
+        'The heading stays on page 1, the block starts page 2.',
+        'the padding and the first line take 501px under the heading, so the heading does not move with the block.',
+        'the same.',
         pusher(40) + sp_headings(1) + sp_block('padding-top: 441px'))
 
 sp_case('c2_heading_overflow', 'C2. A heading, a padding and the first line go past the page',
@@ -1838,10 +1838,9 @@ sp_case('c2_heading_overflow', 'C2. A heading, a padding and the first line go p
 
 sp_case('c2_chain_overflow', 'C2. A chain of headings before a block',
         'Ten headings of 40px, then a block with padding-top 450px and 40 paragraphs, after a block of 40px.',
-        'Now: the content goes past the bottom of page 3. To do: the block starts the page alone.',
-        'the chain moves to page 2, page 2 cannot hold it with the block, and the last heading moves on with the '
-        'block and the first line: 510px on page 3.',
-        'as in the cases above.',
+        'The headings stay on page 1, the block starts page 2.',
+        'the headings and the first line of the block do not fit a page, not even with the last heading alone, so they do not move with the block.',
+        'the same.',
         pusher(40) + sp_headings(10) + sp_block('padding-top: 450px'))
 
 sp_case('c3_padding_page', 'C3. The padding fits a page, the first line does not',
@@ -1918,17 +1917,16 @@ sp_case('c5_bottom_padding_page', 'C5. A bottom padding on a page of its own',
 
 sp_case('c6_fraction', 'C6. Lines of exactly a page, with a fraction',
         'A paragraph of three lines with line-height 166.667px (500px in all), after a block of 150px.',
-        'Now: it goes past the bottom of page 2 by a fraction of a pixel. To do: measure exactly.',
-        'the paragraph is 500.016px tall, and the layout reads its height in whole pixels (500).',
-        'it moves to page 2 and fits, or is reduced by that fraction.',
+        'The paragraph moves to page 2 and is reduced by a fraction of a pixel. The status panel has a note.',
+        'the paragraph is 500.016px tall, and the layout measures it exactly.',
+        'the same.',
         pusher(150) + '    <p class="sp-line sp" style="line-height: 166.667px">Line 1<br>Line 2<br>Line 3</p>\n' + after())
 
 sp_case('c7_reduced_last_child', 'C7. A reduced block at the end of a wrapper',
         'A block with no padding around a block with padding-top 501px, set with !important, and 40 paragraphs, after a block of 40px.',
-        'Now: the wrapper goes past the bottom of page 2 by 8px. To do: count the space.',
-        'the inner block is reduced to 500px, but the margin of its last paragraph stays under it inside the '
-        'wrapper, and the room does not count it.',
-        'the space is counted in the room.',
+        'The inner block is reduced to 492px, and the wrapper takes 500px.',
+        'the margin of the last paragraph stays under the reduced block inside the wrapper, so it is counted in the room.',
+        'the same.',
         pusher(40) + '    <div class="sp">\n    <div class="sp-in" style="padding-top: 501px !important">\n' + sp_paras(40)
         + '    </div>\n    </div>\n')
 

@@ -31,8 +31,8 @@
     <h1>C7. A reduced block at the end of a wrapper</h1>
     <p class="demo-essence">A block with no padding around a block with padding-top 501px, set with !important, and 40 paragraphs, after a block of 40px.</p>
     <h2>Expected</h2>
-    <p>Now: the inner block is reduced to 500px, but the margin of its last paragraph stays under it inside the wrapper, and the room does not count it.</p>
-    <p>Expected: the space is counted in the room.</p>
+    <p>Now: the margin of the last paragraph stays under the reduced block inside the wrapper, so it is counted in the room.</p>
+    <p>Expected: the same.</p>
   </div>
 
   <input type="checkbox" class="demo-original-switch" id="show-original">
