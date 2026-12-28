@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"] {
+      background: rgba(255, 120, 0, 0.25);
+    }
+  </style>
+</head>
+
+<!--
+The threshold, from below: a padding-top of 480px and a first line of 20px
+fill a page of 500px exactly. Expected: the block is not cut. It starts
+page 2 with its first line, the second paragraph goes to page 3, and there
+is no note.
+-->
+
+<body>
+  <div filler style="height: 150px"></div>
+  <div data-testid="block" style="padding-top: 480px">
+    <p data-testid="inner">Text of the block.</p>
+    <p>Text of the block.</p>
+  </div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

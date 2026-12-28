@@ -956,6 +956,89 @@ export default class Pages {
   }
 
   /**
+   * Cuts the top padding and border off a block into a piece of their own,
+   * places the piece, and starts the next page with the block
+   * (see findTopEdgeToCut). Returns the piece, or its wrapper, or null when
+   * the edge stays on the block: a style of the document that beats the cut,
+   * such as `!important` in the style attribute, keeps it in both places.
+   *
+   * The piece is an empty copy of the block, placed as a block that cannot be
+   * split. It is reduced only when it is taller than a page. The elements
+   * that must stay with the block, such as a heading, move with the piece
+   * when it fits under them. For a piece taller than a page, which is reduced
+   * anyway, they move with it when they leave more than half of a page.
+   * Otherwise they stay where they are: the geometry comes first.
+   */
+  _cutTopEdge({ block, edge }) {
+    const piece = this._node.createSliceWrapper(block);
+    this._node.markCleanBottomCut(piece);
+    this._DOM.insertBefore(block, piece);
+    this._node.markCleanTopCut(block);
+    const style = this._DOM.getComputedStyle(block);
+    if (parseFloat(style.paddingTop) || parseFloat(style.borderTopWidth)) {
+      this._node.clearMark(block, 'cleanTopCut');
+      this._DOM.removeNode(piece);
+      return null;
+    }
+
+    // * A page that started with the block starts with the piece now.
+    if (this.pages.at(-1).pageStart === block) {
+      this._movePageStart(block, piece);
+    }
+
+    let scale = null;
+    if (this._node.getBottom(piece, this._root) > this.pages.at(-1).pageBottom) {
+      const pieceTop = this._node.getTop(piece, this._root);
+      const pageStart = this._node.findBetterPageStart(piece, this.pages.at(-1).pageStart, this._root);
+      const roomUnderElementsBefore = this._referenceHeight
+        - (pieceTop - this._node.getTop(pageStart, this._root));
+      const isTallerThanPage = edge > this._referenceHeight;
+      const takesElementsBefore = isTallerThanPage
+        ? roomUnderElementsBefore > this._referenceHeight / 2
+        : edge <= roomUnderElementsBefore;
+      if (!takesElementsBefore) {
+        this._registerPageStart({ element: piece, context: 'the piece of a top edge takes a page of its own' });
+      }
+      if (takesElementsBefore || isTallerThanPage) {
+        scale = this._placeWholeBlock({
+          currentElement: piece,
+          nextElement: block,
+          currentElementTop: pieceTop,
+          nextElementTop: this._node.getTop(block, this._root),
+          // * Never reduced into the space left: the piece takes a page.
+          kind: 'unimplemented',
+        });
+      }
+    }
+
+    // * A reduced piece is wrapped: a page starts at the wrapper, not inside it.
+    const parent = this._DOM.getParentNode(piece);
+    const placed = this._node.isNeutral(parent) ? parent : piece;
+    if (placed !== piece) {
+      this._movePageStart(piece, placed);
+    }
+
+    this._node.markProcessed(piece, 'the piece of a top edge');
+    this._registerPageStart({ element: block, context: 'the block whose top edge was cut off' });
+    this._node._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.oversizedEdgeMitigated,
+      message: 'The top padding or border of a block is too tall to share a page with its content, so it was cut off.',
+      element: piece,
+      scale,
+    });
+    return placed;
+  }
+
+  /** Moves the start of a page from one element to another at the same place. */
+  _movePageStart(from, to) {
+    const index = this.pages.findIndex(page => page.pageStart === from);
+    if (index === -1) return;
+    this._node.unmarkPageStart(from);
+    this.pages[index].pageStart = to;
+    this._node.markPageStart(to, index + 1);
+  }
+
+  /**
    * Starts a new page with the element after a block that stays on this
    * page, unless that element now fits under the block.
    *
@@ -1833,6 +1916,32 @@ export default class Pages {
       const nextPageStart = this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
       const roomUnderElementsBefore = this._referenceHeight
         - (currentElementTop - this._node.getTop(nextPageStart, this._root));
+
+      // * A top padding or border that is too tall for a page is cut off the
+      // * block, and the block is laid out again without it.
+      if (nextElementTop >= currentElementBottom) {
+        const edge = this._node.findTopEdgeToCut(currentElement, {
+          room: this._referenceHeight,
+          roomBelow: this._referenceHeight - tailBelow,
+          fullWidth: this._referenceWidth,
+          root: this._root,
+        });
+        const piece = edge && this._cutTopEdge({ block: currentElement, edge });
+        if (piece) {
+          await this._parseNode({
+            isFirstChild: false,
+            isLastChild,
+            previousElement: piece,
+            currentElement,
+            nextElement,
+            arrayTopParent,
+            arrayBottomParent,
+          });
+          this._debug._parseNode && console.log('%c END _parseNode (top edge cut off)', CONSOLE_CSS_END_LABEL);
+          this._debug._parseNode && console.groupEnd();
+          return;
+        }
+      }
 
       // * A block whose padding or border above its first child, or below
       // * its last child, does not fit in a page cannot be split by its

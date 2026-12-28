@@ -171,6 +171,12 @@ inserted before a child, and the padding or the border above the first
 child, or below the last one, stays in one piece that does not fit on a
 page. The pages after it go wrong, and the printer adds pages.
 
+A padding or border above the content of one block is cut off into a piece
+of its own instead (see "An edge that is too tall" in
+[OVERFLOW.md](OVERFLOW.md)). The rest of this section is about the space
+below the content, the edges of several wrappers in a row, and an edge that
+the cut cannot remove.
+
 What the library does: such a wrapper is placed as one piece that cannot be
 split. It moves to a new page and is reduced as a whole, with its content,
 to fit it, whatever the content is. The user is told about the problem,

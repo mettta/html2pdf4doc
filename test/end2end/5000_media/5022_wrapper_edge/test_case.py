@@ -17,15 +17,16 @@ class Test(BaseCase):
         self.helper = Helper(self)
 
         #   The purpose of this group of tests is to check a block whose
-        #   padding or border, above its content or below it, is taller than
-        #   a page (docs/UNSUPPORTED.md). A page break is inserted between the
-        #   children of a block, so such a space stays in one piece, and the
-        #   block cannot be split by its children. This is not supported: the
-        #   block is placed whole, moves to a new page and is reduced with its
-        #   content to fit it (hasEdgeTallerThan and _parseNode in pages.js).
-        #   The user is told, with the page of the block.
-        #   Before, the space was split between pages, and the content after
-        #   it went past the bottom of a page.
+        #   padding or border, above its content or below it, is too tall for
+        #   a page. A page break is inserted between the children of a block,
+        #   so such a space stays in one piece.
+        #   Above the content, the space is cut off into a piece of its own,
+        #   reduced only when it is taller than a page, and the block is split
+        #   as usual (findTopEdgeToCut and _cutTopEdge in pages.js, "An edge
+        #   that is too tall" in docs/OVERFLOW.md). Below the content, this is
+        #   not done yet: the block is placed whole and reduced with its
+        #   content to fit a page (hasEdgeTallerThan, docs/UNSUPPORTED.md).
+        #   In both cases the user is told, with the page.
 
     def get_issues(self):
         return self.execute_script("return HTML2PDF4DOC.getLayoutIssues()")
@@ -43,9 +44,27 @@ class Test(BaseCase):
         pages = [i['page'] for i in issues if i['kind'] == 'oversizedEdgeMitigated']
         assert pages == [2], issues
 
+    def assert_edge_cut(self, piece_page, text_page, pages):
+        #   The piece is a copy of the block, so it is the first BLOCK.
+        self.helper.assert_element_on_the_page(BLOCK, piece_page)
+        self.helper.assert_element_on_the_page(INNER, text_page)
+        self.helper.assert_document_has_pages(pages)
+        issues = self.get_issues()
+        assert 'pageOverflow' not in [i['kind'] for i in issues], issues
+        self.helper.assert_layout_issue_recorded('oversizedEdgeMitigated', count=1)
+        noted = [i['page'] for i in issues if i['kind'] == 'oversizedEdgeMitigated']
+        assert noted == [piece_page], issues
+
+    def assert_not_cut(self):
+        kinds = [i['kind'] for i in self.get_issues()]
+        assert 'oversizedEdgeMitigated' not in kinds, kinds
+        assert 'pageOverflow' not in kinds, kinds
+
     def test_01(self):
         self.helper.open_case(path_to_this_test_file_folder, '01_padding_top')
-        self.assert_reduced_on_own_page()
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+        #   The piece is taller than a page, and is reduced to fit it.
+        self.helper.assert_element_height_between(BLOCK, 400, self.helper.get_print_area_height() + 0.5)
 
     def test_02(self):
         self.helper.open_case(path_to_this_test_file_folder, '02_padding_bottom')
@@ -53,7 +72,7 @@ class Test(BaseCase):
 
     def test_03(self):
         self.helper.open_case(path_to_this_test_file_folder, '03_border_top')
-        self.assert_reduced_on_own_page()
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
 
     def test_04(self):
         #   A padding that fits on a page: the block is laid out as usual.
@@ -73,3 +92,42 @@ class Test(BaseCase):
         assert 'pageOverflow' not in kinds, kinds
         # * The block is split over three pages at its own size.
         self.helper.assert_element_on_the_page(AFTER, 5)
+
+    def test_06(self):
+        self.helper.open_case(path_to_this_test_file_folder, '06_edge_and_line_fit')
+        self.helper.assert_element_on_the_page(INNER, 2)
+        self.helper.assert_document_has_pages(3)
+        self.assert_not_cut()
+
+    def test_07(self):
+        self.helper.open_case(path_to_this_test_file_folder, '07_edge_and_line_over')
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+
+    def test_08(self):
+        self.helper.open_case(path_to_this_test_file_folder, '08_edge_of_a_page')
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+
+    def test_09(self):
+        self.helper.open_case(path_to_this_test_file_folder, '09_heading_stays')
+        self.helper.assert_element_on_the_page('//h1', 1)
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+
+    def test_10(self):
+        self.helper.open_case(path_to_this_test_file_folder, '10_heading_moves')
+        self.helper.assert_element_on_the_page('//h1', 2)
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+
+    def test_11(self):
+        self.helper.open_case(path_to_this_test_file_folder, '11_image_reduced_next_to_edge')
+        self.helper.assert_element_on_the_page('//*[@data-testid="image"]', 2)
+        self.helper.assert_element_height_between('//*[@data-testid="image"]', 250, 300.5)
+        self.assert_not_cut()
+
+    def test_12(self):
+        self.helper.open_case(path_to_this_test_file_folder, '12_image_edge_cut')
+        self.helper.assert_element_height_between('//*[@data-testid="image"]', 399.5, 400.5)
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
+
+    def test_13(self):
+        self.helper.open_case(path_to_this_test_file_folder, '13_important_edge')
+        self.assert_reduced_on_own_page()

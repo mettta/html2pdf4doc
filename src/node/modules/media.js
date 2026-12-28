@@ -522,6 +522,86 @@ export function hasEdgeTallerThan(element, { top, bottom }) {
 }
 
 /**
+ * The height of the padding and the border above the content of a block, when
+ * the piece with them must be cut off (see _cutTopEdge in pages.js), and 0
+ * otherwise (see "An edge that is too tall" in docs/OVERFLOW.md).
+ *
+ * The edge is too tall when it does not fit a page together with the
+ * smallest content that must stay with it: the lines of the text that are
+ * kept together, a short text as a whole, or an element that cannot be
+ * split. Such an element may be reduced to fit next to the edge, within the
+ * limits of an image (see canReduceBlockIntoSpace).
+ *
+ * A block whose edge below its content is too tall for a page is not cut: it
+ * is reduced as a whole (see hasEdgeTallerThan).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {Object} params
+ * @param {number} params.room - the height of a page
+ * @param {number} params.roomBelow - the room for the edge below the content
+ * @param {number} params.fullWidth - the width of a page
+ * @param {Element} params.root
+ * @returns {number}
+ */
+export function findTopEdgeToCut(element, { room, roomBelow, fullWidth, root }) {
+  // * A block is cut once: its top edge is removed by the cut.
+  if (this.isNeutral(element) || this.hasMark(element, 'cleanTopCut')) {
+    return 0;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  if (!holdsOwnHeight.call(this, element, style)) {
+    return 0;
+  }
+  const edge = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0);
+  const below = (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+  if (!edge || below > roomBelow) {
+    return 0;
+  }
+  const first = [...this._DOM.getChildNodes(element)].find(node => this._DOM.isElementNode(node)
+    ? !this.isSTYLE(node) && !this.shouldSkipFlowElement(node, { context: 'findTopEdgeToCut' })
+    : this.isSignificantTextNode(node));
+  if (!first) {
+    return 0;
+  }
+  if (edge > room) {
+    return edge;
+  }
+
+  const isElement = this._DOM.isElementNode(first);
+  // * The space above the first child, with its margin.
+  const getSpaceAbove = () => this.getTop(first, root) - this.getTop(element, root);
+
+  if (isElement && this.getAtomicType(first)) {
+    const above = getSpaceAbove();
+    const height = this._DOM.getElementOffsetHeight(first);
+    const fits = above + height <= room || this.canReduceBlockIntoSpace({
+      space: room - above,
+      height,
+      fullWindow: room,
+      width: this._DOM.getElementBCR(first).width,
+      fullWidth,
+      element: first,
+    });
+    return fits ? 0 : edge;
+  }
+
+  // * The text of a child block, or the text of the block itself.
+  const isBlock = isElement && holdsOwnHeight.call(this, first, this._DOM.getComputedStyle(first));
+  const textBlock = isBlock ? first : element;
+  const above = isBlock ? getSpaceAbove() : edge;
+  const height = isBlock
+    ? this._DOM.getElementOffsetHeight(first)
+    : this._DOM.getElementOffsetHeight(element) - edge - below;
+  const lineHeight = this.getLineHeight(textBlock);
+  const lines = Math.round(height / lineHeight);
+  const smallest = lines < this._paragraph._minParagraphBreakableLines
+    ? height
+    : this._paragraph._minParagraphLeftLines * lineHeight;
+  return above + smallest <= room ? 0 : edge;
+}
+
+/**
  * Whether a block is one illustration with its caption. It is placed as one
  * block, so that the caption is not separated from the picture.
  *
