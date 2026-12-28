@@ -157,6 +157,48 @@ split by its children (`findEdgeToCut` in `src/node/modules/media.js`).
 
 Tests: `test/end2end/5000_media/5022_wrapper_edge`.
 
+### Draft: a margin between an edge and the content
+
+**This section is a draft and a hypothesis. It is not implemented, and its
+wording is still to be settled.**
+
+The levels of the layout, from the usual to the extreme. A case is handled
+at the lightest level that solves it; a heavier method is not used for a
+lighter case.
+
+1. **The usual flow.** The pages are cut by geometry, and the cuts are
+   improved to keep the meaning of the document, within the styles of the
+   author. This is what a plain printer does not do.
+2. **Geometrically loaded places**, such as nested wrappers or chains of
+   elements that belong together: they are resolved, sometimes by breaking
+   our own rules of meaning, or by reducing one object a little.
+3. **Extreme cases**: an object that is too large and cannot be split, or a
+   border, a padding or a margin that does not fit a page, alone or with
+   what belongs to it. Here the aim is that the document is still laid out.
+   We compromise: cut an emergency piece off the content, leave an emergency
+   part such as a large margin on a page, or break the meaning. One more
+   move is possible and not used in the usual flow yet: to remove the
+   oversize, which breaks the style of the author.
+
+**The case.** The top edge of a wrapper and the first piece of its content
+fit a page, but not with the margin between them. The edge is not cut, and
+all the wrappers move to the next page, where the content still does not
+fit under them: a page holds only empty wrappers.
+
+**The hypothesis.**
+
+- The usual rule stays: the first children take all their wrappers with them
+  to the new page. Wrappers do not move without their content.
+- The only exception: moving all the wrappers cannot bring them and the
+  first piece onto one page, and a break inside the wrappers can. Then the
+  next page starts with the wrappers that fit it together with the piece,
+  and what is above the break stays in the room left on the previous page.
+  The margin at the break is removed, as at any break.
+- When the break cannot bring the wrappers and the content together, there
+  is no exception.
+- When the edge above the break does not fit the room left on the page, it
+  is cut off and reduced, as an edge that is too tall.
+
 ## The causes
 
 Each cause has a probe: a page that shows it. The probes are made by hand
