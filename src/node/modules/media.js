@@ -522,15 +522,17 @@ export function hasEdgeTallerThan(element, { top, bottom }) {
 }
 
 /**
- * The height of the padding and the border above the content of a block, when
- * the piece with them must be cut off (see _cutTopEdge in pages.js), and 0
- * otherwise (see "An edge that is too tall" in docs/OVERFLOW.md).
+ * The top padding and border that must be cut off a block into a piece of
+ * their own (see _cutTopEdge in pages.js), or null (see "An edge that is too
+ * tall" in docs/OVERFLOW.md).
  *
- * The edge is too tall when it does not fit a page together with the
- * smallest content that must stay with it: the lines of the text that are
- * kept together, a short text as a whole, or an element that cannot be
- * split. Such an element may be reduced to fit next to the edge, within the
- * limits of an image (see canReduceBlockIntoSpace).
+ * The edges of the block and of the wrappers in it that begin with its first
+ * content count together: a page cannot be broken between them. They are too
+ * tall when they do not fit a page together with the smallest content that
+ * must stay with them: the lines of a text that are kept together, a short
+ * text as a whole, or an element that cannot be split. Such an element may be
+ * reduced to fit next to the edges, within the limits of an image (see
+ * canReduceBlockIntoSpace).
  *
  * A block whose edge below its content is too tall for a page is not cut: it
  * is reduced as a whole (see hasEdgeTallerThan).
@@ -541,64 +543,97 @@ export function hasEdgeTallerThan(element, { top, bottom }) {
  * @param {number} params.room - the height of a page
  * @param {number} params.roomBelow - the room for the edge below the content
  * @param {number} params.fullWidth - the width of a page
- * @param {Element} params.root
- * @returns {number}
+ * @returns {{ wrappers: Element[], edge: number }|null} the block and the
+ *   wrappers in it down to the last one with a top edge, from the outer to
+ *   the inner one, and the height of their edges
  */
-export function findTopEdgeToCut(element, { room, roomBelow, fullWidth, root }) {
+export function findTopEdgeToCut(element, { room, roomBelow, fullWidth }) {
   // * A block is cut once: its top edge is removed by the cut.
   if (this.isNeutral(element) || this.hasMark(element, 'cleanTopCut')) {
-    return 0;
+    return null;
   }
   const style = this._DOM.getComputedStyle(element);
   if (!holdsOwnHeight.call(this, element, style)) {
-    return 0;
+    return null;
   }
-  const edge = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0);
   const below = (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0);
-  if (!edge || below > roomBelow) {
-    return 0;
+  if (!getTopEdge(style) || below > roomBelow) {
+    return null;
   }
-  const first = [...this._DOM.getChildNodes(element)].find(node => this._DOM.isElementNode(node)
-    ? !this.isSTYLE(node) && !this.shouldSkipFlowElement(node, { context: 'findTopEdgeToCut' })
-    : this.isSignificantTextNode(node));
-  if (!first) {
-    return 0;
+
+  // * Down the first children to the first content. Only styles are read.
+  const chain = [{ wrapper: element, style }];
+  let content = null;
+  for (;;) {
+    const { wrapper } = chain.at(-1);
+    const first = this._DOM.getChildNodes(wrapper) && [...this._DOM.getChildNodes(wrapper)]
+      .find(node => this._DOM.isElementNode(node)
+        ? !this.isSTYLE(node) && !this.shouldSkipFlowElement(node, { context: 'findTopEdgeToCut' })
+        : this.isSignificantTextNode(node));
+    if (!first) {
+      // * An empty block holds nothing to cut its edge from.
+      if (chain.length === 1) return null;
+      content = chain.pop().wrapper;
+      break;
+    }
+    if (!this._DOM.isElementNode(first)) break;
+    if (this.getAtomicType(first)) {
+      content = first;
+      break;
+    }
+    const firstStyle = this._DOM.getComputedStyle(first);
+    if (!holdsOwnHeight.call(this, first, firstStyle)) {
+      // * A table or a grid is content; an inline element is the text of
+      // * its wrapper.
+      content = firstStyle.display === 'inline' || firstStyle.display === 'contents' ? null : first;
+      break;
+    }
+    if (this.isFlexRow(first, firstStyle)) {
+      content = first;
+      break;
+    }
+    chain.push({ wrapper: first, style: firstStyle });
   }
+
+  const edge = chain.reduce((sum, item) => sum + getTopEdge(item.style), 0);
+  const lastWithEdge = chain.findLastIndex(item => getTopEdge(item.style));
+  const found = { wrappers: chain.slice(0, lastWithEdge + 1).map(item => item.wrapper), edge };
   if (edge > room) {
-    return edge;
+    return found;
   }
 
-  const isElement = this._DOM.isElementNode(first);
-  // * The space above the first child, with its margin.
-  const getSpaceAbove = () => this.getTop(first, root) - this.getTop(element, root);
-
-  if (isElement && this.getAtomicType(first)) {
-    const above = getSpaceAbove();
-    const height = this._DOM.getElementOffsetHeight(first);
-    const fits = above + height <= room || this.canReduceBlockIntoSpace({
-      space: room - above,
+  // * The margins between the edges and the content do not count: a page break
+  // * removes them, so they do not hold the content and the edges together.
+  if (content && this.getAtomicType(content)) {
+    const height = this._DOM.getElementOffsetHeight(content);
+    const fits = edge + height <= room || this.canReduceBlockIntoSpace({
+      space: room - edge,
       height,
       fullWindow: room,
-      width: this._DOM.getElementBCR(first).width,
+      width: this._DOM.getElementBCR(content).width,
       fullWidth,
-      element: first,
+      element: content,
     });
-    return fits ? 0 : edge;
+    return fits ? null : found;
   }
 
-  // * The text of a child block, or the text of the block itself.
-  const isBlock = isElement && holdsOwnHeight.call(this, first, this._DOM.getComputedStyle(first));
-  const textBlock = isBlock ? first : element;
-  const above = isBlock ? getSpaceAbove() : edge;
-  const height = isBlock
-    ? this._DOM.getElementOffsetHeight(first)
-    : this._DOM.getElementOffsetHeight(element) - edge - below;
-  const lineHeight = this.getLineHeight(textBlock);
+  // * The text of the innermost wrapper, or a table or a grid in it.
+  const { wrapper, style: wrapperStyle } = chain.at(-1);
+  const height = content
+    ? this._DOM.getElementOffsetHeight(content)
+    : this._DOM.getElementOffsetHeight(wrapper) - getTopEdge(wrapperStyle)
+      - (parseFloat(wrapperStyle.paddingBottom) || 0) - (parseFloat(wrapperStyle.borderBottomWidth) || 0);
+  const lineHeight = this.getLineHeight(wrapper);
   const lines = Math.round(height / lineHeight);
   const smallest = lines < this._paragraph._minParagraphBreakableLines
     ? height
     : this._paragraph._minParagraphLeftLines * lineHeight;
-  return above + smallest <= room ? 0 : edge;
+  return edge + smallest <= room ? null : found;
+}
+
+/** The padding and the border above the content, from a computed style. */
+function getTopEdge(style) {
+  return (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0);
 }
 
 /**

@@ -78,8 +78,8 @@ are taller than a page.
 |---|---|---|---|
 | C1. The first piece fits in the room of the part. | Laid out as usual. | `5022_wrapper_edge` 04 | |
 | C2. The first piece fits on a page, but not under the elements that move with it, such as a heading. | The heading moves with the element, the first line of the content does not fit under it and goes on to the next page: a page with a heading and a padding only. With a chain of headings, the content goes past the bottom of the page. | `5022_wrapper_edge` 05 is a control case for a padding that fits | Geometry first: the element starts the page alone, the heading stays. |
-| C3. The first piece is taller than a page, the edge alone fits on a page. | At the top of one block the edge is cut into a piece of its own, and the user is told. At the bottom the edge takes a page of its own, without a note. | `5022_wrapper_edge` 07, 08 | Done for one block: see below. |
-| C4. The edge alone is taller than a page. | An edge of one element taller than a page: the whole element is reduced to fit a page (`oversizedEdgeMitigated`). At the top of one block the edge is cut off instead (see below). An edge of exactly a page, or the edges of several wrappers that add up to a page or more: the content goes past the bottom of the page. | `5022_wrapper_edge` 01-03, 09-13 | The bottom edge and several wrappers. |
+| C3. The first piece is taller than a page, the edge alone fits on a page. | At the top the edge is cut into a piece of its own, and the user is told. At the bottom the edge takes a page of its own, without a note. | `5022_wrapper_edge` 07, 08 | The bottom edge. |
+| C4. The edge alone is taller than a page. | An edge of one element taller than a page: the whole element is reduced to fit a page (`oversizedEdgeMitigated`). At the top the edge is cut off instead (see below). At the bottom, an edge of exactly a page, or the edges of several wrappers that add up to a page or more: the content goes past the bottom of the page. | `5022_wrapper_edge` 01-03, 09-17 | The bottom edge. |
 | C5. The last piece is taller than a page. | When the bottom edge with the margin of the last child is less than a page: the content goes past the bottom of the page. When it is a page or more, the edge takes a page of its own, without content. When the edge is taller than a page: the whole element is reduced, as in C4. | `5022_wrapper_edge` 02 | As C3 and C4. |
 | C6. The element has nothing to split by: the first piece is the whole element. | Done: a box is reduced into the space left; text moves on and is reduced to fit (see the first cause below). At an exact height of a page with a fraction of a pixel, the content goes past the bottom by that fraction. | `5018_nothing_to_split` | The fraction: measure the exact height. |
 | C7. A reduced element is the last child of a wrapper. | The space below the reduced element, kept by its wrapper, is not counted in the room: the wrapper goes past the bottom of the page by that space. | none | Count it. |
@@ -89,14 +89,14 @@ the layout does now and what is expected: `demo/smallest_piece/`.
 
 ### An edge that is too tall
 
-Done for the top edge of one block. The bottom edge and the edges of
-several wrappers in a row are not done yet: they still go as in C4 and C5.
+Done for the top edge, also of several wrappers in a row. The bottom edge is
+not done yet: it still goes as in C4 and C5.
 
 **When an edge is too tall.** The edge and the smallest content that must
 stay with it do not fit the room of a whole page. The edge is measured
 along the chain of first children, so the edges of several wrappers count
-together. The bottom edge is measured the same way along the last
-children.
+together. Margins do not count: a page break removes them. The bottom edge
+is measured the same way along the last children.
 
 **The smallest content** is what the split does not break: the lines that
 stay together, a short paragraph, or an element that cannot be split. An
@@ -107,8 +107,9 @@ edge is too tall. So an image is not squeezed into a thin strip beside a
 huge padding. The price is that a moderate padding with a large image may
 take two pages where the reduced image would take one.
 
-**What happens then.** The piece with the edge is cut off: an empty copy of
-the block (`createSliceWrapper`) holds the edge, and the block loses it
+**What happens then.** The piece with the edge is cut off: empty copies of
+the block and of the wrappers in it (`createSliceWrapper`), one in another,
+hold the edges, and the originals lose them
 (`_cutTopEdge` in `src/pages/pages.js`). The piece is placed as an element
 that cannot be split, so it is never reduced into the space left on a page:
 it stays there when it fits, or takes the next page, and it is reduced only
@@ -133,9 +134,11 @@ split by its children (`findTopEdgeToCut` in `src/node/modules/media.js`).
 - The edge stays on the block, and the whole block is reduced, when a style
   of the document beats the cut, such as `!important` in the style
   attribute.
-- A block that holds only one image is laid out as that image, so its
-  padding is never cut off, and the image is reduced to the room next to it.
-- The copy of the block repeats its `id`, its `::before` and `::after`, and
+- A wrapper that holds only one image is laid out as one element: its
+  padding is not cut off, and the image is reduced to the room next to it.
+  The library cannot take an image out of its wrapper, so the wrapper wins,
+  whatever it holds.
+- The copy of a block repeats its `id`, its `::before` and `::after`, and
   its `min-height`.
 
 Tests: `test/end2end/5000_media/5022_wrapper_edge`.

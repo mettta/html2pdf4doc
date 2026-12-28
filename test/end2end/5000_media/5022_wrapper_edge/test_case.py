@@ -9,6 +9,7 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 BLOCK = '//*[@data-testid="block"]'
 INNER = '//*[@data-testid="inner"]'
 AFTER = '//*[@data-testid="after"]'
+WRAPPER = '//*[@data-testid="wrapper"]'
 
 
 class Test(BaseCase):
@@ -131,3 +132,26 @@ class Test(BaseCase):
     def test_13(self):
         self.helper.open_case(path_to_this_test_file_folder, '13_important_edge')
         self.assert_reduced_on_own_page()
+
+    def test_14(self):
+        self.helper.open_case(path_to_this_test_file_folder, '14_two_wrappers_fit')
+        self.helper.assert_element_on_the_page(INNER, 2)
+        self.helper.assert_document_has_pages(3)
+        self.assert_not_cut()
+
+    def test_15(self):
+        self.helper.open_case(path_to_this_test_file_folder, '15_two_wrappers_over')
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+        self.helper.assert_element_on_the_page(WRAPPER, 2)
+
+    def test_16(self):
+        self.helper.open_case(path_to_this_test_file_folder, '16_two_wrappers_taller')
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+        self.helper.assert_element_on_the_page(WRAPPER, 2)
+
+    def test_17(self):
+        self.helper.open_case(path_to_this_test_file_folder, '17_inner_wrapper_edge')
+        #   One piece holds the edges of both: the outer block is cut too.
+        assert len(self.find_elements('[data-testid="block"]')) == 2
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+        self.helper.assert_element_on_the_page(WRAPPER, 2)

@@ -956,27 +956,37 @@ export default class Pages {
   }
 
   /**
-   * Cuts the top padding and border off a block into a piece of their own,
-   * places the piece, and starts the next page with the block
-   * (see findTopEdgeToCut). Returns the piece, or its wrapper, or null when
-   * the edge stays on the block: a style of the document that beats the cut,
-   * such as `!important` in the style attribute, keeps it in both places.
+   * Cuts the top padding and border off a block, and off the wrappers in it
+   * that begin with its content, into a piece of their own, places the piece,
+   * and starts the next page with the block (see findTopEdgeToCut). Returns
+   * the piece, or its wrapper, or null when an edge stays on the block: a
+   * style of the document that beats the cut, such as `!important` in the
+   * style attribute, keeps it in both places.
    *
-   * The piece is an empty copy of the block, placed as a block that cannot be
-   * split. It is reduced only when it is taller than a page. The elements
-   * that must stay with the block, such as a heading, move with the piece
-   * when it fits under them. For a piece taller than a page, which is reduced
-   * anyway, they move with it when they leave more than half of a page.
-   * Otherwise they stay where they are: the geometry comes first.
+   * The piece is a copy of the wrappers without their content, one in
+   * another, placed as a block that cannot be split. It is reduced only when
+   * it is taller than a page. The elements that must stay with the block,
+   * such as a heading, move with the piece when it fits under them. For
+   * a piece taller than a page, which is reduced anyway, they move with it
+   * when they leave more than half of a page. Otherwise they stay where they
+   * are: the geometry comes first.
    */
-  _cutTopEdge({ block, edge }) {
-    const piece = this._node.createSliceWrapper(block);
-    this._node.markCleanBottomCut(piece);
+  _cutTopEdge({ wrappers }) {
+    const block = wrappers[0];
+    const copies = wrappers.map(wrapper => this._node.createSliceWrapper(wrapper));
+    copies.forEach((copy, index) => {
+      this._node.markCleanBottomCut(copy);
+      index && this._DOM.insertAtEnd(copies[index - 1], copy);
+    });
+    const piece = copies[0];
     this._DOM.insertBefore(block, piece);
-    this._node.markCleanTopCut(block);
-    const style = this._DOM.getComputedStyle(block);
-    if (parseFloat(style.paddingTop) || parseFloat(style.borderTopWidth)) {
-      this._node.clearMark(block, 'cleanTopCut');
+    wrappers.forEach(wrapper => this._node.markCleanTopCut(wrapper));
+    const edgeStays = wrappers.some(wrapper => {
+      const style = this._DOM.getComputedStyle(wrapper);
+      return parseFloat(style.paddingTop) || parseFloat(style.borderTopWidth);
+    });
+    if (edgeStays) {
+      wrappers.forEach(wrapper => this._node.clearMark(wrapper, 'cleanTopCut'));
       this._DOM.removeNode(piece);
       return null;
     }
@@ -992,10 +1002,12 @@ export default class Pages {
       const pageStart = this._node.findBetterPageStart(piece, this.pages.at(-1).pageStart, this._root);
       const roomUnderElementsBefore = this._referenceHeight
         - (pieceTop - this._node.getTop(pageStart, this._root));
-      const isTallerThanPage = edge > this._referenceHeight;
+      // * With the margins between the wrappers, which the piece keeps.
+      const height = this._DOM.getElementOffsetHeight(piece);
+      const isTallerThanPage = height > this._referenceHeight;
       const takesElementsBefore = isTallerThanPage
         ? roomUnderElementsBefore > this._referenceHeight / 2
-        : edge <= roomUnderElementsBefore;
+        : height <= roomUnderElementsBefore;
       if (!takesElementsBefore) {
         this._registerPageStart({ element: piece, context: 'the piece of a top edge takes a page of its own' });
       }
@@ -1022,7 +1034,7 @@ export default class Pages {
     this._registerPageStart({ element: block, context: 'the block whose top edge was cut off' });
     this._node._context?.layoutIssues.report({
       kind: LAYOUT_ISSUE.oversizedEdgeMitigated,
-      message: 'The top padding or border of a block is too tall to share a page with its content, so it was cut off.',
+      message: 'The top padding or border of a block is too tall to share a page with its content, so it was cut off and takes a page of its own.',
       element: piece,
       scale,
     });
@@ -1920,13 +1932,12 @@ export default class Pages {
       // * A top padding or border that is too tall for a page is cut off the
       // * block, and the block is laid out again without it.
       if (nextElementTop >= currentElementBottom) {
-        const edge = this._node.findTopEdgeToCut(currentElement, {
+        const found = this._node.findTopEdgeToCut(currentElement, {
           room: this._referenceHeight,
           roomBelow: this._referenceHeight - tailBelow,
           fullWidth: this._referenceWidth,
-          root: this._root,
         });
-        const piece = edge && this._cutTopEdge({ block: currentElement, edge });
+        const piece = found && this._cutTopEdge(found);
         if (piece) {
           await this._parseNode({
             isFirstChild: false,
