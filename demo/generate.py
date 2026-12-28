@@ -572,10 +572,10 @@ case('tall_lines', 'Paragraph of lines taller than a page',
 WRAPPER_EDGE_TEXT = ('      <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>\n'
                      '      <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>\n')
 WRAPPER_EDGE_ABOUT = ('The {what} does not fit a page, so it is cut off into a separate piece, which is '
-                      'reduced to fit page 2. {rest} The status panel has a note with the number of '
-                      'the page.')
-ABOVE_TEXT = 'The text of the block starts page 3 at its own size.'
-BELOW_TEXT = 'The text of the block stays on page 1 at its own size.'
+                      'reduced {rest} The status panel has a note with the number of the page.')
+ABOVE_TEXT = ('into the space left on page 1, as an image would be. The text of the block starts '
+              'page 2 at its own size.')
+BELOW_TEXT = 'to fit page 2. The text of the block stays on page 1 at its own size.'
 for slug, title, essence, what, rest, wrapper_style in [
     ('wrapper_padding_top', 'Wrapper with a padding taller than a page above its content',
      'A block with a padding-top of 700px and two paragraphs in it, after a block of 150px.',
@@ -589,7 +589,7 @@ for slug, title, essence, what, rest, wrapper_style in [
      'border: 4px solid #c60; border-top: 600px solid rgba(0, 160, 0, 0.3)'),
 ]:
     case(slug, title, essence,
-         'The edge is cut off into a separate piece and reduced to fit a page; the text keeps its size.',
+         'The edge is cut off into a separate piece and reduced; the text keeps its size.',
          [WRAPPER_EDGE_ABOUT.format(what=what, rest=rest)],
          pusher(150)
          + f'    <div class="demo-tall-line" style="{wrapper_style}">\n'
@@ -1830,8 +1830,8 @@ sp_case('c2_heading_padding_page', 'C2. A heading and a padding on a page withou
 
 sp_case('c2_heading_overflow', 'C2. A heading, a padding and the first line go past the page',
         'A heading of 40px, then a block with padding-top 499px and 40 paragraphs, after a block of 40px.',
-        'The heading stays on page 1, the padding is a separate piece on page 2.',
-        'the padding and the first line do not fit a page, so the padding is cut off into a separate piece. It does not fit under the heading, so the heading stays. The status panel has a note.',
+        'The padding is a separate piece under the heading on page 1, the text starts page 2.',
+        'the padding and the first line do not fit a page, so the padding is cut off into a separate piece. More than half of page 1 is left under the heading, so the piece is reduced into it. The status panel has a note.',
         'the same.',
         pusher(40) + sp_headings(1) + sp_block('padding-top: 499px'),
         tests=['test/end2end/5000_media/5022_wrapper_edge'])
@@ -1845,8 +1845,8 @@ sp_case('c2_chain_overflow', 'C2. A chain of headings before a block',
 
 sp_case('c3_padding_page', 'C3. The padding fits a page, the first line does not',
         'A block with padding-top 481px and 40 paragraphs, after a block of 40px.',
-        'The padding is a separate piece on page 2, the text starts page 3.',
-        'the padding and the first line take 501px, so the padding is cut off into a separate piece. The status panel has a note.',
+        'The padding is a separate piece on page 1, the text starts page 2.',
+        'the padding and the first line take 501px, so the padding is cut off into a separate piece and reduced into the space left on page 1. The status panel has a note.',
         'the same.',
         pusher(40) + sp_block('padding-top: 481px'),
         tests=['test/end2end/5000_media/5022_wrapper_edge'])
@@ -1861,16 +1861,16 @@ sp_case('c3_padding_and_margin', 'C3. A padding and a margin of the first child'
 
 sp_case('c4_exactly_a_page', 'C4. A padding of exactly a page',
         'A block with padding-top 500px and 40 paragraphs, after a block of 40px.',
-        'The padding is a separate piece on page 2, the text starts page 3.',
-        'the padding is cut off into a separate piece that takes a page. The status panel has a note.',
+        'The padding is a separate piece on page 1, the text starts page 2.',
+        'the padding is cut off into a separate piece and reduced into the space left on page 1. The status panel has a note.',
         'the same.',
         pusher(40) + sp_block('padding-top: 500px'),
         tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
 sp_case('c4_stacked_edges', 'C4. The paddings of two wrappers add up to a page',
         'A block with padding-top 250px around a block with padding-top 250px and 40 paragraphs, after a block of 40px.',
-        'The two paddings are one separate piece on page 2.',
-        'the paddings are counted together and cut off into one separate piece. The status panel has a note.',
+        'The two paddings are one separate piece on page 1.',
+        'the paddings are counted together, cut off into one separate piece and reduced into the space left on page 1. The status panel has a note.',
         'the same.',
         pusher(40) + '    <div class="sp" style="padding-top: 250px">\n    <div class="sp-in" style="padding-top: 250px">\n'
         + sp_paras(40) + '    </div>\n    </div>\n',
@@ -1878,8 +1878,8 @@ sp_case('c4_stacked_edges', 'C4. The paddings of two wrappers add up to a page',
 
 sp_case('c4_padding_taller', 'C4. A padding taller than a page',
         'A block with padding-top 501px and 40 paragraphs, after a block of 40px.',
-        'The padding is a separate piece reduced to a page, the text keeps its size.',
-        'the padding is cut off into a separate piece and reduced to fit page 2. The paragraphs are split as usual.',
+        'The padding is a separate piece reduced into page 1, the text keeps its size.',
+        'the padding is cut off into a separate piece and reduced into the space left on page 1. The paragraphs are split as usual.',
         'the same.',
         pusher(40) + sp_block('padding-top: 501px'),
         tests=['test/end2end/5000_media/5022_wrapper_edge'])

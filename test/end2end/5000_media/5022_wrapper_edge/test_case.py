@@ -22,8 +22,11 @@ class Test(BaseCase):
         #   padding or border, above its content or below it, is too tall for
         #   a page. A page break is inserted between the children of a block,
         #   so such a space stays in one piece.
-        #   The space is cut off into a piece of its own, reduced only when
-        #   it is taller than a page, and the block is split as usual
+        #   The space is cut off into a piece of its own, and the block is
+        #   split as usual. A piece above the content that does not fit on
+        #   the page is reduced into the space left there when an image would
+        #   be; otherwise it moves on, and is reduced only when it is taller
+        #   than a page
         #   (findEdgeToCut in media.js, _cutEdge in pages.js, "An edge that
         #   is too tall" in docs/OVERFLOW.md). A block with nothing to split
         #   by is placed whole and reduced to fit a page.
@@ -83,9 +86,9 @@ class Test(BaseCase):
 
     def test_01(self):
         self.helper.open_case(path_to_this_test_file_folder, '01_padding_top')
-        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
-        #   The piece is taller than a page, and is reduced to fit it.
-        self.helper.assert_element_height_between(BLOCK, 400, self.helper.get_print_area_height() + 0.5)
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
+        #   The piece is reduced into the 350px left under the block of 150px.
+        self.helper.assert_element_height_between(BLOCK, 340, 350.5)
 
     def test_02(self):
         self.helper.open_case(path_to_this_test_file_folder, '02_padding_bottom')
@@ -93,7 +96,7 @@ class Test(BaseCase):
 
     def test_03(self):
         self.helper.open_case(path_to_this_test_file_folder, '03_border_top')
-        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
 
     def test_04(self):
         #   A padding that fits on a page: the block is laid out as usual.
@@ -125,11 +128,11 @@ class Test(BaseCase):
 
     def test_07(self):
         self.helper.open_case(path_to_this_test_file_folder, '07_edge_and_line_over')
-        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
 
     def test_08(self):
         self.helper.open_case(path_to_this_test_file_folder, '08_edge_of_a_page')
-        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
 
     def test_09(self):
         self.helper.open_case(path_to_this_test_file_folder, '09_heading_stays')
@@ -164,20 +167,20 @@ class Test(BaseCase):
 
     def test_15(self):
         self.helper.open_case(path_to_this_test_file_folder, '15_two_wrappers_over')
-        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
-        self.helper.assert_element_on_the_page(WRAPPER, 2)
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
+        self.helper.assert_element_on_the_page(WRAPPER, 1)
 
     def test_16(self):
         self.helper.open_case(path_to_this_test_file_folder, '16_two_wrappers_taller')
-        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
-        self.helper.assert_element_on_the_page(WRAPPER, 2)
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
+        self.helper.assert_element_on_the_page(WRAPPER, 1)
 
     def test_17(self):
         self.helper.open_case(path_to_this_test_file_folder, '17_inner_wrapper_edge')
         #   One piece holds the edges of both: the outer block is cut too.
         assert len(self.find_elements('[data-testid="block"]')) == 2
-        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
-        self.helper.assert_element_on_the_page(WRAPPER, 2)
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
+        self.helper.assert_element_on_the_page(WRAPPER, 1)
 
     def test_18(self):
         self.helper.open_case(path_to_this_test_file_folder, '18_bottom_line_and_edge_fit')
@@ -194,13 +197,13 @@ class Test(BaseCase):
 
     def test_21(self):
         self.helper.open_case(path_to_this_test_file_folder, '21_both_edges')
-        self.helper.assert_element_on_the_page(BLOCK, 2)
-        self.helper.assert_element_on_the_page(INNER, 3)
-        self.helper.assert_element_on_the_page(BLOCK, 4, element_order=3)
-        self.helper.assert_element_on_the_page(AFTER, 5)
-        self.helper.assert_document_has_pages(5)
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_on_the_page(INNER, 2)
+        self.helper.assert_element_on_the_page(BLOCK, 3, element_order=3)
+        self.helper.assert_element_on_the_page(AFTER, 4)
+        self.helper.assert_document_has_pages(4)
         issues = self.get_issues()
-        assert [i['page'] for i in issues] == [2, 4], issues
+        assert [i['page'] for i in issues] == [1, 3], issues
 
     def test_22(self):
         self.helper.open_case(path_to_this_test_file_folder, '22_both_edges_nothing_to_split')
@@ -224,3 +227,14 @@ class Test(BaseCase):
     def test_25(self):
         self.helper.open_case(path_to_this_test_file_folder, '25_heading_chain_stays')
         self.assert_block_starts_page_without_headings()
+
+    def test_26(self):
+        #   Exactly half of a page is left: the piece is reduced into it.
+        self.helper.open_case(path_to_this_test_file_folder, '26_half_a_page_left')
+        self.assert_edge_cut(piece_page=1, text_page=2, pages=2)
+        self.helper.assert_element_height_between(BLOCK, 240, 250.5)
+
+    def test_27(self):
+        #   A little less than half of a page is left: the piece moves on.
+        self.helper.open_case(path_to_this_test_file_folder, '27_under_half_a_page_left')
+        self.assert_edge_cut(piece_page=2, text_page=3, pages=3)

@@ -56,6 +56,11 @@ export default class Pages {
     this._referenceHeight = referenceHeight;
     this._mutationQueue = mutationQueue;
 
+    // * The piece cut off above a block is reduced into the space left on the
+    // * page, by the rule for images (see _placeTopEdgePiece). Set to false
+    // * to move such a piece to the next page at its own size instead.
+    this._reduceTopEdgePieceIntoSpaceLeft = true;
+
     // todo
     // 1) move to config
     // Paragraph:
@@ -1004,8 +1009,14 @@ export default class Pages {
    * Places the piece cut off above a block, and starts the next page with the
    * block. Returns the piece, or its wrapper.
    *
-   * The piece is placed as a block that cannot be split. It is reduced only
-   * when it is taller than a page. The elements that must stay with the
+   * A piece that does not fit in the space left on the page is reduced into
+   * that space when an image would be: the piece holds no content, and a
+   * page of its own would be spent on an empty box. It gets narrower too,
+   * since it keeps its proportions.
+   *
+   * Otherwise, or with _reduceTopEdgePieceIntoSpaceLeft off, the piece is
+   * placed as a block that cannot be split. It is reduced only when it is
+   * taller than a page. The elements that must stay with the
    * block, such as a heading, move with the piece when it fits under them.
    * For a piece taller than a page, which is reduced anyway, they move with
    * it when they leave more than half of a page. Otherwise they stay where
@@ -1020,6 +1031,24 @@ export default class Pages {
     let scale = null;
     if (this._node.getBottom(piece, this._root) > this.pages.at(-1).pageBottom) {
       const pieceTop = this._node.getTop(piece, this._root);
+      if (this._reduceTopEdgePieceIntoSpaceLeft && this._node.canReduceBlockIntoSpace({
+        space: this.pages.at(-1).pageBottom - pieceTop,
+        height: this._node.getUntransformedHeight(piece),
+        fullWindow: this._referenceHeight,
+        width: this._DOM.getElementBCR(piece).width,
+        fullWidth: this._referenceWidth,
+        kind: 'media',
+        element: piece,
+      })) {
+        scale = this._placeWholeBlock({
+          currentElement: piece,
+          nextElement: block,
+          currentElementTop: pieceTop,
+          nextElementTop: this._node.getTop(block, this._root),
+          kind: 'media',
+        });
+        return this._finishTopEdgePiece({ piece, block, scale });
+      }
       const pageStart = this._node.findBetterPageStart(piece, this.pages.at(-1).pageStart, this._root);
       const roomUnderElementsBefore = this._referenceHeight
         - (pieceTop - this._node.getTop(pageStart, this._root));
@@ -1044,6 +1073,11 @@ export default class Pages {
       }
     }
 
+    return this._finishTopEdgePiece({ piece, block, scale });
+  }
+
+  /** Starts the next page with the block, after its top piece is placed. */
+  _finishTopEdgePiece({ piece, block, scale }) {
     // * A reduced piece is wrapped: a page starts at the wrapper, not inside it.
     const placed = this._getPlacedPiece(piece);
     this._node.markProcessed(piece, 'the piece of a top edge');

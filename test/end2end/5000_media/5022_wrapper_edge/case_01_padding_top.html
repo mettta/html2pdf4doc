@@ -35,10 +35,10 @@
 A block with a top edge of 700px (a border of 4px and a padding of 696px)
 and two paragraphs in it, after a block of 150px. The page has room for
 500px, so the edge cannot fit on any page. Expected: the edge is cut off
-into a piece of its own, which takes page 2 and is reduced to fit it. The
-rest of the block, with the paragraphs at their own size, starts page 3, and
-the user is told (oversizedEdgeMitigated). The border of the block is open
-at the cut.
+into a piece of its own. 350px are left on page 1, more than half of it,
+so the piece is reduced into that space. The rest of the block, with the
+paragraphs at their own size, starts page 2, and the user is told
+(oversizedEdgeMitigated). The border of the block is open at the cut.
 -->
 
 <body>

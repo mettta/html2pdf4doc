@@ -78,8 +78,8 @@ are taller than a page.
 |---|---|---|---|
 | C1. The first piece fits in the room of the part. | Laid out as usual. | `5022_wrapper_edge` 04 | |
 | C2. The first piece fits on a page, but not under the elements that move with it, such as a heading. | Geometry comes first: the headings stay, and the element starts the next page. From a chain of headings that does not fit, the last heading moves alone, when the first piece fits under it. | `5022_wrapper_edge` 05, 24, 25 | |
-| C3. The first piece is taller than a page, the edge alone fits on a page. | The edge is cut into a piece of its own, and the user is told. | `5022_wrapper_edge` 07, 08, 14, 15 | |
-| C4. The edge alone is taller than a page. | The edge is cut off, and the piece is reduced to fit a page. | `5022_wrapper_edge` 01, 03, 16, 17 | |
+| C3. The first piece is taller than a page, the edge alone fits on a page. | The edge is cut into a piece of its own, and the user is told. | `5022_wrapper_edge` 07, 08, 14, 15, 26, 27 | |
+| C4. The edge alone is taller than a page. | The edge is cut off, and the piece is reduced. | `5022_wrapper_edge` 01, 03, 16, 17 | |
 | C5. The last piece is taller than a page. | As C3 and C4, at the bottom. | `5022_wrapper_edge` 02, 18-22 | |
 | C6. The element has nothing to split by: the first piece is the whole element. | A box is reduced into the space left; text moves on and is reduced to fit (see the first cause below). The height is measured exactly, so a fraction of a pixel past a page is reduced too. | `5018_nothing_to_split` | |
 | C7. A reduced element is the last child of a wrapper. | The margin below the element falls through the bottom of the wrapper until the element is reduced: the wrapper of a reduced element holds it. So the margin is counted in the room of the element. | `5022_wrapper_edge` 23 | |
@@ -114,15 +114,25 @@ take two pages where the reduced image would take one.
 the block and of the wrappers in it (`createSliceWrapper`), one in another,
 hold the edges, and the originals lose them
 (`_cutEdge` in `src/pages/pages.js`). The piece is placed as an element
-that cannot be split, so it is never reduced into the space left on a page:
-it stays there when it fits, or takes the next page, and it is reduced only
-when it is taller than a page. The rest of the block is split as usual. The
+that cannot be split: it stays on the page when it fits, or takes the next
+page, and it is reduced only when it is taller than a page. A piece above
+the content has one more way, described below. The rest of the block is
+split as usual. The
 piece below the content may share its page with what comes after it. The
 user is told with the number of the page (`oversizedEdgeMitigated`). The
 library does not look at what the edge is made of: a padding with no border
 and no background is not a separate case, although its page looks empty.
 
-**Headings before the block** move with the piece when it fits under them.
+**The piece above the content** is reduced into the space left on the page
+when an image would be (see [MEDIA_POLICY.md](MEDIA_POLICY.md)): it holds no
+content, and a page of its own would be spent on an empty box. It keeps its
+proportions, so it gets narrower than the block. The switch
+`_reduceTopEdgePieceIntoSpaceLeft` in `src/pages/pages.js` turns this off:
+the piece then moves to the next page. A piece below the content is not
+reduced into the space left.
+
+**Headings before the block**, when the piece is not reduced into the space
+left, move with the piece when it fits under them.
 A piece that is taller than a page is reduced anyway, so they also move
 with it when they leave more than half of a page. Otherwise they stay.
 
