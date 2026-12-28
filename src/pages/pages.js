@@ -750,11 +750,13 @@ export default class Pages {
     // * for any element there (see the fit of an element by its own bottom
     // * in _parseNode), so it is not reduced with the block. The wrapper
     // * keeps that space below it (see wrapReducedElement).
-    const currentElementHeight = this._DOM.getElementOffsetHeight(currentElement);
+    // * Measured exactly: a block 500.016px high does not fit a room of
+    // * 500px, and offsetHeight gives 500 for it.
+    const currentElementHeight = this._node.getUntransformedHeight(currentElement);
 
     // * The part that is reduced: the block itself, or only its image
-    // * (see getReducedPart). The rest of the block keeps its height.
-    const part = this._node.getReducedPart(currentElement, currentElementHeight);
+    // * (see getReducedPartExact). The rest of the block keeps its height.
+    const part = this._node.getReducedPartExact(currentElement, currentElementHeight);
     const isWhole = !part.isImage;
     // * The images of the same figure above the block on this page.
     const above = this._node.getAtomicType(currentElement) === 'media'
@@ -2145,8 +2147,11 @@ export default class Pages {
         // * one that the library cannot split yet: it moves on and is reduced
         // * to fit the room, and it is not reduced into the space left here,
         // * since it may hold text (see docs/OVERFLOW.md).
+        // * The height is also measured exactly: the positions are rounded to
+        // * whole pixels, and a fraction of a pixel can go past the page.
+        const exactHeight = Math.max(currentElementBottom - currentElementTop, this._node.getUntransformedHeight(currentElement));
         if (nextElementTop >= currentElementBottom
-          && currentElementBottom - currentElementTop > roomUnderElementsBefore - tailBelow) {
+          && exactHeight > roomUnderElementsBefore - tailBelow) {
           const scale = this._placeWholeBlock({
             currentElement, nextElement, currentElementTop, nextElementTop, tailBelow, kind: 'unimplemented',
           });

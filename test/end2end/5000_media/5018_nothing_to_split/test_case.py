@@ -60,3 +60,7 @@ class Test(BaseCase):
     def test_04(self):
         self.helper.open_case(path_to_this_test_file_folder, '04_tall_line')
         self.assert_moved_and_fitted()
+
+    def test_05(self):
+        self.helper.open_case(path_to_this_test_file_folder, '05_fraction_of_a_pixel')
+        self.assert_moved_and_fitted()

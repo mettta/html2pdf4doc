@@ -81,7 +81,7 @@ are taller than a page.
 | C3. The first piece is taller than a page, the edge alone fits on a page. | The edge is cut into a piece of its own, and the user is told. | `5022_wrapper_edge` 07, 08, 14, 15 | |
 | C4. The edge alone is taller than a page. | The edge is cut off, and the piece is reduced to fit a page. | `5022_wrapper_edge` 01, 03, 16, 17 | |
 | C5. The last piece is taller than a page. | As C3 and C4, at the bottom. | `5022_wrapper_edge` 02, 18-22 | |
-| C6. The element has nothing to split by: the first piece is the whole element. | Done: a box is reduced into the space left; text moves on and is reduced to fit (see the first cause below). At an exact height of a page with a fraction of a pixel, the content goes past the bottom by that fraction. | `5018_nothing_to_split` | The fraction: measure the exact height. |
+| C6. The element has nothing to split by: the first piece is the whole element. | A box is reduced into the space left; text moves on and is reduced to fit (see the first cause below). The height is measured exactly, so a fraction of a pixel past a page is reduced too. | `5018_nothing_to_split` | |
 | C7. A reduced element is the last child of a wrapper. | The margin below the element falls through the bottom of the wrapper until the element is reduced: the wrapper of a reduced element holds it. So the margin is counted in the room of the element. | `5022_wrapper_edge` 23 | |
 
 Each case has demo pages with a value at its threshold, which say what
