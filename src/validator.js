@@ -314,14 +314,14 @@ export default class Validator {
     }
   }
 
-  // * Where the content of an element ends on the screen: the top of its box
-  // * and its scrollHeight. scrollHeight is in the units of the element, so
-  // * it is scaled by the ratio of the box on the screen to offsetHeight, for
+  // * Where the content of an element ends on the screen: the top of its box,
+  // * its top border, which scrollHeight does not count, and its
+  // * scrollHeight. These are in the units of the element, so they are scaled by the ratio of the box on the screen to offsetHeight, for
   // * an element inside a zoom or a transform.
   _getScrollBottom(element) {
     const box = element.getBoundingClientRect();
     const ratio = element.offsetHeight > 0 ? box.height / element.offsetHeight : 1;
-    return box.top + element.scrollHeight * ratio;
+    return box.top + (element.clientTop + element.scrollHeight) * ratio;
   }
 
   _collectPageOverflowAssertions() {
