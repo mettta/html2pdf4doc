@@ -292,7 +292,7 @@ case('image_with_margin', 'Image with a margin of its own',
      'Keeps its margin, is reduced to 300px and stays on page 1.',
      ['The image is drawn 100px below the gray block, its own margin, and '
       'ends at the bottom of page 1. The paragraphs after it start page 2.'],
-     pusher(100) + f'    {img(300, 400, " style=\'display: block; margin-top: 100px\'")}\n' + after(),
+     pusher(100) + '    ' + img(300, 400, " style='display: block; margin-top: 100px'") + '\n' + after(),
      tests=['test/end2end/5000_media/5017_reduced_block_margins'])
 
 case('svg_with_margin', 'Inline SVG with a margin of its own',
@@ -583,6 +583,12 @@ case('tall_lines', 'Paragraph of lines taller than a page',
        'First line of text. Second line of text.</p>\n'
      + after(),
      style=TALL_STYLE)
+
+# * ------------------------------------------------------------------
+section('oversized_edges', 'Extreme paddings and borders', '''A block whose own
+padding or border does not fit a page is an extreme case: the layout cuts the
+edge off the content, so that the document is still laid out and the content
+keeps its size.''')
 
 # * A padding or border too tall for a page is cut off into a piece of its own
 # * (see "An edge that is too tall" in docs/OVERFLOW.md). The border shows

@@ -45,7 +45,10 @@ decides how the element is placed (`getAtomicType` in
   than a page, to fit one page, keeping its proportions. When it already
   stands at the top of a page, for example as the first block of the
   document, it has all the room it could get: it is reduced there, and
-  does not leave the page empty;
+  does not leave the page empty.
+  **Open question:** a frame that scrolls is printed as the browser shows
+  it, with only the visible part of its content. Whether to open the scroll
+  for print is to be decided;
 - `media`: an image or a similar element, which cannot be cut by its
   nature (see below);
 - `box`: an empty block with a height (see below). The library would

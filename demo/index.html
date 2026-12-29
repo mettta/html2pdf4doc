@@ -127,13 +127,19 @@
       <li><a href="whole_blocks/tall_lines.html">Paragraph of lines taller than a page</a>
         <span class="demo-essence">A paragraph of two lines, each with a line-height of 700px, after a block of 150px.</span>
         <span class="demo-short">Expected: Not cut between its lines: moves to page 2 whole and is reduced to fit the page.</span></li>
-      <li><a href="whole_blocks/wrapper_padding_top.html">Wrapper with a padding taller than a page above its content</a>
+    </ol>
+  </section>
+  <section>
+    <h2>Extreme paddings and borders</h2>
+    <p class="demo-intro">A block whose own padding or border does not fit a page is an extreme case: the layout cuts the edge off the content, so that the document is still laid out and the content keeps its size.</p>
+    <ol>
+      <li><a href="oversized_edges/wrapper_padding_top.html">Wrapper with a padding taller than a page above its content</a>
         <span class="demo-essence">A block with a padding-top of 700px and two paragraphs in it, after a block of 150px.</span>
         <span class="demo-short">Expected: The edge is cut off into a separate piece and reduced; the text keeps its size.</span></li>
-      <li><a href="whole_blocks/wrapper_padding_bottom.html">Wrapper with a padding taller than a page below its content</a>
+      <li><a href="oversized_edges/wrapper_padding_bottom.html">Wrapper with a padding taller than a page below its content</a>
         <span class="demo-essence">A block with two paragraphs in it and a padding-bottom of 700px, after a block of 150px.</span>
         <span class="demo-short">Expected: The edge is cut off into a separate piece and reduced; the text keeps its size.</span></li>
-      <li><a href="whole_blocks/wrapper_border_top.html">Wrapper with a border taller than a page</a>
+      <li><a href="oversized_edges/wrapper_border_top.html">Wrapper with a border taller than a page</a>
         <span class="demo-essence">A block with a border-top of 600px and two paragraphs in it, after a block of 150px.</span>
         <span class="demo-short">Expected: The edge is cut off into a separate piece and reduced; the text keeps its size.</span></li>
     </ol>
