@@ -2013,7 +2013,13 @@ export default class Pages {
       // * block: above the content first, then the block is laid out again
       // * without it, and the edge below the content is looked at then.
       let hasNothingToSplit = false;
-      if (nextElementTop >= currentElementBottom) {
+      // * Only a block taller than a page can hold such an edge: the edges and
+      // * the content that must stay with them are inside the block. Its
+      // * height is already known here, so the usual block costs nothing.
+      // * Negative margins inside the block, which would make it lower than
+      // * what it holds, are not counted.
+      if (nextElementTop >= currentElementBottom
+        && currentElementBottom - currentElementTop > this._referenceHeight) {
         const [top, bottom] = ['top', 'bottom'].map(side => this._node.findEdgeToCut(currentElement, {
           side,
           // * The whole page: the edges of the parents are counted when the

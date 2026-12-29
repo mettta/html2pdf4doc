@@ -627,6 +627,16 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
 
   // * The text of the innermost wrapper, or a table or a grid in it.
   const { wrapper, style: wrapperStyle } = chain.at(-1);
+  // * Measuring the text changes the document and costs a layout. Most edges
+  // * are a few pixels: then even the most lines that a split keeps together,
+  // * counted from the styles, fit next to them. A `normal` line height is
+  // * less than twice the font size.
+  if (!content) {
+    const lineHeight = parseFloat(wrapperStyle.lineHeight) || 2 * parseFloat(wrapperStyle.fontSize);
+    if (space + lineHeight * this._paragraph._minParagraphBreakableLines <= room) {
+      return null;
+    }
+  }
   const { height: smallest, isShort } = getSmallestText.call(this, wrapper, wrapperStyle, content);
   return space + smallest <= room ? null : { wrappers, unsplittable: isOnlyContent && isShort };
 }

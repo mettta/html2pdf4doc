@@ -223,7 +223,11 @@ export function findBetterPageStart(pageStart, lastPageStart, root, room) {
   // * send the content past the bottom of the page. When the whole chain
   // * does not fit, the last no-hanging element moves alone, if it fits.
   // * Otherwise the page starts at the baseline.
-  if (room && result !== betterCandidate && result !== lastPageStart) {
+  // * The first piece is inside the page start. When the whole of the page
+  // * start fits under the elements that move, so does the piece, and it is
+  // * not measured: that changes the document and costs a layout.
+  if (room && result !== betterCandidate && result !== lastPageStart
+    && this.getBottom(pageStart, root) - this.getTop(result, root) > room) {
     const firstPieceBottom = this.getFirstPieceBottom(pageStart, root);
     const fitsUnder = element => firstPieceBottom - this.getTop(element, root) <= room;
     if (firstPieceBottom !== null && !fitsUnder(result)) {
