@@ -631,6 +631,9 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
   // * are a few pixels: then even the most lines that a split keeps together,
   // * counted from the styles, fit next to them. A `normal` line height is
   // * less than twice the font size.
+  // TODO(perf-review): the estimate counts the line height of the wrapper,
+  // * as getLineHeight does. Twice the font size for `normal` is an
+  // * assumption about fonts, not a rule.
   if (!content) {
     const lineHeight = parseFloat(wrapperStyle.lineHeight) || 2 * parseFloat(wrapperStyle.fontSize);
     if (space + lineHeight * this._paragraph._minParagraphBreakableLines <= room) {

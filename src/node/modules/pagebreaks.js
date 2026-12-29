@@ -226,6 +226,8 @@ export function findBetterPageStart(pageStart, lastPageStart, root, room) {
   // * The first piece is inside the page start. When the whole of the page
   // * start fits under the elements that move, so does the piece, and it is
   // * not measured: that changes the document and costs a layout.
+  // TODO(perf-review): this takes the piece to end inside the box of the page
+  // * start. A float or content past a set height may end below it.
   if (room && result !== betterCandidate && result !== lastPageStart
     && this.getBottom(pageStart, root) - this.getTop(result, root) > room) {
     const firstPieceBottom = this.getFirstPieceBottom(pageStart, root);

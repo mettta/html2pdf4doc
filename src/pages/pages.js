@@ -2018,6 +2018,9 @@ export default class Pages {
       // * height is already known here, so the usual block costs nothing.
       // * Negative margins inside the block, which would make it lower than
       // * what it holds, are not counted.
+      // TODO(perf-review): floated content and content past a set height do
+      // * not add to the height of the block either. A block that holds them
+      // * may have an edge to cut while it is not taller than a page.
       if (nextElementTop >= currentElementBottom
         && currentElementBottom - currentElementTop > this._referenceHeight) {
         const [top, bottom] = ['top', 'bottom'].map(side => this._node.findEdgeToCut(currentElement, {
