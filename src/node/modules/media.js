@@ -1345,6 +1345,29 @@ export function isNoScaleBlock(element, root) {
   return [...element.querySelectorAll('*')].some(child => this.isNoScale(child));
 }
 
+// * The vertical margins of a block in the wrapper collapse out of it: the
+// * wrapper stands where the block is drawn, but the margins stay inside it.
+// * The layout then takes the wrapper for an element with no margins: at a
+// * reduction, it moves the space above to an outer wrapper while the margin
+// * stays inside, and the element is drawn lower by the same space again.
+// * So the wrapper takes the margins. An inline, floated or positioned
+// * element keeps them: they do not collapse out of the wrapper.
+function _moveMarginsToWrapper(element, wrapper) {
+  const style = this._DOM.getComputedStyle(element);
+  const collapses = !style.display.startsWith('inline')
+    && (!style.float || style.float === 'none')
+    && style.position !== 'absolute'
+    && style.position !== 'fixed';
+  if (!collapses) return;
+  const { marginTop, marginBottom } = style;
+  if (!parseFloat(marginTop) && !parseFloat(marginBottom)) return;
+  this._DOM.setStyles(wrapper, { marginTop, marginBottom });
+  this._DOM.setStyles(element, {
+    marginTop: ['0', 'important'],
+    marginBottom: ['0', 'important'],
+  });
+}
+
 /**
  * Wraps each inline SVG that stands on its own in a neutral block, so that
  * the layout can measure it: an SVG element has no layout offsets
@@ -1383,6 +1406,7 @@ export function wrapStandaloneSvgs(root) {
     if (!standsAlone) return;
     const wrapper = this.createNeutral();
     wrapper.style.display = 'block';
+    _moveMarginsToWrapper.call(this, svg, wrapper);
     this._DOM.wrap(svg, wrapper);
     wrappers.push(wrapper);
   });
@@ -1412,6 +1436,7 @@ export function wrapBlockMathFormulas(root) {
     const wrapper = this.createNeutral();
     wrapper.style.display = 'block';
     this.markNoBreak(wrapper);
+    _moveMarginsToWrapper.call(this, math, wrapper);
     this._DOM.wrap(math, wrapper);
     wrappers.push(wrapper);
   });

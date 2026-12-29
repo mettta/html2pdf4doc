@@ -146,6 +146,48 @@ if __name__ == '__main__' and len(sys.argv) > 1:
     open(out, 'w').write(HEAD.format(title='scan', above=above, comment='') + body)
 
 
+def flow_media(element):
+    return f'''  <div data-testid="pusher" filler style="height: 40px"></div>
+  <p data-testid="above">Above</p>
+  {element}
+  <p data-testid="after">After</p>
+</body>
+
+</html>
+'''
+
+
+MEDIA_STYLE = 'display: block; margin-top: 100px'
+SVG = (f'<svg data-testid="block" style="{MEDIA_STYLE}" width="100" height="700">'
+       '<rect width="100" height="700" fill="rgba(0, 0, 255, 0.5)"/></svg>')
+IMG = (f'<img data-testid="block" style="{MEDIA_STYLE}" alt="" src="data:image/svg+xml,'
+       "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='700'>"
+       "<rect width='100' height='700' fill='rgb(128, 128, 255)'/></svg>" + '">')
+MATH = ('<math data-testid="block" display="block" style="margin-top: 100px">'
+        '<mspace width="100px" height="700px" mathbackground="#8080ff"/></math>')
+
+OWN_MARGIN = '''
+    A reduced element with a margin of its own is drawn once that margin
+    below what is above it, and inside its page. An inline SVG and a block
+    formula stand in a wrapper of the library; their margins collapse out
+    of it, so the wrapper takes them. An image needs no wrapper.
+'''
+
+# * Cases with media taller than a page: (element, title, text).
+CASES_MEDIA = {
+    '10': (SVG, 'A reduced inline SVG with a top margin', '''
+    The SVG (height 700px, top margin 100px) is reduced to the room left on
+    page 1. Expected: it is drawn 100px below the paragraph and ends on
+    page 1. Before, it was drawn 200px below, past the page.'''),
+    '11': (IMG, 'A reduced image with a top margin', '''
+    As case 10, with an image. It stands in no wrapper of the library, so
+    this case guards that an image and an SVG are placed alike.'''),
+    '12': (MATH, 'A reduced block formula with a top margin', '''
+    A formula is not reduced to stay: it moves to page 2 and is reduced to
+    the page. Expected: it is drawn inside page 2, and the paragraph after
+    it starts page 3. Before, its margin was added again inside page 2.'''),
+}
+
 INTRO = '''
     A reduced block keeps the space above it, and is drawn inside the room
     it was reduced into. The block stands in a wrapper of its reduced
@@ -259,4 +301,7 @@ if __name__ == '__main__' and len(sys.argv) == 1:
         for name, (make, above, title, text) in cases.items():
             with open(os.path.join(OUT, f'case_{name}.html'), 'w') as f:
                 f.write(HEAD.format(title=title, above=above, comment=INTRO + intro + text) + make())
-    print(len(CASES) + len(CASES_BELOW) + len(CASES_EDGES), 'cases in', OUT)
+    for name, (element, title, text) in CASES_MEDIA.items():
+        with open(os.path.join(OUT, f'case_{name}.html'), 'w') as f:
+            f.write(HEAD.format(title=title, above=8, comment=OWN_MARGIN + text) + flow_media(element))
+    print(len(CASES) + len(CASES_BELOW) + len(CASES_EDGES) + len(CASES_MEDIA), 'cases in', OUT)

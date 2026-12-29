@@ -287,6 +287,24 @@ case('inline_svg', 'SVG on its own and SVG in a line of text',
      + after(),
      tests=['test/end2end/5000_media/5009_inline_svg'])
 
+case('image_with_margin', 'Image with a margin of its own',
+     'An image of 400px with a top margin of 100px, with 300px left after the margin.',
+     'Keeps its margin, is reduced to 300px and stays on page 1.',
+     ['The image is drawn 100px below the gray block, its own margin, and '
+      'ends at the bottom of page 1. The paragraphs after it start page 2.'],
+     pusher(100) + f'    {img(300, 400, " style=\'display: block; margin-top: 100px\'")}\n' + after(),
+     tests=['test/end2end/5000_media/5017_reduced_block_margins'])
+
+case('svg_with_margin', 'Inline SVG with a margin of its own',
+     'An SVG of 400px with a top margin of 100px, with 300px left after the margin.',
+     'Placed as the image is: keeps its margin, is reduced and stays on page 1.',
+     ['The SVG is drawn 100px below the gray block, its own margin, and ends '
+      'at the bottom of page 1. The paragraphs after it start page 2.'],
+     pusher(100) + '    <svg class="demo-chart" style="display: block; margin-top: 100px" '
+     'width="300" height="400" viewBox="0 0 3 4"><rect width="3" height="4" '
+     'fill="currentColor"/></svg>\n' + after(),
+     tests=['test/end2end/5000_media/5017_reduced_block_margins'])
+
 case('figure_with_caption', 'Figure with its caption',
      'A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.',
      'Placed as one block; only the image is reduced, the caption keeps its size.',

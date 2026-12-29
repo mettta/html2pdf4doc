@@ -35,6 +35,10 @@ class Test(BaseCase):
         #   stays (08, above the block). These cases pass on the older
         #   builds too: they keep the wrapper among the elements whose
         #   margins are taken away at an edge.
+        #   Cases 10-12 reduce media with a top margin of its own: an inline
+        #   SVG, an image and a block formula. The SVG and the formula stand
+        #   in a wrapper of the library, and 10 and 12 fail on the build where
+        #   that wrapper did not take their margins.
         #   The cases are made by test/end2end/generators/gen_reduced_block_margins.py.
 
     def get_block(self):
@@ -45,9 +49,11 @@ class Test(BaseCase):
             const block = flow.querySelector('[data-testid="block"]');
             const above = flow.querySelector('[data-testid="above"]').getBoundingClientRect();
             const drawn = block.getBoundingClientRect();
-            const wrapper = block.parentElement.getBoundingClientRect();
+            // * An SVG or a formula is reduced with the wrapper around it.
+            const reduced = block.style.transform ? block : block.parentElement;
+            const wrapper = reduced.parentElement.getBoundingClientRect();
             return {
-              reduced: Boolean(block.style.transform),
+              reduced: Boolean(reduced.style.transform),
               space: Math.round((drawn.top - above.bottom) * 10) / 10,
               pastWrapper: Math.round((drawn.bottom - wrapper.bottom) * 10) / 10,
             };
@@ -147,3 +153,32 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page('//*[@data-testid="after"]', 3)
         assert self.get_block()['reduced']
         assert self.get_wrapper_margins() == [0, 0]
+
+    def check_media_on_first_page(self, name):
+        self.helper.open_case(path_to_this_test_file_folder, name)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page('//*[@data-testid="after"]', 2)
+        block = self.get_block()
+        assert block['reduced'], block
+        assert abs(block['space'] - 100) <= 1, block
+        assert block['pastWrapper'] <= 0.5, block
+
+    def test_10(self):
+        # * An inline SVG: the space above it is its margin of 100px, which
+        # * collapses with the 8px of the paragraph.
+        self.check_media_on_first_page('10')
+
+    def test_11(self):
+        # * An image is placed as the SVG is.
+        self.check_media_on_first_page('11')
+
+    def test_12(self):
+        # * A block formula moves to page 2 and is drawn inside it.
+        self.helper.open_case(path_to_this_test_file_folder, '12')
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_document_has_pages(3)
+        self.helper.assert_element_on_the_page('//*[@data-testid="after"]', 3)
+        block = self.get_block()
+        assert block['reduced'], block
+        assert block['pastWrapper'] <= 0.5, block
