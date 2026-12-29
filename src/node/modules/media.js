@@ -634,11 +634,11 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
   // TODO(perf-review): the estimate counts the line height of the wrapper,
   // * as getLineHeight does. Twice the font size for `normal` is an
   // * assumption about fonts, not a rule.
-  if (!content) {
-    const lineHeight = parseFloat(wrapperStyle.lineHeight) || 2 * parseFloat(wrapperStyle.fontSize);
-    if (space + lineHeight * this._paragraph._minParagraphBreakableLines <= room) {
-      return null;
-    }
+  // * The part that getSmallestText returns is never taller than these lines,
+  // * for a text as for a table or a grid.
+  const lineHeight = parseFloat(wrapperStyle.lineHeight) || 2 * parseFloat(wrapperStyle.fontSize);
+  if (space + lineHeight * this._paragraph._minParagraphBreakableLines <= room) {
+    return null;
   }
   const { height: smallest, isShort } = getSmallestText.call(this, wrapper, wrapperStyle, content);
   return space + smallest <= room ? null : { wrappers, unsplittable: isOnlyContent && isShort };
