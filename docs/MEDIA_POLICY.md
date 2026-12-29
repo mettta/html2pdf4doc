@@ -325,6 +325,13 @@ never reduced into the space left: they use only rule 3. A table kept
 whole also has a limit of how much it may be reduced to fit a page and
 stay readable (see [UNSUPPORTED.md](UNSUPPORTED.md)).
 
+Whether a padding or border is too tall to share a page with the atomic
+element next to it (see [OVERFLOW.md](OVERFLOW.md)) is asked by the
+values for media, whatever the type of the element. So a moderate edge
+shrinks the element together with it, and only a taller one is cut off.
+A sized block of 420px under a padding of 200px on a page of 500px is
+drawn about 290px high.
+
 "Half of a page" is half of the full window the block would get on a new
 page. For a table row this is the page without the signposts that a table
 part shows above and below ("continued on the next page" and the like).
