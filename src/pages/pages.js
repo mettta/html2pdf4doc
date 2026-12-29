@@ -967,6 +967,69 @@ export default class Pages {
   }
 
   /**
+   * Cuts off a block the padding and border that are too tall for a page (see
+   * findEdgeToCut): above the content first, then the block is laid out again
+   * without it, and the edge below the content is looked at then.
+   *
+   * With `keepsWhole`, a block whose both edges are too tall around content
+   * that cannot be split is not cut: there is nothing to lay out apart from
+   * them.
+   *
+   * The arguments are those of _parseNode for the block.
+   *
+   * @returns {Promise<{ isDone: boolean, hasNothingToSplit: boolean }>}
+   *   isDone: an edge was cut off, and the block is laid out
+   */
+  async _cutOversizedEdge({
+    isFirstChild, isLastChild, previousElement, currentElement, nextElement,
+    arrayTopParent, arrayBottomParent, tailBelow, keepsWhole = true,
+  }) {
+    const [top, bottom] = ['top', 'bottom'].map(side => this._node.findEdgeToCut(currentElement, {
+      side,
+      // * The whole page: the edges of the parents are counted when the
+      // * parents are looked at, and their margins can be broken at.
+      room: this._referenceHeight,
+      fullWidth: this._referenceWidth,
+      root: this._root,
+    }));
+    const hasNothingToSplit = keepsWhole && Boolean(top?.unsplittable && bottom);
+    if (hasNothingToSplit) {
+      return { isDone: false, hasNothingToSplit };
+    }
+    const piece = top && this._cutEdge(top.wrappers, 'top');
+    if (piece) {
+      await this._parseNode({
+        isFirstChild: false,
+        isLastChild,
+        previousElement: piece,
+        currentElement,
+        nextElement,
+        arrayTopParent,
+        arrayBottomParent,
+      });
+      this._debug._parseNode && console.log('%c END _parseNode (top edge cut off)', CONSOLE_CSS_END_LABEL);
+      return { isDone: true, hasNothingToSplit };
+    }
+    const tail = !top && bottom && this._cutEdge(bottom.wrappers, 'bottom');
+    if (tail) {
+      // * The piece is the last one now: the block is laid out before it.
+      await this._parseNode({
+        isFirstChild,
+        isLastChild: false,
+        previousElement,
+        currentElement,
+        nextElement: tail,
+        arrayTopParent,
+        arrayBottomParent: undefined,
+      });
+      this._placeBottomEdgePiece({ piece: tail, nextElement, tailBelow });
+      this._debug._parseNode && console.log('%c END _parseNode (bottom edge cut off)', CONSOLE_CSS_END_LABEL);
+      return { isDone: true, hasNothingToSplit };
+    }
+    return { isDone: false, hasNothingToSplit };
+  }
+
+  /**
    * Cuts the padding and border of one side off a block, and off the wrappers
    * in it that begin or end with its content, into a piece of their own (see
    * findEdgeToCut). Returns the piece, or null when an edge stays on the
@@ -1741,6 +1804,27 @@ export default class Pages {
 
       // * Check the possibility of (1) or (0): on current or next page in one piece?
 
+      // * A wrapper of an image, or a figure with its caption, is placed as
+      // * one element, and only its image is reduced. A padding or border of
+      // * such a wrapper that is too tall for a page would leave the image no
+      // * room, so it is cut off first, as for any block: the content keeps
+      // * its size. A block that the user keeps whole is not looked into.
+      if (nextElementTop >= currentElementBottom
+        && currentElementBottom - currentElementTop > this._referenceHeight
+        && this._node.getAtomicType(currentElement) === 'media'
+        && !this._node.isMarkedMedia(currentElement) && !this._node.isProtected(currentElement)) {
+        const edge = await this._cutOversizedEdge({
+          isFirstChild, isLastChild, previousElement, currentElement, nextElement,
+          arrayTopParent, arrayBottomParent, tailBelow,
+          // * The image must stay: both edges are cut off it.
+          keepsWhole: false,
+        });
+        if (edge.isDone) {
+          this._debug._parseNode && console.groupEnd();
+          return;
+        }
+      }
+
       // IMAGE with optional resizing
       // TODO float images
 
@@ -2010,62 +2094,19 @@ export default class Pages {
       }
 
       // * A padding or border that is too tall for a page is cut off the
-      // * block: above the content first, then the block is laid out again
-      // * without it, and the edge below the content is looked at then.
+      // * block (see _cutOversizedEdge).
       let hasNothingToSplit = false;
-      // * Only a block taller than a page can hold such an edge: the edges and
-      // * the content that must stay with them are inside the block. Its
-      // * height is already known here, so the usual block costs nothing.
-      // * Negative margins inside the block, which would make it lower than
-      // * what it holds, are not counted.
-      // TODO(perf-review): floated content and content past a set height do
-      // * not add to the height of the block either. A block that holds them
-      // * may have an edge to cut while it is not taller than a page.
       if (nextElementTop >= currentElementBottom
         && currentElementBottom - currentElementTop > this._referenceHeight) {
-        const [top, bottom] = ['top', 'bottom'].map(side => this._node.findEdgeToCut(currentElement, {
-          side,
-          // * The whole page: the edges of the parents are counted when the
-          // * parents are looked at, and their margins can be broken at.
-          room: this._referenceHeight,
-          fullWidth: this._referenceWidth,
-          root: this._root,
-        }));
-        // * With both edges too tall around content that cannot be split,
-        // * there is nothing to lay out apart from them.
-        hasNothingToSplit = Boolean(top?.unsplittable && bottom);
-        const piece = !hasNothingToSplit && top && this._cutEdge(top.wrappers, 'top');
-        if (piece) {
-          await this._parseNode({
-            isFirstChild: false,
-            isLastChild,
-            previousElement: piece,
-            currentElement,
-            nextElement,
-            arrayTopParent,
-            arrayBottomParent,
-          });
-          this._debug._parseNode && console.log('%c END _parseNode (top edge cut off)', CONSOLE_CSS_END_LABEL);
+        const edge = await this._cutOversizedEdge({
+          isFirstChild, isLastChild, previousElement, currentElement, nextElement,
+          arrayTopParent, arrayBottomParent, tailBelow,
+        });
+        if (edge.isDone) {
           this._debug._parseNode && console.groupEnd();
           return;
         }
-        const tail = !hasNothingToSplit && !top && bottom && this._cutEdge(bottom.wrappers, 'bottom');
-        if (tail) {
-          // * The piece is the last one now: the block is laid out before it.
-          await this._parseNode({
-            isFirstChild,
-            isLastChild: false,
-            previousElement,
-            currentElement,
-            nextElement: tail,
-            arrayTopParent,
-            arrayBottomParent: undefined,
-          });
-          this._placeBottomEdgePiece({ piece: tail, nextElement, tailBelow });
-          this._debug._parseNode && console.log('%c END _parseNode (bottom edge cut off)', CONSOLE_CSS_END_LABEL);
-          this._debug._parseNode && console.groupEnd();
-          return;
-        }
+        hasNothingToSplit = edge.hasNothingToSplit;
       }
 
       // * A block whose padding or border above its first child, or below

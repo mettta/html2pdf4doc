@@ -238,3 +238,30 @@ class Test(BaseCase):
         #   A little less than half of a page is left: the piece moves on.
         self.helper.open_case(path_to_this_test_file_folder, '27_under_half_a_page_left')
         self.assert_edge_cut(piece_page=2, text_page=3, pages=3)
+
+    def assert_image_kept(self, name, page, pages, cuts):
+        #   The image is all that the block holds, or it is with its caption:
+        #   it keeps its size, and the edges are cut off around it.
+        self.helper.open_case(path_to_this_test_file_folder, name)
+        image = '//*[@data-testid="image"]'
+        self.helper.assert_element_on_the_page(image, page)
+        self.helper.assert_element_height_between(image, 419.5, 420.5)
+        self.helper.assert_document_has_pages(pages)
+        kinds = [i['kind'] for i in self.get_issues()]
+        assert kinds == ['oversizedEdgeMitigated'] * cuts, kinds
+
+    def test_28(self):
+        self.assert_image_kept('28_image_only_top', page=2, pages=2, cuts=1)
+
+    def test_29(self):
+        self.assert_image_kept('29_svg_only_top', page=2, pages=2, cuts=1)
+
+    def test_30(self):
+        self.assert_image_kept('30_image_only_bottom', page=1, pages=3, cuts=1)
+
+    def test_31(self):
+        self.assert_image_kept('31_image_only_both', page=2, pages=4, cuts=2)
+
+    def test_32(self):
+        self.assert_image_kept('32_figure_caption_top', page=2, pages=2, cuts=1)
+        self.helper.assert_element_on_the_page(INNER, 2)

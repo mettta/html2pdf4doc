@@ -139,6 +139,13 @@ with it when they leave more than half of a page. Otherwise they stay.
 **Nothing to split.** When the content cannot be split and both edges are
 too tall, the whole block is reduced on a new page.
 
+**A wrapper of an image.** A block that holds only an image, or a figure with
+its caption, is otherwise placed as one element, and only its image is
+reduced. When its edge is too tall, the edge is cut off first, as for any
+block: the image is not taken out of its wrapper, and it keeps its size. Both
+edges are cut when both are too tall, as the image must stay. A block with a
+set height, or one that the user keeps whole, is not looked into.
+
 **Geometry first.** The rules for reading, such as keeping a heading with
 the content after it, give way here. The edge is checked before the block is
 split by its children (`findEdgeToCut` in `src/node/modules/media.js`).
@@ -148,10 +155,6 @@ split by its children (`findEdgeToCut` in `src/node/modules/media.js`).
 - The edge stays on the block, and the whole block is reduced, when a style
   of the document beats the cut, such as `!important` in the style
   attribute.
-- A wrapper that holds only one image is laid out as one element: its
-  padding is not cut off, and the image is reduced to the room next to it.
-  The library cannot take an image out of its wrapper, so the wrapper wins,
-  whatever it holds.
 - The copy of a block repeats its `id`, its `::before` and `::after`, and
   its `min-height`.
 

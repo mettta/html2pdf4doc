@@ -623,6 +623,26 @@ for slug, title, essence, what, rest, wrapper_style in [
          style=TALL_STYLE,
          tests=['test/end2end/5000_media/5022_wrapper_edge'])
 
+for slug, title, essence, body_html in [
+    ('image_only_wrapper', 'Image in a block with a padding taller than a page',
+     'A block whose only content is an image of 420px, with a padding-top of 700px, after a block of 150px.',
+     '    <div class="demo-tall-line" style="border: 4px solid #c60; padding-top: 700px">\n'
+     '      ' + img(420, 420, " style='display: block'") + '\n    </div>\n'),
+    ('figure_in_oversized_edge', 'Figure with a padding taller than a page',
+     'A figure with an image of 380px and its caption, with a padding-top of 700px, after a block of 150px.',
+     '    <figure class="demo-tall-line" style="margin: 0; border: 4px solid #c60; padding-top: 700px">\n'
+     '      ' + img(380, 380, " style='display: block'") + '\n'
+     '      <figcaption>The caption of the image.</figcaption>\n    </figure>\n'),
+]:
+    case(slug, title, essence,
+         'The padding is cut off into a separate piece; the image keeps its size.',
+         ['The padding does not fit a page together with the image, so it is cut '
+          'off into a piece of its own. The image starts the next page at its own '
+          'size. The status panel has a note with the number of the page.'],
+         pusher(150) + body_html + after(),
+         style=TALL_STYLE,
+         tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
 # * ------------------------------------------------------------------
 # * Content drawn outside the box of its element. The layout places the box;
 # * what is drawn past the bottom of the body by more than the bottom margin
