@@ -261,6 +261,9 @@ Other content that is not cut:
   `clonable`, so the same is true of any way that copies the host. The
   library keeps what it can promise: the host stays whole, as its author
   drew it, and is reduced when it is larger than the page.
+  The library does not wrap an inline SVG or a formula that is a child of
+  such a host: in a wrapper it would leave its slot and not be drawn
+  (test case `1395_shadow_host/case_040_slotted_media`).
   A closed shadow root cannot be seen from the document, so its host is
   not recognized yet (see [UNSUPPORTED.md](UNSUPPORTED.md)).
 - An atomic element reduced so much that its text may not be readable,

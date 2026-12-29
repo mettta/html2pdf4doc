@@ -1345,6 +1345,15 @@ export function isNoScaleBlock(element, root) {
   return [...element.querySelectorAll('*')].some(child => this.isNoScale(child));
 }
 
+// * A child of a shadow host is drawn only through a slot: in a wrapper of
+// * the library, which has no slot attribute, no named slot takes it, and the
+// * styles of the component for its slotted elements no longer apply. So such
+// * an element is not wrapped. A closed shadow root cannot be seen from the
+// * document, and the slot attribute is the sign of its host.
+function _isDrawnThroughSlot(element, parent) {
+  return Boolean(parent.shadowRoot) || this._DOM.getAttribute(element, 'slot') !== null;
+}
+
 // * The vertical margins of a block in the wrapper collapse out of it: the
 // * wrapper stands where the block is drawn, but the margins stay inside it.
 // * The layout then takes the wrapper for an element with no margins: at a
@@ -1392,6 +1401,7 @@ export function wrapStandaloneSvgs(root) {
   this._DOM.getAll('svg', root).forEach(svg => {
     const parent = this._DOM.getParentNode(svg);
     if (!parent || parent.closest('svg')) return;
+    if (_isDrawnThroughSlot.call(this, svg, parent)) return;
     // * An SVG that draws a formula is text, not a picture (see isFormula).
     if (this.isFormula(parent) || parent.closest(FORMULA_SELECTOR)) return;
     const display = this._DOM.getComputedStyle(svg).display;
@@ -1431,6 +1441,7 @@ export function wrapBlockMathFormulas(root) {
   this._DOM.getAll('math', root).forEach(math => {
     const parent = this._DOM.getParentNode(math);
     if (!parent || parent.closest('math, svg')) return;
+    if (_isDrawnThroughSlot.call(this, math, parent)) return;
     const display = this._DOM.getComputedStyle(math).display;
     if (display === 'none' || display.startsWith('inline')) return;
     const wrapper = this.createNeutral();

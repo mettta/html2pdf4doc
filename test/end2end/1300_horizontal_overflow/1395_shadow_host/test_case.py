@@ -52,3 +52,13 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(target, 0, self.helper.get_print_area_height() + 0.5)
         issues = self.execute_script("return HTML2PDF4DOC.getLayoutIssues().map(i => i.kind)")
         assert 'pageOverflow' not in issues, issues
+
+    def test_040(self):
+        # An SVG or a formula right inside a web component stays in its slot
+        # and is drawn, with the styles that the component gives it.
+        self.helper.open_case(path_to_this_test_file_folder, '040_slotted_media')
+        self.helper.assert_document_has_pages(1)
+        for test_id in ('open-named', 'closed-named', 'open-default'):
+            icon = f'//*[@data-testid="{test_id}"]'
+            self.helper.assert_element_height_between(icon, 59.5, 60.5)
+        self.helper.assert_element_height_between('//*[@data-testid="closed-math"]', 10, 60)

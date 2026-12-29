@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>SVG and formulas in the slots of a web component</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <script>
+    // * A card with a named slot for an icon and a slot for the rest. The
+    // * component sizes its icon with ::slotted(), which applies only while
+    // * the icon stays a direct child of the host.
+    for (const mode of ['open', 'closed']) {
+      customElements.define(`card-${mode}`, class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode }).innerHTML = `
+            <style>
+              :host { display: block; border: 1px solid #99c; }
+              ::slotted(svg) { width: 60px; height: 60px; }
+            </style>
+            <slot name="icon"></slot>
+            <slot></slot>`;
+        }
+      });
+    }
+  </script>
+</head>
+
+<!--
+An inline SVG or a block formula that is a direct child of a web component
+is drawn only through a slot. The library does not put it in a wrapper of
+its own: the wrapper has no slot attribute, no slot takes it, and the
+element is not drawn. Expected: each icon and formula is drawn, and the
+icons are 60px by the style of the component.
+-->
+
+<body>
+  <card-open>
+    <svg data-testid="open-named" slot="icon" style="display: block" viewBox="0 0 10 10"><rect width="10" height="10" fill="rgba(0, 0, 255, 0.5)"/></svg>
+    <p>A card with an open shadow root.</p>
+  </card-open>
+  <card-closed>
+    <svg data-testid="closed-named" slot="icon" style="display: block" viewBox="0 0 10 10"><rect width="10" height="10" fill="rgba(0, 0, 255, 0.5)"/></svg>
+    <p>A card with a closed shadow root.</p>
+  </card-closed>
+  <card-open>
+    <svg data-testid="open-default" style="display: block" viewBox="0 0 10 10"><rect width="10" height="10" fill="rgba(0, 0, 255, 0.5)"/></svg>
+  </card-open>
+  <card-closed>
+    <math data-testid="closed-math" slot="icon" display="block"><mi>x</mi><mo>=</mo><mn>1</mn></math>
+    <p>A card with a formula in its named slot.</p>
+  </card-closed>
+</body>
+
+</html>
