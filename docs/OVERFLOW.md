@@ -201,6 +201,38 @@ fit under them: a page holds only empty wrappers.
   only when the limits of reduction allow it. A piece that would take a
   page of its own gains nothing, and then the wrappers move together.
 
+**Content or margin (decided).** When there is a choice between making the
+content smaller, such as an image, and cutting down an extreme margin, the
+content keeps its size and the margin gives way. The exception may be a case
+where the image cannot be taken out from between the margins at all: it is
+still to be looked at.
+
+**What was found.** The hypothesis is put off to a later round.
+
+- The case comes only when the edge, the margin and the first piece together
+  are taller than a whole page. When they are shorter, the wrappers move
+  with their content, wherever the page starts.
+- A trial of the hypothesis gave one page less in most such cases, and the
+  tests passed. It needed three things: a break inside the wrappers when
+  only that brings them and the first piece together (in the choice of the
+  page start); the same question about the first piece where the edge is
+  looked for; and a cut of the edge only when the piece is really reduced
+  into the room left, otherwise thin borders of nested wrappers near the
+  bottom of a page were cut off.
+- The first piece of a table or a grid was the whole of it when it fits a
+  page, and its first row or item otherwise.
+- An image after a padding and a margin that together nearly fill a page is
+  reduced to a thin strip: there the margin should give way first.
+
+**Open questions.**
+
+- How small may the room left be before the edge is not cut off into it?
+  With the limits of reduction, a room under half a page stays empty.
+- A heading before such a wrapper stays with the padding, apart from its own
+  text.
+- Not tried: the bottom edge, flex and floated content, the documents of the
+  test corpus compared as a whole, and the run time.
+
 ## The causes
 
 Each cause has a probe: a page that shows it. The probes are made by hand
