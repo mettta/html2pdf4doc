@@ -197,7 +197,9 @@ fit under them: a page holds only empty wrappers.
 - When the break cannot bring the wrappers and the content together, there
   is no exception.
 - When the edge above the break does not fit the room left on the page, it
-  is cut off and reduced, as an edge that is too tall.
+  is cut off and reduced into that room, as an edge that is too tall, but
+  only when the limits of reduction allow it. A piece that would take a
+  page of its own gains nothing, and then the wrappers move together.
 
 ## The causes
 
