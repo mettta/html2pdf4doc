@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>SVG and a formula with a slot attribute outside a web component</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<!--
+An SVG and a block formula keep the slot attribute of the markup they were
+copied from, but they stand in an ordinary block: no slot draws them. Each
+one is taller than a page. Expected: each is reduced to fit a page, as any
+SVG or formula is.
+-->
+
+<body>
+  <div>
+    <svg data-testid="svg" slot="icon" style="display: block" width="100" height="700"><rect width="100%" height="100%" fill="rgba(0, 0, 255, 0.5)"/></svg>
+  </div>
+  <div>
+    <math data-testid="math" slot="icon" display="block" style="height: 700px; background: rgba(0, 128, 0, 0.5)"><mi>x</mi><mo>=</mo><mn>1</mn></math>
+  </div>
+  <p data-testid="after">The paragraph after them.</p>
+</body>
+
+</html>

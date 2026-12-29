@@ -268,7 +268,12 @@ Other content that is not cut:
   such a host: in a wrapper it would leave its slot and not be drawn
   (test case `1395_shadow_host/case_040_slotted_media`).
   A closed shadow root cannot be seen from the document, so its host is
-  not recognized yet (see [UNSUPPORTED.md](UNSUPPORTED.md)).
+  not recognized yet (see [UNSUPPORTED.md](UNSUPPORTED.md)). For an SVG
+  or a formula the sign of such a host is the `slot` attribute on a child
+  of a web component (an element with a hyphen in its name). On an ordinary
+  element, such as a `div` with a closed shadow root, the sign is not read:
+  the attribute also stays in markup copied out of a component
+  (test case `1395_shadow_host/case_041_slot_attribute_without_host`).
 - An atomic element reduced so much that its text may not be readable,
   such as a long text in a shadow host, must be told to the user as a
   layout issue (decided, to do).

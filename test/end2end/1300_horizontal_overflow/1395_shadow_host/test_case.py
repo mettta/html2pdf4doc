@@ -62,3 +62,12 @@ class Test(BaseCase):
             icon = f'//*[@data-testid="{test_id}"]'
             self.helper.assert_element_height_between(icon, 59.5, 60.5)
         self.helper.assert_element_height_between('//*[@data-testid="closed-math"]', 10, 60)
+
+    def test_041(self):
+        # A slot attribute outside a web component does not keep an SVG or a
+        # formula from being reduced to fit a page.
+        self.helper.open_case(path_to_this_test_file_folder, '041_slot_attribute_without_host')
+        self.helper.assert_element_height_between('//*[@data-testid="svg"]', 400, 500.5)
+        self.helper.assert_element_height_between('//*[@data-testid="math"]', 400, 500.5)
+        kinds = [i['kind'] for i in self.execute_script("return HTML2PDF4DOC.getLayoutIssues()")]
+        assert 'pageOverflow' not in kinds, kinds

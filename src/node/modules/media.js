@@ -1362,9 +1362,13 @@ export function isNoScaleBlock(element, root) {
 // * the library, which has no slot attribute, no named slot takes it, and the
 // * styles of the component for its slotted elements no longer apply. So such
 // * an element is not wrapped. A closed shadow root cannot be seen from the
-// * document, and the slot attribute is the sign of its host.
+// * document: the sign of such a host is a child with the slot attribute in a
+// * web component, an element with a hyphen in its name. The attribute alone
+// * is no sign: markup copied out of a component keeps it, and nothing draws
+// * it through a slot.
 function _isDrawnThroughSlot(element, parent) {
-  return Boolean(parent.shadowRoot) || this._DOM.getAttribute(element, 'slot') !== null;
+  return Boolean(parent.shadowRoot)
+    || (parent.localName.includes('-') && this._DOM.getAttribute(element, 'slot') !== null);
 }
 
 // * The vertical margins of a block in the wrapper collapse out of it: the
