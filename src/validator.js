@@ -175,6 +175,9 @@ export default class Validator {
       if (!drawn) return [];
       const top = drawn.top - rootTop;
       if (fitsABody(top, drawn.bottom - rootTop)) return [];
+      // * An element around it may cut it before it gets past the page.
+      const shownBottom = Math.min(drawn.bottom, this._getClipBottom(element, flow));
+      if (shownBottom <= drawn.top || fitsABody(top, shownBottom - rootTop)) return [];
       return [{ element, drawn, body: bodyOf(top) }];
     });
     // * The page breaks are made by the library and hold the margins of
@@ -325,6 +328,28 @@ export default class Validator {
       element.style.overflow = 'clip';
       element.style.overflowClipMargin = `border-box ${Math.max(0, margin)}px`;
     }
+  }
+
+  // * The line on the screen below which the elements around an element,
+  // * up to the content flow, do not let it be drawn: the bottom of the
+  // * padding box of those that do not show their overflow, with the
+  // * overflow-clip-margin of those that clip. An element in position:
+  // * absolute or fixed may be drawn outside them, so the search stops there.
+  _getClipBottom(element, flow) {
+    let bottom = Infinity;
+    for (let current = element; current.parentElement && current.parentElement !== flow; current = current.parentElement) {
+      const position = this._DOM.getComputedStyle(current).position;
+      if (position === 'absolute' || position === 'fixed') break;
+      const parent = current.parentElement;
+      const style = this._DOM.getComputedStyle(parent);
+      if (style.overflowY === 'visible' || style.display === 'inline' || style.display === 'contents') continue;
+      const clipMargin = style.overflowY === 'clip' ? style.overflowClipMargin : '';
+      const height = clipMargin.includes('border-box') ? parent.offsetHeight : parent.clientTop + parent.clientHeight;
+      const margin = parseFloat(clipMargin.match(/[\d.]+px/)?.[0]) || 0;
+      const ratio = parent.offsetHeight > 0 ? parent.getBoundingClientRect().height / parent.offsetHeight : 1;
+      bottom = Math.min(bottom, parent.getBoundingClientRect().top + (height + margin) * ratio);
+    }
+    return bottom;
   }
 
   // * Where the content of an element ends on the screen: the top of its box,

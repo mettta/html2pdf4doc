@@ -141,3 +141,11 @@ class Test(BaseCase):
         kinds = [i['kind'] for i in self.execute_script("return HTML2PDF4DOC.getLayoutIssues()")]
         assert kinds == ['contentCutAtPageBottom'], kinds
         self.helper.assert_printed_pages(1)
+
+    def test_18(self):
+        # * What a box of the author already cuts is not a problem.
+        self.helper.open_case(path_to_this_test_file_folder, '18_already_clipped')
+        self.helper.assert_document_has_pages(1)
+        issues = self.execute_script("return HTML2PDF4DOC.getLayoutIssues()")
+        assert issues == [], issues
+        self.helper.assert_printed_pages(1)
