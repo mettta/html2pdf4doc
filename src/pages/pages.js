@@ -866,8 +866,8 @@ export default class Pages {
       this._debug._parseNode && console.log(
         '🥁 availableSpaceFactor > 0.8: ', availableSpaceFactor
       );
-      // If, in order for it to fit, it needs to be scaled by no more than 20%,
-      // we can afford to scale:
+      // * The rules for its type allow this reduction, see
+      // * canReduceBlockIntoSpace.
       this._reduceFigureImages(above, availableSpaceFactor);
       const scale = Math.min(availableSpaceFactor, widthFactor);
       reduce(scale);

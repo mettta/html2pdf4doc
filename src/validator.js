@@ -113,8 +113,7 @@ export default class Validator {
   // * than that content. So the elements that can draw outside their box
   // * are found by their styles, and the box of what each of them draws is
   // * compared with the bodies of the pages. This is done after the layout
-  // * and the preview, when the document no longer changes, so it only
-  // * reads.
+  // * and the preview, when the pages are computed.
   // *
   // * The bottom margin of the sheet takes in what is drawn a little below
   // * the body: the margin of the page is 0 in print, and the bottom margin
@@ -123,9 +122,12 @@ export default class Validator {
   // * body by more than that margin makes the printer add a page, at the
   // * end of the document even a blank one. The margin is set by the user
   // * and may be 0, and then any such content does it. Only this content is
-  // * an issue (contentDrawnPastPage). It does not change the result of the
-  // * validation: the pages are where they were computed, and what to do
-  // * with such content is to be decided.
+  // * cut at the bottom of the body (contentCutAtPageBottom), or, when it
+  // * cannot be cut, only reported (contentDrawnPastPage). Neither changes
+  // * the result of the validation: the pages are where they were computed.
+  // TODO(cut-phase): the cut changes the document after the layout, inside
+  // * the validator. Make it a phase of its own before the validation, so
+  // * that the validator only reads and checks the result of the cut too.
   _reportContentDrawnPastPages() {
     const layoutIssues = this._node._context?.layoutIssues;
     if (!layoutIssues) return;
