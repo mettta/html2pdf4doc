@@ -126,6 +126,14 @@ class Test(BaseCase):
     def test_15(self):
         self.check_room('15_margin_0_over_by_1px_with_chrome', 2)
 
+    def test_16(self):
+        # * Two blocks of one box go past the page, one of them deeper.
+        self.helper.open_case(path_to_this_test_file_folder, '16_two_children_past')
+        self.helper.assert_document_has_pages(1)
+        kinds = [i['kind'] for i in self.execute_script("return HTML2PDF4DOC.getLayoutIssues()")]
+        assert set(kinds) == {'contentCutAtPageBottom'}, kinds
+        self.helper.assert_printed_pages(1)
+
     def test_17(self):
         # * The bottom of the content counts the top border of its box.
         self.helper.open_case(path_to_this_test_file_folder, '17_border_top')

@@ -169,37 +169,50 @@ export default class Validator {
       .filter(item => element.contains(item.wrapper))
       .map(item => item.bottom));
 
-    const found = [];
-    for (const element of this._DOM.getAllElements('*', flow)) {
-      // * The page breaks are made by the library and hold the margins of
-      // * the sheets.
-      if (element.closest(this._selector.pageDivider)) continue;
+    // * The elements among these that draw past the body of their page.
+    const findPastBodies = elements => elements.flatMap(element => {
       const drawn = this._getDrawnOutsideElement(element, reducedBottomIn);
-      if (!drawn) continue;
+      if (!drawn) return [];
       const top = drawn.top - rootTop;
-      const bottom = drawn.bottom - rootTop;
-      if (fitsABody(top, bottom)) continue;
-      found.push({ element, drawn, body: bodyOf(top) });
-    }
+      if (fitsABody(top, drawn.bottom - rootTop)) return [];
+      return [{ element, drawn, body: bodyOf(top) }];
+    });
+    // * The page breaks are made by the library and hold the margins of
+    // * the sheets.
+    let found = findPastBodies([...this._DOM.getAllElements('*', flow)]
+      .filter(element => !element.closest(this._selector.pageDivider)));
     // * Content that goes past an element goes past the elements around it
-    // * too. The issue is about the element that draws it: the innermost one.
-    const causes = found.filter(item => !found.some(other => other !== item && item.element.contains(other.element)));
+    // * too, so the innermost ones are cut first: they draw it. An element
+    // * around them may draw something else of its own past the page, so the
+    // * rest are compared again after the cut, and the innermost of those
+    // * that still go past are cut too.
     // * What goes past the body is cut at the bottom of the body, so that
     // * nothing is left for the printer to print on a new sheet. The bottom
     // * margin of the sheet stays a safety for what is not found here.
-    const cut = this._cutAtBottomOfBodies(causes, rootTop);
+    const causes = [];
+    const cut = new Set();
+    while (found.length) {
+      const inner = found.filter(item => !found.some(other => other !== item && item.element.contains(other.element)));
+      causes.push(...inner);
+      this._cutAtBottomOfBodies(inner, rootTop).forEach(element => cut.add(element));
+      found = findPastBodies(found.filter(item => !inner.includes(item)).map(item => item.element));
+    }
     // TODO(issue-modes): the message about content that is cut is for the
     // journal and for the debug mode, not for the user: the user decides on
     // the sets of messages of the status panel for each mode. Until then it
     // is given to the user as a note.
-    causes.forEach(({ element, body }) => layoutIssues.report({
-      kind: cut.has(element) ? LAYOUT_ISSUE.contentCutAtPageBottom : LAYOUT_ISSUE.contentDrawnPastPage,
-      message: cut.has(element)
-        ? 'Content cut at the bottom of the page: content drawn outside its element went past the page.'
-        : 'Unplanned blank page: content drawn outside its element goes past the bottom of the page.',
-      element,
-      page: body.page,
-    }));
+    causes.forEach(({ element, body }) => {
+      // * What cannot cut itself may be cut by an element around it.
+      const isCut = [...cut].some(cutElement => cutElement.contains(element));
+      layoutIssues.report({
+        kind: isCut ? LAYOUT_ISSUE.contentCutAtPageBottom : LAYOUT_ISSUE.contentDrawnPastPage,
+        message: isCut
+          ? 'Content cut at the bottom of the page: content drawn outside its element went past the page.'
+          : 'Unplanned blank page: content drawn outside its element goes past the bottom of the page.',
+        element,
+        page: body.page,
+      });
+    });
     // * Something drawn below the body of the last page that no element
     // * above explains, such as content that the styles above do not show.
     // * The flow may end in the middle of its last page: what is drawn below
