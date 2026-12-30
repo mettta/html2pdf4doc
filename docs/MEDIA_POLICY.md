@@ -238,8 +238,9 @@ Other content that is not cut:
 - Formulas (MathJax, KaTeX, MathML) are text, not media. A formula is not
   cut, and a formula on its own line is placed whole as an `unimplemented`
   element: moved on, and fitted to the next page only if it is taller
-  than that page. An SVG that draws a MathJax formula is part of
-  the formula, not a picture. A MathML formula on its own line is wrapped
+  than that page. This holds also for a formula that already starts its
+  page, such as one after another block that is taller than a page. An SVG
+  that draws a MathJax formula is part of the formula, not a picture. A MathML formula on its own line is wrapped
   in a block before the layout, since a MathML element, like an SVG one,
   has no layout offsets. A formula inside a line of text is part of the
   line (done: `isFormula`, `wrapBlockMathFormulas`; tests in

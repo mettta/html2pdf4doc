@@ -167,6 +167,22 @@ cases = {
     room for it.
     Expected: the formula on page 2, reduced to the page.''',
     pusher(300) + '  ' + mathjax(560) + '\n'),
+  '10': ('Formulas taller than a page, one after another', '''
+    Three MathJax formulas of 560px in a row, each taller than a page. The
+    first one is reduced on page 1. Each next one starts a page and does not
+    fit it either.
+    Expected: one formula on each of the pages 1 to 3, each reduced to the
+    page; the paragraph after them on page 4.''',
+    ''.join('  ' + mathjax(560).replace('data-testid="formula"', f'data-testid="formula-{i}"') + '\n'
+            for i in (1, 2, 3))),
+  '11': ('Formula taller than a page after an image taller than a page', '''
+    An image of 700px and then a MathJax formula of 560px. The image is
+    reduced on page 1, and the formula starts page 2.
+    Expected: the image on page 1 and the formula on page 2, both reduced
+    to the page.''',
+    '  <svg data-testid="image" style="display: block" width="300" height="700" viewBox="0 0 300 700">'
+    '<rect width="300" height="700" fill="rgb(0 128 128 / 50%)"/></svg>\n'
+    '  ' + mathjax(560) + '\n'),
 }
 
 for name, (title, comment, body) in cases.items():

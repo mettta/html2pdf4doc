@@ -1622,14 +1622,18 @@ export default class Pages {
       : Math.max(0, currentParentBottomEdge - currentElementBottom);
 
     this._debug._parseNode && console.log('[_parseNode]', {currentBlockBottom, currentParentBottomEdge, currentElementBottom});
+    // * A page may start with an element that is taller than the page, such as
+    // * a formula after another tall block. It is not done yet: an atomic
+    // * element (see getAtomicType) is still reduced to fit its page. What
+    // * cannot be split and has no such type stays as it is.
     if (
       // * already registered:
       this.pages.at(-1).pageStart === currentElement
       &&
-      // * fits in the next page:
+      // * fits in the next page, or there is nothing to do with it:
       (
-        this._node.isNotBreakable(currentElement)
-        || currentBlockBottom <= this.pages.at(-1).pageBottom
+        currentBlockBottom <= this.pages.at(-1).pageBottom
+        || (this._node.isNotBreakable(currentElement) && !this._node.getAtomicType(currentElement))
       )
     ) {
       this._node.markProcessed(currentElement, 'node is already registered and fits in the page');
