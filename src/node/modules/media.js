@@ -362,12 +362,19 @@ export function isFormulaWrapper(element) {
  * it. The cells of a table or a grid do not get a set height of their own
  * (see hasSetHeight), but the rows of a grid around a cell do.
  *
+ * An image that is the block itself has no wrapper on the way. The elements
+ * above it hold the document or a part of it, and their height says nothing
+ * about the image.
+ *
  * @this {Node}
  * @param {Element} element - the block
  * @param {Element} media - its image (see resolveReplacedElement)
  * @returns {boolean}
  */
 export function holdsHeightAroundMedia(element, media) {
+  if (element === media) {
+    return false;
+  }
   for (let current = media.parentElement; current; current = current.parentElement) {
     if (this.hasSetHeight(current) || this.hasRowsOfSetHeights(current)) {
       return true;
@@ -404,6 +411,9 @@ export function hasSetHeightValue(element) {
  * image, only the image would be reduced, and the cell would keep its
  * height around it.
  *
+ * For an image that is the block itself, only its parent can be such a
+ * cell: the elements further up are not on a way from the block to it.
+ *
  * @this {Node}
  * @param {Element} element - the block
  * @param {Element} media - its image (see resolveReplacedElement)
@@ -414,7 +424,7 @@ export function holdsSetCellAroundMedia(element, media) {
     if (this.isStructureCell(current) && this.hasSetHeightValue(current)) {
       return true;
     }
-    if (current === element) {
+    if (current === element || element === media) {
       break;
     }
   }

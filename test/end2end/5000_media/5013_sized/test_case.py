@@ -325,3 +325,20 @@ class Test(BaseCase):
     def test_27(self):
         # * Case 24 with a minimum height.
         self.assert_row_gets_half_of_its_part('27')
+
+    def test_32(self):
+        # * An image with no wrapper of its own is not a sized block, however
+        # * high the containers around the document are set.
+        self.assert_image_is_reduced_on_page_1('32')
+
+    def test_33(self):
+        # * Case 32 with such a container as an item of a grid.
+        self.assert_image_is_reduced_on_page_1('33')
+
+    def assert_image_is_reduced_on_page_1(self, case):
+        self.open_case_with_logs(case)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_on_the_page(tid('chart'), 1)
+        height = self.execute_script(
+            'return document.querySelector(\'[data-testid="chart"]\').getBoundingClientRect().height')
+        assert 200 < height < 290, height

@@ -223,6 +223,9 @@ A block is media, or a box, when:
   a part keeps it: when it has to be smaller where it stands, the row and
   what must go with it are reduced as a whole, as a block, not by taking
   the height away from the cell.
+  An image that stands in the flow by itself has no wrapper on the way,
+  so the set height of a container around it, such as the main area of a
+  page layout, does not make it a sized block.
 
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
