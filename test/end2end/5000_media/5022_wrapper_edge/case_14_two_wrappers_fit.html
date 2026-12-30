@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"] {
+      background: rgba(255, 120, 0, 0.5);
+      border: 4px solid #c60;
+    }
+
+    [data-testid="wrapper"] {
+      background: rgba(0, 120, 255, 0.5);
+      border: 4px solid #07c;
+    }
+  </style>
+</head>
+
+<!--
+Two wrappers, one in the other, each with a top edge of 240px (a border of
+4px and a padding of 236px). The edges count together: 480px and a first
+line of 20px fill a page exactly. Expected: nothing is cut, and there is no
+note.
+-->
+
+<body>
+  <div filler style="height: 150px"></div>
+  <div data-testid="block" style="padding-top: 236px">
+    <div data-testid="wrapper" style="padding-top: 236px">
+      <p data-testid="inner">Text of the block.</p>
+      <p>Text of the block.</p>
+    </div>
+  </div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

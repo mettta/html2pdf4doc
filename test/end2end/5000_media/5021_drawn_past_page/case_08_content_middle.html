@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    .filler {
+      height: 400px;
+      background: #eee;
+    }
+
+    .after {
+      height: 100px;
+      background: #cfc;
+    }
+
+    /* * A solid color, so that the test finds on which printed pages the
+       * block is drawn. */
+    .drawn {
+      background: rgba(0, 0, 255, 0.5);
+    }
+  </style>
+</head>
+
+<!--
+The block of case 06 with a block after it, which starts page 2. Without
+the cut, the part of the content past the bottom margin is printed at the
+top of page 2, over the block there. Expected: it is cut; the color of
+the block is printed only on page 1; two pages are printed.
+-->
+
+<body>
+  <div class="filler"></div>
+  <div data-testid="target" style="height: 100px"><div class="drawn" style="height: 220px">content 120px past its height</div></div>
+  <div class="after" data-testid="after">The block after it, on page 2.</div>
+</body>
+
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"] {
+      background: rgba(255, 120, 0, 0.5);
+      border: 4px solid #c60;
+    }
+  </style>
+</head>
+
+<!--
+A block with a padding-top too tall to share a page with its first lines,
+after a block of 250px. Half of a page is left under it: the piece is reduced into that space, on
+page 1, as an image would be.
+-->
+
+<body>
+  <div filler style="height: 250px"></div>
+  <div data-testid="block" style="padding-top: 477px">
+    <p data-testid="inner">Text of the block.</p>
+    <p>Text of the block.</p>
+  </div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

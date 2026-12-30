@@ -219,8 +219,10 @@ const FORM_TAGS = new Set([
  *   CANVAS and so on, alone in its wrappers), a block that the user lists
  *   as media (data-media-selectors), or a figure with its caption.
  *   It cannot be split by its nature;
- * - 'box': a block with a set height and no content (see isEmptyBox).
- *   The layout would split it by its children, but it has none;
+ * - 'box': a block with a height and no content (see isEmptyBox). The
+ *   height may be set or come from the padding, the border, a ::before
+ *   element or a shadow tree. The layout would split it by its children,
+ *   but it has none;
  * - 'protected': the user does not allow to split it
  *   (data-no-break-selectors). The layout does not look inside it, so for
  *   the code it is not text, whatever it holds;
@@ -445,18 +447,274 @@ export function hasRowsOfSetHeights(element) {
 }
 
 /**
- * Whether a block is a box: its height is set (see hasSetHeight), and it
- * has no content in the flow, neither elements nor text. The layout would
- * split such a block by its children, but it has none, so it is placed
- * whole. Such blocks are made for the design of a page, as a place for a
- * chart that is drawn in layers out of the flow, or in tests.
+ * Whether a block is a box: it has no content in the flow, neither
+ * elements nor text, and it has a height. The layout would split such
+ * a block by its children, but it has none, so it is placed whole. Such
+ * blocks are made for the design of a page, as a place for a chart that is
+ * drawn in layers out of the flow, or in tests.
+ *
+ * Where the height comes from does not matter: it may be set (see
+ * hasSetHeight), or come from the padding, the border, a ::before element
+ * or a shadow tree (see hasDrawnHeight). Without a type, such a block
+ * would be moved to the next page as it is, and a block taller than a page
+ * would go past its bottom (see docs/OVERFLOW.md).
  *
  * @this {Node}
  * @param {Element} element
  * @returns {boolean}
  */
 export function isEmptyBox(element) {
-  return !this.hasFlowContent(element) && this.hasSetHeight(element);
+  return !this.hasFlowContent(element)
+    && (this.hasSetHeight(element) || this.hasDrawnHeight(element));
+}
+
+/**
+ * Whether an element takes a height in the layout by itself, from any
+ * source: a set height, the padding, the border, a ::before element or a
+ * shadow tree. Only reads.
+ * Most of the elements that hasSetHeight leaves out are left out here too,
+ * for the same reasons: an element with display: contents has no box of its
+ * own, tables, grids and the cells of a structure have their own rules, and
+ * the wrappers of the library are not elements of the document. An inline
+ * element is not left out: a height cannot be set on it, but it can draw
+ * one, as a custom element, inline by default, draws its shadow tree.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function hasDrawnHeight(element) {
+  if (this.isNeutral(element)) {
+    return false;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  return (style.display === 'inline' || holdsOwnHeight.call(this, element, style))
+    && this._DOM.getElementOffsetHeight(element) > 0;
+}
+
+/**
+ * Whether the padding and the border of a block above its content are
+ * taller than the room `top`, or the ones below its content are taller
+ * than the room `bottom`. Only reads the computed style.
+ * A page break is inserted between the children of a block, so these
+ * spaces stay in one piece: such a block cannot be split by its children
+ * (see docs/UNSUPPORTED.md). The elements that hasDrawnHeight leaves out
+ * are left out here too: the vertical padding of an inline element takes
+ * no room in the layout, and tables, grids and the cells of a structure
+ * have their own rules.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {{ top: number, bottom: number }} room
+ * @returns {boolean}
+ */
+export function hasEdgeTallerThan(element, { top, bottom }) {
+  if (this.isNeutral(element)) {
+    return false;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  if (!holdsOwnHeight.call(this, element, style)) {
+    return false;
+  }
+  const above = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0);
+  const below = (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+  return above > top || below > bottom;
+}
+
+/**
+ * The padding and border above (`side` 'top') or below ('bottom') the content
+ * of a block that must be cut off it into a piece of their own (see
+ * _cutEdge in pages.js), or null (see "An edge that is too tall" in
+ * docs/OVERFLOW.md).
+ *
+ * The edges of the block and of the wrappers in it that begin with its first
+ * content, or end with its last content, count together. They are too tall
+ * when they do not fit a page together with the smallest content that must
+ * stay with them: the lines of a text that are kept together, a short text as
+ * a whole, or an element that cannot be split. Such an element may be reduced
+ * to fit next to the edges, within the limits of an image (see
+ * canReduceBlockIntoSpace).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {Object} params
+ * @param {'top'|'bottom'} params.side
+ * @param {number} params.room - the room of a page for the edges and the
+ *   content
+ * @param {number} params.fullWidth - the width of a page
+ * @param {Element} params.root
+ * @returns {{ wrappers: Element[], unsplittable: boolean }|null} the block
+ *   and the wrappers in it down to the last one with such an edge, from the
+ *   outer to the inner one; and whether the block holds nothing but the one
+ *   smallest content, so that there is nothing to split it by
+ */
+export function findEdgeToCut(element, { side, room, fullWidth, root }) {
+  const cutMark = side === 'top' ? 'cleanTopCut' : 'cleanBottomCut';
+  // * A block is cut once: the edge is removed by the cut.
+  if (this.isNeutral(element) || this.hasMark(element, cutMark)) {
+    return null;
+  }
+  const style = this._DOM.getComputedStyle(element);
+  if (!holdsOwnHeight.call(this, element, style) || !getEdge(style, side)) {
+    return null;
+  }
+
+  // * Down the first or the last children to the content next to the edge.
+  // * Only styles are read.
+  const chain = [{ wrapper: element, style }];
+  let content = null;
+  let isOnlyContent = true;
+  // * The same for the wrappers around the innermost one: nothing stands
+  // * next to the inner wrappers.
+  let isOnlyWrapper = true;
+  for (;;) {
+    const { wrapper } = chain.at(-1);
+    const nodes = [...this._DOM.getChildNodes(wrapper)].filter(node => this._DOM.isElementNode(node)
+      ? !this.isSTYLE(node) && !this.shouldSkipFlowElement(node, { context: 'findEdgeToCut' })
+      : this.isSignificantTextNode(node));
+    const next = side === 'top' ? nodes[0] : nodes.at(-1);
+    if (!next) {
+      // * An empty block holds nothing to cut its edge from.
+      if (chain.length === 1) return null;
+      content = chain.pop().wrapper;
+      break;
+    }
+    isOnlyContent &&= nodes.length === 1;
+    if (!this._DOM.isElementNode(next)) break;
+    if (this.getAtomicType(next)) {
+      content = next;
+      break;
+    }
+    const nextStyle = this._DOM.getComputedStyle(next);
+    if (!holdsOwnHeight.call(this, next, nextStyle)) {
+      // * A table or a grid is content; an inline element is the text of
+      // * its wrapper.
+      content = nextStyle.display === 'inline' || nextStyle.display === 'contents' ? null : next;
+      break;
+    }
+    if (this.isFlexRow(next, nextStyle)) {
+      content = next;
+      break;
+    }
+    isOnlyWrapper &&= nodes.length === 1;
+    chain.push({ wrapper: next, style: nextStyle });
+  }
+
+  const edge = chain.reduce((sum, item) => sum + getEdge(item.style, side), 0);
+  const lastWithEdge = chain.findLastIndex(item => getEdge(item.style, side));
+  const wrappers = chain.slice(0, lastWithEdge + 1).map(item => item.wrapper);
+
+  // * The margins between the wrappers do not count: a page can be broken
+  // * there. Above the content, a break removes the margin before the content
+  // * too. Below it, the margin between the content and the edge of its
+  // * wrapper stays with them, so it is measured and counted with the edges.
+  let space = edge;
+  const inner = chain[lastWithEdge + 1]?.wrapper || content;
+  if (side === 'bottom' && inner) {
+    const last = chain[lastWithEdge];
+    space += Math.max(0, this.getBottom(last.wrapper, root)
+      - this.getBottom(inner, root) - getEdge(last.style, side));
+  }
+
+  if (content && this.getAtomicType(content)) {
+    const height = this._DOM.getElementOffsetHeight(content);
+    const fits = space + height <= room || this.canReduceBlockIntoSpace({
+      space: room - space,
+      height,
+      fullWindow: room,
+      width: this._DOM.getElementBCR(content).width,
+      fullWidth,
+      element: content,
+    });
+    return fits ? null : { wrappers, unsplittable: isOnlyContent };
+  }
+
+  // * The text of the innermost wrapper, or a table or a grid in it.
+  const { wrapper, style: wrapperStyle } = chain.at(-1);
+  // * Measuring the text changes the document and costs a layout. Most edges
+  // * are a few pixels: then even the most lines that a split keeps together,
+  // * counted from the styles, fit next to them. A `normal` line height is
+  // * less than twice the font size.
+  // TODO(perf-review): the estimate counts the line height of the wrapper,
+  // * as getLineHeight does. Twice the font size for `normal` is an
+  // * assumption about fonts, not a rule.
+  // * The part that getSmallestText returns is never taller than these lines,
+  // * for a text as for a table or a grid.
+  const lineHeight = parseFloat(wrapperStyle.lineHeight) || 2 * parseFloat(wrapperStyle.fontSize);
+  if (space + lineHeight * this._paragraph._minParagraphBreakableLines <= room) {
+    return null;
+  }
+  const { height: smallest, isShort } = getSmallestText.call(this, wrapper, wrapperStyle, content);
+  if (space + smallest <= room) {
+    return null;
+  }
+  // * A text too short to be split, all that the block holds, is reduced
+  // * together with its edge, as an atomic element is: only an edge of more
+  // * than half a page is cut off.
+  if (isShort && isOnlyWrapper && !content && space <= room / 2) {
+    return null;
+  }
+  return { wrappers, unsplittable: isOnlyContent && isShort };
+}
+
+/**
+ * The smallest part of the text of an element that a split does not break:
+ * the lines that stay together, or the whole of a short paragraph. A table
+ * or a grid in the element (content) is taken whole.
+ *
+ * @this {Node}
+ * @returns {{ height: number, isShort: boolean }} the height of that part,
+ *   and whether it is the whole of the text
+ */
+function getSmallestText(wrapper, style, content) {
+  const height = content
+    ? this._DOM.getElementOffsetHeight(content)
+    : this._DOM.getElementOffsetHeight(wrapper) - getEdge(style, 'top') - getEdge(style, 'bottom');
+  const lineHeight = this.getLineHeight(wrapper);
+  const lines = Math.round(height / lineHeight);
+  const isShort = lines < this._paragraph._minParagraphBreakableLines;
+  return { height: isShort ? height : this._paragraph._minParagraphLeftLines * lineHeight, isShort };
+}
+
+/**
+ * Where the first piece of an element ends: the lines at the start of its
+ * first text, with the edges and the margins above them.
+ *
+ * Returns null when the element starts with content that is not text, such
+ * as an image, a table or a grid: an image is reduced to fit, and a table is
+ * split by its own rules.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {Element} root
+ * @returns {number|null}
+ */
+export function getFirstPieceBottom(element, root) {
+  for (let current = element; ;) {
+    const style = this._DOM.getComputedStyle(current);
+    if (this.getAtomicType(current) || !holdsOwnHeight.call(this, current, style) || this.isFlexRow(current, style)) {
+      return null;
+    }
+    const first = [...this._DOM.getChildNodes(current)].find(node => this._DOM.isElementNode(node)
+      ? !this.isSTYLE(node) && !this.shouldSkipFlowElement(node, { context: 'getFirstPieceBottom' })
+      : this.isSignificantTextNode(node));
+    if (!first) {
+      return null;
+    }
+    const firstDisplay = this._DOM.isElementNode(first) && this._DOM.getComputedStyle(first).display;
+    if (!firstDisplay || firstDisplay === 'inline' || firstDisplay === 'contents') {
+      return this.getTop(current, root) + getEdge(style, 'top')
+        + getSmallestText.call(this, current, style, null).height;
+    }
+    current = first;
+  }
+}
+
+/** The padding and the border on one side, from a computed style. */
+function getEdge(style, side) {
+  return side === 'top'
+    ? (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0)
+    : (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0);
 }
 
 /**
@@ -805,6 +1063,19 @@ export function hasSetHeight(element) {
   if (!holdsHeight) {
     return false;
   }
+  return holdsOwnHeight.call(this, element, style);
+}
+
+/**
+ * Whether an element is a block that can hold a height of its own (see
+ * hasSetHeight for the elements that cannot).
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @param {CSSStyleDeclaration} style
+ * @returns {boolean}
+ */
+function holdsOwnHeight(element, style) {
   return style.display !== 'inline' && style.display !== 'contents'
     && !this.isTableNode(element, style) && !this.isTableLikeNode(element, style)
     && !this.isStructureCell(element, style)
@@ -1060,7 +1331,10 @@ export function isSizedBlock(element) {
 /**
  * Whether an element has content in the flow: elements or text.
  * Elements out of the flow, such as the absolutely positioned layers
- * of a chart, are not counted (see getFlowChildren).
+ * of a chart, are not counted, nor elements that are not drawn (see
+ * getFlowChildren). Text that is not drawn, such as the text of a shadow
+ * host that no slot takes, is not counted either (see isDirectTextDrawn):
+ * it takes no place on the page, as such an element does not.
  *
  * @this {Node}
  * @param {Element} element
@@ -1072,7 +1346,7 @@ export function hasFlowContent(element) {
   }
   return [...this._DOM.getChildNodes(element)].some(node => (
     !this._DOM.isElementNode(node) && /\S/.test(node.textContent || '')
-  ));
+  )) && this.isDirectTextDrawn(element);
 }
 
 /**
@@ -1095,6 +1369,45 @@ export function isNoScaleBlock(element, root) {
     if (this.isNoScale(node)) return true;
   }
   return [...element.querySelectorAll('*')].some(child => this.isNoScale(child));
+}
+
+// * A child of a shadow host is drawn only through a slot: in a wrapper of
+// * the library, which has no slot attribute, no named slot takes it, and the
+// * styles of the component for its slotted elements no longer apply. So such
+// * an element is not wrapped. A closed shadow root cannot be seen from the
+// * document: the sign of such a host is a child with the slot attribute in a
+// * web component, an element with a hyphen in its name. The attribute alone
+// * is no sign: markup copied out of a component keeps it, and nothing draws
+// * it through a slot. The elements of the library have hyphens in their names
+// * too and are no web components of the document: the content flow is the
+// * parent of everything that stands right in the document.
+function _isDrawnThroughSlot(element, parent) {
+  return Boolean(parent.shadowRoot)
+    || (parent.localName.includes('-') && !parent.localName.startsWith('html2pdf4doc-')
+      && this._DOM.getAttribute(element, 'slot') !== null);
+}
+
+// * The vertical margins of a block in the wrapper collapse out of it: the
+// * wrapper stands where the block is drawn, but the margins stay inside it.
+// * The layout then takes the wrapper for an element with no margins: at a
+// * reduction, it moves the space above to an outer wrapper while the margin
+// * stays inside, and the element is drawn lower by the same space again.
+// * So the wrapper takes the margins. An inline, floated or positioned
+// * element keeps them: they do not collapse out of the wrapper.
+function _moveMarginsToWrapper(element, wrapper) {
+  const style = this._DOM.getComputedStyle(element);
+  const collapses = !style.display.startsWith('inline')
+    && (!style.float || style.float === 'none')
+    && style.position !== 'absolute'
+    && style.position !== 'fixed';
+  if (!collapses) return;
+  const { marginTop, marginBottom } = style;
+  if (!parseFloat(marginTop) && !parseFloat(marginBottom)) return;
+  this._DOM.setStyles(wrapper, { marginTop, marginBottom });
+  this._DOM.setStyles(element, {
+    marginTop: ['0', 'important'],
+    marginBottom: ['0', 'important'],
+  });
 }
 
 /**
@@ -1121,6 +1434,7 @@ export function wrapStandaloneSvgs(root) {
   this._DOM.getAll('svg', root).forEach(svg => {
     const parent = this._DOM.getParentNode(svg);
     if (!parent || parent.closest('svg')) return;
+    if (_isDrawnThroughSlot.call(this, svg, parent)) return;
     // * An SVG that draws a formula is text, not a picture (see isFormula).
     if (this.isFormula(parent) || parent.closest(FORMULA_SELECTOR)) return;
     const display = this._DOM.getComputedStyle(svg).display;
@@ -1135,6 +1449,7 @@ export function wrapStandaloneSvgs(root) {
     if (!standsAlone) return;
     const wrapper = this.createNeutral();
     wrapper.style.display = 'block';
+    _moveMarginsToWrapper.call(this, svg, wrapper);
     this._DOM.wrap(svg, wrapper);
     wrappers.push(wrapper);
   });
@@ -1159,11 +1474,13 @@ export function wrapBlockMathFormulas(root) {
   this._DOM.getAll('math', root).forEach(math => {
     const parent = this._DOM.getParentNode(math);
     if (!parent || parent.closest('math, svg')) return;
+    if (_isDrawnThroughSlot.call(this, math, parent)) return;
     const display = this._DOM.getComputedStyle(math).display;
     if (display === 'none' || display.startsWith('inline')) return;
     const wrapper = this.createNeutral();
     wrapper.style.display = 'block';
     this.markNoBreak(wrapper);
+    _moveMarginsToWrapper.call(this, math, wrapper);
     this._DOM.wrap(math, wrapper);
     wrappers.push(wrapper);
   });

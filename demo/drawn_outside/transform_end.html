@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Block moved by a transform, at the end of the document</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-drawn {
+      background: rgba(0, 0, 255, 0.4);
+    }
+
+    .demo-drawn-box {
+      outline: 2px dashed #c60;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Content drawn outside its element</p>
+    <h1>Block moved by a transform, at the end of the document</h1>
+    <p class="demo-essence">A block 100px tall moved 80px down by a transform, ending the document at the bottom of the body of page 1.</p>
+    <h2>Expected</h2>
+    <p>The box of the block fits on page 1, and what it draws goes past the bottom of the body by more than the bottom margin of 50px. Without the cut, the printer would add a page for it. It is cut at the bottom of the body: what is drawn above that line stays, and one page is printed.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5021_drawn_past_page</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 400px"></div>
+    <div class="demo-drawn" style="height: 100px; transform: translateY(80px)">This block is moved 80px down by a transform.</div>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 400px"></div>
+    <div class="demo-drawn" style="height: 100px; transform: translateY(80px)">This block is moved 80px down by a transform.</div>
+    </div>
+  </div>
+</body>
+
+</html>

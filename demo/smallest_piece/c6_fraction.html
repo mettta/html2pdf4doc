@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>C6. Lines of exactly a page, with a fraction</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .sp > p, .sp-in > p, p.sp-line { margin: 0 0 8px 0; line-height: 20px; }
+    .sp { background: rgba(255, 120, 0, 0.25); }
+    .sp-in { background: rgba(0, 120, 255, 0.2); }
+    h2.sp-h { margin: 0; height: 40px; line-height: 40px; font-size: 20px; }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / The smallest piece does not fit the room</p>
+    <h1>C6. Lines of exactly a page, with a fraction</h1>
+    <p class="demo-essence">A paragraph of three lines with line-height 166.667px (500px in all), after a block of 150px.</p>
+    <h2>Expected</h2>
+    <p>Now: the paragraph is 500.016px tall, and the layout measures it exactly.</p>
+    <p>Expected: the same.</p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 150px"></div>
+    <p class="sp-line sp" style="line-height: 166.667px">Line 1<br>Line 2<br>Line 3</p>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <p class="sp-line sp" style="line-height: 166.667px">Line 1<br>Line 2<br>Line 3</p>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-page-break-after-selectors='.last'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="heading"] {
+      margin: 80px 0 0 0;
+      height: 40px;
+      line-height: 40px;
+      background: rgba(255, 120, 0, 0.5);
+    }
+
+    [data-testid="block"] {
+      height: 460px;
+      outline: 4px solid #c60;
+    }
+  </style>
+</head>
+
+<!--
+A break after a paragraph that is the last child of a wrapper, asked by
+data-page-break-after-selectors. A heading of 40px with a margin-top of 80px and a block of 460px fill a
+page of 500px only when the margin is removed. Expected: as in case 01, the margin
+after the wrapper is removed.
+-->
+
+<body>
+  <div>
+    <p class="last">The paragraph before the break.</p>
+  </div>
+  <h2 data-testid="heading">A chapter</h2>
+  <div data-testid="block"></div>
+</body>
+
+</html>

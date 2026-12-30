@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Shadow host taller than a page</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <script>
+    // * Web components defined before the document is parsed, as on a real
+    // * page. A custom element is inline by default.
+    function component(name, mode, inner) {
+      customElements.define(name, class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode }).innerHTML = inner;
+        }
+      });
+    }
+    component('tall-open', 'open',
+      '<div style="height: 900px; background: rgba(255, 120, 0, 0.25)">a shadow tree 900px tall</div>');
+    component('tall-closed', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">a closed shadow tree 800px tall</div>');
+    component('data-chart', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">drawn from the data, no slot</div>');
+  </script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Web components and inline elements</p>
+    <h1>Shadow host taller than a page</h1>
+    <p class="demo-essence">A custom element with an open shadow root, inline by default, whose shadow tree is 900px tall, after a block of 150px.</p>
+    <h2>Expected</h2>
+    <p>A shadow host is placed whole. It is inline, and a transform does not reduce an inline element, so it is reduced with zoom, in a wrapper that the layout measures. Nothing goes past the bottom of a page.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5019_inline_reduced</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 150px"></div>
+    <tall-open></tall-open>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <tall-open></tall-open>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

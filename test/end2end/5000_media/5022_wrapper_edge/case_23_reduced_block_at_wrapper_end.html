@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    [data-testid="wrapper"] {
+      background: rgba(0, 120, 255, 0.5);
+    }
+
+    [data-testid="inner"] {
+      height: 600px;
+      margin-bottom: 8px;
+      border: 4px solid #c60;
+      background: rgba(255, 120, 0, 0.5);
+    }
+  </style>
+</head>
+
+<!--
+An empty box of 600px with a margin below it is the only child of a wrapper,
+after a block of 40px. The wrapper has no padding or border, so the margin
+of the box falls through it. The box does not fit and is reduced into the
+460px left on page 1, and then its margin stays inside the wrapper.
+Expected: the margin is counted in the room of the box, and the wrapper
+ends at the bottom of page 1, not below it.
+-->
+
+<body>
+  <div filler style="height: 40px"></div>
+  <div data-testid="wrapper">
+    <div data-testid="inner"></div>
+  </div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='0px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    [data-testid="first"] {
+      line-height: 228px;
+      background: rgba(255, 120, 0, 0.5);
+    }
+
+    [data-testid="second"] {
+      line-height: 228px;
+      background: rgba(0, 120, 255, 0.5);
+    }
+  </style>
+</head>
+
+<!--
+A bottom margin of 0 with a header and a footer of 20px each: the body of
+a page is 456px: the header of one line takes 46px, and the footer 48px.
+Two blocks of one line, 228px each, fill it exactly. Expected: one page,
+and one printed page.
+-->
+
+<body>
+  <template html2pdf4doc-header>
+    <div style="height: 20px; line-height: 20px">Header</div>
+  </template>
+  <template html2pdf4doc-footer>
+    <div style="height: 20px; line-height: 20px">Footer</div>
+  </template>
+  <div data-testid="first">The first block, one line.</div>
+  <div data-testid="second">The second block, one line.</div>
+</body>
+
+</html>

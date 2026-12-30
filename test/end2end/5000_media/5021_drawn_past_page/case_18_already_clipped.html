@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='0px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    [data-testid="target"] {
+      background: rgba(0, 0, 255, 0.5);
+    }
+  </style>
+</head>
+
+<!--
+A tall block inside a box that cuts its content itself (overflow: hidden).
+Nothing is drawn past the page. Expected: no issue, and nothing is changed.
+-->
+
+<body>
+  <div style="height: 50px; overflow: hidden">
+    <div style="height: 30px">
+      <div data-testid="target" style="height: 900px"></div>
+    </div>
+  </div>
+</body>
+
+</html>

@@ -88,3 +88,8 @@ top of a page starts with the content, not with empty space. To keep space
 at the top of a new page, for example above a chapter heading, use padding
 instead of margin, such as a top padding on the element that the break
 selectors match.
+
+A break asked by the user is an empty element that the library inserts, or
+that the document holds. The library looks through it: the margin of the
+content after it is removed as at any cut, and it takes no room of the page
+(`getElementAfterPageBreak` in `src/node/modules/selectors.js`).

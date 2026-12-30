@@ -287,6 +287,24 @@ case('inline_svg', 'SVG on its own and SVG in a line of text',
      + after(),
      tests=['test/end2end/5000_media/5009_inline_svg'])
 
+case('image_with_margin', 'Image with a margin of its own',
+     'An image of 400px with a top margin of 100px, with 300px left after the margin.',
+     'Keeps its margin, is reduced to 300px and stays on page 1.',
+     ['The image is drawn 100px below the gray block, its own margin, and '
+      'ends at the bottom of page 1. The paragraphs after it start page 2.'],
+     pusher(100) + '    ' + img(300, 400, " style='display: block; margin-top: 100px'") + '\n' + after(),
+     tests=['test/end2end/5000_media/5017_reduced_block_margins'])
+
+case('svg_with_margin', 'Inline SVG with a margin of its own',
+     'An SVG of 400px with a top margin of 100px, with 300px left after the margin.',
+     'Placed as the image is: keeps its margin, is reduced and stays on page 1.',
+     ['The SVG is drawn 100px below the gray block, its own margin, and ends '
+      'at the bottom of page 1. The paragraphs after it start page 2.'],
+     pusher(100) + '    <svg class="demo-chart" style="display: block; margin-top: 100px" '
+     'width="300" height="400" viewBox="0 0 3 4"><rect width="3" height="4" '
+     'fill="currentColor"/></svg>\n' + after(),
+     tests=['test/end2end/5000_media/5017_reduced_block_margins'])
+
 case('figure_with_caption', 'Figure with its caption',
      'A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.',
      'Placed as one block; only the image is reduced, the caption keeps its size.',
@@ -499,6 +517,186 @@ case('listed_as_media', 'Block listed as media in the config',
      + after(),
      config="\n    data-media-selectors='.drawing'",
      tests=['test/end2end/5000_media/5014_media_config'])
+
+# * ------------------------------------------------------------------
+# * Blocks and lines taller than a page whose height does not come from a
+# * set height or from children that the layout can split. An empty block is
+# * a box whatever gives it its height (isEmptyBox), and an element of no
+# * type with nothing to split by is reduced as a whole when it is taller
+# * than a page (the end of _parseNode in pages.js). See docs/OVERFLOW.md.
+TALL_STYLE = ('  <style>\n    .demo-tall {\n      background: var(--demo-box);\n'
+              '      border: 4px solid var(--demo-line);\n    }\n\n'
+              '    .demo-tall-before::before {\n      content: "";\n      display: block;\n'
+              '      height: 800px;\n    }\n\n'
+              '    .demo-tall-line {\n      background: rgba(255, 120, 0, 0.25);\n    }\n  </style>\n')
+
+case('set_height', 'Empty block with a set height of 800px',
+     'An empty block 800px tall by its height, after a block of 150px.',
+     'Placed like an image: reduced into the 350px left, stays on page 1.',
+     ['The block is an empty box: it has a set height and no content. It is '
+      'placed whole, like an image: 350px are left on page 1, more than half '
+      'of the page, so it is reduced into that space and stays. This is the '
+      'block to compare the next cases with.'],
+     pusher(150) + '    <div class="demo-tall" style="height: 800px"></div>\n' + after(),
+     style=TALL_STYLE,
+     tests=['test/end2end/5000_media/5010_media_recognition'])
+
+case('padding', 'Empty block 800px tall by its padding',
+     'An empty block with a padding of 400px at the top and at the bottom, after a block of 150px.',
+     'Placed like an image: reduced into the 350px left, stays on page 1.',
+     ['The block has no content, so there is nothing to cut. Where its height '
+      'comes from does not matter: it is a box, as the block with a set height '
+      'is, and it is placed like an image. 350px are left on page 1, more than '
+      'half of the page, so it is reduced into that space and stays.'],
+     pusher(150) + '    <div class="demo-tall" style="padding: 400px 0"></div>\n' + after(),
+     style=TALL_STYLE)
+
+case('before_element', 'Block 800px tall by its ::before element',
+     'A block whose only content is a ::before element 800px tall, after a block of 150px.',
+     'Placed like an image: reduced into the 350px left, stays on page 1.',
+     ['A ::before element is not a child that the library sees, so the block '
+      'has no content to cut. It is a box, placed as the block with the '
+      'padding is.'],
+     pusher(150) + '    <div class="demo-tall demo-tall-before"></div>\n' + after(),
+     style=TALL_STYLE)
+
+case('tall_line', 'Line of text taller than a page',
+     'A paragraph of one line with a line-height of 800px, after a block of 150px.',
+     'Moves to page 2 and is reduced to the height of the page.',
+     ['A line cannot be cut, and it is taller than a page. It is text, so it '
+      'is not reduced into the space left on page 1: it moves to page 2 and '
+      'is reduced to fit the page there. The status panel has a note about '
+      'it. The orange background shows the box of the paragraph.'],
+     pusher(150) + '    <p class="demo-tall-line" style="line-height: 800px">One tall line.</p>\n' + after(),
+     style=TALL_STYLE)
+
+case('tall_lines', 'Paragraph of lines taller than a page',
+     'A paragraph of two lines, each with a line-height of 700px, after a block of 150px.',
+     'Not cut between its lines: moves to page 2 whole and is reduced to fit the page.',
+     ['Each line is taller than a page. A paragraph of fewer than four lines '
+      'is not cut, so that a cut never leaves one line alone. So the paragraph '
+      'has nothing to split by: it moves to page 2 whole and is reduced to fit '
+      'the page there. The status panel has a note about it. The orange '
+      'background shows the box of the paragraph.'],
+     pusher(150)
+     + '    <p class="demo-tall-line" style="line-height: 700px; width: 200px">'
+       'First line of text. Second line of text.</p>\n'
+     + after(),
+     style=TALL_STYLE)
+
+# * ------------------------------------------------------------------
+section('oversized_edges', 'Extreme paddings and borders', '''A block whose own
+padding or border does not fit a page is an extreme case: the layout cuts the
+edge off the content, so that the document is still laid out and the content
+keeps its size.''')
+
+# * A padding or border too tall for a page is cut off into a piece of its own
+# * (see "An edge that is too tall" in docs/OVERFLOW.md). The border shows
+# * where the block is cut.
+WRAPPER_EDGE_TEXT = ('      <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>\n'
+                     '      <p>Text of the block, a few words to make a line or two of ordinary text in it.</p>\n')
+WRAPPER_EDGE_ABOUT = ('The {what} does not fit a page, so it is cut off into a separate piece, which is '
+                      'reduced {rest} The status panel has a note with the number of the page.')
+ABOVE_TEXT = ('into the space left on page 1, as an image would be. The text of the block starts '
+              'page 2 at its own size.')
+BELOW_TEXT = 'to fit page 2. The text of the block stays on page 1 at its own size.'
+for slug, title, essence, what, rest, wrapper_style in [
+    ('wrapper_padding_top', 'Wrapper with a padding taller than a page above its content',
+     'A block with a padding-top of 700px and two paragraphs in it, after a block of 150px.',
+     'padding above the first paragraph', ABOVE_TEXT, 'border: 4px solid #c60; padding-top: 700px'),
+    ('wrapper_padding_bottom', 'Wrapper with a padding taller than a page below its content',
+     'A block with two paragraphs in it and a padding-bottom of 700px, after a block of 150px.',
+     'padding below the last paragraph', BELOW_TEXT, 'border: 4px solid #c60; padding-bottom: 700px'),
+    ('wrapper_border_top', 'Wrapper with a border taller than a page',
+     'A block with a border-top of 600px and two paragraphs in it, after a block of 150px.',
+     'border above the first paragraph', ABOVE_TEXT,
+     'border: 4px solid #c60; border-top: 600px solid rgba(0, 160, 0, 0.3)'),
+]:
+    case(slug, title, essence,
+         'The edge is cut off into a separate piece and reduced; the text keeps its size.',
+         [WRAPPER_EDGE_ABOUT.format(what=what, rest=rest)],
+         pusher(150)
+         + f'    <div class="demo-tall-line" style="{wrapper_style}">\n'
+         + WRAPPER_EDGE_TEXT
+         + '    </div>\n'
+         + after(),
+         style=TALL_STYLE,
+         tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+for slug, title, essence, body_html in [
+    ('image_only_wrapper', 'Image in a block with a padding taller than a page',
+     'A block whose only content is an image of 420px, with a padding-top of 700px, after a block of 150px.',
+     '    <div class="demo-tall-line" style="border: 4px solid #c60; padding-top: 700px">\n'
+     '      ' + img(420, 420, " style='display: block'") + '\n    </div>\n'),
+    ('figure_in_oversized_edge', 'Figure with a padding taller than a page',
+     'A figure with an image of 380px and its caption, with a padding-top of 700px, after a block of 150px.',
+     '    <figure class="demo-tall-line" style="margin: 0; border: 4px solid #c60; padding-top: 700px">\n'
+     '      ' + img(380, 380, " style='display: block'") + '\n'
+     '      <figcaption>The caption of the image.</figcaption>\n    </figure>\n'),
+]:
+    case(slug, title, essence,
+         'The padding is cut off into a separate piece; the image keeps its size.',
+         ['The padding does not fit a page together with the image, so it is cut '
+          'off into a piece of its own. The image starts the next page at its own '
+          'size. The status panel has a note with the number of the page.'],
+         pusher(150) + body_html + after(),
+         style=TALL_STYLE,
+         tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+# * ------------------------------------------------------------------
+# * Content drawn outside the box of its element. The layout places the box;
+# * what is drawn past the bottom of the body by more than the bottom margin
+# * is cut at the bottom of the body after the layout (_cutAtBottomOfBodies
+# * in validator.js, see docs/OVERFLOW.md).
+DRAWN_STYLE = ('  <style>\n    .demo-drawn {\n      background: rgba(0, 0, 255, 0.4);\n    }\n\n'
+               '    .demo-drawn-box {\n      outline: 2px dashed #c60;\n    }\n  </style>\n')
+DRAWN_KINDS = [
+    ('content', 'Content past a set height',
+     'A block 100px tall, its outline dashed, whose content is 200px tall',
+     '<div class="demo-drawn-box" style="height: 100px"><div class="demo-drawn" style="height: 200px">'
+     'The content of the block is 200px tall, 100px past its height.</div></div>'),
+    ('relative', 'Block moved by position: relative',
+     'A block 100px tall moved 80px down by position: relative',
+     '<div class="demo-drawn" style="height: 100px; position: relative; top: 80px">'
+     'This block is moved 80px down by position: relative.</div>'),
+    ('transform', 'Block moved by a transform',
+     'A block 100px tall moved 80px down by a transform',
+     '<div class="demo-drawn" style="height: 100px; transform: translateY(80px)">'
+     'This block is moved 80px down by a transform.</div>'),
+]
+
+section('drawn_outside', 'Content drawn outside its element', """Some content is
+drawn outside the box of its element: content that goes past a set height,
+or an element moved by position: relative or by a transform. The layout
+places the box and does not see it. The bottom margin of the sheet takes in
+what goes past the bottom of the body by less than the margin; what goes
+further would make the printer add a page, or print its tail at the top of
+the next sheet. The library cuts it at the bottom of the body after the
+layout, and keeps what is drawn above that line as it is. See "Content drawn
+outside the box of its element" in docs/OVERFLOW.md.""")
+
+for slug, title, essence, block in DRAWN_KINDS:
+    case(f'{slug}_end', f'{title}, at the end of the document',
+         f'{essence}, ending the document at the bottom of the body of page 1.',
+         'Cut at the bottom of the body; one page is printed.',
+         ['The box of the block fits on page 1, and what it draws goes past the '
+          'bottom of the body by more than the bottom margin of 50px. Without '
+          'the cut, the printer would add a page for it. It is cut at the bottom '
+          'of the body: what is drawn above that line stays, and one page is '
+          'printed.'],
+         pusher(400) + f'    {block}\n',
+         style=DRAWN_STYLE,
+         tests=['test/end2end/5000_media/5021_drawn_past_page'])
+    case(f'{slug}_middle', f'{title}, in the middle of the document',
+         f'{essence}, at the bottom of page 1, with paragraphs after it on page 2.',
+         'Cut at the bottom of the body; nothing of it is printed on page 2.',
+         ['The paragraphs after the block start page 2. Without the cut, the '
+          'part of what the block draws past the bottom margin would be printed '
+          'at the top of page 2, over them. It is cut at the bottom of the body, '
+          'and page 2 starts clean.'],
+         pusher(400) + f'    {block}\n' + after(),
+         style=DRAWN_STYLE,
+         tests=['test/end2end/5000_media/5021_drawn_past_page'])
 
 # * ------------------------------------------------------------------
 section('tables', 'Tables and grids', '''A table or a grid row is cut
@@ -1529,6 +1727,480 @@ case('many_pages', 'Many short pages',
      many_pages(8000),
      config="\n    data-page-break-before-selectors='h2'",
      tests=['test/end2end/0007_long_document'],
+     original=False)
+
+
+# * ------------------------------------------------------------------
+section('components', 'Web components and inline elements', """A shadow host
+draws its shadow tree, which the library does not split: it is placed whole
+and reduced to fit when it is taller than the room. A custom element is
+inline by default, and a transform does not reduce an inline element, so
+such an element is reduced with zoom. Children that no slot takes are not
+drawn, and the library does not split by them.""")
+
+COMPONENTS = '''  <script>
+    // * Web components defined before the document is parsed, as on a real
+    // * page. A custom element is inline by default.
+    function component(name, mode, inner) {
+      customElements.define(name, class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode }).innerHTML = inner;
+        }
+      });
+    }
+    component('tall-open', 'open',
+      '<div style="height: 900px; background: rgba(255, 120, 0, 0.25)">a shadow tree 900px tall</div>');
+    component('tall-closed', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">a closed shadow tree 800px tall</div>');
+    component('data-chart', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">drawn from the data, no slot</div>');
+  </script>
+'''
+
+case('open_host_tall', 'Shadow host taller than a page',
+     'A custom element with an open shadow root, inline by default, whose shadow tree is 900px tall, after a block of 150px.',
+     'Moves to page 2 and is reduced with zoom to the height of the page.',
+     ['A shadow host is placed whole. It is inline, and a transform does not '
+      'reduce an inline element, so it is reduced with zoom, in a wrapper '
+      'that the layout measures. Nothing goes past the bottom of a page.'],
+     pusher(150) + '    <tall-open></tall-open>\n' + after(),
+     style=COMPONENTS,
+     tests=['test/end2end/5000_media/5019_inline_reduced'])
+
+case('closed_host_no_break', 'Closed shadow host listed as not to split',
+     'A custom element with a closed shadow root, 800px tall, listed in data-no-break-selectors, after a block of 150px.',
+     'Reduced with zoom into the 350px left, stays on page 1.',
+     ['The library cannot see a closed shadow root. The selector makes the '
+      'element one that the user does not allow to split, placed like an '
+      'image: more than half of the page is left, so it is reduced into it.'],
+     pusher(150) + '    <tall-closed class="keep-whole"></tall-closed>\n' + after(),
+     style=COMPONENTS,
+     config="\n    data-no-break-selectors='.keep-whole'",
+     tests=['test/end2end/5000_media/5019_inline_reduced'])
+
+case('inline_span_no_break', 'Inline element listed as not to split',
+     'A span that holds a block 800px tall, listed in data-no-break-selectors, after a block of 150px.',
+     'Reduced with zoom into the 350px left, stays on page 1.',
+     ['A span is inline, so a transform would not reduce it. It is reduced '
+      'with zoom, as a shadow host is.'],
+     pusher(150) + '    <span class="keep-whole"><div style="height: 800px; background: rgba(255, 120, 0, 0.25)">'
+     'a block in a span</div></span>\n' + after(),
+     config="\n    data-no-break-selectors='.keep-whole'",
+     tests=['test/end2end/5000_media/5019_inline_reduced'])
+
+case('children_not_drawn', 'Component whose children no slot takes',
+     'A web component with a closed shadow root that draws a block 800px tall, with three paragraphs of data as its children, after a block of 150px.',
+     'A box: reduced into the 350px left, stays on page 1.',
+     ['The paragraphs are not drawn: no slot takes them, and they have no '
+      'box. The layout does not split the component by them. It has no '
+      'content that is drawn, so it is a box, placed like an image.'],
+     pusher(150) + '    <data-chart>' + '<p>A line of the data of the component, which no slot takes.</p>' * 3
+     + '</data-chart>\n' + after(),
+     style=COMPONENTS,
+     tests=['test/end2end/5000_media/5020_not_drawn_children'])
+
+case('slot_long_article', 'Shadow host with a long article in its slot',
+     'A web component whose own children are a long article, drawn in the slot of its shadow tree inside a frame.',
+     'Placed whole: moves to page 2 and is reduced to the height of one page.',
+     ['A shadow host is placed whole, also when its slot holds a long text. '
+      'Only the author of a component knows how its children and its shadow '
+      'tree go together, so splitting it by the children would be a guess '
+      '(see docs/MEDIA_POLICY.md). The article does not go on to the next '
+      'pages: the whole component is reduced to fit page 2.'],
+     '    <p>A web component with a long article in its slot.</p>\n'
+     '    <div class="demo-slot-host">' + text(12) + '</div>\n'
+     # * The shadow tree is made while the page is read, before the
+     # * library starts (its script is deferred).
+     '    <script>\n'
+     "      for (const host of document.querySelectorAll('.demo-slot-host')) {\n"
+     "        host.shadowRoot || (host.attachShadow({ mode: 'open' }).innerHTML =\n"
+     "          '<div style=\"border: 4px solid #789; padding: 8px\"><slot></slot></div>');\n"
+     '      }\n'
+     '    </script>\n' + after(),
+     tests=['test/end2end/1300_horizontal_overflow/1395_shadow_host'])
+
+# * ------------------------------------------------------------------
+section('smallest_piece', 'The smallest piece does not fit the room', """The
+smallest piece of an element that can start a page is its top edge (border
+and padding, also of the wrappers it is the first child of) with the
+smallest piece of its content: two lines of a long paragraph, a short
+paragraph whole, a line. The last piece is the same at the bottom. A page
+here has a room of 500px, a paragraph is a line of 20px with a margin of
+8px, a heading is 40px. Each case is one value at a threshold: the pages
+say what the library does now and what is expected. The cases are listed
+in docs/OVERFLOW.md (C1 to C7).""")
+
+SP_STYLE = '''  <style>
+    .sp > p, .sp-in > p, p.sp-line { margin: 0 0 8px 0; line-height: 20px; }
+    .sp { background: rgba(255, 120, 0, 0.25); }
+    .sp-in { background: rgba(0, 120, 255, 0.2); }
+    h2.sp-h { margin: 0; height: 40px; line-height: 40px; font-size: 20px; }
+  </style>
+'''
+
+
+def sp_paras(n):
+    return ''.join(f'      <p>Paragraph {i}.</p>\n' for i in range(1, n + 1))
+
+
+def sp_block(style, n=40):
+    return f'    <div class="sp" style="{style}">\n{sp_paras(n)}    </div>\n'
+
+
+def sp_headings(n):
+    return ''.join(f'    <h2 class="sp-h">Heading {i}</h2>\n' for i in range(1, n + 1))
+
+
+def sp_case(slug, title, essence, short, now, expected, body, tests=()):
+    case(slug, title, essence, short, [f'Now: {now}', f'Expected: {expected}'], body,
+         style=SP_STYLE, tests=tests)
+
+
+sp_case('c1_top_fits', 'C1. Padding and the first line fit a page',
+        'A block with padding-top 480px and 40 paragraphs, after a block of 40px.',
+        'The block starts page 2 with its padding and the first paragraph.',
+        'the padding and the first line take 500px: the block moves to page 2 and is split by its paragraphs as usual.',
+        'the same.',
+        pusher(40) + sp_block('padding-top: 480px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c2_heading_padding_page', 'C2. A heading and a padding on a page without content',
+        'A heading of 40px, then a block with padding-top 441px and 40 paragraphs, after a block of 40px.',
+        'The heading stays on page 1, the block starts page 2.',
+        'the padding and the first line take 501px under the heading, so the heading does not move with the block.',
+        'the same.',
+        pusher(40) + sp_headings(1) + sp_block('padding-top: 441px'))
+
+sp_case('c2_heading_overflow', 'C2. A heading, a padding and the first line go past the page',
+        'A heading of 40px, then a block with padding-top 499px and 40 paragraphs, after a block of 40px.',
+        'The padding is a separate piece under the heading on page 1, the text starts page 2.',
+        'the padding and the first line do not fit a page, so the padding is cut off into a separate piece. More than half of page 1 is left under the heading, so the piece is reduced into it. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_headings(1) + sp_block('padding-top: 499px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c2_chain_overflow', 'C2. A chain of headings before a block',
+        'Ten headings of 40px, then a block with padding-top 450px and 40 paragraphs, after a block of 40px.',
+        'The headings stay on page 1, the block starts page 2.',
+        'the headings and the first line of the block do not fit a page, not even with the last heading alone, so they do not move with the block.',
+        'the same.',
+        pusher(40) + sp_headings(10) + sp_block('padding-top: 450px'))
+
+sp_case('c3_padding_page', 'C3. The padding fits a page, the first line does not',
+        'A block with padding-top 481px and 40 paragraphs, after a block of 40px.',
+        'The padding is a separate piece on page 1, the text starts page 2.',
+        'the padding and the first line take 501px, so the padding is cut off into a separate piece and reduced into the space left on page 1. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_block('padding-top: 481px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c3_padding_and_margin', 'C3. A padding and a margin of the first child',
+        'A block with padding-top 300px whose first paragraph has margin-top 190px, after a block of 40px.',
+        'Page 2 holds the padding only, the user is not told.',
+        'a page break removes the margin, so the padding is not too tall and is not cut. The first line does not fit under the padding and the margin and starts page 3.',
+        'open: a note to the user.',
+        pusher(40) + '    <div class="sp" style="padding-top: 300px">\n      <p style="margin-top: 190px">Paragraph 1.</p>\n'
+        + ''.join(f'      <p>Paragraph {i}.</p>\n' for i in range(2, 41)) + '    </div>\n')
+
+sp_case('c4_exactly_a_page', 'C4. A padding of exactly a page',
+        'A block with padding-top 500px and 40 paragraphs, after a block of 40px.',
+        'The padding is a separate piece on page 1, the text starts page 2.',
+        'the padding is cut off into a separate piece and reduced into the space left on page 1. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_block('padding-top: 500px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c4_stacked_edges', 'C4. The paddings of two wrappers add up to a page',
+        'A block with padding-top 250px around a block with padding-top 250px and 40 paragraphs, after a block of 40px.',
+        'The two paddings are one separate piece on page 1.',
+        'the paddings are counted together, cut off into one separate piece and reduced into the space left on page 1. The status panel has a note.',
+        'the same.',
+        pusher(40) + '    <div class="sp" style="padding-top: 250px">\n    <div class="sp-in" style="padding-top: 250px">\n'
+        + sp_paras(40) + '    </div>\n    </div>\n',
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c4_padding_taller', 'C4. A padding taller than a page',
+        'A block with padding-top 501px and 40 paragraphs, after a block of 40px.',
+        'The padding is a separate piece reduced into page 1, the text keeps its size.',
+        'the padding is cut off into a separate piece and reduced into the space left on page 1. The paragraphs are split as usual.',
+        'the same.',
+        pusher(40) + sp_block('padding-top: 501px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c4_padding_taller_chain', 'C4. A padding taller than a page after a chain of headings',
+        'Ten headings of 40px, then a block with padding-top 501px and 40 paragraphs, after a block of 40px.',
+        'The headings stay on page 1, the padding is a separate piece on page 2.',
+        'the padding is cut off into a separate piece. The headings would take most of its page, so they stay: geometry first.',
+        'the same.',
+        pusher(40) + sp_headings(10) + sp_block('padding-top: 501px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c5_bottom_fits', 'C5. The last line and a bottom padding fit a page',
+        'A block with 40 paragraphs and padding-bottom 472px, after a block of 40px.',
+        'The last paragraph and the padding end the block on a page.',
+        'the last line, its margin and the padding take 500px.',
+        'the same.',
+        pusher(40) + sp_block('padding-bottom: 472px'))
+
+sp_case('c5_bottom_overflow', 'C5. The last line and a bottom padding go past the page',
+        'A block with 40 paragraphs and padding-bottom 473px, after a block of 40px.',
+        'The padding is a separate piece on page 4.',
+        'the last line, its margin and the padding take 501px, so the padding is cut off into a separate piece. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_block('padding-bottom: 473px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c5_bottom_padding_page', 'C5. A bottom padding on a page of its own',
+        'A block with 40 paragraphs and padding-bottom 492px, after a block of 40px.',
+        'The padding is a separate piece on page 4.',
+        'the padding is cut off into a separate piece. The status panel has a note.',
+        'the same.',
+        pusher(40) + sp_block('padding-bottom: 492px'),
+        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+
+sp_case('c6_fraction', 'C6. Lines of exactly a page, with a fraction',
+        'A paragraph of three lines with line-height 166.667px (500px in all), after a block of 150px.',
+        'The paragraph moves to page 2 and is reduced by a fraction of a pixel. The status panel has a note.',
+        'the paragraph is 500.016px tall, and the layout measures it exactly.',
+        'the same.',
+        pusher(150) + '    <p class="sp-line sp" style="line-height: 166.667px">Line 1<br>Line 2<br>Line 3</p>\n' + after())
+
+sp_case('c7_reduced_last_child', 'C7. A reduced block at the end of a wrapper',
+        'A block with no padding around a block with padding-top 501px, set with !important, and 40 paragraphs, after a block of 40px.',
+        'The inner block is reduced to 492px, and the wrapper takes 500px.',
+        'the margin of the last paragraph stays under the reduced block inside the wrapper, so it is counted in the room.',
+        'the same.',
+        pusher(40) + '    <div class="sp">\n    <div class="sp-in" style="padding-top: 501px !important">\n' + sp_paras(40)
+        + '    </div>\n    </div>\n')
+
+sp_case('image_first', 'An image as the first child: the edge is not to blame',
+        'A block with padding-top 100px whose first child is an image 100px wide and 800px tall, then 10 paragraphs, after a block of 40px.',
+        'The image is reduced to fit under the padding.',
+        'the image is reduced: the content makes the first piece big, not the edge.',
+        'the same.',
+        pusher(40) + '    <div class="sp" style="padding-top: 100px">\n'
+        f'      <img src="{STAR}" style="display: block; height: 800px; width: 100px" alt="star">\n'
+        + sp_paras(10) + '    </div>\n')
+
+# * ------------------------------------------------------------------
+section('resources', 'Resources that are missing or fail', """Before the
+layout, the library waits for the resources that change the size of the
+content: images, backgrounds, fonts, OBJECT and EMBED. A resource that
+cannot be loaded is reported in the group "Resources" of the status panel,
+with its page, and the page is laid out without it. A lazy image is loaded
+at once: a printed document needs all its images. A resource that comes
+late is shown by the tests with a local server that holds it
+(test/end2end/helpers/held_resources.py), not here: these pages are opened
+from the disk. See docs/developer/RESOURCES.md.""")
+
+OBJECTS = '../../test/end2end/0004_resources_preprocess'
+
+case('image_missing', 'Image whose file is missing',
+     'An IMG whose file does not exist.',
+     'Laid out without it; the panel shows a resource error with the page.',
+     ['The browser tells at once that the file is missing. The image is '
+      'reported as an error in the group "Resources", and the page is laid '
+      'out with the box the image has.'],
+     '    <p>An image whose file is missing:</p>\n'
+     '    <img src="missing-image.jpg" alt="Missing image">\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('image_broken', 'Image with broken data',
+     'An IMG whose data URI is broken: it loads with no picture.',
+     'Reported as an error, as a missing file is.',
+     ['The browser fires "load" for it, but the image has no size '
+      '(naturalWidth is 0). The library takes this as an error.'],
+     '    <p>An image with broken data:</p>\n'
+     '    <img src="data:image/png;base64,broken" alt="Broken image">\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('background_missing', 'Background image whose file is missing',
+     'A block 120px tall whose background image does not exist.',
+     'Reported as an error; the block keeps its size.',
+     ['A background does not change the size of its block, but it is a '
+      'part of what is printed, so a missing one is reported.'],
+     '    <div style="height: 120px; border: 1px solid #999; background-image: url(missing-background.png)"></div>\n'
+     + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('svg_image_missing', 'SVG image whose file is missing',
+     'An SVG with an image element whose file does not exist.',
+     'Reported as an error.',
+     ['An image inside an SVG is waited for and reported as an IMG is.'],
+     '    <svg width="200" height="120" viewBox="0 0 200 120" role="img" aria-label="Missing SVG image">\n'
+     '      <rect width="200" height="120" fill="none" stroke="#999"/>\n'
+     '      <image href="missing-svg-image.jpg" width="200" height="120"></image>\n'
+     '    </svg>\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('object_loaded', 'OBJECT and EMBED with a picture and no size',
+     'An OBJECT and an EMBED that show an SVG picture of 200 by 100px and have no set size.',
+     'Measured with the size of the picture, not the default 300 by 150px; not reported.',
+     ['When the layout moves an OBJECT or an EMBED, it loads its content '
+      'again and has the default size for a moment. The library waits for '
+      'that second loading and measures them after it.'],
+     f'    <object type="image/svg+xml" data="{OBJECTS}/object_picture.svg">Object fallback.</object>\n'
+     f'    <embed type="image/svg+xml" src="{OBJECTS}/object_picture.svg">\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('object_missing', 'OBJECT whose picture is missing, with a fallback',
+     'An OBJECT whose SVG does not exist; it shows its fallback text.',
+     'Reported as an error.',
+     ['An OBJECT that shows its fallback content has failed to load its '
+      'picture, so it is reported.'],
+     '    <object type="image/svg+xml" data="missing-object.svg" width="200" height="120">Object fallback.</object>\n'
+     + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('object_failed_empty', 'OBJECT whose picture is missing, without a fallback',
+     'An OBJECT of 200 by 100px whose SVG does not exist and that has no fallback content.',
+     'Found by its empty box and reported as an error at once, without waiting for the limit.',
+     ['After the layout moves it, such an OBJECT fires no event, and its set '
+      'width and height no longer apply. The library finds it by its empty '
+      'box and does not wait for the limit of time.'],
+     '    <object type="image/svg+xml" data="missing-object-empty.svg" width="200" height="100"></object>\n'
+     + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('object_image', 'OBJECT with an image, loaded and missing',
+     'Two OBJECTs with a PNG: one exists, the other does not.',
+     'The loaded one is not reported, the missing one is an error.',
+     ['An OBJECT with an image fires "load" or "error" again after the '
+      'layout moves it, and the library waits for that event.'],
+     f'    <object type="image/png" data="{OBJECTS}/object_picture.png"><span>Object fallback.</span></object>\n'
+     '    <object type="image/png" data="missing-object-picture.png"><span>Object fallback.</span></object>\n'
+     + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('embed_missing', 'EMBED whose picture is missing',
+     'An EMBED whose SVG does not exist.',
+     'Not reported: the browser fires "load" for it anyway.',
+     ['The library cannot tell that a missing EMBED has failed: the browser '
+      'gives it a load event. It does not wait for it until the limit '
+      'either.'],
+     '    <embed type="image/svg+xml" src="missing-embed.svg">\n' + after(),
+     tests=['test/end2end/0004_resources_preprocess'])
+
+case('lazy_image', 'Lazy image far below the screen',
+     'An image with loading="lazy" after several pages of text.',
+     'Loaded before the layout and printed on its page.',
+     ['The browser does not request a lazy image until the page is scrolled '
+      'to it. The library makes every lazy image load at once, also when its '
+      'script starts in the head, before the rest of the HTML is read: it '
+      'looks for the images when the HTML has been read.'],
+     '    ' + text(24) + '\n'
+     f'    {img(300, 300, extra=chr(32) + "loading=" + chr(34) + "lazy" + chr(34))}\n' + after(),
+     tests=['test/end2end/0003_loading_forceLayout'])
+
+# * ------------------------------------------------------------------
+section('text', 'Text split between pages', """A paragraph is cut between
+its lines. The library finds the lines by reading where the text is, and
+keeps each line where it was: the parts of a paragraph look as the
+paragraph looked before it was cut. The positions are measured in
+fractions of a pixel, so a line height with a fraction does not add up to
+an overflow over a page.""")
+
+MIXED = ('Culpa aliquip <b>cupidatat</b> fugiat sit <span style="font-size: 24px">consequat</span> voluptate '
+         'aliquip <sup>pariatur</sup> labore eiusmod <span style="line-height: 40px">sunt</span>. Esse dolor '
+         '<i>tempor</i> minim <span style="padding: 2px 6px; border: 1px solid #c60; background: #fff3e0">exercitation</span> '
+         'occaecat laboris aliqua mollit duis ea. Proident do <code>duis</code> minim sit officia duis occaecat. ')
+
+case('lines_of_different_heights', 'Paragraphs with lines of different heights',
+     'Long paragraphs with inline elements of other sizes, a framed word, a centered paragraph and text from right to left.',
+     'Cut between lines; each line stays where it was.',
+     ['Each paragraph is longer than a page, so it is cut between its lines. '
+      'The lines have different heights because of the inline elements. '
+      'Compare the parts with the source HTML (the switch at the top): no '
+      'letter moves.'],
+     f'    <p>{MIXED * 8}</p>\n'
+     f'    <p style="text-align: center">{MIXED * 6}</p>\n'
+     '    <p dir="rtl">' + 'שלום עולם זהו טקסט לבדיקה של שורות בפסקה ארוכה מאוד. ' * 30 + '</p>\n' + after(),
+     tests=['test/end2end/2000_splitters/2035_paragraph_lines'])
+
+case('fractional_line_height', 'Line height with a fraction of a pixel',
+     'Five long paragraphs of short lines with a line height of 19.6px.',
+     'No page overflows: every page ends within its body.',
+     ['With positions rounded to whole pixels, the rounding adds up over a '
+      'page: the last line of a page seems to fit and ends about a pixel '
+      'below it. The positions are measured exactly, so it does not happen.'],
+     ''.join('    <p style="line-height: 19.6px; font-size: 14px">'
+             + '<br>'.join(f'Paragraph {n + 1}, line {i + 1}.' for i in range(30 + (n * 7) % 11)) + '</p>\n'
+             for n in range(5)),
+     tests=['test/end2end/2000_splitters/2036_fractional_line_height'])
+
+# * ------------------------------------------------------------------
+section('page_breaks', 'Page breaks asked by the user', """A user can ask for
+a new page before or after the elements that match a selector, or put the
+element html2pdf4doc-print-forced-page-break by hand. The breaks are
+planned first and inserted after, in one pass. See docs/PAGE_BREAKS.md.""")
+
+case('before_chapter', 'Break before each chapter',
+     'Three chapters; the config asks for a page break before each heading of a chapter.',
+     'Each chapter starts a page; no empty page before the first one.',
+     ['The first chapter starts the document anyway, so the break before it '
+      'is dropped: it would give an empty page.'],
+     ''.join(f'    <h2 class="chapter">Chapter {i}</h2>\n    {text(2, i)}\n' for i in range(1, 4)),
+     config="\n    data-page-break-before-selectors='.chapter'",
+     tests=['test/end2end/1400_service_elements/forced_page_break_at_content_edge'])
+
+case('before_first_child', 'Break before a heading that starts its section',
+     'A section whose first element is the heading the config asks a break before.',
+     'The break goes before the section, not between the section and its heading.',
+     ['A break asked before an element that starts its parent is put before '
+      'the parent: the top of both is at the same place, and the section '
+      'keeps its frame on the new page.'],
+     f'    {text(1)}\n'
+     '    <section style="border: 2px solid #789; padding: 8px">\n'
+     f'      <h2 class="chapter">A section</h2>\n      {text(2, 2)}\n    </section>\n' + after(),
+     config="\n    data-page-break-before-selectors='.chapter'",
+     tests=['test/end2end/1400_service_elements/page_break_before_dedup'])
+
+case('one_break_for_two_rules', 'Two rules at one place',
+     'A break asked after a paragraph and another one before the heading after it.',
+     'One break, no empty page.',
+     ['Both rules point to the same place between the two elements. Only one '
+      'break is made there.'],
+     f'    <p class="end-of-part">{TEXT[0]}</p>\n'
+     f'    <h2 class="chapter">The next chapter</h2>\n    {text(2, 1)}\n',
+     config="\n    data-page-break-before-selectors='.chapter'"
+            "\n    data-page-break-after-selectors='.end-of-part'",)
+
+case('marker_by_hand', 'A break element put by hand',
+     'The element html2pdf4doc-print-forced-page-break at the very start of the document.',
+     'An empty first page: the user asked for it.',
+     ['A selector says where chapters start, so a break before the first one '
+      'is dropped. A marker put by hand is a request for a break at its '
+      'place, also at the start of the document.'],
+     '    <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>\n'
+     f'    {text(2)}\n',
+     tests=['test/end2end/1400_service_elements/forced_page_break_at_content_edge',
+            'test/end2end/1400_service_elements/forced_page_break'])
+
+case('margins_at_break', 'Margins at a page break',
+     'A chapter heading with a margin-top of 80px and a padding-top of 40px, after a break.',
+     'The margin is removed at the top of the page, the padding stays.',
+     ['The elements on both sides of a page break lose their outer margins, '
+      'so a page starts with its content. To keep space above a heading at '
+      'the top of a page, use a padding.'],
+     f'    {text(1)}\n'
+     '    <h2 class="chapter" style="margin-top: 80px; padding-top: 40px; border-top: 1px solid #999">A chapter</h2>\n'
+     f'    {text(1, 2)}\n',
+     config="\n    data-page-break-before-selectors='.chapter'",)
+
+# * ------------------------------------------------------------------
+section('page_state', 'The page while the library works', """While the
+library measures the document, the page is scrolled to its top and held
+there; at the end the scroll is given back as it was.""")
+
+case('scrolled_before_layout', 'Page scrolled down before the layout',
+     'A long document that scrolls itself down as soon as it is read.',
+     'At the end the page is at the same place as before the layout.',
+     ['Reload the page. The page scrolls down while it is read; the library '
+      'holds it at the top while it measures, so that the measures do not '
+      'depend on the scroll, and gives the scroll back at the end.'],
+     '    ' + text(40) + '\n'
+     '    <script>scrollTo(0, 1500);</script>\n',
      original=False)
 
 

@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Closed shadow host listed as not to split</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-no-break-selectors='.keep-whole'
+    src="../../dist/bundle.js"></script>
+  <script>
+    // * Web components defined before the document is parsed, as on a real
+    // * page. A custom element is inline by default.
+    function component(name, mode, inner) {
+      customElements.define(name, class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode }).innerHTML = inner;
+        }
+      });
+    }
+    component('tall-open', 'open',
+      '<div style="height: 900px; background: rgba(255, 120, 0, 0.25)">a shadow tree 900px tall</div>');
+    component('tall-closed', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">a closed shadow tree 800px tall</div>');
+    component('data-chart', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.25)">drawn from the data, no slot</div>');
+  </script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Web components and inline elements</p>
+    <h1>Closed shadow host listed as not to split</h1>
+    <p class="demo-essence">A custom element with a closed shadow root, 800px tall, listed in data-no-break-selectors, after a block of 150px.</p>
+    <h2>Expected</h2>
+    <p>The library cannot see a closed shadow root. The selector makes the element one that the user does not allow to split, placed like an image: more than half of the page is left, so it is reduced into it.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5019_inline_reduced</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 150px"></div>
+    <tall-closed class="keep-whole"></tall-closed>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <tall-closed class="keep-whole"></tall-closed>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

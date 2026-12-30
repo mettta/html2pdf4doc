@@ -15,8 +15,12 @@ down with a CSS transform, in a wrapper of the reduced height that holds
 its place in the layout (`fitElementWithinHeight`). The size of the
 element itself is not changed: the styles of a document may set the size
 of an image with `!important` or with a minimum height, and a new size
-would not take effect. The element is scaled from the point that keeps its
-alignment in its line, so an image in the center stays in the center
+would not take effect. An element that a transform does not reduce, an
+inline element that is not replaced, such as a custom element, and a shadow
+host, is reduced with CSS zoom in the same wrapper instead (done:
+`setReductionScale`, tests in `test/end2end/5000_media/5019_inline_reduced`;
+temporary until the research on zoom, #233). The element is scaled from the
+point that keeps its alignment in its line, so an image in the center stays in the center
 (tests: `test/end2end/5000_media/5012_reduce_by_transform`). The wrapper
 keeps the space above the element as it was: the top margin of the element
 does not stay inside the wrapper, where it would push the drawn element
@@ -41,10 +45,13 @@ decides how the element is placed (`getAtomicType` in
   than a page, to fit one page, keeping its proportions. When it already
   stands at the top of a page, for example as the first block of the
   document, it has all the room it could get: it is reduced there, and
-  does not leave the page empty;
+  does not leave the page empty.
+  **Open question:** a frame that scrolls is printed as the browser shows
+  it, with only the visible part of its content. Whether to open the scroll
+  for print is to be decided;
 - `media`: an image or a similar element, which cannot be cut by its
   nature (see below);
-- `box`: an empty block with a set height (see below). The library would
+- `box`: an empty block with a height (see below). The library would
   cut it by its children, but it has none;
 - `protected`: an element that the user does not allow to cut
   (`data-no-break-selectors`). The library does not look inside it, so it
@@ -111,7 +118,12 @@ A block is media, or a box, when:
   drawn. It has no content in the flow, neither elements nor text, so there
   is nothing to cut. It is printed as it is, with whatever is drawn in it
   out of the flow, and it is scaled as a whole, with a CSS transform, to
-  fit the page (done: `isEmptyBox`, `hasSetHeight`). A block with a set
+  fit the page (done: `isEmptyBox`, `hasSetHeight`). An empty block whose
+  height comes from elsewhere, such as its padding, its border, a
+  `::before` element or a shadow tree, is a box too: where the height
+  comes from does not change that there is nothing to cut (done:
+  `hasDrawnHeight`, tests in `test/end2end/5000_media/5018_nothing_to_split`,
+  see [OVERFLOW.md](OVERFLOW.md)). A block with a set
   height and content is a sized block (done: `isSizedBlock`, tests in
   `test/end2end/5000_media/5013_sized`). Only a height
   that describes the block in the document counts: a length in absolute
@@ -252,8 +264,16 @@ Other content that is not cut:
   `clonable`, so the same is true of any way that copies the host. The
   library keeps what it can promise: the host stays whole, as its author
   drew it, and is reduced when it is larger than the page.
+  The library does not wrap an inline SVG or a formula that is a child of
+  such a host: in a wrapper it would leave its slot and not be drawn
+  (test case `1395_shadow_host/case_040_slotted_media`).
   A closed shadow root cannot be seen from the document, so its host is
-  not recognized yet (see [UNSUPPORTED.md](UNSUPPORTED.md)).
+  not recognized yet (see [UNSUPPORTED.md](UNSUPPORTED.md)). For an SVG
+  or a formula the sign of such a host is the `slot` attribute on a child
+  of a web component (an element with a hyphen in its name). On an ordinary
+  element, such as a `div` with a closed shadow root, the sign is not read:
+  the attribute also stays in markup copied out of a component
+  (test case `1395_shadow_host/case_041_slot_attribute_without_host`).
 - An atomic element reduced so much that its text may not be readable,
   such as a long text in a shadow host, must be told to the user as a
   layout issue (decided, to do).
@@ -309,6 +329,13 @@ as a formula or a short table inside a table cell, and a `sized` block are
 never reduced into the space left: they use only rule 3. A table kept
 whole also has a limit of how much it may be reduced to fit a page and
 stay readable (see [UNSUPPORTED.md](UNSUPPORTED.md)).
+
+Whether a padding or border is too tall to share a page with the atomic
+element next to it (see [OVERFLOW.md](OVERFLOW.md)) is asked by the
+values for media, whatever the type of the element. So a moderate edge
+shrinks the element together with it, and only a taller one is cut off.
+A sized block of 420px under a padding of 200px on a page of 500px is
+drawn about 290px high.
 
 "Half of a page" is half of the full window the block would get on a new
 page. For a table row this is the page without the signposts that a table

@@ -15,7 +15,8 @@ from them later. They are of two kinds:
   selectors, [LAYOUT_ISSUES.md](LAYOUT_ISSUES.md) for the problems of the
   layout the user is told about, and
   [UNSUPPORTED.md](UNSUPPORTED.md) for the cases that are not supported
-  yet.
+  yet, and [OVERFLOW.md](OVERFLOW.md) for what makes content go past the
+  bottom of a page and what the library does about it.
 - **How the code works and how to change it.** Design of the algorithm,
   principles for writing code and solving problems in it.
   These notes are in [developer/](developer/). Start with

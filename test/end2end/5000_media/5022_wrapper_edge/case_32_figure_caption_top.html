@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"], figure {
+      background: rgba(255, 120, 0, 0.5);
+      border: 4px solid #c60;
+    }
+  </style>
+</head>
+
+<!--
+A figure with its caption and a padding above them taller than a page.
+Expected: the padding is cut off, and the image keeps its size and its
+caption.
+-->
+
+<body>
+  <div filler style="height: 40px"></div>
+  <figure data-testid="block" style="margin: 0; padding-top: 700px">
+    <img data-testid="image" style="display: block; width: 300px; height: 420px; background: rgba(68, 136, 170, 0.5)"
+      src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='420'/>">
+    <figcaption data-testid="inner">The caption of the image.</figcaption>
+  </figure>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

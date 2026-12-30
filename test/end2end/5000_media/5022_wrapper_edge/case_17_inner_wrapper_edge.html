@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"] {
+      background: rgba(255, 120, 0, 0.5);
+      border: 4px solid #c60;
+    }
+
+    [data-testid="wrapper"] {
+      background: rgba(0, 120, 255, 0.5);
+      border: 4px solid #07c;
+    }
+  </style>
+</head>
+
+<!--
+A wrapper with a small top edge of 14px around a wrapper with a top edge of
+700px. Expected: the edges of both are cut off together: the piece keeps the
+border of the outer wrapper around the edge of the inner one.
+-->
+
+<body>
+  <div filler style="height: 150px"></div>
+  <div data-testid="block" style="padding-top: 10px">
+    <div data-testid="wrapper" style="padding-top: 696px">
+      <p data-testid="inner">Text of the block.</p>
+      <p>Text of the block.</p>
+    </div>
+  </div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

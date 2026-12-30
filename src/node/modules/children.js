@@ -53,6 +53,10 @@ export function getPreparedChildren(element) {
     return [];
   } else {
 
+    // * The text of the element is drawn or not as a whole (see
+    // * isDirectTextDrawn). It is checked once, before the text is wrapped.
+    const isTextDrawn = this.isDirectTextDrawn(element);
+
     // * Studying children
     _isDebug(this) && console.groupCollapsed(`⚗️🚸 distill children`);
     children = [...this._DOM.getChildNodes(element)]
@@ -62,6 +66,13 @@ export function getPreparedChildren(element) {
           // * filter STYLE, use element.tagName
           if (this.isSTYLE(item)) {
             _isDebug(this) && console.info('🚸 (getPreparedChildren) ignore STYLE', [item]);
+            return acc;
+          }
+
+          // * Text that is not drawn, the text of a shadow host that no slot
+          // * takes, is not content to lay out.
+          if (!isTextDrawn && this.isSignificantTextNode(item)) {
+            _isDebug(this) && console.info('🚸 (getPreparedChildren) ignore TEXT NODE that is not drawn', [item]);
             return acc;
           }
 
@@ -80,6 +91,10 @@ export function getPreparedChildren(element) {
             if (this.shouldSkipFlowElement(item, { context: 'getPreparedChildren' })) {
               return acc;
             }
+            // * An element that is not drawn at all, such as a child of
+            // * a shadow host that no slot takes, is skipped above (see
+            // * shouldSkipFlowElement). An element without an offset parent
+            // * that is left here is drawn through its children.
             const offsetParent = this._DOM.getElementOffsetParent(item);
             if (!offsetParent) {
               // Likely a flowless container (e.g., display: contents).
@@ -699,6 +714,27 @@ function _isVerticalFlowDisrupted(arrayOfElements) {
       return isTrue;
     }
   )
+}
+
+/**
+ * Whether the text right inside an element is drawn. All of it is drawn
+ * or none: in a shadow host, all the text of the host goes to the slot
+ * with no name, and when there is no such slot, none of it is drawn. So
+ * only the first piece of text is checked, with a range. An element
+ * without text gets true. Only reads.
+ * The elements that are not drawn are found by shouldSkipFlowElement;
+ * a text node is not an element, so it is checked here.
+ *
+ * @this {Node}
+ * @param {Element} element
+ * @returns {boolean}
+ */
+export function isDirectTextDrawn(element) {
+  const text = [...this._DOM.getChildNodes(element)].find(node => this.isSignificantTextNode(node));
+  if (!text) return true;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  return range.getClientRects().length > 0;
 }
 
 function _hasRenderableChild(node) {

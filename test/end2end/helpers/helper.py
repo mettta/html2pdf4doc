@@ -7,7 +7,7 @@ from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.support.ui import WebDriverWait
 from seleniumbase import BaseCase
 
-from test.end2end.helpers import pdf
+from test.end2end.helpers import pdf, screen
 
 # Elements should appear in the DOM on success:
 # only once
@@ -179,6 +179,38 @@ class Helper:
         pages = [i + 1 for i, page in enumerate(self.get_printed_pages()) if tuple(color) in page['colors']]
         assert pages == [page_number], \
             f'the color {color} is printed on pages {pages}, expected only on page {page_number}'
+
+    def assert_color_printed_between(self, color, page_number: int, bottom: float, top: float) -> None:
+        # The fills of this color on the printed page reach from `bottom` to
+        # `top`, in CSS px from the bottom of the sheet: nothing that must
+        # be seen is cut away, and nothing goes past.
+        boxes = self.get_printed_pages()[page_number - 1].get('boxes', {}).get(tuple(color), [])
+        assert boxes, f'the color {color} is not printed on page {page_number}'
+        points_per_px = 0.75
+        printed = (min(box[1] for box in boxes) / points_per_px,
+                   max(box[3] for box in boxes) / points_per_px)
+        assert abs(printed[0] - bottom) <= 1 and abs(printed[1] - top) <= 1, \
+            f'the color {color} is printed from {printed[0]:.1f}px to {printed[1]:.1f}px, expected {bottom} to {top}'
+
+    def assert_blue_on_screen(self, selector: str, height: float) -> None:
+        # The preview shows the blue of the element from its top down to
+        # `height` px below it, and no further.
+        x, y = self.test_case.execute_script(
+            """
+            const element = document.querySelector(arguments[0]);
+            element.scrollIntoView({ block: 'center' });
+            const box = element.getBoundingClientRect();
+            return [box.left + box.width / 2, box.top];
+            """, selector)
+        png = self.test_case.driver.get_screenshot_as_png()
+        ratio = self.test_case.execute_script("return devicePixelRatio")
+
+        def is_blue(offset):
+            r, g, b = screen.pixel(png, int(x * ratio), int((y + offset) * ratio))
+            return b - r > 60 and b - g > 60
+
+        assert is_blue(height - 3), f'nothing blue is shown {height - 3}px below the top of {selector}'
+        assert not is_blue(height + 3), f'blue is shown {height + 3}px below the top of {selector}'
 
     def assert_images_printed_whole(self) -> None:
         # Every image of the document is drawn once: none is cut across

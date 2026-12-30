@@ -56,6 +56,11 @@ export default class Pages {
     this._referenceHeight = referenceHeight;
     this._mutationQueue = mutationQueue;
 
+    // * The piece cut off above a block is reduced into the space left on the
+    // * page, by the rule for images (see _placeTopEdgePiece). Set to false
+    // * to move such a piece to the next page at its own size instead.
+    this._reduceTopEdgePieceIntoSpaceLeft = true;
+
     // todo
     // 1) move to config
     // Paragraph:
@@ -719,17 +724,26 @@ export default class Pages {
    * height. Its height here includes the space to the next element.
    * On the next page, a block wider than the page is reduced to fit its
    * width too, keeping its proportions.
+   * The type is the type of the element (see getAtomicType), or the one
+   * that the caller gives: an element that has nothing to split by and no
+   * type is placed as an `unimplemented` one (see _parseNode).
+   * Returns the scale the block was reduced with, or null when it was not
+   * reduced.
    * In a figure with its caption, only the image is reduced (see
    * getReducedPart), and the rules count the image and the space left for
    * it under the caption and frames. In a figure with several images, the
    * images of the figure above the block on this page are reduced with it,
    * with one scale (see getFigureImagesAbove).
    */
-  _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow = 0 }) {
+  _placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow = 0, kind = this._node.getAtomicType(currentElement) }) {
 
     // * The bottom edges of the parents below the block, when it is their
     // * last child (tailBelow), end on the page of the block, under it: the
     // * block has the room above them, on this page and on the next one.
+    // * So do the margins that its parents will hold under the reduced block
+    // * (see getSpaceKeptUnderReducedElement). A parent with a bottom edge
+    // * holds them already, and they are a part of tailBelow.
+    tailBelow = Math.max(tailBelow, this._node.getSpaceKeptUnderReducedElement(currentElement));
     const availableSpace = this.pages.at(-1).pageBottom - currentElementTop - tailBelow;
     // * With the space below the block, for the log, and for
     // * applyScaleWithWrapperLegacy.
@@ -741,11 +755,13 @@ export default class Pages {
     // * for any element there (see the fit of an element by its own bottom
     // * in _parseNode), so it is not reduced with the block. The wrapper
     // * keeps that space below it (see wrapReducedElement).
-    const currentElementHeight = this._DOM.getElementOffsetHeight(currentElement);
+    // * Measured exactly: a block 500.016px high does not fit a room of
+    // * 500px, and offsetHeight gives 500 for it.
+    const currentElementHeight = this._node.getUntransformedHeight(currentElement);
 
     // * The part that is reduced: the block itself, or only its image
-    // * (see getReducedPart). The rest of the block keeps its height.
-    const part = this._node.getReducedPart(currentElement, currentElementHeight);
+    // * (see getReducedPartExact). The rest of the block keeps its height.
+    const part = this._node.getReducedPartExact(currentElement, currentElementHeight);
     const isWhole = !part.isImage;
     // * The images of the same figure above the block on this page.
     const above = this._node.getAtomicType(currentElement) === 'media'
@@ -777,14 +793,15 @@ export default class Pages {
       const scaledHeight = Math.max(0, Math.trunc(currentElementHeight * scale));
       let place = this._DOM.getParentNode(currentElement);
       if (place && this._node.isNeutral(place)) {
-        this._DOM.setStyles(currentElement, {
-          'transform': `scale(${scale})`,
-          'transform-origin': `${this._node.getHorizontalAlignment(currentElement) * 100}% 0`,
-        });
+        this._node.setReductionScale(currentElement, scale, `${this._node.getHorizontalAlignment(currentElement) * 100}% 0`);
         this._DOM.setStyles(place, { height: `${scaledHeight}px` });
       } else {
         place = this._node.wrapReducedElement(currentElement, { scale, height: scaledHeight });
       }
+      // * The element may already start a page, such as a block whose top
+      // * edge was cut off. The page starts at its wrapper: a page break
+      // * inside the fixed height of the wrapper does not move what follows.
+      this._movePageStart(currentElement, place);
       return this._node.replaceUnreducedElement({ element: currentElement, place, height: scaledHeight });
     };
     // LEGACY(reduced-wrapper): not called; replaced by applyScaleWithWrapper
@@ -840,23 +857,30 @@ export default class Pages {
       : null;
     // * Whether the block stays is decided by the block alone. The images
     // * of the figure above it only share the reduction.
-    if (this._node.canReduceBlockIntoSpace({
+    // * A block that starts the document stays on page 1 too, whatever the
+    // * rules say: nothing stands before it, so moving it on would leave an
+    // * empty page. It does not fit there when it has a margin above it, such
+    // * as one that falls out of a web component.
+    const startsDocument = !noScaleStart && this.pages.length === 1
+      && availableSpace > part.fixed && this._node.isAfterContentFlowStart(currentElement);
+    if (startsDocument || this._node.canReduceBlockIntoSpace({
       space: availableSpace - part.fixed,
       height: part.height,
       fullWindow: this._referenceHeight - part.fixed - tailBelow,
       width: currentElementWidth,
       fullWidth: this._referenceWidth,
-      kind: this._node.getAtomicType(currentElement),
+      kind,
       element: currentElement,
       isBestWindow: noScaleStart?.isBestWindow,
     })) {
       this._debug._parseNode && console.log(
         '🥁 availableSpaceFactor > 0.8: ', availableSpaceFactor
       );
-      // If, in order for it to fit, it needs to be scaled by no more than 20%,
-      // we can afford to scale:
+      // * The rules for its type allow this reduction, see
+      // * canReduceBlockIntoSpace.
       this._reduceFigureImages(above, availableSpaceFactor);
-      reduce(Math.min(availableSpaceFactor, widthFactor));
+      const scale = Math.min(availableSpaceFactor, widthFactor);
+      reduce(scale);
       // and start a new page with the next element:
       this._registerPageStartAfterReduction({
         nextElement,
@@ -866,7 +890,7 @@ export default class Pages {
       this._node.markProcessed(nextElement, `the previous one was scaled down within 20%, and this one starts a new page.`);
       this._debug._parseNode && console.log('%c END _parseNode (has height & scale)', CONSOLE_CSS_END_LABEL);
       this._debug._parseNode && console.groupEnd();
-      return
+      return scale;
     }
 
     // * Otherwise the element is placed on the next page.
@@ -889,17 +913,20 @@ export default class Pages {
     // * the whole block is reduced.
     const nextPageFactor = Math.min((roomOnNextPage - part.fixed) / part.height, widthFactor);
     let note = null;
+    let scale = null;
     if (!(nextPageFactor > 0) && !isWhole) {
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
-      note = applyScaleWithWrapper(Math.min(
+      scale = Math.min(
         roomOnNextPage / currentElementHeight,
         this._referenceWidth / this._DOM.getElementBCR(currentElement).width,
-      ));
+      );
+      note = applyScaleWithWrapper(scale);
     } else if (nextPageFactor < 1) {
       this._debug._parseNode && console.log(
         '🥁 nextPageFactor < 1: ', nextPageFactor
       );
       this._node.markProcessed(currentElement, `processed as a image, has been scaled down, and starts new page`);
+      scale = nextPageFactor;
       note = reduce(nextPageFactor);
     }
 
@@ -926,6 +953,7 @@ export default class Pages {
     this._node.markProcessed(currentElement, `processed as a image, starts new page`);
     this._debug._parseNode && console.log('%c END _parseNode (has height & put on next page)', CONSOLE_CSS_END_LABEL);
     this._debug._parseNode && console.groupEnd();
+    return scale;
   }
 
   /**
@@ -946,6 +974,242 @@ export default class Pages {
         this._node.markPageStart(wrapper, this.pages.length);
       }
     });
+  }
+
+  /**
+   * Cuts off a block the padding and border that are too tall for a page (see
+   * findEdgeToCut): above the content first, then the block is laid out again
+   * without it, and the edge below the content is looked at then.
+   *
+   * With `keepsWhole`, a block whose both edges are too tall around content
+   * that cannot be split is not cut: there is nothing to lay out apart from
+   * them.
+   *
+   * The arguments are those of _parseNode for the block.
+   *
+   * @returns {Promise<{ isDone: boolean, hasNothingToSplit: boolean }>}
+   *   isDone: an edge was cut off, and the block is laid out
+   */
+  async _cutOversizedEdge({
+    isFirstChild, isLastChild, previousElement, currentElement, nextElement,
+    arrayTopParent, arrayBottomParent, tailBelow, keepsWhole = true,
+  }) {
+    const [top, bottom] = ['top', 'bottom'].map(side => this._node.findEdgeToCut(currentElement, {
+      side,
+      // * The whole page: the edges of the parents are counted when the
+      // * parents are looked at, and their margins can be broken at.
+      room: this._referenceHeight,
+      fullWidth: this._referenceWidth,
+      root: this._root,
+    }));
+    const hasNothingToSplit = keepsWhole && Boolean(top?.unsplittable && bottom);
+    if (hasNothingToSplit) {
+      return { isDone: false, hasNothingToSplit };
+    }
+    const piece = top && this._cutEdge(top.wrappers, 'top');
+    if (piece) {
+      await this._parseNode({
+        isFirstChild: false,
+        isLastChild,
+        previousElement: piece,
+        currentElement,
+        nextElement,
+        arrayTopParent,
+        arrayBottomParent,
+      });
+      this._debug._parseNode && console.log('%c END _parseNode (top edge cut off)', CONSOLE_CSS_END_LABEL);
+      return { isDone: true, hasNothingToSplit };
+    }
+    const tail = !top && bottom && this._cutEdge(bottom.wrappers, 'bottom');
+    if (tail) {
+      // * The piece is the last one now: the block is laid out before it.
+      await this._parseNode({
+        isFirstChild,
+        isLastChild: false,
+        previousElement,
+        currentElement,
+        nextElement: tail,
+        arrayTopParent,
+        arrayBottomParent: undefined,
+      });
+      this._placeBottomEdgePiece({ piece: tail, nextElement, tailBelow });
+      this._debug._parseNode && console.log('%c END _parseNode (bottom edge cut off)', CONSOLE_CSS_END_LABEL);
+      return { isDone: true, hasNothingToSplit };
+    }
+    return { isDone: false, hasNothingToSplit };
+  }
+
+  /**
+   * Cuts the padding and border of one side off a block, and off the wrappers
+   * in it that begin or end with its content, into a piece of their own (see
+   * findEdgeToCut). Returns the piece, or null when an edge stays on the
+   * block: a style of the document that beats the cut, such as `!important`
+   * in the style attribute, keeps it in both places.
+   *
+   * The piece is a copy of the wrappers without their content, one in
+   * another, before the block or after it. The piece above the content is
+   * placed at once, and the next page starts with the block.
+   */
+  _cutEdge(wrappers, side) {
+    const isTop = side === 'top';
+    const cutOnBlock = isTop ? 'cleanTopCut' : 'cleanBottomCut';
+    const block = wrappers[0];
+    const copies = wrappers.map(wrapper => this._node.createSliceWrapper(wrapper));
+    copies.forEach((copy, index) => {
+      isTop ? this._node.markCleanBottomCut(copy) : this._node.markCleanTopCut(copy);
+      index && this._DOM.insertAtEnd(copies[index - 1], copy);
+    });
+    const piece = copies[0];
+    isTop ? this._DOM.insertBefore(block, piece) : this._DOM.insertAfter(block, piece);
+    wrappers.forEach(wrapper => isTop
+      ? this._node.markCleanTopCut(wrapper)
+      : this._node.markCleanBottomCut(wrapper));
+    const edgeStays = wrappers.some(wrapper => {
+      const style = this._DOM.getComputedStyle(wrapper);
+      return isTop
+        ? parseFloat(style.paddingTop) || parseFloat(style.borderTopWidth)
+        : parseFloat(style.paddingBottom) || parseFloat(style.borderBottomWidth);
+    });
+    if (edgeStays) {
+      wrappers.forEach(wrapper => this._node.clearMark(wrapper, cutOnBlock));
+      this._DOM.removeNode(piece);
+      return null;
+    }
+    return isTop ? this._placeTopEdgePiece({ piece, block }) : piece;
+  }
+
+  /**
+   * Places the piece cut off above a block, and starts the next page with the
+   * block. Returns the piece, or its wrapper.
+   *
+   * A piece that does not fit in the space left on the page is reduced into
+   * that space when an image would be: the piece holds no content, and a
+   * page of its own would be spent on an empty box. It gets narrower too,
+   * since it keeps its proportions.
+   *
+   * Otherwise, or with _reduceTopEdgePieceIntoSpaceLeft off, the piece is
+   * placed as a block that cannot be split. It is reduced only when it is
+   * taller than a page. The elements that must stay with the
+   * block, such as a heading, move with the piece when it fits under them.
+   * For a piece taller than a page, which is reduced anyway, they move with
+   * it when they leave more than half of a page. Otherwise they stay where
+   * they are: the geometry comes first.
+   */
+  _placeTopEdgePiece({ piece, block }) {
+    // * A page that started with the block starts with the piece now.
+    if (this.pages.at(-1).pageStart === block) {
+      this._movePageStart(block, piece);
+    }
+
+    let scale = null;
+    if (this._node.getBottom(piece, this._root) > this.pages.at(-1).pageBottom) {
+      const pieceTop = this._node.getTop(piece, this._root);
+      if (this._reduceTopEdgePieceIntoSpaceLeft && this._node.canReduceBlockIntoSpace({
+        space: this.pages.at(-1).pageBottom - pieceTop,
+        height: this._node.getUntransformedHeight(piece),
+        fullWindow: this._referenceHeight,
+        width: this._DOM.getElementBCR(piece).width,
+        fullWidth: this._referenceWidth,
+        kind: 'media',
+        element: piece,
+      })) {
+        scale = this._placeWholeBlock({
+          currentElement: piece,
+          nextElement: block,
+          currentElementTop: pieceTop,
+          nextElementTop: this._node.getTop(block, this._root),
+          kind: 'media',
+        });
+        return this._finishTopEdgePiece({ piece, block, scale });
+      }
+      const pageStart = this._node.findBetterPageStart(piece, this.pages.at(-1).pageStart, this._root);
+      const roomUnderElementsBefore = this._referenceHeight
+        - (pieceTop - this._node.getTop(pageStart, this._root));
+      // * With the margins between the wrappers, which the piece keeps.
+      const height = this._DOM.getElementOffsetHeight(piece);
+      const isTallerThanPage = height > this._referenceHeight;
+      const takesElementsBefore = isTallerThanPage
+        ? roomUnderElementsBefore > this._referenceHeight / 2
+        : height <= roomUnderElementsBefore;
+      if (!takesElementsBefore) {
+        this._registerPageStart({ element: piece, context: 'the piece of a top edge takes a page of its own' });
+      }
+      if (takesElementsBefore || isTallerThanPage) {
+        scale = this._placeWholeBlock({
+          currentElement: piece,
+          nextElement: block,
+          currentElementTop: pieceTop,
+          nextElementTop: this._node.getTop(block, this._root),
+          // * Never reduced into the space left: the piece takes a page.
+          kind: 'unimplemented',
+        });
+      }
+    }
+
+    return this._finishTopEdgePiece({ piece, block, scale });
+  }
+
+  /** Starts the next page with the block, after its top piece is placed. */
+  _finishTopEdgePiece({ piece, block, scale }) {
+    // * A reduced piece is wrapped: a page starts at the wrapper, not inside it.
+    const placed = this._getPlacedPiece(piece);
+    this._node.markProcessed(piece, 'the piece of a top edge');
+    this._registerPageStart({ element: block, context: 'the block whose top edge was cut off' });
+    this._reportEdgeCut('top', piece, scale);
+    return placed;
+  }
+
+  /**
+   * Places the piece cut off below a block, after the block is laid out. It
+   * stays where it is when it fits, and takes the next page otherwise. It is
+   * reduced only when it is taller than a page.
+   */
+  _placeBottomEdgePiece({ piece, nextElement, tailBelow }) {
+    let scale = null;
+    if (this._node.getBottom(piece, this._root) + tailBelow > this.pages.at(-1).pageBottom) {
+      this._registerPageStart({ element: piece, context: 'the piece of a bottom edge takes a page of its own' });
+      // * With the margins between the wrappers, which the piece keeps.
+      if (this._DOM.getElementOffsetHeight(piece) > this._referenceHeight - tailBelow) {
+        scale = this._placeWholeBlock({
+          currentElement: piece,
+          nextElement,
+          currentElementTop: this._node.getTop(piece, this._root),
+          nextElementTop: this._node.getTop(nextElement, this._root),
+          tailBelow,
+          kind: 'unimplemented',
+        });
+      }
+    }
+    this._getPlacedPiece(piece);
+    this._node.markProcessed(piece, 'the piece of a bottom edge');
+    this._registerPageStartAfterReduction({ nextElement, context: 'after the piece of a bottom edge' });
+    this._reportEdgeCut('bottom', piece, scale);
+  }
+
+  /** The piece, or its wrapper when it was reduced; a page starts there. */
+  _getPlacedPiece(piece) {
+    const parent = this._DOM.getParentNode(piece);
+    if (!this._node.isNeutral(parent)) return piece;
+    this._movePageStart(piece, parent);
+    return parent;
+  }
+
+  _reportEdgeCut(side, piece, scale) {
+    this._node._context?.layoutIssues.report({
+      kind: LAYOUT_ISSUE.oversizedEdgeMitigated,
+      message: `The ${side} padding or border of a block is too tall to share a page with its content, so it was cut off into a separate piece.`,
+      element: piece,
+      scale,
+    });
+  }
+
+  /** Moves the start of a page from one element to another at the same place. */
+  _movePageStart(from, to) {
+    const index = this.pages.findIndex(page => page.pageStart === from);
+    if (index === -1) return;
+    this._node.unmarkPageStart(from);
+    this.pages[index].pageStart = to;
+    this._node.markPageStart(to, index + 1);
   }
 
   /**
@@ -1078,7 +1342,8 @@ export default class Pages {
       pageStart = this._node.findBetterPageStart(
         pageStart,
         this.pages.at(-1)?.pageStart,
-        this._root
+        this._root,
+        this._referenceHeight
       )
     }
 
@@ -1549,6 +1814,27 @@ export default class Pages {
 
       // * Check the possibility of (1) or (0): on current or next page in one piece?
 
+      // * A wrapper of an image, or a figure with its caption, is placed as
+      // * one element, and only its image is reduced. A padding or border of
+      // * such a wrapper that is too tall for a page would leave the image no
+      // * room, so it is cut off first, as for any block: the content keeps
+      // * its size. A block that the user keeps whole is not looked into.
+      if (nextElementTop >= currentElementBottom
+        && currentElementBottom - currentElementTop > this._referenceHeight
+        && this._node.getAtomicType(currentElement) === 'media'
+        && !this._node.isMarkedMedia(currentElement) && !this._node.isProtected(currentElement)) {
+        const edge = await this._cutOversizedEdge({
+          isFirstChild, isLastChild, previousElement, currentElement, nextElement,
+          arrayTopParent, arrayBottomParent, tailBelow,
+          // * The image must stay: both edges are cut off it.
+          keepsWhole: false,
+        });
+        if (edge.isDone) {
+          this._debug._parseNode && console.groupEnd();
+          return;
+        }
+      }
+
       // IMAGE with optional resizing
       // TODO float images
 
@@ -1817,6 +2103,50 @@ export default class Pages {
         return
       }
 
+      // * A padding or border that is too tall for a page is cut off the
+      // * block (see _cutOversizedEdge).
+      let hasNothingToSplit = false;
+      if (nextElementTop >= currentElementBottom
+        && currentElementBottom - currentElementTop > this._referenceHeight) {
+        const edge = await this._cutOversizedEdge({
+          isFirstChild, isLastChild, previousElement, currentElement, nextElement,
+          arrayTopParent, arrayBottomParent, tailBelow,
+        });
+        if (edge.isDone) {
+          this._debug._parseNode && console.groupEnd();
+          return;
+        }
+        hasNothingToSplit = edge.hasNothingToSplit;
+      }
+
+      // * A block whose padding or border above its first child, or below
+      // * its last child, does not fit in a page cannot be split by its
+      // * children: the space stays in one piece and goes past the bottom
+      // * of its page. This is not supported. The block is placed whole, as
+      // * one that the library cannot split: it moves to the next page and
+      // * is reduced with its content to fit there, whatever the content is,
+      // * so that the pages after it stay right (see docs/UNSUPPORTED.md).
+      // * The space above is compared with a whole page, not with the room
+      // * under the elements that move with the block: those elements, such
+      // * as a chain of headings, may take most of the page, and then an
+      // * ordinary block with a small padding would be reduced to nothing.
+      if (nextElementTop >= currentElementBottom
+        && (hasNothingToSplit || this._node.hasEdgeTallerThan(currentElement, {
+          top: this._referenceHeight,
+          bottom: this._referenceHeight - tailBelow,
+        }))) {
+        const scale = this._placeWholeBlock({
+          currentElement, nextElement, currentElementTop, nextElementTop, tailBelow, kind: 'unimplemented',
+        });
+        this._node._context?.layoutIssues.report({
+          kind: LAYOUT_ISSUE.oversizedEdgeMitigated,
+          message: 'A block whose padding or border is taller than a page was reduced as a whole, with its content, to fit a page.',
+          element: currentElement,
+          scale,
+        });
+        return;
+      }
+
       // otherwise try to break it and loop the children:
       // * If nothing of the element stays on this page, it moves to the next
       // * page whole, and the elements that must stay with it, such as the
@@ -1826,6 +2156,7 @@ export default class Pages {
       const nextPageStart = this._node.findBetterPageStart(currentElement, this.pages.at(-1)?.pageStart, this._root);
       const roomUnderElementsBefore = this._referenceHeight
         - (currentElementTop - this._node.getTop(nextPageStart, this._root));
+
       const children = await this._node.getSplitChildren(
         currentElement,
         this.pages.at(-1).pageBottom,
@@ -1899,6 +2230,31 @@ export default class Pages {
           this._placeWholeBlock({ currentElement, nextElement, currentElementTop, nextElementTop, tailBelow });
           this._debug._parseNode && console.log(`%c END _parseNode [•••]`, CONSOLE_CSS_END_LABEL, { currentElement });
           this._debug._parseNode && console.groupEnd();
+          return;
+        }
+
+        // * An element that has nothing to split by and no type, such as
+        // * a paragraph of fewer lines than can be split or a line of text,
+        // * is moved to the next page below. When it is taller than the room
+        // * it gets there, under the elements that move with it, it would go
+        // * past the bottom of that page. Such an element is placed whole as
+        // * one that the library cannot split yet: it moves on and is reduced
+        // * to fit the room, and it is not reduced into the space left here,
+        // * since it may hold text (see docs/OVERFLOW.md).
+        // * The height is also measured exactly: the positions are rounded to
+        // * whole pixels, and a fraction of a pixel can go past the page.
+        const exactHeight = Math.max(currentElementBottom - currentElementTop, this._node.getUntransformedHeight(currentElement));
+        if (nextElementTop >= currentElementBottom
+          && exactHeight > roomUnderElementsBefore - tailBelow) {
+          const scale = this._placeWholeBlock({
+            currentElement, nextElement, currentElementTop, nextElementTop, tailBelow, kind: 'unimplemented',
+          });
+          scale && this._node._context?.layoutIssues.report({
+            kind: LAYOUT_ISSUE.wholeElementReduced,
+            message: 'An element that cannot be split is taller than a page, and was reduced as a whole to fit it.',
+            element: currentElement,
+            scale,
+          });
           return;
         }
 

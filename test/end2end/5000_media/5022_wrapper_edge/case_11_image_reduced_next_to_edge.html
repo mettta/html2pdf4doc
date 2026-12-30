@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"] {
+      background: rgba(255, 120, 0, 0.5);
+      border: 4px solid #c60;
+    }
+  </style>
+</head>
+
+<!--
+An image of 400px first in a block with a top edge of 200px. The 300px next
+to the edge are more than half of a page, so the image may be reduced into
+them (docs/MEDIA_POLICY.md). Expected: the block is not cut, and the image
+stands under the edge on page 2, reduced.
+-->
+
+<body>
+  <div filler style="height: 150px"></div>
+  <div data-testid="block" style="padding-top: 196px">
+    <img data-testid="image" style="display: block; width: 300px; height: 400px; background: rgba(68, 136, 170, 0.5)"
+      src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='400'/>">
+    <p data-testid="inner">Text of the block.</p>
+    <p>Text of the block.</p>
+  </div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

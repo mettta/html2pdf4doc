@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Margins at a page break</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-page-break-before-selectors='.chapter'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Page breaks asked by the user</p>
+    <h1>Margins at a page break</h1>
+    <p class="demo-essence">A chapter heading with a margin-top of 80px and a padding-top of 40px, after a break.</p>
+    <h2>Expected</h2>
+    <p>The elements on both sides of a page break lose their outer margins, so a page starts with its content. To keep space above a heading at the top of a page, use a padding.</p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <p>A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all.</p>
+    <h2 class="chapter" style="margin-top: 80px; padding-top: 40px; border-top: 1px solid #999">A chapter</h2>
+    <p>A small reduction is hardly seen by the reader, while an empty part of a page is seen at once. That is why a block that keeps most of its size is reduced and stays, and a block that would have to lose much of its size moves on and keeps it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <p>A printed document is read page by page, so every page must hold whole pieces of content that make sense on their own. A paragraph can be cut between its lines, a table between its rows, and a list between its items, but an image or a chart cannot be cut at all.</p>
+    <h2 class="chapter" style="margin-top: 80px; padding-top: 40px; border-top: 1px solid #999">A chapter</h2>
+    <p>A small reduction is hardly seen by the reader, while an empty part of a page is seen at once. That is why a block that keeps most of its size is reduced and stays, and a block that would have to lose much of its size moves on and keeps it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

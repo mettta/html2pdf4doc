@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Empty block 800px tall by its padding</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-tall {
+      background: var(--demo-box);
+      border: 4px solid var(--demo-line);
+    }
+
+    .demo-tall-before::before {
+      content: "";
+      display: block;
+      height: 800px;
+    }
+
+    .demo-tall-line {
+      background: rgba(255, 120, 0, 0.25);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Blocks placed whole</p>
+    <h1>Empty block 800px tall by its padding</h1>
+    <p class="demo-essence">An empty block with a padding of 400px at the top and at the bottom, after a block of 150px.</p>
+    <h2>Expected</h2>
+    <p>The block has no content, so there is nothing to cut. Where its height comes from does not matter: it is a box, as the block with a set height is, and it is placed like an image. 350px are left on page 1, more than half of the page, so it is reduced into that space and stays.</p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 150px"></div>
+    <div class="demo-tall" style="padding: 400px 0"></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <div class="demo-tall" style="padding: 400px 0"></div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

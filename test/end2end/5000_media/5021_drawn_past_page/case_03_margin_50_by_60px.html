@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    .filler {
+      height: 400px;
+      background: #eee;
+    }
+
+    [data-testid="target"] {
+      height: 100px;
+      position: relative;
+      top: 60px;
+      background: rgba(255, 0, 0, 0.5);
+    }
+  </style>
+</head>
+
+<!--
+The same block moved down by 60px, more than the bottom margin of 50px.
+Expected: what goes past the body is cut there and reported, and one page
+is printed.
+-->
+
+<body>
+  <div class="filler"></div>
+  <div data-testid="target">A block moved down by position: relative.</div>
+</body>
+
+</html>

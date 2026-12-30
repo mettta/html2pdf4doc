@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    .pusher {
+      height: 150px;
+      background: #eee;
+    }
+
+    [data-testid="block"] {
+      background: rgba(255, 120, 0, 0.5);
+    }
+  </style>
+</head>
+
+<!--
+A paragraph of three lines of 200px each, 600px in all, after a block of
+150px. A paragraph of fewer than four lines is not cut (two lines stay
+on each side of a cut), so it has nothing to split by, and it is taller
+than a page. Expected: it is placed whole as text: it is not reduced into
+the space left, it moves to page 2 and is reduced to fit the page there.
+-->
+
+<body>
+  <div class="pusher"></div>
+  <p data-testid="block" style="line-height: 200px; width: 150px">First line here. Second line here. Third line here.</p>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

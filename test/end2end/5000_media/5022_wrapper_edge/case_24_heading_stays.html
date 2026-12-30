@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"] {
+      background: rgba(255, 120, 0, 0.5);
+      border: 4px solid #c60;
+    }
+  </style>
+</head>
+
+<!--
+A heading of 40px after a block of 40px, then a block with a padding-top
+of 441px and forty paragraphs. The padding and two lines fit a page, but
+not under the heading. Expected: the heading does not move to the next page
+with the block, which would leave it alone there. It stays on page 1, and
+the block starts page 2 with its padding and first lines.
+-->
+
+<body>
+  <div filler style="height: 40px"></div>
+  <h2 data-testid="heading" style="margin: 0; height: 40px; line-height: 40px">Heading 1</h2>
+  <div data-testid="block" style="padding-top: 441px">
+    <p data-testid="inner">Paragraph 1 of the block, ordinary text.</p>
+    <p>Paragraph 2 of the block, ordinary text.</p>
+    <p>Paragraph 3 of the block, ordinary text.</p>
+    <p>Paragraph 4 of the block, ordinary text.</p>
+    <p>Paragraph 5 of the block, ordinary text.</p>
+    <p>Paragraph 6 of the block, ordinary text.</p>
+    <p>Paragraph 7 of the block, ordinary text.</p>
+    <p>Paragraph 8 of the block, ordinary text.</p>
+    <p>Paragraph 9 of the block, ordinary text.</p>
+    <p>Paragraph 10 of the block, ordinary text.</p>
+    <p>Paragraph 11 of the block, ordinary text.</p>
+    <p>Paragraph 12 of the block, ordinary text.</p>
+    <p>Paragraph 13 of the block, ordinary text.</p>
+    <p>Paragraph 14 of the block, ordinary text.</p>
+    <p>Paragraph 15 of the block, ordinary text.</p>
+    <p>Paragraph 16 of the block, ordinary text.</p>
+    <p>Paragraph 17 of the block, ordinary text.</p>
+    <p>Paragraph 18 of the block, ordinary text.</p>
+    <p>Paragraph 19 of the block, ordinary text.</p>
+    <p>Paragraph 20 of the block, ordinary text.</p>
+    <p>Paragraph 21 of the block, ordinary text.</p>
+    <p>Paragraph 22 of the block, ordinary text.</p>
+    <p>Paragraph 23 of the block, ordinary text.</p>
+    <p>Paragraph 24 of the block, ordinary text.</p>
+    <p>Paragraph 25 of the block, ordinary text.</p>
+    <p>Paragraph 26 of the block, ordinary text.</p>
+    <p>Paragraph 27 of the block, ordinary text.</p>
+    <p>Paragraph 28 of the block, ordinary text.</p>
+    <p>Paragraph 29 of the block, ordinary text.</p>
+    <p>Paragraph 30 of the block, ordinary text.</p>
+    <p>Paragraph 31 of the block, ordinary text.</p>
+    <p>Paragraph 32 of the block, ordinary text.</p>
+    <p>Paragraph 33 of the block, ordinary text.</p>
+    <p>Paragraph 34 of the block, ordinary text.</p>
+    <p>Paragraph 35 of the block, ordinary text.</p>
+    <p>Paragraph 36 of the block, ordinary text.</p>
+    <p>Paragraph 37 of the block, ordinary text.</p>
+    <p>Paragraph 38 of the block, ordinary text.</p>
+    <p>Paragraph 39 of the block, ordinary text.</p>
+    <p>Paragraph 40 of the block, ordinary text.</p>
+  </div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>

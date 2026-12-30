@@ -52,6 +52,12 @@
       <li><a href="images/inline_svg.html">SVG on its own and SVG in a line of text</a>
         <span class="demo-essence">An SVG drawing that stands on its own, and a small SVG icon in a line of text.</span>
         <span class="demo-short">Expected: The drawing is placed like an image; the icon stays in its line.</span></li>
+      <li><a href="images/image_with_margin.html">Image with a margin of its own</a>
+        <span class="demo-essence">An image of 400px with a top margin of 100px, with 300px left after the margin.</span>
+        <span class="demo-short">Expected: Keeps its margin, is reduced to 300px and stays on page 1.</span></li>
+      <li><a href="images/svg_with_margin.html">Inline SVG with a margin of its own</a>
+        <span class="demo-essence">An SVG of 400px with a top margin of 100px, with 300px left after the margin.</span>
+        <span class="demo-short">Expected: Placed as the image is: keeps its margin, is reduced and stays on page 1.</span></li>
       <li><a href="images/figure_with_caption.html">Figure with its caption</a>
         <span class="demo-essence">A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.</span>
         <span class="demo-short">Expected: Placed as one block; only the image is reduced, the caption keeps its size.</span></li>
@@ -106,6 +112,66 @@
       <li><a href="whole_blocks/listed_as_media.html">Block listed as media in the config</a>
         <span class="demo-essence">A drawing made of lines of text in a div; the config lists it in data-media-selectors.</span>
         <span class="demo-short">Expected: Not cut between its lines: reduced into the space left as one picture.</span></li>
+      <li><a href="whole_blocks/set_height.html">Empty block with a set height of 800px</a>
+        <span class="demo-essence">An empty block 800px tall by its height, after a block of 150px.</span>
+        <span class="demo-short">Expected: Placed like an image: reduced into the 350px left, stays on page 1.</span></li>
+      <li><a href="whole_blocks/padding.html">Empty block 800px tall by its padding</a>
+        <span class="demo-essence">An empty block with a padding of 400px at the top and at the bottom, after a block of 150px.</span>
+        <span class="demo-short">Expected: Placed like an image: reduced into the 350px left, stays on page 1.</span></li>
+      <li><a href="whole_blocks/before_element.html">Block 800px tall by its ::before element</a>
+        <span class="demo-essence">A block whose only content is a ::before element 800px tall, after a block of 150px.</span>
+        <span class="demo-short">Expected: Placed like an image: reduced into the 350px left, stays on page 1.</span></li>
+      <li><a href="whole_blocks/tall_line.html">Line of text taller than a page</a>
+        <span class="demo-essence">A paragraph of one line with a line-height of 800px, after a block of 150px.</span>
+        <span class="demo-short">Expected: Moves to page 2 and is reduced to the height of the page.</span></li>
+      <li><a href="whole_blocks/tall_lines.html">Paragraph of lines taller than a page</a>
+        <span class="demo-essence">A paragraph of two lines, each with a line-height of 700px, after a block of 150px.</span>
+        <span class="demo-short">Expected: Not cut between its lines: moves to page 2 whole and is reduced to fit the page.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Extreme paddings and borders</h2>
+    <p class="demo-intro">A block whose own padding or border does not fit a page is an extreme case: the layout cuts the edge off the content, so that the document is still laid out and the content keeps its size.</p>
+    <ol>
+      <li><a href="oversized_edges/wrapper_padding_top.html">Wrapper with a padding taller than a page above its content</a>
+        <span class="demo-essence">A block with a padding-top of 700px and two paragraphs in it, after a block of 150px.</span>
+        <span class="demo-short">Expected: The edge is cut off into a separate piece and reduced; the text keeps its size.</span></li>
+      <li><a href="oversized_edges/wrapper_padding_bottom.html">Wrapper with a padding taller than a page below its content</a>
+        <span class="demo-essence">A block with two paragraphs in it and a padding-bottom of 700px, after a block of 150px.</span>
+        <span class="demo-short">Expected: The edge is cut off into a separate piece and reduced; the text keeps its size.</span></li>
+      <li><a href="oversized_edges/wrapper_border_top.html">Wrapper with a border taller than a page</a>
+        <span class="demo-essence">A block with a border-top of 600px and two paragraphs in it, after a block of 150px.</span>
+        <span class="demo-short">Expected: The edge is cut off into a separate piece and reduced; the text keeps its size.</span></li>
+      <li><a href="oversized_edges/image_only_wrapper.html">Image in a block with a padding taller than a page</a>
+        <span class="demo-essence">A block whose only content is an image of 420px, with a padding-top of 700px, after a block of 150px.</span>
+        <span class="demo-short">Expected: The padding is cut off into a separate piece; the image keeps its size.</span></li>
+      <li><a href="oversized_edges/figure_in_oversized_edge.html">Figure with a padding taller than a page</a>
+        <span class="demo-essence">A figure with an image of 380px and its caption, with a padding-top of 700px, after a block of 150px.</span>
+        <span class="demo-short">Expected: The padding is cut off into a separate piece; the image keeps its size.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Content drawn outside its element</h2>
+    <p class="demo-intro">Some content is drawn outside the box of its element: content that goes past a set height, or an element moved by position: relative or by a transform. The layout places the box and does not see it. The bottom margin of the sheet takes in what goes past the bottom of the body by less than the margin; what goes further would make the printer add a page, or print its tail at the top of the next sheet. The library cuts it at the bottom of the body after the layout, and keeps what is drawn above that line as it is. See "Content drawn outside the box of its element" in docs/OVERFLOW.md.</p>
+    <ol>
+      <li><a href="drawn_outside/content_end.html">Content past a set height, at the end of the document</a>
+        <span class="demo-essence">A block 100px tall, its outline dashed, whose content is 200px tall, ending the document at the bottom of the body of page 1.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; one page is printed.</span></li>
+      <li><a href="drawn_outside/content_middle.html">Content past a set height, in the middle of the document</a>
+        <span class="demo-essence">A block 100px tall, its outline dashed, whose content is 200px tall, at the bottom of page 1, with paragraphs after it on page 2.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; nothing of it is printed on page 2.</span></li>
+      <li><a href="drawn_outside/relative_end.html">Block moved by position: relative, at the end of the document</a>
+        <span class="demo-essence">A block 100px tall moved 80px down by position: relative, ending the document at the bottom of the body of page 1.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; one page is printed.</span></li>
+      <li><a href="drawn_outside/relative_middle.html">Block moved by position: relative, in the middle of the document</a>
+        <span class="demo-essence">A block 100px tall moved 80px down by position: relative, at the bottom of page 1, with paragraphs after it on page 2.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; nothing of it is printed on page 2.</span></li>
+      <li><a href="drawn_outside/transform_end.html">Block moved by a transform, at the end of the document</a>
+        <span class="demo-essence">A block 100px tall moved 80px down by a transform, ending the document at the bottom of the body of page 1.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; one page is printed.</span></li>
+      <li><a href="drawn_outside/transform_middle.html">Block moved by a transform, in the middle of the document</a>
+        <span class="demo-essence">A block 100px tall moved 80px down by a transform, at the bottom of page 1, with paragraphs after it on page 2.</span>
+        <span class="demo-short">Expected: Cut at the bottom of the body; nothing of it is printed on page 2.</span></li>
     </ol>
   </section>
   <section>
@@ -244,6 +310,159 @@
       <li><a href="progress/many_pages.html">Many short pages</a>
         <span class="demo-essence">A document of 8000 short chapters, each on a page of its own.</span>
         <span class="demo-short">Expected: After the layout, the dark blue fill of the preview grows over the light blue bar.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Web components and inline elements</h2>
+    <p class="demo-intro">A shadow host draws its shadow tree, which the library does not split: it is placed whole and reduced to fit when it is taller than the room. A custom element is inline by default, and a transform does not reduce an inline element, so such an element is reduced with zoom. Children that no slot takes are not drawn, and the library does not split by them.</p>
+    <ol>
+      <li><a href="components/open_host_tall.html">Shadow host taller than a page</a>
+        <span class="demo-essence">A custom element with an open shadow root, inline by default, whose shadow tree is 900px tall, after a block of 150px.</span>
+        <span class="demo-short">Expected: Moves to page 2 and is reduced with zoom to the height of the page.</span></li>
+      <li><a href="components/closed_host_no_break.html">Closed shadow host listed as not to split</a>
+        <span class="demo-essence">A custom element with a closed shadow root, 800px tall, listed in data-no-break-selectors, after a block of 150px.</span>
+        <span class="demo-short">Expected: Reduced with zoom into the 350px left, stays on page 1.</span></li>
+      <li><a href="components/inline_span_no_break.html">Inline element listed as not to split</a>
+        <span class="demo-essence">A span that holds a block 800px tall, listed in data-no-break-selectors, after a block of 150px.</span>
+        <span class="demo-short">Expected: Reduced with zoom into the 350px left, stays on page 1.</span></li>
+      <li><a href="components/children_not_drawn.html">Component whose children no slot takes</a>
+        <span class="demo-essence">A web component with a closed shadow root that draws a block 800px tall, with three paragraphs of data as its children, after a block of 150px.</span>
+        <span class="demo-short">Expected: A box: reduced into the 350px left, stays on page 1.</span></li>
+      <li><a href="components/slot_long_article.html">Shadow host with a long article in its slot</a>
+        <span class="demo-essence">A web component whose own children are a long article, drawn in the slot of its shadow tree inside a frame.</span>
+        <span class="demo-short">Expected: Placed whole: moves to page 2 and is reduced to the height of one page.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>The smallest piece does not fit the room</h2>
+    <p class="demo-intro">The smallest piece of an element that can start a page is its top edge (border and padding, also of the wrappers it is the first child of) with the smallest piece of its content: two lines of a long paragraph, a short paragraph whole, a line. The last piece is the same at the bottom. A page here has a room of 500px, a paragraph is a line of 20px with a margin of 8px, a heading is 40px. Each case is one value at a threshold: the pages say what the library does now and what is expected. The cases are listed in docs/OVERFLOW.md (C1 to C7).</p>
+    <ol>
+      <li><a href="smallest_piece/c1_top_fits.html">C1. Padding and the first line fit a page</a>
+        <span class="demo-essence">A block with padding-top 480px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The block starts page 2 with its padding and the first paragraph.</span></li>
+      <li><a href="smallest_piece/c2_heading_padding_page.html">C2. A heading and a padding on a page without content</a>
+        <span class="demo-essence">A heading of 40px, then a block with padding-top 441px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The heading stays on page 1, the block starts page 2.</span></li>
+      <li><a href="smallest_piece/c2_heading_overflow.html">C2. A heading, a padding and the first line go past the page</a>
+        <span class="demo-essence">A heading of 40px, then a block with padding-top 499px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The padding is a separate piece under the heading on page 1, the text starts page 2.</span></li>
+      <li><a href="smallest_piece/c2_chain_overflow.html">C2. A chain of headings before a block</a>
+        <span class="demo-essence">Ten headings of 40px, then a block with padding-top 450px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The headings stay on page 1, the block starts page 2.</span></li>
+      <li><a href="smallest_piece/c3_padding_page.html">C3. The padding fits a page, the first line does not</a>
+        <span class="demo-essence">A block with padding-top 481px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The padding is a separate piece on page 1, the text starts page 2.</span></li>
+      <li><a href="smallest_piece/c3_padding_and_margin.html">C3. A padding and a margin of the first child</a>
+        <span class="demo-essence">A block with padding-top 300px whose first paragraph has margin-top 190px, after a block of 40px.</span>
+        <span class="demo-short">Expected: Page 2 holds the padding only, the user is not told.</span></li>
+      <li><a href="smallest_piece/c4_exactly_a_page.html">C4. A padding of exactly a page</a>
+        <span class="demo-essence">A block with padding-top 500px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The padding is a separate piece on page 1, the text starts page 2.</span></li>
+      <li><a href="smallest_piece/c4_stacked_edges.html">C4. The paddings of two wrappers add up to a page</a>
+        <span class="demo-essence">A block with padding-top 250px around a block with padding-top 250px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The two paddings are one separate piece on page 1.</span></li>
+      <li><a href="smallest_piece/c4_padding_taller.html">C4. A padding taller than a page</a>
+        <span class="demo-essence">A block with padding-top 501px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The padding is a separate piece reduced into page 1, the text keeps its size.</span></li>
+      <li><a href="smallest_piece/c4_padding_taller_chain.html">C4. A padding taller than a page after a chain of headings</a>
+        <span class="demo-essence">Ten headings of 40px, then a block with padding-top 501px and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The headings stay on page 1, the padding is a separate piece on page 2.</span></li>
+      <li><a href="smallest_piece/c5_bottom_fits.html">C5. The last line and a bottom padding fit a page</a>
+        <span class="demo-essence">A block with 40 paragraphs and padding-bottom 472px, after a block of 40px.</span>
+        <span class="demo-short">Expected: The last paragraph and the padding end the block on a page.</span></li>
+      <li><a href="smallest_piece/c5_bottom_overflow.html">C5. The last line and a bottom padding go past the page</a>
+        <span class="demo-essence">A block with 40 paragraphs and padding-bottom 473px, after a block of 40px.</span>
+        <span class="demo-short">Expected: The padding is a separate piece on page 4.</span></li>
+      <li><a href="smallest_piece/c5_bottom_padding_page.html">C5. A bottom padding on a page of its own</a>
+        <span class="demo-essence">A block with 40 paragraphs and padding-bottom 492px, after a block of 40px.</span>
+        <span class="demo-short">Expected: The padding is a separate piece on page 4.</span></li>
+      <li><a href="smallest_piece/c6_fraction.html">C6. Lines of exactly a page, with a fraction</a>
+        <span class="demo-essence">A paragraph of three lines with line-height 166.667px (500px in all), after a block of 150px.</span>
+        <span class="demo-short">Expected: The paragraph moves to page 2 and is reduced by a fraction of a pixel. The status panel has a note.</span></li>
+      <li><a href="smallest_piece/c7_reduced_last_child.html">C7. A reduced block at the end of a wrapper</a>
+        <span class="demo-essence">A block with no padding around a block with padding-top 501px, set with !important, and 40 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The inner block is reduced to 492px, and the wrapper takes 500px.</span></li>
+      <li><a href="smallest_piece/image_first.html">An image as the first child: the edge is not to blame</a>
+        <span class="demo-essence">A block with padding-top 100px whose first child is an image 100px wide and 800px tall, then 10 paragraphs, after a block of 40px.</span>
+        <span class="demo-short">Expected: The image is reduced to fit under the padding.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Resources that are missing or fail</h2>
+    <p class="demo-intro">Before the layout, the library waits for the resources that change the size of the content: images, backgrounds, fonts, OBJECT and EMBED. A resource that cannot be loaded is reported in the group "Resources" of the status panel, with its page, and the page is laid out without it. A lazy image is loaded at once: a printed document needs all its images. A resource that comes late is shown by the tests with a local server that holds it (test/end2end/helpers/held_resources.py), not here: these pages are opened from the disk. See docs/developer/RESOURCES.md.</p>
+    <ol>
+      <li><a href="resources/image_missing.html">Image whose file is missing</a>
+        <span class="demo-essence">An IMG whose file does not exist.</span>
+        <span class="demo-short">Expected: Laid out without it; the panel shows a resource error with the page.</span></li>
+      <li><a href="resources/image_broken.html">Image with broken data</a>
+        <span class="demo-essence">An IMG whose data URI is broken: it loads with no picture.</span>
+        <span class="demo-short">Expected: Reported as an error, as a missing file is.</span></li>
+      <li><a href="resources/background_missing.html">Background image whose file is missing</a>
+        <span class="demo-essence">A block 120px tall whose background image does not exist.</span>
+        <span class="demo-short">Expected: Reported as an error; the block keeps its size.</span></li>
+      <li><a href="resources/svg_image_missing.html">SVG image whose file is missing</a>
+        <span class="demo-essence">An SVG with an image element whose file does not exist.</span>
+        <span class="demo-short">Expected: Reported as an error.</span></li>
+      <li><a href="resources/object_loaded.html">OBJECT and EMBED with a picture and no size</a>
+        <span class="demo-essence">An OBJECT and an EMBED that show an SVG picture of 200 by 100px and have no set size.</span>
+        <span class="demo-short">Expected: Measured with the size of the picture, not the default 300 by 150px; not reported.</span></li>
+      <li><a href="resources/object_missing.html">OBJECT whose picture is missing, with a fallback</a>
+        <span class="demo-essence">An OBJECT whose SVG does not exist; it shows its fallback text.</span>
+        <span class="demo-short">Expected: Reported as an error.</span></li>
+      <li><a href="resources/object_failed_empty.html">OBJECT whose picture is missing, without a fallback</a>
+        <span class="demo-essence">An OBJECT of 200 by 100px whose SVG does not exist and that has no fallback content.</span>
+        <span class="demo-short">Expected: Found by its empty box and reported as an error at once, without waiting for the limit.</span></li>
+      <li><a href="resources/object_image.html">OBJECT with an image, loaded and missing</a>
+        <span class="demo-essence">Two OBJECTs with a PNG: one exists, the other does not.</span>
+        <span class="demo-short">Expected: The loaded one is not reported, the missing one is an error.</span></li>
+      <li><a href="resources/embed_missing.html">EMBED whose picture is missing</a>
+        <span class="demo-essence">An EMBED whose SVG does not exist.</span>
+        <span class="demo-short">Expected: Not reported: the browser fires &quot;load&quot; for it anyway.</span></li>
+      <li><a href="resources/lazy_image.html">Lazy image far below the screen</a>
+        <span class="demo-essence">An image with loading=&quot;lazy&quot; after several pages of text.</span>
+        <span class="demo-short">Expected: Loaded before the layout and printed on its page.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Text split between pages</h2>
+    <p class="demo-intro">A paragraph is cut between its lines. The library finds the lines by reading where the text is, and keeps each line where it was: the parts of a paragraph look as the paragraph looked before it was cut. The positions are measured in fractions of a pixel, so a line height with a fraction does not add up to an overflow over a page.</p>
+    <ol>
+      <li><a href="text/lines_of_different_heights.html">Paragraphs with lines of different heights</a>
+        <span class="demo-essence">Long paragraphs with inline elements of other sizes, a framed word, a centered paragraph and text from right to left.</span>
+        <span class="demo-short">Expected: Cut between lines; each line stays where it was.</span></li>
+      <li><a href="text/fractional_line_height.html">Line height with a fraction of a pixel</a>
+        <span class="demo-essence">Five long paragraphs of short lines with a line height of 19.6px.</span>
+        <span class="demo-short">Expected: No page overflows: every page ends within its body.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Page breaks asked by the user</h2>
+    <p class="demo-intro">A user can ask for a new page before or after the elements that match a selector, or put the element html2pdf4doc-print-forced-page-break by hand. The breaks are planned first and inserted after, in one pass. See docs/PAGE_BREAKS.md.</p>
+    <ol>
+      <li><a href="page_breaks/before_chapter.html">Break before each chapter</a>
+        <span class="demo-essence">Three chapters; the config asks for a page break before each heading of a chapter.</span>
+        <span class="demo-short">Expected: Each chapter starts a page; no empty page before the first one.</span></li>
+      <li><a href="page_breaks/before_first_child.html">Break before a heading that starts its section</a>
+        <span class="demo-essence">A section whose first element is the heading the config asks a break before.</span>
+        <span class="demo-short">Expected: The break goes before the section, not between the section and its heading.</span></li>
+      <li><a href="page_breaks/one_break_for_two_rules.html">Two rules at one place</a>
+        <span class="demo-essence">A break asked after a paragraph and another one before the heading after it.</span>
+        <span class="demo-short">Expected: One break, no empty page.</span></li>
+      <li><a href="page_breaks/marker_by_hand.html">A break element put by hand</a>
+        <span class="demo-essence">The element html2pdf4doc-print-forced-page-break at the very start of the document.</span>
+        <span class="demo-short">Expected: An empty first page: the user asked for it.</span></li>
+      <li><a href="page_breaks/margins_at_break.html">Margins at a page break</a>
+        <span class="demo-essence">A chapter heading with a margin-top of 80px and a padding-top of 40px, after a break.</span>
+        <span class="demo-short">Expected: The margin is removed at the top of the page, the padding stays.</span></li>
+    </ol>
+  </section>
+  <section>
+    <h2>The page while the library works</h2>
+    <p class="demo-intro">While the library measures the document, the page is scrolled to its top and held there; at the end the scroll is given back as it was.</p>
+    <ol>
+      <li><a href="page_state/scrolled_before_layout.html">Page scrolled down before the layout</a>
+        <span class="demo-essence">A long document that scrolls itself down as soon as it is read.</span>
+        <span class="demo-short">Expected: At the end the page is at the same place as before the layout.</span></li>
     </ol>
   </section>
 </body>

@@ -135,10 +135,20 @@ export default class Preview {
       maskWindow: _bodyHeight,
     });
 
+    // * A mask acts only inside the box of its element, and the box of the
+    // * content flow ends with its last element: what is drawn below it, such
+    // * as a shadow or content past a set height, would not be shown at the
+    // * end of the document. On the screen the box goes down to the end of
+    // * the body of the last page. Not further: the validator takes what is
+    // * below it for content that goes past the page.
+    const _previewContentFlowHeight = this._pages.length * _previewMaskStep
+      - _virtualPagesGap - _printBottomMargin - _pageFooterHeight;
+
     const maskCSS = `
     @media screen {
       ${this._selector.contentFlow} {
         ${previewContentFlowMaskCSS}
+        min-height: ${_previewContentFlowHeight}px;
       }
     }
     @media print {
@@ -301,10 +311,18 @@ export default class Preview {
   _getCollapseChains(pageIndex) {
     const currentPageFirstElement = this._pages[pageIndex].pageStart;
     const previousPageLastElement = this._pages[pageIndex].toResetBottom || this._pages[pageIndex].pageEnd;
+    const topChain = currentPageFirstElement
+      ? this._node.getTopCollapseChain(currentPageFirstElement, this._root)
+      : [];
+    // * A break asked by the user stands at the start of the page and must
+    // * not shield the content after it from the cut.
+    const afterBreak = currentPageFirstElement
+      && this._node.getElementAfterPageBreak(topChain.at(-1) || currentPageFirstElement);
+    if (afterBreak) {
+      topChain.push(afterBreak, ...this._node.getTopCollapseChain(afterBreak, this._root));
+    }
     return {
-      topChain: currentPageFirstElement
-        ? this._node.getTopCollapseChain(currentPageFirstElement, this._root)
-        : [],
+      topChain,
       bottomChain: previousPageLastElement
         ? this._node.getBottomCollapseChain(previousPageLastElement, this._root)
         : [],

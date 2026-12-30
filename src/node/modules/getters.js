@@ -28,6 +28,13 @@ export function getPageStartTopInfo(element, root) {
     return;
   }
 
+  // * A page that starts at a break starts, for its room, with the content
+  // * after the break: the margin there is removed, as at any cut.
+  const afterBreak = this.getElementAfterPageBreak(element);
+  if (afterBreak) {
+    return this.getPageStartTopInfo(afterBreak, root);
+  }
+
   const style = this._DOM.getComputedStyle(element);
   const isContentsWrapper = style?.display === 'contents';
   const isInlineWrapper = !isContentsWrapper && this.isInline(element, style);
@@ -373,7 +380,9 @@ export function getHeight(element) {
  * @this {Node}
  */
 export function getUntransformedHeight(element) {
-  const height = this.getHeight(element);
+  // * An element reduced with zoom is measured smaller by that zoom (see
+  // * setReductionScale in fitters.js).
+  const height = this.getHeight(element) / this.getReductionZoomScale(element);
   if (!height) return height;
   const transform = this._DOM.getComputedStyle(element).transform;
   if (!transform || transform === 'none') return height;
