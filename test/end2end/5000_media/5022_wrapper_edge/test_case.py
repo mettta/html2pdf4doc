@@ -290,3 +290,13 @@ class Test(BaseCase):
         self.assert_not_cut()
         self.helper.assert_element_on_the_page(AFTER, 2)
         self.helper.assert_document_has_pages(2)
+
+    def test_36(self):
+        # * Text that goes past the box of its wrapper counts in what must
+        # * fit under the headings.
+        self.helper.open_case(path_to_this_test_file_folder, '36_heading_text_past_its_wrapper')
+        self.helper.assert_element_on_the_page(HEADING, 1)
+        self.helper.assert_element_on_the_page(INNER, 2)
+        kinds = [i['kind'] for i in self.get_issues()]
+        assert 'contentCutAtPageBottom' not in kinds, kinds
+        assert 'pageOverflow' not in kinds, kinds

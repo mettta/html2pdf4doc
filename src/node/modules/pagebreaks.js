@@ -224,12 +224,14 @@ export function findBetterPageStart(pageStart, lastPageStart, root, room) {
   // * does not fit, the last no-hanging element moves alone, if it fits.
   // * Otherwise the page starts at the baseline.
   // * The first piece is inside the page start. When the whole of the page
-  // * start fits under the elements that move, so does the piece, and it is
-  // * not measured: that changes the document and costs a layout.
-  // TODO(perf-review): this takes the piece to end inside the box of the page
-  // * start. A float or content past a set height may end below it.
+  // * start, with what it draws below its box, such as a paragraph with a
+  // * negative margin or a float, fits under the elements that move, so does
+  // * the piece, and it is not measured: that changes the document and costs
+  // * a layout. scrollHeight counts what is drawn below the box, inside the
+  // * top border; it is 0 for an inline element.
   if (room && result !== betterCandidate && result !== lastPageStart
-    && this.getBottom(pageStart, root) - this.getTop(result, root) > room) {
+    && Math.max(this.getBottom(pageStart, root), this.getTop(pageStart, root) + pageStart.clientTop + pageStart.scrollHeight)
+      - this.getTop(result, root) > room) {
     const firstPieceBottom = this.getFirstPieceBottom(pageStart, root);
     const fitsUnder = element => firstPieceBottom - this.getTop(element, root) <= room;
     if (firstPieceBottom !== null && !fitsUnder(result)) {
