@@ -265,3 +265,12 @@ class Test(BaseCase):
     def test_32(self):
         self.assert_image_kept('32_figure_caption_top', page=2, pages=2, cuts=1)
         self.helper.assert_element_on_the_page(INNER, 2)
+
+    def test_33(self):
+        # * A block reduced after its top edge is cut off starts its page as
+        # * a whole.
+        self.helper.open_case(path_to_this_test_file_folder, '33_top_cut_then_reduced')
+        kinds = [i['kind'] for i in self.get_issues()]
+        assert 'pageOverflow' not in kinds, kinds
+        self.helper.assert_element_on_the_page(AFTER, 3)
+        self.helper.assert_document_has_pages(3)

@@ -798,6 +798,10 @@ export default class Pages {
       } else {
         place = this._node.wrapReducedElement(currentElement, { scale, height: scaledHeight });
       }
+      // * The element may already start a page, such as a block whose top
+      // * edge was cut off. The page starts at its wrapper: a page break
+      // * inside the fixed height of the wrapper does not move what follows.
+      this._movePageStart(currentElement, place);
       return this._node.replaceUnreducedElement({ element: currentElement, place, height: scaledHeight });
     };
     // LEGACY(reduced-wrapper): not called; replaced by applyScaleWithWrapper
