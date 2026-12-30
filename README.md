@@ -185,7 +185,8 @@ HTML2PDF4DOC sends events on `document` when it cannot produce the result it
 planned. Listen to them to log, count or send the details. The status panel
 shows the same issues at the end, by their groups (see below). The console
 gets them too, in every mode, as one collapsed group at the end, for
-example `[HTML2PDF4DOC] 5 layout issues`. In debug mode
+example `[HTML2PDF4DOC] 5 layout issues`. Layout notes are written there with
+`console.info`, the other issues with `console.warn`. In debug mode
 (`data-debug-mode="true"`) each issue is also written to the console when it
 is found, with its element.
 
