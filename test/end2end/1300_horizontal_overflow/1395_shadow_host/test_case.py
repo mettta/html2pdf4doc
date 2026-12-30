@@ -69,6 +69,10 @@ class Test(BaseCase):
         self.helper.open_case(path_to_this_test_file_folder, '041_slot_attribute_without_host')
         self.helper.assert_element_height_between('//*[@data-testid="svg"]', 400, 500.5)
         self.helper.assert_element_height_between('//*[@data-testid="math"]', 400, 500.5)
+        # The same right in the document, where the parent is the content flow
+        # of the library, an element with a hyphen in its name.
+        self.helper.assert_element_height_between('//*[@data-testid="root-svg"]', 400, 500.5)
+        self.helper.assert_element_height_between('//*[@data-testid="root-math"]', 400, 500.5)
         kinds = [i['kind'] for i in self.execute_script("return HTML2PDF4DOC.getLayoutIssues()")]
         assert 'pageOverflow' not in kinds, kinds
 

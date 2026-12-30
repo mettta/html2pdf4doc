@@ -23,8 +23,8 @@
 
 <!--
 An SVG and a block formula keep the slot attribute of the markup they were
-copied from, but they stand in an ordinary block: no slot draws them. Each
-one is taller than a page. Expected: each is reduced to fit a page, as any
+copied from, but they stand in an ordinary block or right in the document:
+no slot draws them. Each one is taller than a page. Expected: each is reduced to fit a page, as any
 SVG or formula is.
 -->
 
@@ -35,6 +35,10 @@ SVG or formula is.
   <div>
     <math data-testid="math" slot="icon" display="block" style="height: 700px; background: rgba(0, 128, 0, 0.5)"><mi>x</mi><mo>=</mo><mn>1</mn></math>
   </div>
+  <p>A paragraph.</p>
+  <svg data-testid="root-svg" slot="icon" style="display: block" width="100" height="700"><rect width="100%" height="100%" fill="rgba(0, 0, 255, 0.5)"/></svg>
+  <p>A paragraph.</p>
+  <math data-testid="root-math" slot="icon" display="block" style="height: 700px; background: rgba(0, 128, 0, 0.5)"><mi>x</mi><mo>=</mo><mn>1</mn></math>
   <p data-testid="after">The paragraph after them.</p>
 </body>
 

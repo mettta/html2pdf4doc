@@ -1378,10 +1378,13 @@ export function isNoScaleBlock(element, root) {
 // * document: the sign of such a host is a child with the slot attribute in a
 // * web component, an element with a hyphen in its name. The attribute alone
 // * is no sign: markup copied out of a component keeps it, and nothing draws
-// * it through a slot.
+// * it through a slot. The elements of the library have hyphens in their names
+// * too and are no web components of the document: the content flow is the
+// * parent of everything that stands right in the document.
 function _isDrawnThroughSlot(element, parent) {
   return Boolean(parent.shadowRoot)
-    || (parent.localName.includes('-') && this._DOM.getAttribute(element, 'slot') !== null);
+    || (parent.localName.includes('-') && !parent.localName.startsWith('html2pdf4doc-')
+      && this._DOM.getAttribute(element, 'slot') !== null);
 }
 
 // * The vertical margins of a block in the wrapper collapse out of it: the
