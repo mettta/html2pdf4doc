@@ -212,6 +212,11 @@ no letter moves. Several things are needed for that.
   where it stands at the start of a block and is not drawn. Left at the
   end of the line before, it could stand in front of the right edge of an
   inline element and make the line too long.
+- A line break that the styles keep (`white-space: pre`, `pre-wrap`,
+  `pre-line`, `break-spaces`) is the one exception: the cut goes just after
+  it. At the start of the next group it would be drawn as an empty line.
+  This matters for a preformatted block that is not `display: block`, such
+  as a `PRE` with `display: flow-root`: it is divided as a paragraph is.
 - When nothing but spaces is left after the cut inside an inline element,
   the cut moves out of the element, so that no empty copy of it is made:
   an empty copy would still show its border or background.

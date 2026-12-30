@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    /* A preformatted block that is not display: block is not taken for a PRE:
+       it is divided by its lines, as a paragraph is. StrictDoc styles its
+       code blocks this way. */
+    .block {
+      display: flow-root;
+      margin: 0 0 20px;
+      font: 16px/20px monospace;
+      background: #0000ff80;
+    }
+  </style>
+  <script
+    defer
+    data-debug-mode="false"
+    data-console-assert="true"
+    data-paper-height='400px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+</head>
+
+<body>
+<!--
+  Preformatted blocks taller than a page. Their line breaks are characters
+  of the text. It is expected that the division into groups of lines adds no
+  empty line: the groups together are as tall as the block was before it, and
+  its text is the same.
+  The blocks are made by the script below, and the script also writes down
+  their height and text before the library runs (window.before).
+-->
+<script>
+  const lines = make => Array.from({ length: 30 }, (_, i) => make(i)).join('\n');
+  const number = i => String(i).padStart(2, '0');
+  const CASES = [
+    // * [name, white-space, content]
+    ['plain', 'pre-wrap', lines(i => `    line ${number(i)} of the command`)],
+    ['break-after-element', 'pre-wrap', lines(i => `line ${number(i)} <span>of the command</span>`)],
+    ['break-inside-element', 'pre-wrap', '<span>' + lines(i => `line ${number(i)}</span><span>    of`)  + '</span>'],
+    ['empty-lines', 'pre-wrap', lines(i => i % 3 === 1 ? '' : `    line ${number(i)}`)],
+    ['pre-line', 'pre-line', lines(i => `line ${number(i)} of the command`)],
+  ];
+  window.before = {};
+  const root = document.createElement('div');
+  root.setAttribute('html2pdf4doc', '');
+  for (const [name, whiteSpace, content] of CASES) {
+    const block = document.createElement('pre');
+    block.className = 'block';
+    block.dataset.check = name;
+    block.style.whiteSpace = whiteSpace;
+    block.innerHTML = content;
+    root.append(block);
+  }
+  document.body.append(root);
+  for (const block of root.children) {
+    window.before[block.dataset.check] = {
+      height: block.getBoundingClientRect().height,
+      text: block.textContent,
+    };
+  }
+</script>
+</body>
+
+</html>
