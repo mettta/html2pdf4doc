@@ -857,7 +857,13 @@ export default class Pages {
       : null;
     // * Whether the block stays is decided by the block alone. The images
     // * of the figure above it only share the reduction.
-    if (this._node.canReduceBlockIntoSpace({
+    // * A block that starts the document stays on page 1 too, whatever the
+    // * rules say: nothing stands before it, so moving it on would leave an
+    // * empty page. It does not fit there when it has a margin above it, such
+    // * as one that falls out of a web component.
+    const startsDocument = !noScaleStart && this.pages.length === 1
+      && availableSpace > part.fixed && this._node.isAfterContentFlowStart(currentElement);
+    if (startsDocument || this._node.canReduceBlockIntoSpace({
       space: availableSpace - part.fixed,
       height: part.height,
       fullWindow: this._referenceHeight - part.fixed - tailBelow,

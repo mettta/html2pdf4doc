@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>A tall web component with a margin at the start of the document</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-console-assert="true"
+    data-debug-mode="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <script>
+    customElements.define('tall-card', class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'open' }).innerHTML = '<slot name="icon"></slot><slot></slot>';
+      }
+    });
+  </script>
+</head>
+
+<!--
+A web component that is the first thing in the document. Its SVG, 700px
+tall, has a margin of 20px, which shows outside the component, so the
+component does not fit page 1 with the space above it. Nothing stands
+before it. Expected: it is reduced into the room of page 1: no empty page,
+one page for it and one for the paragraph after it.
+-->
+
+<body>
+  <tall-card data-testid="host" style="display: block">
+    <svg data-testid="svg" slot="icon" style="display: block; margin: 20px auto" width="100" height="700"><rect width="100%" height="100%" fill="rgba(0, 0, 255, 0.5)"/></svg>
+  </tall-card>
+  <p data-testid="after">The paragraph after the component.</p>
+</body>
+
+</html>
