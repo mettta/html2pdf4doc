@@ -274,3 +274,19 @@ class Test(BaseCase):
         assert 'pageOverflow' not in kinds, kinds
         self.helper.assert_element_on_the_page(AFTER, 3)
         self.helper.assert_document_has_pages(3)
+
+    def test_34(self):
+        # * An edge of less than half a page is not cut off a short text: the
+        # * block is reduced with it.
+        self.helper.open_case(path_to_this_test_file_folder, '34_thin_edge_of_short_text')
+        self.assert_not_cut()
+        self.helper.assert_element_on_the_page(AFTER, 2)
+        self.helper.assert_document_has_pages(2)
+
+    def test_35(self):
+        # * An edge of less than half a page is not cut off a short text: the
+        # * block is reduced with it.
+        self.helper.open_case(path_to_this_test_file_folder, '35_edge_of_short_text')
+        self.assert_not_cut()
+        self.helper.assert_element_on_the_page(AFTER, 2)
+        self.helper.assert_document_has_pages(2)

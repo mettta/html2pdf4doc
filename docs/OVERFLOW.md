@@ -110,6 +110,18 @@ edge is too tall. So an image is not squeezed into a thin strip beside a
 huge padding. The price is that a moderate padding with a large image may
 take two pages where the reduced image would take one.
 
+**Only an extreme edge is cut off.** An element that is not split and is
+reduced anyway keeps an edge of up to half a page: they are reduced
+together. A larger edge is cut off. This holds for each edge on its own.
+A short text, too few lines to be split, that is all the block holds,
+follows the same rule. Lines separated by `<br>` are counted as the lines
+of one paragraph: three of them are not split, four are split two and two,
+at a `<br>`.
+
+To check later, on more cases: how a short text looks when it is reduced
+together with its edge, and whether lines separated by `<br>` are to be
+split as separate paragraphs.
+
 **What happens then.** The piece with the edge is cut off: empty copies of
 the block and of the wrappers in it (`createSliceWrapper`), one in another,
 hold the edges, and the originals lose them

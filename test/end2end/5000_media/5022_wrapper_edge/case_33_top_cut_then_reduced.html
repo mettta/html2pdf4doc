@@ -33,7 +33,7 @@
 </head>
 
 <!--
-Three lines of text, each 250px high, under a padding of 10px and a border,
+Three lines of text, each 250px high, under a padding of 300px and a border,
 on a page of 500px. Three lines are not split, so after the top edge is cut
 off the block is still taller than a page and is reduced. Expected: the page
 of the reduced block starts before the block, not inside it: nothing goes
@@ -42,7 +42,7 @@ paragraph after the block.
 -->
 
 <body>
-  <div data-testid="block" style="padding-top: 10px; line-height: 250px; width: 60px">ONE<br>TWO<br>THREE</div>
+  <div data-testid="block" style="padding-top: 300px; line-height: 250px; width: 60px">ONE<br>TWO<br>THREE</div>
   <p data-testid="after">The paragraph after the block.</p>
 </body>
 

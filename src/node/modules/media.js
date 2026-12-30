@@ -564,6 +564,9 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
   const chain = [{ wrapper: element, style }];
   let content = null;
   let isOnlyContent = true;
+  // * The same for the wrappers around the innermost one: nothing stands
+  // * next to the inner wrappers.
+  let isOnlyWrapper = true;
   for (;;) {
     const { wrapper } = chain.at(-1);
     const nodes = [...this._DOM.getChildNodes(wrapper)].filter(node => this._DOM.isElementNode(node)
@@ -593,6 +596,7 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
       content = next;
       break;
     }
+    isOnlyWrapper &&= nodes.length === 1;
     chain.push({ wrapper: next, style: nextStyle });
   }
 
@@ -641,7 +645,16 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
     return null;
   }
   const { height: smallest, isShort } = getSmallestText.call(this, wrapper, wrapperStyle, content);
-  return space + smallest <= room ? null : { wrappers, unsplittable: isOnlyContent && isShort };
+  if (space + smallest <= room) {
+    return null;
+  }
+  // * A text too short to be split, all that the block holds, is reduced
+  // * together with its edge, as an atomic element is: only an edge of more
+  // * than half a page is cut off.
+  if (isShort && isOnlyWrapper && !content && space <= room / 2) {
+    return null;
+  }
+  return { wrappers, unsplittable: isOnlyContent && isShort };
 }
 
 /**

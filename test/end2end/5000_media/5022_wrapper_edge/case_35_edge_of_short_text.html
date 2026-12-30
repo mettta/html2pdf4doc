@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    [data-testid="block"], figure {
+      background: rgba(255, 120, 0, 0.5);
+      border: 4px solid #c60;
+    }
+  </style>
+</head>
+
+<!--
+Three lines of text, 450px together, under a padding of 100px on a page of
+500px: the text fits a page alone, not with the padding. The padding is less
+than half a page. Expected: it is not cut off, and the block is reduced with
+it, as a block with an image would be.
+-->
+
+<body>
+  <div data-testid="block" style="padding-top: 100px; line-height: 150px; width: 60px">ONE<br>TWO<br>THREE</div>
+  <p data-testid="after">The paragraph after the block.</p>
+</body>
+
+</html>
