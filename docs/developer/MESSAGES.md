@@ -42,7 +42,10 @@ The issues reach the console in two ways, for two readers:
   by groups and with the pages. It is for the author of the page: the panel
   can be closed, and then it is not shown again, or it can be turned off
   with `data-status-panel="none"`. Nothing is written when there are no
-  issues.
+  issues. A layout note says that the result is fine, so its line goes out
+  with `console.info`; the lines of the other groups go out with
+  `console.warn`. A tool that stops on a warning, such as a printer in a
+  strict mode, then stops only on a real issue.
 - In debug mode (`data-debug-mode`), also each issue when it is found, with
   its element, as a layout issue (`console.warn` in `report` of
   `src/journal/layoutIssues.js`) or as a resource issue (`preprocess.js`).

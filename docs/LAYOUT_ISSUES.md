@@ -26,7 +26,8 @@ of the document are added here as their code is reworked.
 - **The console.** In every mode, the same list as in the panel is written
   once at the end, as one collapsed group, "[HTML2PDF4DOC] 5 layout
   issues". It is the place to find the issues when the panel is closed or
-  turned off. In debug mode each issue is also written when it is found,
+  turned off. The lines of layout notes are written with `console.info`, the
+  lines of the other groups with `console.warn`. In debug mode each issue is also written when it is found,
   with its element, in its place among the logs of the modules, so that a
   developer can follow the events in their order and open the element in
   the developer tools. See `docs/developer/MESSAGES.md`.

@@ -54,8 +54,11 @@ describe('issueGroups', () => {
 
   it('writes the issues to the console as one collapsed group, and nothing without issues', () => {
     const calls = [];
-    const saved = { groupCollapsed: console.groupCollapsed, warn: console.warn, groupEnd: console.groupEnd };
+    const saved = {
+      groupCollapsed: console.groupCollapsed, info: console.info, warn: console.warn, groupEnd: console.groupEnd,
+    };
     console.groupCollapsed = line => calls.push(['group', line]);
+    console.info = line => calls.push(['info', line]);
     console.warn = line => calls.push(['warn', line]);
     console.groupEnd = () => calls.push(['end']);
     try {
@@ -70,6 +73,31 @@ describe('issueGroups', () => {
       ['group', '[HTML2PDF4DOC] 1 layout issue'],
       ['warn', '[HTML2PDF4DOC] Layout problems: Page 3: overflow'],
       ['end'],
+    ]);
+  });
+
+  it('writes a layout note with console.info, so that only real issues are warnings', () => {
+    const calls = [];
+    const saved = {
+      groupCollapsed: console.groupCollapsed, info: console.info, warn: console.warn, groupEnd: console.groupEnd,
+    };
+    console.groupCollapsed = () => {};
+    console.info = line => calls.push(['info', line]);
+    console.warn = line => calls.push(['warn', line]);
+    console.groupEnd = () => {};
+    try {
+      printIssueGroups(groupIssues({
+        layoutIssues: [
+          { group: ISSUE_GROUP.layoutNotes, message: 'reduced', page: 4 },
+          { group: ISSUE_GROUP.notSupportedYet, message: 'simpler', page: 2 },
+        ],
+      }), 2);
+    } finally {
+      Object.assign(console, saved);
+    }
+    expect(calls).to.deep.equal([
+      ['warn', '[HTML2PDF4DOC] Not supported yet: Page 2: simpler'],
+      ['info', '[HTML2PDF4DOC] Layout notes: Page 4: reduced'],
     ]);
   });
 });

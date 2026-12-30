@@ -61,16 +61,21 @@ export function groupIssues({ layoutIssues = [], resourceIssues = [] }) {
  * Writes the groups to the console as one collapsed group, in every mode.
  * Nothing is written when there are no issues.
  *
+ * A layout note says that the result is fine, so it goes out with console.info.
+ * The other groups are warnings: a tool that stops on a warning must not stop
+ * on a note.
+ *
  * @param {Object[]} groups - see groupIssues
  * @param {number} count - the number of the issues
  */
 export function printIssueGroups(groups, count) {
   if (!count) return;
   console.groupCollapsed(`[HTML2PDF4DOC] ${count} layout ${count === 1 ? 'issue' : 'issues'}`);
-  groups.forEach(({ title, items }) => {
+  groups.forEach(({ group, title, items }) => {
     // * Each line starts with the name of the library too: a tool that reads
     // * the console through Selenium gets the lines without their group.
-    items.forEach(({ message, pages }) => console.warn(`[HTML2PDF4DOC] ${title}: ${describePages(pages)}${message}`));
+    const method = group === ISSUE_GROUP.layoutNotes ? 'info' : 'warn';
+    items.forEach(({ message, pages }) => console[method](`[HTML2PDF4DOC] ${title}: ${describePages(pages)}${message}`));
   });
   console.groupEnd();
 }
