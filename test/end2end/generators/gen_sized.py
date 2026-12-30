@@ -80,6 +80,22 @@ IMG = '<img data-testid="image" src="../assets/star600.png" width="400" height="
 CHART = ('<svg data-testid="chart" width="300" height="280" viewBox="0 0 10 10">'
          '<rect width="10" height="10" fill="lightblue"/></svg>'
          '<p data-testid="legend">Legend: blue is the first series, green is the second.</p>')
+# * An IMG stands in the flow by itself. An SVG is wrapped by the library, so
+# * it would not be alone.
+BARE_IMG = '  <img data-testid="chart" src="../assets/star600.png" width="300" height="300" alt="star">\n'
+# * The end of the body of a case, unless the case has the whole document in
+# * a container of its own (see in_a_container).
+TAIL = '''
+  <p data-testid="after">The paragraph after the block.</p>
+  <div data-testid="closer">Closer</div>
+'''
+
+
+def in_a_container(content):
+    return ('  <div class="layout">\n  <div html2pdf4doc>\n' + content
+            + TAIL.lstrip('\n') + '  </div>\n  </div>\n')
+
+
 TABLE_CSS = '''
   table {
     border-collapse: collapse;
@@ -335,10 +351,27 @@ CASES = {
            pusher(180) + '  <div class="block" data-testid="block"><div class="wrapper">'
            '<svg data-testid="chart" width="300" height="300" viewBox="0 0 10 10">'
            '<rect width="10" height="10" fill="lightblue"/></svg></div></div>\n'),
+    '32': ('Image alone under a container with a set height', '''
+    The document stands in a container with a set height, as in many page
+    layouts. The image stands alone in the flow, with no wrapper of its own,
+    so no wrapper holds a height around it: it is an image, not a sized
+    block. 270px are left on page 1, and the image of 300px keeps more than
+    80% of its height there.
+    Expected: the image is reduced on page 1.''',
+           '\n  .layout {\n    height: 400px;\n  }',
+           in_a_container(pusher(230) + BARE_IMG)),
+    '33': ('Image alone under a container that is a grid item with a set height', '''
+    Case 32 with the container as an item of a grid. The height of such an
+    item is not the height of a cell that holds the image.
+    Expected: the image is reduced on page 1.''',
+           '\n  .page {\n    display: grid;\n  }\n\n  .layout {\n    height: 400px;\n  }',
+           '  <div class="page">\n' + in_a_container(pusher(230) + BARE_IMG) + '  </div>\n'),
 }
 
 os.makedirs(OUT, exist_ok=True)
 for n, (title, comment, css, body) in CASES.items():
     with open(os.path.join(OUT, f'case_{n}.html'), 'w') as f:
-        f.write(HEAD.format(title=title, comment=comment.strip('\n'), css=css, body=body.rstrip('\n')))
+        page = HEAD.format(title=title, comment=comment.strip('\n'), css=css, body=body.rstrip('\n'))
+        # * The last TAIL is the one of the head, outside the container.
+        f.write(''.join(page.rsplit(TAIL, 1)) if '<div html2pdf4doc>' in body else page)
 print(len(CASES), 'cases in', os.path.abspath(OUT))
