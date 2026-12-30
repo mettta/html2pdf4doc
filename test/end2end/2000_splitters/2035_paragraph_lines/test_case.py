@@ -21,6 +21,22 @@ return [...document.querySelectorAll('[data-check]')].map(p => {
 });
 """
 
+# For each preformatted block: the height of its groups of lines together, the
+# height of the block before the layout, and whether its text is the same.
+CHECK_PREFORMATTED = """
+return [...document.querySelectorAll('[data-check]')].map(block => {
+  const name = block.dataset.check;
+  const groups = [...block.querySelectorAll('html2pdf4doc-text-group')];
+  return {
+    name,
+    groups: groups.length,
+    height: groups.reduce((sum, group) => sum + group.getBoundingClientRect().height, 0),
+    before: window.before[name].height,
+    sameText: groups.map(group => group.textContent).join('') === window.before[name].text,
+  };
+});
+"""
+
 
 class Test(BaseCase):
     def __init__(self, *args, **kwargs):
@@ -42,4 +58,19 @@ class Test(BaseCase):
             expected_groups = r['lines'] - 2
             if r['groups'] != expected_groups or r['moved'] or r['letters'][0] != r['letters'][1]:
                 wrong.append(r)
+        assert not wrong, wrong
+
+    def test_02(self):
+        # A preformatted block that is divided as a paragraph is: a line break
+        # must stay at the end of its group of lines. At the start of the next
+        # group it would be drawn as an empty line.
+        self.helper.open_case(path_to_this_test_file_folder, '02')
+        self.helper.assert_html2pdf4doc_success()
+        results = self.execute_script(CHECK_PREFORMATTED)
+        assert len(results) == 5, results
+
+        wrong = [
+            r for r in results
+            if r['groups'] < 2 or abs(r['height'] - r['before']) > 0.5 or not r['sameText']
+        ]
         assert not wrong, wrong

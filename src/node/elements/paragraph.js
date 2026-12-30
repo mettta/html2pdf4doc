@@ -90,7 +90,7 @@ export default class Paragraph {
 
     // * The cuts are planned while the paragraph is still as it was:
     // * only reads, before any change.
-    const cuts = groupStarts.slice(1).map(start => this._planCut(node, pieces[start - 1]));
+    const cuts = groupStarts.slice(1).map(start => this._planCut(node, pieces[start - 1], pieces[start]));
     const alignLast = this._planAlignLast(node, pieces, groupStarts);
 
     const groups = this._cutIntoGroups(node, cuts);
@@ -255,9 +255,12 @@ export default class Paragraph {
   // * the cut is moved out of that element, so that it does not make an
   // * empty copy of it, which would still show its border or background at
   // * the start of the next line.
+  // * A line break of preformatted text is different: it is drawn where it
+  // * stands, and at the start of a block it makes an empty line. So the cut
+  // * goes just after it (see _findKeptLineBreak).
   // * Returns the place of the cut and the edges to fix on each inline
   // * element that the cut goes through (see _planEdges).
-  _planCut(node, piece) {
+  _planCut(node, piece, nextPiece) {
     let container;
     let offset;
     if (piece.element) {
@@ -269,7 +272,17 @@ export default class Paragraph {
       offset = piece.start + text.trimEnd().length;
     }
 
-    while (container !== node && this._isBlankAfter(container, offset)) {
+    const lineBreak = this._findKeptLineBreak(node, container, offset, nextPiece);
+    lineBreak && ({ container, offset } = lineBreak);
+    // * After a kept line break, the spaces left in the element are the
+    // * indent of the next line, so the cut stays in front of them.
+    const isNothingAfter = () => (lineBreak
+      ? offset === (this._DOM.isTextNode(container)
+        ? this._DOM.getNodeValue(container).length
+        : this._DOM.getChildNodes(container).length)
+      : this._isBlankAfter(container, offset));
+
+    while (container !== node && isNothingAfter()) {
       const parent = container.parentNode;
       offset = [...this._DOM.getChildNodes(parent)].indexOf(container) + 1;
       container = parent;
@@ -282,6 +295,48 @@ export default class Paragraph {
     }
 
     return { container, offset, edges: cutElements.map(el => this._planEdges(el)) };
+  }
+
+  // * Looks from the place (container, offset) to the next piece for the
+  // * first line break that the styles keep (white-space: pre, pre-wrap,
+  // * pre-line, break-spaces). Returns the place just after it, or null when
+  // * the line ends by the width of the block. An empty line of the source
+  // * stays at the start of the next group, as its second line break does.
+  _findKeptLineBreak(node, container, offset, nextPiece) {
+    const next = nextPiece.node || nextPiece.element;
+    let current = this._DOM.isTextNode(container)
+      ? container
+      : this._DOM.getChildNodes(container)[offset] || this._nodeAfter(node, container);
+
+    while (current) {
+      if (this._DOM.isTextNode(current)) {
+        const from = current === container ? offset : 0;
+        const to = current === next ? nextPiece.start : undefined;
+        const index = this._DOM.getNodeValue(current).slice(from, to).indexOf('\n');
+        if (index >= 0 && this._keepsLineBreaks(current.parentNode)) {
+          return { container: current, offset: from + index + 1 };
+        }
+      }
+      if (current === next) {
+        return null;
+      }
+      current = current.firstChild || this._nodeAfter(node, current);
+    }
+    return null;
+  }
+
+  // * The node that follows the given one and all its content, inside root.
+  _nodeAfter(root, node) {
+    for (let current = node; current !== root; current = current.parentNode) {
+      if (current.nextSibling) {
+        return current.nextSibling;
+      }
+    }
+    return null;
+  }
+
+  _keepsLineBreaks(element) {
+    return /^(pre|break-spaces)/.test(this._DOM.getComputedStyle(element).whiteSpace);
   }
 
   // * Where a line breaks inside an inline element, the browser draws the
