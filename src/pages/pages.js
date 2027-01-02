@@ -176,18 +176,31 @@ export default class Pages {
   // * in _placeRowAfterNoHangingRows (node/elements/rowSplitter.js).
   // *
   // * Each matching element gets the noHanging mark. If the element ends
-  // * its parent (it is the last child, possibly through several levels),
+  // * its parent (it is the last child, possibly through several levels,
+  // * and no text follows it there; an inline element must also be all
+  // * the content of the parent),
   // * the outermost such parent gets the mark too, so that it is not left
   // * at the end of a page either (see findLastChildParent).
   _prepareNoHangingElements(selectors) {
     if (selectors.length) {
       const elements = this._node.resolveConfigSelectorConstraints(selectors, this._contentFlow, 'noHangings');
       elements.forEach(element => {
-        this._node.markNoHanging(element);
-        const lastChildParent = this._node.findLastChildParent(element, this._contentFlow)
-        if (lastChildParent) {
-          this._node.markNoHanging(lastChildParent, 'parent');
-        }
+        this._node.noteNoHangingInside(element);
+        // * A phrase at the end of a table cell holds the row: the next row
+        // * follows it. At the end of the table it holds the table.
+        const cell = this._node.findCellEndingWith(element, this._contentFlow);
+        const marked = cell && cell !== element ? [element, cell] : [element];
+        marked.forEach(place => {
+          this._node.markNoHanging(place);
+          // * A label or a word inside a paragraph does not make the whole
+          // * paragraph no-hanging (see passesNoHangingToParent).
+          const lastChildParent = this._node.findLastChildParent(
+            place, this._contentFlow, { noHanging: true }
+          );
+          if (lastChildParent) {
+            this._node.markNoHanging(lastChildParent, 'parent');
+          }
+        });
       });
       this._debug._ && elements.length && console.log('✓ noHangings got the flag');
     }
@@ -1866,7 +1879,10 @@ export default class Pages {
         // we need <= because split elements often get equal height // todo comment
 
         // ? The currentElement has a chance to be the last one on the page.
-        if (this._node.isNoHanging(currentElement)) {
+        const noHangingElement = this._node.isNoHanging(currentElement)
+          ? currentElement
+          : this._node.findNoHangingTail(currentElement);
+        if (noHangingElement) {
           this._debug._parseNode && console.log(
             'currentElement fits / last, and _isNoHanging => move it to the next page'
           )
@@ -1874,7 +1890,7 @@ export default class Pages {
           // ** immediately move it to the next page:
           this._node.markProcessed(currentElement, 'it fits & last & _isNoHanging => move it to the next page');
           this._registerPageStart({
-            element: currentElement,
+            element: noHangingElement,
             improveResult: true,
             context: 'currentElement is NoHanging'
           });

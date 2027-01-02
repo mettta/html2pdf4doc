@@ -97,6 +97,7 @@ usage line at the top of such a generator describes it.
 | gen_inline_svg.py | 5000_media/5009_inline_svg |
 | gen_media_recognition.py | 5000_media/5010_media_recognition |
 | gen_page_break_rules.py | 3000_page_break_rules/3010_no_break, 3000_page_break_rules/3020_no_hanging |
+| gen_no_hanging_inline.py | 3000_page_break_rules/3028_no_hanging_inline |
 | gen_formulas.py | 5000_media/5011_formulas, 6000_extreme_geometry/6040_tall_blocks_in_a_row |
 | gen_reduce_by_transform.py | 5000_media/5012_reduce_by_transform |
 | gen_sized.py | 5000_media/5013_sized, 6000_extreme_geometry/6030_set_height_taller_than_page |

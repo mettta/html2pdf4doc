@@ -854,7 +854,9 @@ export default class Grid extends RowSplitter {
     // * does not control the CSS, so it does not guess which cell is the key.)
     return Array.isArray(row)
       && row.length > 0
-      && row.every(cell => this._node.isNoHanging(cell));
+      // * A cell that ends with an inline no-hanging phrase counts too.
+      && row.every(cell => this._node.isNoHanging(cell)
+        || this._node.findBlockEndingWithNoHanging(cell));
   }
 
   // * The room of the parts a row goes into when it is cut, for the slicer

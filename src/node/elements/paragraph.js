@@ -80,13 +80,19 @@ export default class Paragraph {
 
     // * A group starts at the first line, then at each line between the
     // * lines that are kept together at the start and at the end.
-    const groupStarts = [
+    let groupStarts = [
       lineStarts[0],
       ...lineStarts.slice(
         this._minParagraphLeftLines,
         lineStarts.length - this._minParagraphDanglingLines + 1
       ),
     ];
+    // * A group does not start right after a no-hanging element, so that
+    // * the element does not end a page.
+    if (this._node.holdsNoHanging(node)) {
+      groupStarts = groupStarts.filter((start, index) => index === 0
+        || !this._endsNoHangingElement(node, pieces, start));
+    }
 
     // * The cuts are planned while the paragraph is still as it was:
     // * only reads, before any change.
@@ -102,6 +108,23 @@ export default class Paragraph {
     this._node.setMark(node, 'split');
     this.logGroupEnd(`split into ${groups.length} groups of ${lineStarts.length} lines`);
     return groups;
+  }
+
+  // * Whether a no-hanging element inside the node ends right before the
+  // * piece: it holds the piece before and not this one. A BR between them
+  // * ends the same line and is not text that the element introduces.
+  _endsNoHangingElement(node, pieces, index) {
+    let previous = index - 1;
+    while (previous > 0 && pieces[previous].element
+      && this._DOM.getElementTagName(pieces[previous].element) === 'BR') {
+      previous -= 1;
+    }
+    const piece = pieces[previous];
+    const next = pieces[index].node || pieces[index].element;
+    for (let el = piece.element || piece.node.parentElement; el && el !== node; el = el.parentElement) {
+      if (this._node.isNoHanging(el) && !el.contains(next)) return true;
+    }
+    return false;
   }
 
   // * Takes the content of the node apart into pieces, in the order of the

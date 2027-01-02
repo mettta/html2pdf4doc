@@ -37,6 +37,12 @@ neutral = '//html2pdf4doc-neutral' # [@html2pdf4doc-page-start="5"]
 
 
 # findBetterPageStart
+#   The tests in this group lay out documents in which many wrappers stand one
+#   inside another, with large margins between them, on small pages. Often a
+#   break cannot be moved to a better place for the meaning there. The tests
+#   fix where the wrappers and the end of the document go.
+
+
 class Test(BaseCase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -93,6 +99,20 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(p9last, 4)
         self.helper.assert_element_starts_page(neutral, 4)
 
+    # * Empty wrappers with large margins take much of each page, and the page
+    # * is 300px. The title is a no-hanging H3. The paragraph after it (p1) is
+    # * no-hanging too: its bold element holds all its text. The next
+    # * paragraph (p2) is long.
+    # *
+    # * Page 1 holds the tops of the outer wrappers. Page 2 holds the tops of
+    # * the inner wrappers (parent3 starts it) and the title. p1 fits under
+    # * the title, but it must not end a page and p2 does not start there, so
+    # * p1 goes on. The title cannot go with it: it already starts the content
+    # * of page 2 and would meet the same on page 3. So the chain is broken
+    # * above its last element, and the title stays alone on page 2
+    # * (docs/KEEP_TOGETHER.md). p1 and p2 start on page 3. The bottoms of the
+    # * wrappers take pages 4 and 5, and the plain paragraphs after them
+    # * (p9_last, p10) start on page 6. There are 9 pages.
     def test_004(self):
         helper = Helper(self)
         helper.do_open(index4_html_file_url)

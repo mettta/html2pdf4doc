@@ -480,10 +480,10 @@ export function findPreviousNonHangingsFromPage(element, topLimit, root, { maxSt
 
     if (!prev || prev === current) break; // * return last computed
 
-    if (!this.isNoHanging(prev)) break;
+    const semanticPrev = this.isNoHanging(prev) ? prev : this.findNoHangingTail(prev);
+    if (!semanticPrev) break;
 
-    const semanticPrev = prev;
-    let flowPrev = this.resolveFlowBoxElement(prev, { prefer: 'last' });
+    let flowPrev = this.resolveFlowBoxElement(semanticPrev, { prefer: 'last' });
     if (!flowPrev) {
       current = semanticPrev;
       continue;
@@ -590,7 +590,7 @@ export function findFirstChildParent(element, rootElement) {
  * @param {Element} rootElement - Root boundary for traversal.
  * @returns {Element|null} - Highest such parent, or null if none.
  */
-export function findLastChildParent(element, rootElement) {
+export function findLastChildParent(element, rootElement, { noHanging = false } = {}) {
   let parent = getFlowParent.call(this, element, 'findLastChildParent:parent');
   let lastSuitableParent = null;
 
@@ -601,7 +601,7 @@ export function findLastChildParent(element, rootElement) {
       continue;
     }
 
-    if (element === lastChild) {
+    if (element === lastChild && !(noHanging && !passesNoHangingToParent.call(this, element))) {
       lastSuitableParent = parent;
       element = parent;
       parent = getFlowParent.call(this, element, 'findLastChildParent:parent');
@@ -611,6 +611,103 @@ export function findLastChildParent(element, rootElement) {
   }
 
   return lastSuitableParent;
+}
+
+// NO-HANGING INSIDE TEXT
+// * A no-hanging element introduces what follows it. An inline element is
+// * a part of a line: it can be a label at the start of a paragraph, a word
+// * in it, or its last words. Only when it is all the content of its parent
+// * does it speak for the whole parent, as a title in bold does.
+
+function passesNoHangingToParent(element) {
+  if (this.hasSignificantTrailingText(element)) return false;
+  return !isInline.call(this, element) || this.hasNoSignificantSiblingNodes(element);
+}
+
+function isInline(element) {
+  return this._DOM.getComputedStyle(element).display.startsWith('inline');
+}
+
+// * The mark is kept in memory and gets an attribute only in the markup debug
+// * mode, so the elements that hold a no-hanging one are noted apart.
+const holdersOfNoHanging = new WeakSet();
+
+/** @this {Node} */
+export function noteNoHangingInside(element) {
+  for (let el = element.parentElement; el && !holdersOfNoHanging.has(el); el = el.parentElement) {
+    holdersOfNoHanging.add(el);
+  }
+}
+
+export function holdsNoHanging(element) {
+  return holdersOfNoHanging.has(element);
+}
+
+/**
+ * The end of a text block that must go on with the content after it: the
+ * block ends with an inline no-hanging element that stands after other text.
+ * Returns the last group of lines of the block (the block itself when it is
+ * too short to be split), with the no-hanging mark, or null.
+ *
+ * @this {Node}
+ */
+export function findNoHangingTail(element) {
+  const block = this.findBlockEndingWithNoHanging(element);
+  if (!block) return null;
+
+  // * A group of lines of a split paragraph is already the last piece.
+  const isGroup = this.hasMark(block.parentElement, 'split');
+  const groups = isGroup ? [] : this._paragraph.split(block);
+  const tail = groups.length ? groups[groups.length - 1] : block;
+  this.markNoHanging(tail);
+  return tail;
+}
+
+/**
+ * The text block at the end of the element that ends with an inline
+ * no-hanging element standing after other text, or null.
+ *
+ * @this {Node}
+ */
+export function findBlockEndingWithNoHanging(element) {
+  if (!this.holdsNoHanging(element)) return null;
+
+  let block = element;
+  let current = element;
+  while (true) {
+    const display = this._DOM.getComputedStyle(block).display;
+    if (!['block', 'list-item', 'flow-root', 'table-cell'].includes(display)) return null;
+
+    const last = this.getFlowLastChild(current);
+    if (!last || this.hasSignificantTrailingText(last)) return null;
+
+    current = last;
+    if (!isInline.call(this, last)) {
+      block = last;
+    } else if (this.isNoHanging(last)) {
+      return block;
+    }
+  }
+}
+
+/**
+ * The table cell that ends with the element: no text and no element follows
+ * it inside the cell. Or null.
+ *
+ * @this {Node}
+ */
+export function findCellEndingWith(element, rootElement) {
+  let current = element;
+  while (current && current !== rootElement) {
+    if (this._DOM.getComputedStyle(current).display === 'table-cell') return current;
+    if (this.hasSignificantTrailingText(current)) return null;
+    const parent = getFlowParent.call(this, current, 'findCellEndingWith:parent');
+    if (!parent || getFlowLastChild.call(this, parent, 'findCellEndingWith:lastChild') !== current) {
+      return null;
+    }
+    current = parent;
+  }
+  return null;
 }
 
 // GET SERVICE ELEMENTS

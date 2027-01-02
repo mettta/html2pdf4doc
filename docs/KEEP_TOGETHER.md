@@ -47,6 +47,35 @@ A TFOOT is not a row of the body of a table and is never cut.
 A page break asked by the user does not take the no-hanging rule into
 account (see [PAGE_BREAKS.md](PAGE_BREAKS.md)).
 
+### Which parent gets the mark
+
+An element that ends its parent makes the parent no-hanging too, so that the
+parent is not left at the bottom of a page: a section that ends with a
+heading. Two things stop this:
+
+- text follows the element inside the parent: what it introduces is there;
+- the element is inline and other text or elements are in the parent too.
+  A bold label or a bold word does not make its paragraph no-hanging. A bold
+  title that is the whole paragraph does.
+
+This holds also when a broad selector such as `b` puts the mark on elements
+that are not titles.
+
+A table cell is an exception: an element that ends a cell marks the cell, also
+when text stands before it. The next row of the table follows it. So a table
+that ends with such a phrase moves with the block after it.
+
+### A no-hanging element inside a paragraph
+
+A page does not end right after a no-hanging element:
+
+- A paragraph is not cut after the line on which the element ends, when the
+  element takes that line to its end. When it ends in the middle of a line,
+  the text after it is on the same line already.
+- A paragraph that ends with an inline no-hanging element, after other text,
+  sends its last lines on together with the content after it. A paragraph
+  too short to be cut moves whole.
+
 ## No-hanging rows of tables and grids
 
 A row that does not fit on the page and whose row above is no-hanging is
@@ -94,7 +123,8 @@ a mark on its row.
 **A grid.** A row of a grid is not an element: it is a set of items that
 the CSS of the page puts side by side, and another style can lay out the
 same markup in another way. A row is no-hanging only when all its items
-are. For example, a table-like view (as in StrictDoc) turns a block that
+are. In a table and in a grid, a cell that ends with an inline no-hanging
+phrase counts as marked: the next row follows that phrase. For example, a table-like view (as in StrictDoc) turns a block that
 was a whole line into a label, a key next to its field in the same row.
 The mark of the key still asks to keep it with what follows, and what
 follows is its field, in the same row. If one marked item made the whole
