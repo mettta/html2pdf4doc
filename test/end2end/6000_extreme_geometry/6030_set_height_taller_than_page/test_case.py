@@ -173,6 +173,18 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(AFTER, 3)
         self.helper.assert_no_layout_issue('pageOverflow')
 
+    def test_35(self):
+        # * Case 34 with more than half of a page left: the block is reduced
+        # * into that space.
+        self.helper.open_case(path_to_this_test_file_folder, '35')
+        self.helper.assert_html2pdf4doc_success()
+        self.assert_block_not_cut()
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(BLOCK, 1)
+        self.helper.assert_element_height_between(BLOCK, 390, 400)
+        self.helper.assert_element_on_the_page(AFTER, 2)
+        self.helper.assert_no_layout_issue('pageOverflow')
+
     def assert_row_gets_half_of_its_part(self, case):
         # * Row 3 gets half of the room of a part that starts with it (452px,
         # * the page less the two signposts), and the rows around it stand on

@@ -378,10 +378,18 @@ CASES = {
     bottom of a page.''',
            '\n  .block {\n    height: 2000px;\n  }',
            pusher(300) + '  <div class="block" data-testid="block"></div>\n'),
+    '35': ('Empty block taller than a page is reduced into the space left', '''
+    Case 34 with 400px left on page 1, more than half of a page. The block
+    is taller than a page, so on page 2 it would be reduced in any case,
+    and moving it on would leave that space empty.
+    Expected: the block stays on page 1, reduced to the space left, and the
+    text after it follows on page 2.''',
+           '\n  .block {\n    height: 2000px;\n  }',
+           pusher(100) + '  <div class="block" data-testid="block"></div>\n'),
 }
 
 # * The cases where the set height is more than a page can hold.
-TALLER_THAN_PAGE = {'05', '06', '09', '12', '13', '14', '21', '24', '25', '26', '27', '28', '29', '30', '31', '34'}
+TALLER_THAN_PAGE = {'05', '06', '09', '12', '13', '14', '21', '24', '25', '26', '27', '28', '29', '30', '31', '34', '35'}
 EXTREME_OUT = os.path.join(OUT, '../../6000_extreme_geometry/6030_set_height_taller_than_page')
 
 os.makedirs(OUT, exist_ok=True)
