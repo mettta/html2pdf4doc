@@ -8,9 +8,14 @@ with two selectors:
   the label of a field, and must not be separated from it. The headings
   H1-H6 are no-hanging by default.
 - `data-no-break-selectors`: the element must not be cut between pages.
-  It moves to the next page whole, and it is reduced only when it is
-  taller than a page (see [MEDIA_POLICY.md](MEDIA_POLICY.md), the type
-  `protected`).
+  How it is reduced depends on the type of the block (see
+  [MEDIA_POLICY.md](MEDIA_POLICY.md)): a block with no type of its own
+  moves to the next page whole, and it is reduced only when it is taller
+  than a page. An image listed here is still placed as an image.
+
+A no-break block in a cell of a table or in an item of a grid keeps its row
+whole (see below). The library uses the same mark for what it cannot cut,
+and both are treated the same way.
 
 This note says how the two selectors work in the flow of the page and in the
 rows of tables and grids, and why.
@@ -27,6 +32,17 @@ introduces the content stays with it.
 An element that ends its parent (its last child, through several levels)
 passes the mark to the outermost such parent, so that the parent is not
 left at the end of a page either.
+
+Whether an element is no-hanging does not change how it may be cut. A
+block that is placed whole, such as an image, and that could be reduced to
+stay at the bottom of a page, moves on instead when it is no-hanging, so
+that the content after it follows it. On the new page it is reduced, if
+needed, to leave room for the start of that content, by the same rules as
+any reduction. It is reduced where it is only when on the new page it would
+be the last element too: the start of the content does not fit even under
+the reduced element.
+
+A TFOOT is not a row of the body of a table and is never cut.
 
 A page break asked by the user does not take the no-hanging rule into
 account (see [PAGE_BREAKS.md](PAGE_BREAKS.md)).

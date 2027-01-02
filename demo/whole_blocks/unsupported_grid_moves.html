@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Grid whose layout is not supported yet</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    src="../../dist/bundle.js"></script>
+  <style>
+    .demo-kept {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--demo-protected);
+    }
+
+    .demo-kept td {
+      height: 40px;
+      padding: 0;
+    }
+
+    .demo-kept-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      line-height: 40px;
+      background: var(--demo-protected);
+    }
+
+    .set-rows {
+      grid-template-rows: 200px 200px;
+      line-height: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Blocks placed whole</p>
+    <h1>Grid whose layout is not supported yet</h1>
+    <p class="demo-essence">A grid 400px tall whose rows have heights set with grid-template-rows, with 350px left on the page.</p>
+    <h2>Expected</h2>
+    <p>The library cannot split a grid with rows of set heights yet. So it keeps the grid in one piece.</p>
+    <p>The grid holds text, so it is not made smaller. The whole grid is on page 2, and the panel says that its layout is not supported.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5023_kept_whole</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 150px"></div>
+    <div class="demo-kept-grid set-rows">
+      <div>Item 1.</div>
+      <div>Item 2.</div>
+      <div>Item 3.</div>
+      <div>Item 4.</div>
+    </div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <div class="demo-kept-grid set-rows">
+      <div>Item 1.</div>
+      <div>Item 2.</div>
+      <div>Item 3.</div>
+      <div>Item 4.</div>
+    </div>
+    <p>The paragraph after the case.</p>
+    <p>One more paragraph after it.</p>
+    </div>
+  </div>
+</body>
+
+</html>

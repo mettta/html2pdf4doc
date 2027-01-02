@@ -89,7 +89,7 @@
   <!--
     The block is a block that the user does not allow to split, with text in it, about 480px tall. It ends its cell, after paragraphs in a table row.
     More than half of page 1 is left for it.
-    Expected: it is placed whole by the same rules as an image and reduced into the space left, on page 1.
+    Expected: the block holds text, and text must stay readable, so the block is not made smaller to fit into the space left on page 1. It moves to page 2.
   -->
   <div data-testid="pusher" filler style="height: 119px"></div>
   <table class="table" data-testid="table-under-test">

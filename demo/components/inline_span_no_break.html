@@ -26,7 +26,8 @@
     <h1>Inline element listed as not to split</h1>
     <p class="demo-essence">A span that holds a block 800px tall, listed in data-no-break-selectors, after a block of 150px.</p>
     <h2>Expected</h2>
-    <p>A span is inline, so a transform would not reduce it. It is reduced with zoom, as a shadow host is.</p>
+    <p>The config does not allow to cut the span, and it holds text, so it is not made smaller to fit into the 350px left on page 1. It moves to page 2.</p>
+    <p>It is 800px tall, and a page holds 500px, so there it is made smaller. A span is an inline element, and a CSS transform does not work on it, so the library uses the CSS property zoom.</p>
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5019_inline_reduced</code></p>
   </div>
 

@@ -55,8 +55,9 @@
 <!--
 A custom element with a closed shadow root, inline by default, whose shadow
 tree is 800px tall, listed in data-no-break-selectors, after a block of
-150px. The library does not see the shadow root; the selector makes the
-element one that the user does not allow to split, placed like an image.
+150px. The library does not see the shadow root and finds no content in the
+element, so it is a box, placed like an image; the selector does not change
+that.
 Expected: 350px are left on page 1, more than half of the page, so it is
 reduced into that space with zoom and stays on page 1.
 -->

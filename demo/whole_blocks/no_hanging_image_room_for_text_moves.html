@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>No-hanging image that moves</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.keep-with-next'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Blocks placed whole</p>
+    <h1>No-hanging image that moves</h1>
+    <p class="demo-essence">An image 440px tall that must not be the last element on a page, with 350px left on the page.</p>
+    <h2>Expected</h2>
+    <p>The image could be made 350px tall and stay on page 1, but then nothing would follow it there.</p>
+    <p>On page 2, 60px are left under the image. The paragraph needs at least 40px, because its first two lines are not separated. So the paragraph starts right under the image.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/5000_media/5023_kept_whole</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 150px"></div>
+    <img class="demo-image keep-with-next" src="../assets/star.jpg" width="300" height="440" alt="star" style="object-fit: contain">
+    <p>Line 1 of the paragraph after.<br>Line 2 of the paragraph after.<br>Line 3 of the paragraph after.<br>Line 4 of the paragraph after.<br>Line 5 of the paragraph after.<br>Line 6 of the paragraph after.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 150px"></div>
+    <img class="demo-image keep-with-next" src="../assets/star.jpg" width="300" height="440" alt="star" style="object-fit: contain">
+    <p>Line 1 of the paragraph after.<br>Line 2 of the paragraph after.<br>Line 3 of the paragraph after.<br>Line 4 of the paragraph after.<br>Line 5 of the paragraph after.<br>Line 6 of the paragraph after.</p>
+    </div>
+  </div>
+</body>
+
+</html>

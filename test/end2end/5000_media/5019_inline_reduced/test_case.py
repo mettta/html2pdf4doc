@@ -46,5 +46,11 @@ class Test(BaseCase):
         self.assert_reduced_into_space_left()
 
     def test_03(self):
+        # * A span 800px tall that the config does not allow to cut. It holds
+        # * text, so it is not made smaller to fit into the 350px left on
+        # * page 1. It moves to page 2, and there it is made 500px tall, the
+        # * height of a page.
         self.helper.open_case(path_to_this_test_file_folder, '03_inline_span_no_break')
-        self.assert_reduced_into_space_left()
+        self.helper.assert_element_on_the_page(TARGET, 2)
+        self.helper.assert_element_height_between(TARGET, 400, self.helper.get_print_area_height() + 0.5)
+        self.assert_no_overflow()

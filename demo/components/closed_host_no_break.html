@@ -44,7 +44,7 @@
     <h1>Closed shadow host listed as not to split</h1>
     <p class="demo-essence">A custom element with a closed shadow root, 800px tall, listed in data-no-break-selectors, after a block of 150px.</p>
     <h2>Expected</h2>
-    <p>The library cannot see a closed shadow root. The selector makes the element one that the user does not allow to split, placed like an image: more than half of the page is left, so it is reduced into it.</p>
+    <p>The library cannot see a closed shadow root and finds no content in the element: it is an empty box, placed like an image, and the selector does not change that. More than half of the page is left, so it is reduced into it.</p>
     <p class="demo-tests">Tests: <code>test/end2end/5000_media/5019_inline_reduced</code></p>
   </div>
 

@@ -223,15 +223,16 @@ const FORM_TAGS = new Set([
  *   height may be set or come from the padding, the border, a ::before
  *   element or a shadow tree. The layout would split it by its children,
  *   but it has none;
- * - 'protected': the user does not allow to split it
- *   (data-no-break-selectors). The layout does not look inside it, so for
- *   the code it is not text, whatever it holds;
  * - 'unimplemented': the layout knows what the element is, but has no way
  *   to split it yet: a formula, a short table inside a table cell that is
  *   kept whole (see unsupported.js), an element of a form, an inline-block,
- *   a shadow host.
- *   It is placed whole, and it is reduced only when it is taller than
- *   a page.
+ *   a shadow host, and any other block that must not be cut (no-break),
+ *   such as one the user lists in data-no-break-selectors or a grid whose
+ *   layout is not supported. Who set the no-break does not matter.
+ *   It is placed whole, as text, and it is reduced only when it is taller
+ *   than a page.
+ * Whether an element is no-hanging does not change its type: no-hanging
+ * only says that the element must not be left at the bottom of a page.
  * The types are checked in this order. An element of no type returns null:
  * it is split by its children, or, when it is a small piece that is not
  * split (the lines of a paragraph, a short paragraph, a part made by
@@ -239,7 +240,7 @@ const FORM_TAGS = new Set([
  *
  * @this {Node}
  * @param {Element} element
- * @returns {'sized' | 'media' | 'box' | 'protected' | 'unimplemented' | null}
+ * @returns {'sized' | 'media' | 'box' | 'unimplemented' | null}
  */
 export function getAtomicType(element) {
   if (!element || !this._DOM.isElementNode(element)) {
@@ -277,10 +278,8 @@ export function getAtomicType(element) {
     return 'unimplemented';
   }
   // * A block whose height is set holds its own size, and the layout works
-  // * with the block, not with its content. An element that must not be
-  // * left at the bottom of a page, such as a heading, and an element that
-  // * the user does not allow to split keep their own rules (see below).
-  if (!this.isNoHanging(element) && !this.isProtected(element) && this.isSizedBlock(element)) {
+  // * with the block, not with its content.
+  if (this.isSizedBlock(element)) {
     return 'sized';
   }
   const replaced = this.resolveReplacedElement(element, { prefer: 'first' });
@@ -293,8 +292,7 @@ export function getAtomicType(element) {
   // * A block around an image is a sized block too when a wrapper on the
   // * way from the block to the image holds its own height (see
   // * holdsHeightAroundMedia).
-  if (replaced && !this.isNoHanging(element) && !this.isProtected(element)
-    && this.holdsHeightAroundMedia(element, replaced)) {
+  if (replaced && this.holdsHeightAroundMedia(element, replaced)) {
     return 'sized';
   }
   if (replaced || this.isMediaWithCaption(element)) {
@@ -303,31 +301,17 @@ export function getAtomicType(element) {
   if (this.isEmptyBox(element)) {
     return 'box';
   }
-  // * An element that must not be left at the bottom of a page, such as
-  // * a heading, goes to the next page with the content after it.
-  if (this.isNoHanging(element)) {
-    return null;
-  }
-  if (this.isProtected(element)) {
-    return 'protected';
-  }
   const tag = this._DOM.getElementTagName(element);
-  // * A table or a grid of the document that the library keeps whole, such
-  // * as a short table in a table cell or a short grid in a grid
-  // * (see unsupported.js); not a part of a cut table (see the cutPiece mark).
-  if (this.isNoBreak(element) && (tag === 'TABLE' || this.isGrid(element))) {
-    return 'unimplemented';
-  }
-  // LEGACY(nested-grid): only a table.
-  // if (tag === 'TABLE' && this.isNoBreak(element)) {
-  //   return 'unimplemented';
-  // }
   if (FORM_TAGS.has(tag)) {
     return 'unimplemented';
   }
   // * The wrapper of a reduced block is an inline-block made by the library
   // * (see fitElementWithinHeight); it is not an element of the document.
   if (!this.isNeutral(element) && this.isInlineBlock(element)) {
+    return 'unimplemented';
+  }
+  // * Any other element that must not be cut is placed whole, as text.
+  if (this.isNoBreak(element)) {
     return 'unimplemented';
   }
   return null;
@@ -1489,7 +1473,6 @@ export function wrapBlockMathFormulas(root) {
     if (display === 'none' || display.startsWith('inline')) return;
     const wrapper = this.createNeutral();
     wrapper.style.display = 'block';
-    this.markNoBreak(wrapper);
     _moveMarginsToWrapper.call(this, math, wrapper);
     this._DOM.wrap(math, wrapper);
     wrappers.push(wrapper);

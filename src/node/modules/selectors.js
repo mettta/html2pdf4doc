@@ -493,7 +493,9 @@ export function isNotBreakable(element, _style) {
   const _isInlineBlock = _style ? this.isInlineBlock(element, _style) : false;
 
   return this.isNoBreak(element)
+    || this.isCutPiece(element)
     || this.isFormula(element)
+    || this.isFormulaWrapper(element)
     || this.isWrappedTextLine(element)
     || this.isWrappedTextGroup(element)
     || _isInlineBlock

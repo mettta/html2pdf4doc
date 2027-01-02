@@ -479,14 +479,120 @@ case('min_height', 'Minimum height: holds the block or not',
 
 case('protected', 'Block that the user does not allow to cut',
      'The config lists the block in data-no-break-selectors; it holds a long text.',
-     'Placed like an image: reduced into more than half of a page, stays on page 1.',
-     ['The library does not look inside such a block, so it does not know '
-      'that the block holds text: it is placed like an image. 350px are left, '
-      'more than half of the page, so the block is reduced as a whole and '
-      'stays on page 1.'],
+     'Not reduced into the space left: moves to page 2.',
+     ['The config does not allow to cut the block between pages.',
+      'The block holds text, and text must stay readable, so the block is not '
+      'made smaller to fit into the 350px left, though that is more than half '
+      'of the page. It moves to page 2. It is taller than a page, so there it '
+      'is made as tall as the page.'],
      pusher(150) + f'    <div class="demo-protected">{text(6)}</div>\n' + after(),
      config="\n    data-no-break-selectors='.demo-protected'",
      tests=['test/end2end/2000_splitters/2365_table_grid_row_block_types'])
+
+KEPT_TABLE = ('    <table class="demo-kept keep-whole">\n'
+              + ''.join(f'      <tr><td>Row {i}.</td></tr>\n' for i in range(1, 11))
+              + '    </table>\n')
+
+
+def kept_grid(classes, items=20):
+    return (f'    <div class="{classes}">\n'
+            + ''.join(f'      <div>Item {i}.</div>\n' for i in range(1, items + 1))
+            + '    </div>\n')
+
+
+KEPT = ('  <style>\n    .demo-kept {\n      width: 100%;\n      border-collapse: collapse;\n'
+        '      background: var(--demo-protected);\n    }\n\n'
+        '    .demo-kept td {\n      height: 40px;\n      padding: 0;\n    }\n\n'
+        '    .demo-kept-grid {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n'
+        '      line-height: 40px;\n      background: var(--demo-protected);\n    }\n\n'
+        '    .set-rows {\n      grid-template-rows: 200px 200px;\n      line-height: 20px;\n    }\n  </style>\n')
+
+case('no_break_table_moves', 'Table that the user does not allow to cut',
+     'A table 400px tall, listed in data-no-break-selectors, with 350px left on the page.',
+     'The table moves to page 2 and keeps its height.',
+     ['The config does not allow to cut the table between pages.',
+      'The table holds text, and text must stay readable, so the table is not made smaller to fit into the 350px. The whole table is on page 2.'],
+     pusher(150) + KEPT_TABLE + after(),
+     style=KEPT,
+     config="\n    data-no-break-selectors='.keep-whole'",
+     tests=['test/end2end/5000_media/5023_kept_whole'])
+
+case('no_break_grid_moves', 'Grid that the user does not allow to cut',
+     'A grid 400px tall, listed in data-no-break-selectors, with 350px left on the page.',
+     'The grid moves to page 2 and keeps its height.',
+     ['The config does not allow to cut the grid between pages.',
+      'The grid holds text, so it is not made smaller to fit into the 350px. The whole grid is on page 2.'],
+     pusher(150) + kept_grid('demo-kept-grid keep-whole') + after(),
+     style=KEPT,
+     config="\n    data-no-break-selectors='.keep-whole'",
+     tests=['test/end2end/5000_media/5023_kept_whole'])
+
+case('unsupported_grid_moves', 'Grid whose layout is not supported yet',
+     'A grid 400px tall whose rows have heights set with grid-template-rows, with 350px left on the page.',
+     'The grid moves to page 2, and the user gets a message.',
+     ['The library cannot split a grid with rows of set heights yet. So it keeps the grid in one piece.',
+      'The grid holds text, so it is not made smaller. The whole grid is on page 2, and the panel says that its layout is not supported.'],
+     pusher(150) + kept_grid('demo-kept-grid set-rows', items=4) + after(),
+     style=KEPT,
+     tests=['test/end2end/5000_media/5023_kept_whole'])
+
+STAR_CONTAIN = ' style="object-fit: contain"'
+
+# * Six lines: a split keeps at least two of them together, 40px.
+AFTER_LINES = ('    <p>' + '<br>'.join(f'Line {i} of the paragraph after.' for i in range(1, 7))
+               + '</p>\n')
+
+NO_HANGING = "\n    data-no-hanging-selectors='.keep-with-next'"
+
+case('no_hanging_sized_block_moves', 'No-hanging block with a set height',
+     'A block with a set height of 300px, listed in data-no-hanging-selectors, with 200px left on the page.',
+     'The block is not cut: it moves to page 2.',
+     ['The block must not be the last element on a page. It also has a set height, and such a block is placed as one piece, so it is not cut between its paragraphs.',
+      'The whole block is on page 2, and the paragraph after it follows it there.'],
+     pusher(300) + f'    <div class="demo-sized keep-with-next" style="height: 300px">{text(2, 4)}</div>\n'
+     + AFTER_LINES,
+     config=NO_HANGING,
+     tests=['test/end2end/5000_media/5023_kept_whole'])
+
+case('no_hanging_image_room_for_text_moves', 'No-hanging image that moves',
+     'An image 440px tall that must not be the last element on a page, with 350px left on the page.',
+     'The image moves to page 2 and keeps its height.',
+     ['The image could be made 350px tall and stay on page 1, but then nothing would follow it there.',
+      'On page 2, 60px are left under the image. The paragraph needs at least 40px, because its first two lines are not separated. So the paragraph starts right under the image.'],
+     pusher(150) + f'    {img(300, 440, STAR_CONTAIN, cls='demo-image keep-with-next')}\n'
+     + AFTER_LINES,
+     config=NO_HANGING,
+     tests=['test/end2end/5000_media/5023_kept_whole'])
+
+case('no_hanging_image_reduced_for_text_moves', 'No-hanging image that moves and gets smaller',
+     'An image 470px tall that must not be the last element on a page, with 350px left on the page.',
+     'The image moves to page 2 and is made 460px tall.',
+     ['The paragraph after the image needs at least 40px under it, because its first two lines are not separated.',
+      'On page 2, 30px are left under the image at its own height. So it is made 460px tall, and the paragraph starts right under it.'],
+     pusher(150) + f'    {img(300, 470, STAR_CONTAIN, cls="demo-image keep-with-next")}\n'
+     + AFTER_LINES,
+     config=NO_HANGING,
+     tests=['test/end2end/5000_media/5023_kept_whole'])
+
+case('no_hanging_box_page_tall_moves', 'No-hanging box as tall as a page',
+     'An empty box 500px tall that must not be the last element on a page, with 350px left on the page.',
+     'The box moves to page 2 and is made 460px tall.',
+     ['The box is as tall as a whole page. The paragraph after it needs at least 40px under it.',
+      'So the box is on page 2, made 460px tall, and the paragraph starts right under it.'],
+     pusher(150) + '    <div class="demo-box keep-with-next" style="height: 500px; width: 300px"></div>\n'
+     + AFTER_LINES,
+     config=NO_HANGING,
+     tests=['test/end2end/5000_media/5023_kept_whole'])
+
+case('no_hanging_image_no_room_for_next_block_stays', 'No-hanging image that stays',
+     'An image 450px tall that must not be the last element on a page, followed by a block of 300px that must not be cut.',
+     'The image is made smaller and stays on page 1.',
+     ['To have the block under the image on page 2, the image would have to be 200px tall, less than half of its height. An image is not made that small.',
+      'So on page 2 the image would be the last element as well. It is made 350px tall and stays on page 1.'],
+     pusher(150) + f'    {img(300, 450, STAR_CONTAIN, cls="demo-image keep-with-next")}\n'
+     + f'    <div class="demo-protected keep-whole" style="height: 300px">{text(2)}</div>\n',
+     config=NO_HANGING + "\n    data-no-break-selectors='.keep-whole'",
+     tests=['test/end2end/5000_media/5023_kept_whole'])
 
 case('formula', 'Formula on its own line',
      'A MathJax formula of 200px with 175px left on the page.',
@@ -1771,9 +1877,10 @@ case('open_host_tall', 'Shadow host taller than a page',
 case('closed_host_no_break', 'Closed shadow host listed as not to split',
      'A custom element with a closed shadow root, 800px tall, listed in data-no-break-selectors, after a block of 150px.',
      'Reduced with zoom into the 350px left, stays on page 1.',
-     ['The library cannot see a closed shadow root. The selector makes the '
-      'element one that the user does not allow to split, placed like an '
-      'image: more than half of the page is left, so it is reduced into it.'],
+     ['The library cannot see a closed shadow root and finds no content in '
+      'the element: it is an empty box, placed like an image, and the selector '
+      'does not change that. More than half of the page is left, so it is '
+      'reduced into it.'],
      pusher(150) + '    <tall-closed class="keep-whole"></tall-closed>\n' + after(),
      style=COMPONENTS,
      config="\n    data-no-break-selectors='.keep-whole'",
@@ -1781,9 +1888,12 @@ case('closed_host_no_break', 'Closed shadow host listed as not to split',
 
 case('inline_span_no_break', 'Inline element listed as not to split',
      'A span that holds a block 800px tall, listed in data-no-break-selectors, after a block of 150px.',
-     'Reduced with zoom into the 350px left, stays on page 1.',
-     ['A span is inline, so a transform would not reduce it. It is reduced '
-      'with zoom, as a shadow host is.'],
+     'Moves to page 2, reduced with zoom to fit it.',
+     ['The config does not allow to cut the span, and it holds text, so it is '
+      'not made smaller to fit into the 350px left on page 1. It moves to page 2.',
+      'It is 800px tall, and a page holds 500px, so there it is made smaller. '
+      'A span is an inline element, and a CSS transform does not work on it, so '
+      'the library uses the CSS property zoom.'],
      pusher(150) + '    <span class="keep-whole"><div style="height: 800px; background: rgba(255, 120, 0, 0.25)">'
      'a block in a span</div></span>\n' + after(),
      config="\n    data-no-break-selectors='.keep-whole'",

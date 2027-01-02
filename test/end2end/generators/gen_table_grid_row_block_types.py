@@ -132,6 +132,13 @@ KINDS = {
                       + ''.join(f'<p>Line {i} of a block kept whole.</p>' for i in range(1, 17)) + '</div>'),
 }
 POSITIONS = ['start', 'middle', 'end']
+# * The blocks that hold text which must stay readable: they are placed
+# * whole, and never reduced into the space left.
+TEXT_KINDS = {'nested_table', 'no_break_text'}
+TEXT_EXPECTED = ('the block holds text, and text must stay readable, so the block is not made '
+                 'smaller to fit into the space left on page 1. It moves to page 2')
+NESTED_IN_GRID_EXPECTED = ('a table in a grid cell is the only table being split, so it is split with the grid row: '
+                           'its first part on page 1, the rest on page 2, and no page is left empty')
 # * The top of the block on page 1.
 TOP = 180
 CELL_TOP = 5
@@ -158,13 +165,10 @@ for kind, position in itertools.product(KINDS, POSITIONS):
             '  <table class="table" data-testid="table-under-test">\n'
             f'    <tr><td>Key</td><td data-testid="cell">\n{content}\n    </td></tr>\n'
             '  </table>\n')
-    is_media = kind != 'nested_table'
     where = {'start': 'starts its cell', 'middle': 'stands between paragraphs',
              'end': 'ends its cell, after paragraphs'}[position]
-    expected = ('it is placed whole by the same rules as an image and reduced into the space left, on page 1'
-                if is_media else
-                'its text must stay readable, so it is never reduced into the space left: '
-                'it moves to page 2')
+    expected = (TEXT_EXPECTED if kind in TEXT_KINDS else
+                'it is placed whole by the same rules as an image and reduced into the space left, on page 1')
     comment = f'''
     The block is {text}, about 480px tall. It {where} in a table row.
     More than half of page 1 is left for it.
@@ -188,11 +192,9 @@ for kind in KINDS:
             '  <div class="grid" data-testid="grid-under-test">\n'
             f'    <div>Key</div><div data-testid="cell">\n{content}\n    </div>\n'
             '  </div>\n')
-    is_media = kind != 'nested_table'
-    expected = ('it is placed whole by the same rules as an image and reduced into the space left, on page 1'
-                if is_media else
-                'a table in a grid cell is the only table being split, so it is split with the grid row: '
-                'its first part on page 1, the rest on page 2, and no page is left empty')
+    expected = (NESTED_IN_GRID_EXPECTED if kind == 'nested_table' else
+                TEXT_EXPECTED if kind in TEXT_KINDS else
+                'it is placed whole by the same rules as an image and reduced into the space left, on page 1')
     comment = f'''
     The block is {text}, about 480px tall. It stands between paragraphs in
     a grid row. More than half of page 1 is left for it.

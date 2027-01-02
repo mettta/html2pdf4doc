@@ -53,17 +53,13 @@ decides how the element is placed (`getAtomicType` in
   nature (see below);
 - `box`: an empty block with a height (see below). The library would
   cut it by its children, but it has none;
-- `protected`: an element that the user does not allow to cut
-  (`data-no-break-selectors`). The library does not look inside it, so it
-  does not know what the element holds, and it places the element like an
-  image. A cell of a table or of a grid with this mark keeps its row whole:
-  the row moves on with it, and it is reduced only when it is taller than
-  a page. A TR with this mark is kept whole in the same way; a row of
-  a grid has no element of its own (see [KEEP_TOGETHER.md](KEEP_TOGETHER.md));
 - `unimplemented`: an element that the library knows but has no way to cut
   yet: a formula, a short table inside a table cell, an element of a form,
-  an inline-block, a shadow host (see below). Its text must stay readable,
-  so it is never reduced into the space left on a page: it moves on, and
+  an inline-block, a shadow host (see below), and any other block that
+  must not be cut (no-break). Who forbids the cut does not matter: the
+  user (`data-no-break-selectors`) or the library, such as for a grid whose
+  layout is not supported. A block that has no type of its own is placed as
+  text. Its text must stay readable, so it is never reduced into the space left on a page: it moves on, and
   only when it is taller than the page it moves to is it reduced to fit
   there. At the top of a page it is reduced where it stands, as a sized
   block is.
@@ -327,9 +323,9 @@ decides only for a block lower than about 5/8 of a page (0.5 / 0.8): a
 taller block would need more reduction than that.
 
 Each type of atomic element has its own parameters for these rules
-(`_blockReductionParams` in `src/node/node.js`). Media, boxes and
-protected elements use the values above. An `unimplemented` element, such
-as a formula or a short table inside a table cell, and a `sized` block are
+(`_blockReductionParams` in `src/node/node.js`). Media and boxes use the
+values above. An `unimplemented` element, such as a formula or a block that
+must not be cut, and a `sized` block are
 never reduced into the space left: they use only rule 3. A table kept
 whole also has a limit of how much it may be reduced to fit a page and
 stay readable (see [UNSUPPORTED.md](UNSUPPORTED.md)).
