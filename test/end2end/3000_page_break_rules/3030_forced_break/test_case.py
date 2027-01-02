@@ -6,8 +6,13 @@ from test.end2end.helpers.helper import Helper
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
-#   The purpose of this group of tests is to check the forced page breaks
-#   at the very start and at the very end of the content.
+test_element2 = '//*[@data-testid="testPoint2"]'
+test_element3 = '//*[@data-testid="testPoint3"]'
+test_element4 = '//*[@data-testid="testPoint4"]'
+test_element5 = '//*[@data-testid="testPoint5"]'
+
+#   The purpose of the test_first_* and test_last_* tests is to check the
+#   forced page breaks at the very start and at the very end of the content.
 #   A forced selector that matches the first element of the document gives
 #   no break: the selector says where chapters start, and the first one
 #   starts the document anyway, so a break there would only leave the first
@@ -32,6 +37,16 @@ class Test(BaseCase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.helper = Helper(self)
+
+    # T011_forced_page_break
+    def test_markers_start_pages(self):
+        self.helper.open_case(path_to_this_test_file_folder, 'markers_start_pages')
+
+        self.helper.assert_document_has_pages(5)
+        self.helper.assert_element_on_the_page(test_element2, 2)
+        self.helper.assert_element_on_the_page(test_element3, 3)
+        self.helper.assert_element_on_the_page(test_element4, 4)
+        self.helper.assert_element_on_the_page(test_element5, 5)
 
     def test_first_selector_short(self):
         self.helper.open_case(path_to_this_test_file_folder, 'first_selector_short')

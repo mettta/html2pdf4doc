@@ -5,18 +5,9 @@ from seleniumbase import BaseCase
 from test.end2end.helpers.helper import Helper
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
-index_html_file_url = (
-    "file:///" + os.path.join(path_to_this_test_file_folder, "index.html")
-)
-index2_html_file_url = (
-    "file:///" + os.path.join(path_to_this_test_file_folder, "index2.html")
-)
-index3_html_file_url = (
-    "file:///" + os.path.join(path_to_this_test_file_folder, "index3.html")
-)
-index4_html_file_url = (
-    "file:///" + os.path.join(path_to_this_test_file_folder, "index4.html")
-)
+
+intro = '//*[@data-testid="intro"]'
+section = '//*[@data-testid="section"]'
 
 test_element11 = '//*[@data-testid="testPoint11"]'
 test_element12 = '//*[@data-testid="testPoint12"]'
@@ -31,15 +22,39 @@ test_element71 = '//*[@data-testid="testPoint71"]'
 test_element72 = '//*[@data-testid="testPoint72"]'
 
 
-# 071_pagebreak
 class Test(BaseCase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.helper = Helper(self)
 
-    def test_001(self):
-        helper = Helper(self)
-        helper.do_open(index_html_file_url)
+        #   Several page break rules can resolve to the same element.
+        #   They must insert only one page break, so no empty page appears.
+
+    def test_nested(self):
+        # "section h2": the H2 climbs to its SECTION parent.
+        self.helper.open_case(path_to_this_test_file_folder, 'nested')
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(intro, 1)
+        self.helper.assert_element_on_the_page(section, 2)
+
+    def test_before_and_forced(self):
+        # The same element matches a "before" and a forced selector.
+        self.helper.open_case(path_to_this_test_file_folder, 'before_and_forced')
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(intro, 1)
+        self.helper.assert_element_on_the_page(section, 2)
+
+    def test_selector_order(self):
+        # The element that starts the content is not the first match in
+        # the list, because the matches are grouped by selector.
+        self.helper.open_case(path_to_this_test_file_folder, 'selector_order')
+        self.helper.assert_document_has_pages(2)
+        self.helper.assert_element_on_the_page(intro, 1)
+        self.helper.assert_element_on_the_page(section, 2)
+
+    # 071_pagebreak
+    def test_after_before_and_forced(self):
+        self.helper.open_case(path_to_this_test_file_folder, 'after_before_and_forced')
 
         self.helper.assert_document_has_pages(7)
         # first "before" is the first in content flow
@@ -63,17 +78,15 @@ class Test(BaseCase):
         # so it shouldn't trigger and create a blank page
         self.helper.assert_element_on_the_page(test_element72, 7)
 
-    def test_002(self):
-        helper = Helper(self)
-        helper.do_open(index2_html_file_url)
+    def test_invisible_before_first_child(self):
+        self.helper.open_case(path_to_this_test_file_folder, 'invisible_before_first_child')
         # Before the page start trigger, there is an invisible element that
         # should not prevent climbing up the “first children” and assigning
         # the outermost wrapper as the best candidate for page break.
         self.helper.assert_document_has_pages(1)
 
-    def test_003(self):
-        helper = Helper(self)
-        helper.do_open(index3_html_file_url)
+    def test_after_last_with_script(self):
+        self.helper.open_case(path_to_this_test_file_folder, 'after_last_with_script')
         # After the last "after" element, there are an invisible element
         # and a SCRIPT. They do not take part in the flow, so the last
         # "after" element must not create an empty page.
@@ -81,9 +94,8 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(test_element11, 1)
         self.helper.assert_element_on_the_page(test_element12, 1)
 
-    def test_004(self):
-        helper = Helper(self)
-        helper.do_open(index4_html_file_url)
+    def test_after_script_before(self):
+        self.helper.open_case(path_to_this_test_file_folder, 'after_script_before')
         # A SCRIPT and an invisible element between "after" and "before"
         # must not produce a second page break and an empty page.
         self.helper.assert_document_has_pages(2)
