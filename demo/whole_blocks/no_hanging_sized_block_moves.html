@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Made by demo/generate.py: change the case there, not here. -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>No-hanging block with a set height</title>
+  <link rel="stylesheet" href="../css/demo.css">
+  <script
+    defer
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-no-hanging-selectors='.keep-with-next'
+    src="../../dist/bundle.js"></script>
+</head>
+
+<body>
+  <div class="demo-about">
+    <p class="demo-nav"><a href="../index.html">All cases</a> / Blocks placed whole</p>
+    <h1>No-hanging block with a set height</h1>
+    <p class="demo-essence">A block with a set height of 300px, listed in data-no-hanging-selectors, with 200px left on the page.</p>
+    <h2>Expected</h2>
+    <p>The block must not be the last element on a page. It also has a set height, and such a block is placed as one piece, so it is not cut between its paragraphs.</p>
+    <p>The whole block is on page 2, and the paragraph after it follows it there.</p>
+    <p class="demo-tests">Tests: <code>test/end2end/3000_page_break_rules/3020_no_hanging</code></p>
+  </div>
+
+  <input type="checkbox" class="demo-original-switch" id="show-original">
+  <label class="demo-original-label" for="show-original"></label>
+
+  <div class="demo-stage">
+    <div class="demo-original">
+      <div class="demo-original-content">
+    <div class="demo-pusher" style="height: 300px"></div>
+    <div class="demo-sized keep-with-next" style="height: 300px"><p>The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description. Such a block is meant to be seen as one piece, so the layout keeps it whole and does not cut it between pages.</p><p>Some blocks are wider than a page, such as a wide image or a frame made for a large screen. They are reduced to the width of the page in any case, keeping their proportions, so that nothing goes past the right edge of the paper.</p></div>
+    <p>Line 1 of the paragraph after.<br>Line 2 of the paragraph after.<br>Line 3 of the paragraph after.<br>Line 4 of the paragraph after.<br>Line 5 of the paragraph after.<br>Line 6 of the paragraph after.</p>
+      </div>
+    </div>
+
+    <div html2pdf4doc>
+    <div class="demo-pusher" style="height: 300px"></div>
+    <div class="demo-sized keep-with-next" style="height: 300px"><p>The author of a page may give a block its own size, as a frame for a chart and its legend, or as a card with a short description. Such a block is meant to be seen as one piece, so the layout keeps it whole and does not cut it between pages.</p><p>Some blocks are wider than a page, such as a wide image or a frame made for a large screen. They are reduced to the width of the page in any case, keeping their proportions, so that nothing goes past the right edge of the paper.</p></div>
+    <p>Line 1 of the paragraph after.<br>Line 2 of the paragraph after.<br>Line 3 of the paragraph after.<br>Line 4 of the paragraph after.<br>Line 5 of the paragraph after.<br>Line 6 of the paragraph after.</p>
+    </div>
+  </div>
+</body>
+
+</html>

@@ -5,11 +5,11 @@ wrapper by that margin, and the space above it would grow when the element
 before it has a bottom margin too. Its bottom margin must not stay there
 either: the space below the block would be lost (cases 05-06).
 Usage: python3 -I test/end2end/generators/gen_reduced_block_margins.py
-  (writes test/end2end/5000_media/5017_reduced_block_margins)"""
+  (writes test/end2end/5000_whole_blocks/5017_reduced_block_margins)"""
 import os, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-OUT = os.path.join(R, 'test/end2end/5000_media/5017_reduced_block_margins')
+OUT = os.path.join(R, 'test/end2end/5000_whole_blocks/5017_reduced_block_margins')
 os.makedirs(OUT, exist_ok=True)
 
 HEAD = '''<!doctype html>

@@ -95,11 +95,10 @@ export default class Node {
     // *   moving on and leaving a gap for the sake of a small reduction;
     // * - halfPage: also reduce it when the space is at least half of a page,
     // *   so that a large block does not leave half of a page empty.
-    // * An image (media), an empty box with a set height (box) and a block
-    // * that the user does not allow to split (protected) have the same
-    // * rules, but they are separate types, so that they can differ later.
+    // * An image (media) and an empty box with a set height (box) have the
+    // * same rules, but they are separate types, so that they can differ later.
     // * An element that the layout has no way to split yet (unimplemented),
-    // * such as a formula or a short table kept whole in a table cell, holds
+    // * such as a formula or a block that must not be cut, holds
     // * text that must stay readable. It is never reduced into the space left
     // * (minRatio 1: it would have to keep more than all of its height):
     // * it moves on, and only when it is taller than the page it moves to
@@ -108,6 +107,7 @@ export default class Node {
     this._blockReductionParams = {
       media: { minRatio: 0.8, halfPage: true },
       box: { minRatio: 0.8, halfPage: true },
+      // LEGACY(protected): no element has this type (see getAtomicType).
       protected: { minRatio: 0.8, halfPage: true },
       unimplemented: { minRatio: 1, halfPage: false },
       sized: { minRatio: 1, halfPage: false },

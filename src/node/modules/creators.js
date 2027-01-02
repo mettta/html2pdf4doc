@@ -161,7 +161,6 @@ export function createSignpost(text, height) {
     height: height + 'px',
   });
   text && this._DOM.setInnerHTML(prefix, text);
-  this.markNoBreak(prefix);
   return prefix
 }
 
@@ -195,7 +194,6 @@ export function createSliceWrapper(node) {
   // * The clone should be always cleared;
   // * the possible page start mark remains on the first chunk.
   this.unmarkPageStart(wrapper);
-  this.markNoBreak(wrapper);
   this.markCutPiece(wrapper);
   return wrapper
 }

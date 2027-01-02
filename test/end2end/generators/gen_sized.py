@@ -1,7 +1,10 @@
-"""Generates test/end2end/5000_media/5013_sized cases. A page has 500px for content."""
+"""Generates test/end2end/5000_whole_blocks/5013_sized cases, and the cases with a set
+height that a page cannot hold in
+test/end2end/6000_extreme_geometry/6030_set_height_taller_than_page.
+A page has 500px for content."""
 import os
 
-OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')), 'test/end2end/5000_media/5013_sized')
+OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')), 'test/end2end/5000_whole_blocks/5013_sized')
 
 HEAD = '''<!doctype html>
 <!--
@@ -366,12 +369,38 @@ CASES = {
     Expected: the image is reduced on page 1.''',
            '\n  .page {\n    display: grid;\n  }\n\n  .layout {\n    height: 400px;\n  }',
            '  <div class="page">\n' + in_a_container(pusher(230) + BARE_IMG) + '  </div>\n'),
+    '34': ('Empty block with a set height taller than a page', '''
+    A block 2000px tall by a stylesheet, with nothing in it: only its
+    background is seen. 200px are left on page 1, less than half of a page. There is nothing to cut
+    it by, so it is reduced as a whole to fit one page.
+    Expected: the block moves to page 2, is reduced to the height of the
+    page, and the text after it follows on page 3. Nothing goes past the
+    bottom of a page.''',
+           '\n  .block {\n    height: 2000px;\n  }',
+           pusher(300) + '  <div class="block" data-testid="block"></div>\n'),
+    '35': ('Empty block taller than a page is reduced into the space left', '''
+    Case 34 with 400px left on page 1, more than half of a page. The block
+    is taller than a page, so on page 2 it would be reduced in any case,
+    and moving it on would leave that space empty.
+    Expected: the block stays on page 1, reduced to the space left, and the
+    text after it follows on page 2.''',
+           '\n  .block {\n    height: 2000px;\n  }',
+           pusher(100) + '  <div class="block" data-testid="block"></div>\n'),
 }
 
+# * The cases where the set height is more than a page can hold.
+TALLER_THAN_PAGE = {'05', '06', '09', '12', '13', '14', '21', '24', '25', '26', '27', '28', '29', '30', '31', '34', '35'}
+EXTREME_OUT = os.path.join(OUT, '../../6000_extreme_geometry/6030_set_height_taller_than_page')
+
 os.makedirs(OUT, exist_ok=True)
+os.makedirs(EXTREME_OUT, exist_ok=True)
 for n, (title, comment, css, body) in CASES.items():
-    with open(os.path.join(OUT, f'case_{n}.html'), 'w') as f:
+    out = OUT
+    if n in TALLER_THAN_PAGE:
+        out = EXTREME_OUT
+        body = body.replace('../assets/', '../../5000_whole_blocks/assets/')
+    with open(os.path.join(out, f'case_{n}.html'), 'w') as f:
         page = HEAD.format(title=title, comment=comment.strip('\n'), css=css, body=body.rstrip('\n'))
         # * The last TAIL is the one of the head, outside the container.
         f.write(''.join(page.rsplit(TAIL, 1)) if '<div html2pdf4doc>' in body else page)
-print(len(CASES), 'cases in', os.path.abspath(OUT))
+print(len(CASES), 'cases in', os.path.abspath(OUT), 'and', os.path.abspath(EXTREME_OUT))

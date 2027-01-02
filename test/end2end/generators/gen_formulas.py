@@ -1,11 +1,17 @@
 """End2end cases for formulas (MathJax, KaTeX, MathML): they are text, not pictures.
 The markup imitates what these libraries make; their scripts are not loaded.
-Usage: python3 -I test/end2end/generators/gen_formulas.py  (writes test/end2end/5000_media/5011_formulas)"""
+Usage: python3 -I test/end2end/generators/gen_formulas.py  (writes test/end2end/5000_whole_blocks/5011_formulas,
+and the cases with tall blocks in a row to
+test/end2end/6000_extreme_geometry/6040_tall_blocks_in_a_row)"""
 import os
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-OUT = os.path.join(R, 'test/end2end/5000_media/5011_formulas')
+OUT = os.path.join(R, 'test/end2end/5000_whole_blocks/5011_formulas')
 os.makedirs(OUT, exist_ok=True)
+# * The cases with several blocks in a row, each taller than a page.
+IN_A_ROW = {'10', '11'}
+EXTREME_OUT = os.path.join(R, 'test/end2end/6000_extreme_geometry/6040_tall_blocks_in_a_row')
+os.makedirs(EXTREME_OUT, exist_ok=True)
 
 HEAD = '''<!doctype html>
 <!--
@@ -167,9 +173,26 @@ cases = {
     room for it.
     Expected: the formula on page 2, reduced to the page.''',
     pusher(300) + '  ' + mathjax(560) + '\n'),
+  '10': ('Formulas taller than a page, one after another', '''
+    Three MathJax formulas of 560px in a row, each taller than a page. The
+    first one is reduced on page 1. Each next one starts a page and does not
+    fit it either.
+    Expected: one formula on each of the pages 1 to 3, each reduced to the
+    page; the paragraph after them on page 4.''',
+    ''.join('  ' + mathjax(560).replace('data-testid="formula"', f'data-testid="formula-{i}"') + '\n'
+            for i in (1, 2, 3))),
+  '11': ('Formula taller than a page after an image taller than a page', '''
+    An image of 700px and then a MathJax formula of 560px. The image is
+    reduced on page 1, and the formula starts page 2.
+    Expected: the image on page 1 and the formula on page 2, both reduced
+    to the page.''',
+    '  <svg data-testid="image" style="display: block" width="300" height="700" viewBox="0 0 300 700">'
+    '<rect width="300" height="700" fill="rgb(0 128 128 / 50%)"/></svg>\n'
+    '  ' + mathjax(560) + '\n'),
 }
 
 for name, (title, comment, body) in cases.items():
-    with open(os.path.join(OUT, f'case_{name}.html'), 'w') as f:
+    out = EXTREME_OUT if name in IN_A_ROW else OUT
+    with open(os.path.join(out, f'case_{name}.html'), 'w') as f:
         f.write(HEAD.format(title=title) + f'  <!--{comment}\n  -->\n' + body + TAIL)
 print(len(cases), 'cases in', OUT)

@@ -479,16 +479,17 @@ export default class Grid extends RowSplitter {
 
   /**
    * A grid whose layout is not supported yet is not split. Until it is,
-   * it is laid out as one block: it is marked so (protected), and the page
-   * places it as a block that cannot be split, reduced to fit the page if
-   * it is taller than the room it gets (see getAtomicType and
+   * it is laid out as one block: it is marked no-break, and the page
+   * places it as any block that must not be cut: it moves to the next page,
+   * and it is reduced only when it is taller than that page (see
+   * getAtomicType and
    * _placeWholeBlock in pages.js). It may become small, but nothing of it
    * goes past the bottom of a page. The user is told, on the page of the
    * grid, that its layout is not supported.
    * When such a layout is split, the case is removed from here.
    */
   _keepGridWhole(gridNode, reason) {
-    this._node.markProtected(gridNode);
+    this._node.markNoBreak(gridNode);
     // * The split of this grid has not started, so the journal gets the
     // * grid as the owner here (see LayoutIssues.report).
     this._node._context?.layoutIssues.report({
@@ -853,7 +854,9 @@ export default class Grid extends RowSplitter {
     // * does not control the CSS, so it does not guess which cell is the key.)
     return Array.isArray(row)
       && row.length > 0
-      && row.every(cell => this._node.isNoHanging(cell));
+      // * A cell that ends with an inline no-hanging phrase counts too.
+      && row.every(cell => this._node.isNoHanging(cell)
+        || this._node.findBlockEndingWithNoHanging(cell));
   }
 
   // * The room of the parts a row goes into when it is cut, for the slicer
@@ -1138,7 +1141,6 @@ export default class Grid extends RowSplitter {
   // * endId is undefined when the grid has one part.
   _keepGridOriginalAsFirstPart({ node, entries, endId }) {
     const firstPart = node;
-    this._node.markNoBreak(firstPart);
     this._node.markCutPiece(firstPart);
 
     const currentRows = entries?.currentRows || this._currentRows || [];

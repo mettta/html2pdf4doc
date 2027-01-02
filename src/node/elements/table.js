@@ -1388,7 +1388,8 @@ export default class Table extends RowSplitter {
     // * getSplitChildren), so the row moves or is reduced with it.
     // * A grid row has no element of its own, and a mark on its cells works
     // * as for a table cell.
-    return this._node.isNoBreak(row);
+    // * The TFOOT is not a row of the body: it is not cut.
+    return this._node.isNoBreak(row) || this._DOM.getElementTagName(row) === 'TFOOT';
   }
 
   _isRowInSpanGroup(row) {

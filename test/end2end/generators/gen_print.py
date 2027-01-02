@@ -1,10 +1,10 @@
 """End2end cases that check how reduced blocks are printed to PDF.
 Usage: python3 -I test/end2end/generators/gen_print.py
-  (writes test/end2end/5000_media/5016_print)"""
+  (writes test/end2end/5000_whole_blocks/5016_reduced_in_print)"""
 import os
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-OUT = os.path.join(R, 'test/end2end/5000_media/5016_print')
+OUT = os.path.join(R, 'test/end2end/5000_whole_blocks/5016_reduced_in_print')
 os.makedirs(OUT, exist_ok=True)
 
 HEAD = '''<!doctype html>
@@ -97,39 +97,47 @@ BOX = '<div class="blue" data-testid="block" style="width: 200px; height: 480px"
 cases = {
   '01': ('Box reduced into the space left', '''
     An empty box of 480px with more than half of the page left: it is
-    reduced into that space with a transform in a wrapper. When printed, it
-    stays whole on page 1.
+    reduced into that space with a transform. A transform changes only the
+    drawing: in the layout the box keeps 480px. So it stands in a wrapper of
+    the reduced height. Without the wrapper Chrome prints the box cut across
+    two sheets.
     Expected: the box printed on page 1 only.''',
     pusher(180) + '  ' + BOX + '\n'),
   '02': ('Image reduced into the space left', '''
     An image of 420px with more than half of the page left: it is reduced
-    into that space. When printed, it is drawn once, on page 1.
+    into that space, in a wrapper of the reduced height. Without the wrapper
+    Chrome prints it on the second sheet and adds a sheet.
     Expected: the image printed whole; two pages.''',
     pusher(150) + '  ' + img(1, 420, 420) + '\n'),
   '03': ('Box reduced in the middle of a table cell', '''
     Paragraphs, a box of 480px and more paragraphs in one table cell. The
-    box is reduced to end the first part of the row. When printed, it stays
-    whole on page 1, and the paragraphs after it start page 2.
+    box is reduced to end the first part of the row, in a wrapper of the
+    reduced height; the paragraphs after it start page 2. Without the wrapper
+    Chrome prints the box cut across two sheets.
     Expected: the box printed on page 1 only.''',
     '  <table class="table"><tr><td>' + paragraphs(6) + '\n    ' + BOX + paragraphs(4, 7)
     + '\n  </td></tr></table>\n'),
   '04': ('Box reduced at the end of a table cell', '''
     Paragraphs and a box of 480px at the end of a table cell, with a second
-    cell of text. The box is reduced to fit the rest of the page. When
-    printed, it stays whole on page 1.
+    cell of text. The box is reduced to fit the rest of the page, in a
+    wrapper of the reduced height. Without the wrapper Chrome prints it cut
+    across two sheets.
     Expected: the box printed on page 1 only.''',
     '  <table class="table"><tr><td>' + paragraphs(6) + '\n    ' + BOX
     + '\n  </td><td>' + paragraphs(3, 20) + '\n  </td></tr></table>\n'),
   '05': ('Figure cut between pages', '''
     A figure of four images of 245px and a caption, cut between its images.
     The images on page 2 are reduced after the page is found, and image 3
-    starts that page. When printed, no page is empty and no image is cut.
+    starts that page. The page break must stay outside the wrapper of that
+    image: a break inside it printed an empty sheet. When printed, no sheet is
+    empty and no image is cut.
     Expected: three pages; every image printed whole.''',
     '  <figure style="margin: 0">' + img(1, 245, 245) + img(2, 245, 245) + img(3, 245, 245)
     + img(4, 245, 245) + '<figcaption data-testid="caption">Figure 1. Stars.</figcaption></figure>\n'),
   '06': ('Image taller than a page', '''
-    A tall image of 800px, taller than a page. It is reduced to fit a page.
-    When printed, it is drawn once.
+    A tall image of 800px, taller than a page. It is reduced to fit a page,
+    in a wrapper of the reduced height. Without the wrapper Chrome prints four
+    sheets instead of two.
     Expected: the image printed whole.''',
     pusher(100) + '  ' + img(1, 457, 800, STARS_VERTICAL) + '\n'),
 }

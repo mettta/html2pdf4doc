@@ -9,20 +9,22 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 #   The purpose of this group of tests is to check which blocks in a table
 #   cell are reduced into the space left like an image (docs/MEDIA_POLICY.md,
-#   getAtomicType): an image, an empty block with a set height (a box), and
-#   a block that the user does not allow to split (protected). How such a
-#   block is placed does not depend on its type: that is tested in
+#   getAtomicType): an image and an empty block with a set height (a box).
+#   How such a block is placed does not depend on its type: that is tested in
 #   2360_table_grid_row_block_matrix with one type. Here, one geometry: more than half
 #   of page 1 is left for a block of about 480px, at the start, in the middle
 #   or at the end of its cell. Such a block is reduced into that space and
-#   stays on page 1. A short table kept whole keeps its text readable: it is
-#   never reduced into the space left, so here it moves to page 2.
+#   stays on page 1.
+#   Two other blocks hold text: a short table inside a cell, which the library
+#   cannot split, and a block that the config does not allow to cut
+#   (data-no-break-selectors). Text must stay readable, so these blocks are not
+#   made smaller to fit into the space left on page 1: they move to page 2.
 #   Every case also checks that the table is not wider than the page: a
 #   block that is too wide for its cell would push the table out of the
 #   page, and the results would not show what the case is about.
 #   The cases are made by test/end2end/generators/gen_table_grid_row_block_types.py.
 
-MEDIA_KINDS = ['height', 'img', 'img_wrapped', 'img_contents', 'canvas', 'svg', 'no_break_text']
+MEDIA_KINDS = ['height', 'img', 'img_wrapped', 'img_contents', 'canvas', 'svg']
 POSITIONS = ['start', 'middle', 'end']
 
 BLOCK = '//*[@data-testid="like_image"]'
@@ -92,6 +94,34 @@ class Test(BaseCase):
     def test_nested_table_end(self):
         self.check_unsplit_table('end')
 
+
+    # * A block of 16 lines, 480px tall, that the config does not allow to cut
+    # * (data-no-break-selectors). More than half of page 1 is left, but the
+    # * block holds text, so it is not made smaller to fit there. It moves to
+    # * page 2. The part of the table or grid on page 2 has a little less than
+    # * 480px for it in some cases, so the block may be drawn a little smaller:
+    # * from 440px to its full 480px.
+    def check_no_break_text(self, position, container):
+        case = f'no_break_text_{position}'
+        self.helper.open_case(path_to_this_test_file_folder, case)
+        self.helper.assert_html2pdf4doc_success()
+        self.helper.assert_element_width_between(container, 0, PAGE_WIDTH + 0.5)
+        self.helper.assert_element_on_the_page(BLOCK, 2)
+        self.helper.assert_element_height_between(BLOCK, 440, 481)
+        if position != 'start':
+            self.helper.assert_element_on_the_page(tid('before-2'), 1)
+
+    def test_no_break_text_start(self):
+        self.check_no_break_text('start', TABLE)
+
+    def test_no_break_text_middle(self):
+        self.check_no_break_text('middle', TABLE)
+
+    def test_no_break_text_end(self):
+        self.check_no_break_text('end', TABLE)
+
+    def test_no_break_text_middle_grid(self):
+        self.check_no_break_text('middle_grid', GRID)
 
     # * The same blocks in a grid cell, in the middle of the cell: the kind
     # * of a block is found by the same code as in a table.

@@ -904,22 +904,18 @@ export function getTableEntries(node) {
     }
 
     if (tag === 'CAPTION') {
-      this.markNoBreak(curr);
       return { ...acc, caption: curr };
     }
 
     if (tag === 'COLGROUP') {
-      this.markNoBreak(curr);
       return { ...acc, colgroup: curr };
     }
 
     if (tag === 'THEAD') {
-      this.markNoBreak(curr);
       return { ...acc, thead: curr };
     }
 
     if (tag === 'TFOOT') {
-      this.markNoBreak(curr);
       return { ...acc, tfoot: curr };
     }
 

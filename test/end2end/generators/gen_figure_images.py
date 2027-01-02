@@ -1,10 +1,10 @@
 """End2end cases for a figure with several images and one caption.
 Usage: python3 -I test/end2end/generators/gen_figure_images.py
-  (writes test/end2end/5000_media/5015_figure_several_images)"""
+  (writes test/end2end/5000_whole_blocks/5015_figure_several_images)"""
 import os
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-OUT = os.path.join(R, 'test/end2end/5000_media/5015_figure_several_images')
+OUT = os.path.join(R, 'test/end2end/5000_whole_blocks/5015_figure_several_images')
 os.makedirs(OUT, exist_ok=True)
 
 HEAD = '''<!doctype html>

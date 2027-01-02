@@ -13,6 +13,8 @@ export function isNoBreak(element) {
 }
 
 /**
+ * LEGACY(protected): not called (see getAtomicType).
+ *
  * @this {Node}
  */
 export function isProtected(element) {

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="keywords" content="HTML2PDF4DOC, end2end" />
+  <meta name="description" content="HTML2PDF4DOC end2end test" />
+  <title>Test page</title>
+
+  <link rel="stylesheet" href="../../../shared/css/main.css">
+  <script defer
+    data-debug-mode='true'
+    data-console-assert="true"
+    data-paper-height='600px'
+    data-paper-width='600px'
+    data-print-left-margin='50px'
+    data-print-right-margin='50px'
+    data-print-top-margin='50px'
+    data-print-bottom-margin='50px'
+    data-print-font-size='16px'
+    data-no-break-selectors='.keep-whole'
+    src="../../../../dist/bundle.js"></script>
+  <style>
+    p {
+      margin: 0 0 8px 0;
+      line-height: 20px;
+    }
+
+    .pusher {
+      height: 150px;
+      background: #eee;
+    }
+  </style>
+  <script>
+    // * Web components defined before the document is parsed, as on a real
+    // * page. A custom element is inline by default: these do not set
+    // * :host { display: block }.
+    function component(name, mode, inner) {
+      customElements.define(name, class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode }).innerHTML = inner;
+        }
+      });
+    }
+    component('tall-open', 'open',
+      '<div style="height: 900px; background: rgba(255, 120, 0, 0.5)">tall shadow content</div>');
+    component('tall-closed', 'closed',
+      '<div style="height: 800px; background: rgba(255, 120, 0, 0.5)">tall shadow content</div>');
+    component('wide-open', 'open',
+      '<div style="width: 900px; height: 100px; background: rgba(255, 120, 0, 0.5)">wide shadow content</div>');
+  </script>
+</head>
+
+<!--
+A span, an ordinary inline element, that holds a block 800px tall and is
+listed in data-no-break-selectors, after a block of 150px. 350px are left on
+page 1, and the span does not fit there. The config does not allow to cut it,
+and it holds text, so it is not made smaller to fit into those 350px.
+Expected: it moves to page 2. A page holds 500px, less than its 800px, so there
+it is made 500px tall with the CSS property zoom.
+-->
+
+<body>
+  <div class="pusher"></div>
+  <span class="keep-whole" data-testid="target"><div style="height: 800px; background: rgba(255, 120, 0, 0.5)">a block in a span</div></span>
+  <p data-testid="after">The paragraph after the element.</p>
+</body>
+
+</html>

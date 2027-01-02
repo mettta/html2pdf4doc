@@ -13,6 +13,8 @@ export const MARK_DEFS = {
   // * The other marks tell the role of the element itself in the layout,
   // * such as a slice or a page start, and do not follow its copies.
   noBreak: { kind: 'runtime', selectorKey: 'flagNoBreak', followsClones: true },
+  // LEGACY(protected): the mark is not set and not read. The noBreak mark
+  // * alone says that an element is not cut, whoever set it.
   // * An element that the user does not allow to split (data-no-break-selectors).
   // * The noBreak mark is set on it too, but the library also sets noBreak on
   // * its own elements; this mark tells the user's elements from them
@@ -29,7 +31,7 @@ export const MARK_DEFS = {
   slice: { kind: 'runtime', selectorKey: 'flagSlice' },
   // * A piece made by cutting an element: a line of a PRE, a part of a grid
   // * row, a wrapper of a part. It is not a block of its own (see getAtomicType).
-  cutPiece: { kind: 'runtime', selectorKey: 'flagCutPiece' },
+  cutPiece: { kind: 'runtime', selectorKey: 'flagCutPiece', followsClones: true },
   bottomSignpost: { kind: 'runtime', selectorKey: 'flagBottomSignpost' },
   // * A hidden element that keeps the numbers of the rows of a part among
   // * their siblings (see _keepNumbersInParts). It is not a row.

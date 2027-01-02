@@ -185,7 +185,7 @@ pages are right, and only the content of the block may be hard to read. The wrap
 found before it is split by its children: its padding and border above its
 first child, or below its last child, do not fit in a page (`hasEdgeTallerThan` in
 `src/node/modules/media.js`, used in `_parseNode` in
-`src/pages/pages.js`). Tests: `test/end2end/5000_media/5022_wrapper_edge`.
+`src/pages/pages.js`). Tests: `test/end2end/6000_extreme_geometry/6010_edge_taller_than_page`.
 
 Why: the whole document comes first. The pages must be split correctly,
 and their numbers must be right. An element whose sizes do not fit the

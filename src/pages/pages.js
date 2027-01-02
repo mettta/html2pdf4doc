@@ -176,18 +176,31 @@ export default class Pages {
   // * in _placeRowAfterNoHangingRows (node/elements/rowSplitter.js).
   // *
   // * Each matching element gets the noHanging mark. If the element ends
-  // * its parent (it is the last child, possibly through several levels),
+  // * its parent (it is the last child, possibly through several levels,
+  // * and no text follows it there; an inline element must also be all
+  // * the content of the parent),
   // * the outermost such parent gets the mark too, so that it is not left
   // * at the end of a page either (see findLastChildParent).
   _prepareNoHangingElements(selectors) {
     if (selectors.length) {
       const elements = this._node.resolveConfigSelectorConstraints(selectors, this._contentFlow, 'noHangings');
       elements.forEach(element => {
-        this._node.markNoHanging(element);
-        const lastChildParent = this._node.findLastChildParent(element, this._contentFlow)
-        if (lastChildParent) {
-          this._node.markNoHanging(lastChildParent, 'parent');
-        }
+        this._node.noteNoHangingInside(element);
+        // * A phrase at the end of a table cell holds the row: the next row
+        // * follows it. At the end of the table it holds the table.
+        const cell = this._node.findCellEndingWith(element, this._contentFlow);
+        const marked = cell && cell !== element ? [element, cell] : [element];
+        marked.forEach(place => {
+          this._node.markNoHanging(place);
+          // * A label or a word inside a paragraph does not make the whole
+          // * paragraph no-hanging (see passesNoHangingToParent).
+          const lastChildParent = this._node.findLastChildParent(
+            place, this._contentFlow, { noHanging: true }
+          );
+          if (lastChildParent) {
+            this._node.markNoHanging(lastChildParent, 'parent');
+          }
+        });
       });
       this._debug._ && elements.length && console.log('✓ noHangings got the flag');
     }
@@ -266,7 +279,6 @@ export default class Pages {
       const elements = this._node.resolveConfigSelectorConstraints(selectors, this._contentFlow, 'noBreaks');
       elements.forEach(element => {
         this._node.markNoBreak(element);
-        this._node.markProtected(element);
       });
       this._debug._ && elements.length && console.log('✓ noBreaks got the flag');
     }
@@ -710,6 +722,81 @@ export default class Pages {
   }
 
   /**
+   * How much room a no-hanging atomic element leaves under itself when it
+   * moves to the next page, so that it is not the last element there.
+   *
+   * A no-hanging element must be followed on its page by the start of the
+   * content after it: the first lines of a text, or a whole atomic element.
+   * On the new page the element may be reduced to make room for that start,
+   * by the same rules as any reduction (see canReduceBlockIntoSpace). Only
+   * when even this is not allowed would the element be the last one on the
+   * new page too, and then moving it helps nothing.
+   *
+   * The start is known for text and for an atomic element. Other content,
+   * such as a table, is taken to fit under the element as it is.
+   *
+   * @param {Object} params
+   * @param {Element} params.element
+   * @param {Element} [params.nextElement] - the content after the element
+   * @param {number} params.height - the height of the element as it is
+   * @param {number} params.width - its width
+   * @param {number} params.room - the height of the new page for it
+   * @returns {((freeSpace: number) => number)|null} null when the no-hanging
+   *   rule gives no reason to move the element: it is not no-hanging, it
+   *   already starts its page, or it would be the last element on the new
+   *   page too. Otherwise a function that gives the height to keep free under
+   *   the element, for the space that is free under it on the new page at its
+   *   own height. The text after the element is measured only when that space
+   *   may be too small for it.
+   */
+  _getRoomToKeepUnderNoHanging({ element, nextElement, height, width, room }) {
+    if (!this._node.isNoHanging(element) || this.pages.at(-1).pageStart === element || !nextElement) {
+      return null;
+    }
+    const pageHeight = Math.min(height, room);
+    const bottom = this._node.getBottom(element, this._root);
+    const canMoveWith = start => pageHeight + start <= room || this._node.canReduceBlockIntoSpace({
+      space: room - start,
+      height,
+      fullWindow: room,
+      width,
+      fullWidth: this._referenceWidth,
+      element,
+    });
+    if (this._node.getAtomicType(nextElement)) {
+      const gap = this._node.getTop(nextElement, this._root) - bottom;
+      const nextHeight = this._DOM.getElementOffsetHeight(nextElement);
+      // * The next element may be reduced into the room left under this one.
+      if (this._node.canReduceBlockIntoSpace({
+        space: room - pageHeight - gap,
+        height: nextHeight,
+        fullWindow: room,
+        element: nextElement,
+      })) {
+        return () => 0;
+      }
+      const start = gap + nextHeight;
+      return canMoveWith(start) ? () => start : null;
+    }
+
+    const most = this._node.getFirstPieceBottom(nextElement, this._root, { atMost: true });
+    if (most === null) {
+      return pageHeight < room ? () => 0 : null;
+    }
+    const mostStart = most - bottom;
+    let measured;
+    const measure = () => measured ??= this._node.getFirstPieceBottom(nextElement, this._root) - bottom;
+    // * Even the most room that the start can take fits under the element, so
+    // * the element moves. The text is measured only if the space under the
+    // * element turns out smaller, such as under headings that move with it.
+    if (pageHeight + mostStart <= room) {
+      return freeSpace => freeSpace >= mostStart ? 0 : measure();
+    }
+    const start = measure();
+    return canMoveWith(start) ? () => start : null;
+  }
+
+  /**
    * Places an atomic element that is not an image itself and does not fit
    * in the space left on the page (see getAtomicType), such as an empty box
    * with a set height, a block with a set height and content, or a block
@@ -863,7 +950,16 @@ export default class Pages {
     // * as one that falls out of a web component.
     const startsDocument = !noScaleStart && this.pages.length === 1
       && availableSpace > part.fixed && this._node.isAfterContentFlowStart(currentElement);
-    if (startsDocument || this._node.canReduceBlockIntoSpace({
+    // * A no-hanging block moves on, even if it could be reduced to stay here,
+    // * when on the new page it is not the last element.
+    const roomToKeepUnder = startsDocument ? null : this._getRoomToKeepUnderNoHanging({
+      element: currentElement,
+      nextElement,
+      height: currentElementHeight * widthFactor,
+      width: currentElementWidth,
+      room: this._referenceHeight - tailBelow,
+    });
+    if (startsDocument || roomToKeepUnder === null && this._node.canReduceBlockIntoSpace({
       space: availableSpace - part.fixed,
       height: part.height,
       fullWindow: this._referenceHeight - part.fixed - tailBelow,
@@ -911,7 +1007,13 @@ export default class Pages {
     // * keeping its proportions.
     // * When the caption and frames leave no room for the image there,
     // * the whole block is reduced.
-    const nextPageFactor = Math.min((roomOnNextPage - part.fixed) / part.height, widthFactor);
+    // * A no-hanging block leaves room under itself for the start of the
+    // * content after it (see _getRoomToKeepUnderNoHanging).
+    const nextPageFactor = Math.min(
+      (roomOnNextPage - part.fixed
+        - (roomToKeepUnder?.(roomOnNextPage - part.fixed - part.height) || 0)) / part.height,
+      widthFactor,
+    );
     let note = null;
     let scale = null;
     if (!(nextPageFactor > 0) && !isWhole) {
@@ -1622,14 +1724,18 @@ export default class Pages {
       : Math.max(0, currentParentBottomEdge - currentElementBottom);
 
     this._debug._parseNode && console.log('[_parseNode]', {currentBlockBottom, currentParentBottomEdge, currentElementBottom});
+    // * A page may start with an element that is taller than the page, such as
+    // * a formula after another tall block. It is not done yet: an atomic
+    // * element (see getAtomicType) is still reduced to fit its page. What
+    // * cannot be split and has no such type stays as it is.
     if (
       // * already registered:
       this.pages.at(-1).pageStart === currentElement
       &&
-      // * fits in the next page:
+      // * fits in the next page, or there is nothing to do with it:
       (
-        this._node.isNotBreakable(currentElement)
-        || currentBlockBottom <= this.pages.at(-1).pageBottom
+        currentBlockBottom <= this.pages.at(-1).pageBottom
+        || (this._node.isNotBreakable(currentElement) && !this._node.getAtomicType(currentElement))
       )
     ) {
       this._node.markProcessed(currentElement, 'node is already registered and fits in the page');
@@ -1773,7 +1879,10 @@ export default class Pages {
         // we need <= because split elements often get equal height // todo comment
 
         // ? The currentElement has a chance to be the last one on the page.
-        if (this._node.isNoHanging(currentElement)) {
+        const noHangingElement = this._node.isNoHanging(currentElement)
+          ? currentElement
+          : this._node.findNoHangingTail(currentElement);
+        if (noHangingElement) {
           this._debug._parseNode && console.log(
             'currentElement fits / last, and _isNoHanging => move it to the next page'
           )
@@ -1781,7 +1890,7 @@ export default class Pages {
           // ** immediately move it to the next page:
           this._node.markProcessed(currentElement, 'it fits & last & _isNoHanging => move it to the next page');
           this._registerPageStart({
-            element: currentElement,
+            element: noHangingElement,
             improveResult: true,
             context: 'currentElement is NoHanging'
           });
@@ -1822,7 +1931,7 @@ export default class Pages {
       if (nextElementTop >= currentElementBottom
         && currentElementBottom - currentElementTop > this._referenceHeight
         && this._node.getAtomicType(currentElement) === 'media'
-        && !this._node.isMarkedMedia(currentElement) && !this._node.isProtected(currentElement)) {
+        && !this._node.isMarkedMedia(currentElement) && !this._node.isNoBreak(currentElement)) {
         const edge = await this._cutOversizedEdge({
           isFirstChild, isLastChild, previousElement, currentElement, nextElement,
           arrayTopParent, arrayBottomParent, tailBelow,
@@ -1972,7 +2081,16 @@ export default class Pages {
         // * Table and grid rows follow the same rule (see canReduceBlockIntoSpace).
         // * Whether it stays is decided by the image alone. The images of the
         // * figure above it only share the reduction.
-        if (this._node.canReduceBlockIntoSpace({
+        // * As for a block placed whole: a no-hanging image moves on when on
+        // * the new page it is not the last element.
+        const roomToKeepUnder = this._getRoomToKeepUnderNoHanging({
+          element: currentElement,
+          nextElement,
+          height: this._DOM.getElementOffsetHeight(currentElement),
+          width: currentImageWidth,
+          room: this._referenceHeight,
+        });
+        if (roomToKeepUnder === null && this._node.canReduceBlockIntoSpace({
           space: availableImageNodeSpace,
           height: currentImageHeight,
           fullWindow: this._referenceHeight,
@@ -2033,7 +2151,8 @@ export default class Pages {
           : this._node.getBottom((tailParent || currentElement), this._root);
         const fullPageImageNodeSpace = nextPageBottom - currentImageTop - Math.max(
           imgGapBelow,
-          tailBottomEdge - currentImageBottom
+          tailBottomEdge - currentImageBottom,
+          roomToKeepUnder?.(nextPageBottom - currentImageTop - currentImageHeight) || 0
         );
 
         // and avoid page overflow if the picture is too big to fit on the page as a whole

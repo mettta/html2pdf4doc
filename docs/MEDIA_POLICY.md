@@ -18,10 +18,10 @@ of an image with `!important` or with a minimum height, and a new size
 would not take effect. An element that a transform does not reduce, an
 inline element that is not replaced, such as a custom element, and a shadow
 host, is reduced with CSS zoom in the same wrapper instead (done:
-`setReductionScale`, tests in `test/end2end/5000_media/5019_inline_reduced`;
+`setReductionScale`, tests in `test/end2end/5000_whole_blocks/5019_inline_reduced`;
 temporary until the research on zoom, #233). The element is scaled from the
 point that keeps its alignment in its line, so an image in the center stays in the center
-(tests: `test/end2end/5000_media/5012_reduce_by_transform`). The wrapper
+(tests: `test/end2end/5000_whole_blocks/5012_reduce_by_transform`). The wrapper
 keeps the space above the element as it was: the top margin of the element
 does not stay inside the wrapper, where it would push the drawn element
 below its room (`keepSpaceAboveReducedElement`; tests:
@@ -53,17 +53,13 @@ decides how the element is placed (`getAtomicType` in
   nature (see below);
 - `box`: an empty block with a height (see below). The library would
   cut it by its children, but it has none;
-- `protected`: an element that the user does not allow to cut
-  (`data-no-break-selectors`). The library does not look inside it, so it
-  does not know what the element holds, and it places the element like an
-  image. A cell of a table or of a grid with this mark keeps its row whole:
-  the row moves on with it, and it is reduced only when it is taller than
-  a page. A TR with this mark is kept whole in the same way; a row of
-  a grid has no element of its own (see [KEEP_TOGETHER.md](KEEP_TOGETHER.md));
 - `unimplemented`: an element that the library knows but has no way to cut
   yet: a formula, a short table inside a table cell, an element of a form,
-  an inline-block, a shadow host (see below). Its text must stay readable,
-  so it is never reduced into the space left on a page: it moves on, and
+  an inline-block, a shadow host (see below), and any other block that
+  must not be cut (no-break). Who forbids the cut does not matter: the
+  user (`data-no-break-selectors`) or the library, such as for a grid whose
+  layout is not supported. A block that has no type of its own is placed as
+  text. Its text must stay readable, so it is never reduced into the space left on a page: it moves on, and
   only when it is taller than the page it moves to is it reduced to fit
   there. At the top of a page it is reduced where it stands, as a sized
   block is.
@@ -111,7 +107,7 @@ A block is media, or a box, when:
   be measured (an `svg` element has no layout offsets), and is placed like
   an image. It is reduced with a CSS transform, so an `svg` without
   a `viewBox` is scaled, not cut (done: `wrapStandaloneSvgs`; tests in
-  `test/end2end/5000_media/5009_inline_svg`). An `svg` inside a line of
+  `test/end2end/5000_whole_blocks/5009_inline_svg`). An `svg` inside a line of
   text, such as an icon, is left as it is.
 - it is a box: an empty block whose height is set in the `style`
   attribute or by a stylesheet, as the place where a chart or a diagram is
@@ -122,10 +118,10 @@ A block is media, or a box, when:
   height comes from elsewhere, such as its padding, its border, a
   `::before` element or a shadow tree, is a box too: where the height
   comes from does not change that there is nothing to cut (done:
-  `hasDrawnHeight`, tests in `test/end2end/5000_media/5018_nothing_to_split`,
+  `hasDrawnHeight`, tests in `test/end2end/6000_extreme_geometry/6020_nothing_to_split`,
   see [OVERFLOW.md](OVERFLOW.md)). A block with a set
   height and content is a sized block (done: `isSizedBlock`, tests in
-  `test/end2end/5000_media/5013_sized`). Only a height
+  `test/end2end/5000_whole_blocks/5013_sized`). Only a height
   that describes the block in the document counts: a length in absolute
   units (px, cm, mm, pt...) or in units of the font (em, rem, lh...).
   A height in percents or in units of the screen (`100%`, `100vh`) makes
@@ -143,7 +139,8 @@ A block is media, or a box, when:
   follow it; such a wrapper does not, it keeps its height around the
   reduced image and runs past the bottom of the page. So the block is
   placed whole and reduced as a whole, with the wrapper in it (done:
-  `holdsHeightAroundMedia`, tests in `5013_sized`, cases 21-23).
+  `holdsHeightAroundMedia`, tests in `5013_sized`, cases 22-23, and
+  `6030_set_height_taller_than_page`, case 21).
   The height from a stylesheet is read with `computedStyleMap()`; a browser
   without it (Firefox) checks only the `style` attribute.
   A height or a minimum height in units of the screen or of a container
@@ -195,7 +192,8 @@ A block is media, or a box, when:
   the last row. The splitter of the table or the grid, which knows that
   room exactly, changes such a height before the split, and the user is
   told (done: `_fitSetHeightsToParts` in rowSplitter.js, tests in
-  `5013_sized` cases 12-14 and 24-27, `2120_table_tfoot` case 12):
+  `6030_set_height_taller_than_page` cases 12-14 and 24-27,
+  `2120_table_tfoot` case 12):
   - when the set height holds the row, it is reduced to a share of the
     room of a part (`_setHeightPartShare`, half of it). A whole part would
     leave the row alone on its page; half keeps the row tall, as its
@@ -230,7 +228,7 @@ A block is media, or a box, when:
 Each of the "to do" kinds must be recognized precisely, by the content
 and the geometry, with tests for each, so that ordinary content is not
 taken for media by mistake. Tests of the kinds that are done:
-`test/end2end/5000_media/5010_media_recognition`, and in table cells
+`test/end2end/5000_whole_blocks/5010_media_recognition`, and in table cells
 `test/end2end/2000_splitters/2365_table_grid_row_block_types`.
 
 Other content that is not cut:
@@ -238,12 +236,14 @@ Other content that is not cut:
 - Formulas (MathJax, KaTeX, MathML) are text, not media. A formula is not
   cut, and a formula on its own line is placed whole as an `unimplemented`
   element: moved on, and fitted to the next page only if it is taller
-  than that page. An SVG that draws a MathJax formula is part of
-  the formula, not a picture. A MathML formula on its own line is wrapped
+  than that page. This holds also for a formula that already starts its
+  page, such as one after another block that is taller than a page. An SVG
+  that draws a MathJax formula is part of the formula, not a picture. A MathML formula on its own line is wrapped
   in a block before the layout, since a MathML element, like an SVG one,
   has no layout offsets. A formula inside a line of text is part of the
   line (done: `isFormula`, `wrapBlockMathFormulas`; tests in
-  `test/end2end/5000_media/5011_formulas`). Temporary: formulas are found
+  `test/end2end/5000_whole_blocks/5011_formulas`, and several tall blocks in a row
+  in `test/end2end/6000_extreme_geometry/6040_tall_blocks_in_a_row`). Temporary: formulas are found
   by the outer elements these libraries make (`mjx-container`,
   `.katex-display`, `.katex`, `math`).
 - A short table inside a table cell is not cut into rows but kept whole
@@ -254,7 +254,7 @@ Other content that is not cut:
   `unimplemented` element, whatever its shadow tree holds, also when its
   slot holds a long text such as an article: such a text is reduced to one
   page, not continued on the next pages (decided, done: `getAtomicType`;
-  tests in `test/end2end/1300_horizontal_overflow/1395_shadow_host`).
+  tests in `test/end2end/1600_shadow_dom/1610_host_is_one_piece`).
   Why: a web component is foreign code. The host draws its shadow tree,
   not its children, and only the author of the component knows how the
   two go together: how many slots there are, what is drawn around them,
@@ -269,14 +269,14 @@ Other content that is not cut:
   drew it, and is reduced when it is larger than the page.
   The library does not wrap an inline SVG or a formula that is a child of
   such a host: in a wrapper it would leave its slot and not be drawn
-  (test case `1395_shadow_host/case_040_slotted_media`).
+  (test case `1610_host_is_one_piece/case_040_slotted_media`).
   A closed shadow root cannot be seen from the document, so its host is
   not recognized yet (see [UNSUPPORTED.md](UNSUPPORTED.md)). For an SVG
   or a formula the sign of such a host is the `slot` attribute on a child
   of a web component (an element with a hyphen in its name). On an ordinary
   element, such as a `div` with a closed shadow root, the sign is not read:
   the attribute also stays in markup copied out of a component
-  (test case `1395_shadow_host/case_041_slot_attribute_without_host`).
+  (test case `1610_host_is_one_piece/case_041_slot_attribute_without_host`).
 - An atomic element reduced so much that its text may not be readable,
   such as a long text in a shadow host, must be told to the user as a
   layout issue (decided, to do).
@@ -314,8 +314,10 @@ of the page as usual. A wide block that fits on its page after it is
 fitted to the width is reduced only to the width, also in a document
 shorter than a page and inside a block that fits as a whole
 (`_fitWideAtomicElements`). Tests:
-`test/end2end/5000_media/5012_reduce_by_transform` and
-`test/end2end/5000_media/5013_sized`.
+`test/end2end/5000_whole_blocks/5012_reduce_by_transform` and
+`test/end2end/5000_whole_blocks/5013_sized`. Blocks with a set height that a page
+cannot hold are tested in
+`test/end2end/6000_extreme_geometry/6030_set_height_taller_than_page`.
 
 The two conditions do different jobs. The 80% limit keeps a small block
 from moving on and leaving a gap for the sake of a small reduction: an
@@ -326,9 +328,9 @@ decides only for a block lower than about 5/8 of a page (0.5 / 0.8): a
 taller block would need more reduction than that.
 
 Each type of atomic element has its own parameters for these rules
-(`_blockReductionParams` in `src/node/node.js`). Media, boxes and
-protected elements use the values above. An `unimplemented` element, such
-as a formula or a short table inside a table cell, and a `sized` block are
+(`_blockReductionParams` in `src/node/node.js`). Media and boxes use the
+values above. An `unimplemented` element, such as a formula or a block that
+must not be cut, and a `sized` block are
 never reduced into the space left: they use only rule 3. A table kept
 whole also has a limit of how much it may be reduced to fit a page and
 stay readable (see [UNSUPPORTED.md](UNSUPPORTED.md)).
@@ -416,7 +418,7 @@ and 3 are done. The others are planned, and their names are not final.
    is reduced in any case too.
 
    This works in the main flow of the page and in table and grid rows.
-   Tests: `test/end2end/5000_media/5008_no_scale` and
+   Tests: `test/end2end/5000_whole_blocks/5008_no_scale` and
    `test/end2end/2000_splitters/2355_table_grid_row_no_scale`, and cases 05 and 08
    of `test/end2end/2000_splitters/2345_table_grid_row_middle_block` for a block in
    the middle of a cell.
@@ -436,7 +438,7 @@ and 3 are done. The others are planned, and their names are not final.
    and only the image is reduced. When the block that holds them has other
    content too, the two are wrapped in a block of their own
    (`groupCaptionsWithMedia`). A caption anywhere else is ordinary text.
-   Tests: `test/end2end/5000_media/5014_media_config`.
+   Tests: `test/end2end/5000_whole_blocks/5014_media_config`.
 4. **A media library at the end of the document.** Media is taken out of
    the flow. In its place stays a small preview, possibly with a caption,
    that links to the full copy. The full copies go to the end of the

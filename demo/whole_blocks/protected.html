@@ -26,7 +26,8 @@
     <h1>Block that the user does not allow to cut</h1>
     <p class="demo-essence">The config lists the block in data-no-break-selectors; it holds a long text.</p>
     <h2>Expected</h2>
-    <p>The library does not look inside such a block, so it does not know that the block holds text: it is placed like an image. 350px are left, more than half of the page, so the block is reduced as a whole and stays on page 1.</p>
+    <p>The config does not allow to cut the block between pages.</p>
+    <p>The block holds text, and text must stay readable, so the block is not made smaller to fit into the 350px left, though that is more than half of the page. It moves to page 2. It is taller than a page, so there it is made as tall as the page.</p>
     <p class="demo-tests">Tests: <code>test/end2end/2000_splitters/2365_table_grid_row_block_types</code></p>
   </div>
 

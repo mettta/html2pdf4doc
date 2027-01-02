@@ -40,6 +40,8 @@ export function markFigure(element) {
 }
 
 /**
+ * LEGACY(protected): not called (see getAtomicType).
+ *
  * @this {Node}
  */
 export function markProtected(element) {

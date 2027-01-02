@@ -8,9 +8,14 @@ with two selectors:
   the label of a field, and must not be separated from it. The headings
   H1-H6 are no-hanging by default.
 - `data-no-break-selectors`: the element must not be cut between pages.
-  It moves to the next page whole, and it is reduced only when it is
-  taller than a page (see [MEDIA_POLICY.md](MEDIA_POLICY.md), the type
-  `protected`).
+  How it is reduced depends on the type of the block (see
+  [MEDIA_POLICY.md](MEDIA_POLICY.md)): a block with no type of its own
+  moves to the next page whole, and it is reduced only when it is taller
+  than a page. An image listed here is still placed as an image.
+
+A no-break block in a cell of a table or in an item of a grid keeps its row
+whole (see below). The library uses the same mark for what it cannot cut,
+and both are treated the same way.
 
 This note says how the two selectors work in the flow of the page and in the
 rows of tables and grids, and why.
@@ -28,8 +33,48 @@ An element that ends its parent (its last child, through several levels)
 passes the mark to the outermost such parent, so that the parent is not
 left at the end of a page either.
 
+Whether an element is no-hanging does not change how it may be cut. A
+block that is placed whole, such as an image, and that could be reduced to
+stay at the bottom of a page, moves on instead when it is no-hanging, so
+that the content after it follows it. On the new page it is reduced, if
+needed, to leave room for the start of that content, by the same rules as
+any reduction. It is reduced where it is only when on the new page it would
+be the last element too: the start of the content does not fit even under
+the reduced element.
+
+A TFOOT is not a row of the body of a table and is never cut.
+
 A page break asked by the user does not take the no-hanging rule into
 account (see [PAGE_BREAKS.md](PAGE_BREAKS.md)).
+
+### Which parent gets the mark
+
+An element that ends its parent makes the parent no-hanging too, so that the
+parent is not left at the bottom of a page: a section that ends with a
+heading. Two things stop this:
+
+- text follows the element inside the parent: what it introduces is there;
+- the element is inline and other text or elements are in the parent too.
+  A bold label or a bold word does not make its paragraph no-hanging. A bold
+  title that is the whole paragraph does.
+
+This holds also when a broad selector such as `b` puts the mark on elements
+that are not titles.
+
+A table cell is an exception: an element that ends a cell marks the cell, also
+when text stands before it. The next row of the table follows it. So a table
+that ends with such a phrase moves with the block after it.
+
+### A no-hanging element inside a paragraph
+
+A page does not end right after a no-hanging element:
+
+- A paragraph is not cut after the line on which the element ends, when the
+  element takes that line to its end. When it ends in the middle of a line,
+  the text after it is on the same line already.
+- A paragraph that ends with an inline no-hanging element, after other text,
+  sends its last lines on together with the content after it. A paragraph
+  too short to be cut moves whole.
 
 ## No-hanging rows of tables and grids
 
@@ -78,7 +123,8 @@ a mark on its row.
 **A grid.** A row of a grid is not an element: it is a set of items that
 the CSS of the page puts side by side, and another style can lay out the
 same markup in another way. A row is no-hanging only when all its items
-are. For example, a table-like view (as in StrictDoc) turns a block that
+are. In a table and in a grid, a cell that ends with an inline no-hanging
+phrase counts as marked: the next row follows that phrase. For example, a table-like view (as in StrictDoc) turns a block that
 was a whole line into a label, a key next to its field in the same row.
 The mark of the key still asks to keep it with what follows, and what
 follows is its field, in the same row. If one marked item made the whole
