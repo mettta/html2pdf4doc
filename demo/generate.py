@@ -2252,7 +2252,7 @@ case('before_chapter', 'Break before each chapter',
       'is dropped: it would give an empty page.'],
      ''.join(f'    <h2 class="chapter">Chapter {i}</h2>\n    {text(2, i)}\n' for i in range(1, 4)),
      config="\n    data-page-break-before-selectors='.chapter'",
-     tests=['test/end2end/1400_service_elements/forced_page_break_at_content_edge'])
+     tests=['test/end2end/3000_page_break_rules/3031_forced_page_break_at_content_edge'])
 
 case('before_first_child', 'Break before a heading that starts its section',
      'A section whose first element is the heading the config asks a break before.',
@@ -2264,7 +2264,7 @@ case('before_first_child', 'Break before a heading that starts its section',
      '    <section style="border: 2px solid #789; padding: 8px">\n'
      f'      <h2 class="chapter">A section</h2>\n      {text(2, 2)}\n    </section>\n' + after(),
      config="\n    data-page-break-before-selectors='.chapter'",
-     tests=['test/end2end/1400_service_elements/page_break_before_dedup'])
+     tests=['test/end2end/3000_page_break_rules/3032_page_break_before_dedup'])
 
 case('one_break_for_two_rules', 'Two rules at one place',
      'A break asked after a paragraph and another one before the heading after it.',
@@ -2284,8 +2284,8 @@ case('marker_by_hand', 'A break element put by hand',
       'place, also at the start of the document.'],
      '    <html2pdf4doc-print-forced-page-break></html2pdf4doc-print-forced-page-break>\n'
      f'    {text(2)}\n',
-     tests=['test/end2end/1400_service_elements/forced_page_break_at_content_edge',
-            'test/end2end/1400_service_elements/forced_page_break'])
+     tests=['test/end2end/3000_page_break_rules/3031_forced_page_break_at_content_edge',
+            'test/end2end/3000_page_break_rules/3030_forced_page_break'])
 
 case('margins_at_break', 'Margins at a page break',
      'A chapter heading with a margin-top of 80px and a padding-top of 40px, after a break.',
