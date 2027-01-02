@@ -1,11 +1,11 @@
 """End2end cases for blocks recognized as media by their CSS and content:
 a height set by a stylesheet, and an illustration with its caption.
 Usage: python3 -I test/end2end/generators/gen_media_recognition.py
-  (writes test/end2end/5000_media/5010_media_recognition)"""
+  (writes test/end2end/5000_whole_blocks/5010_media_recognition)"""
 import os
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-OUT = os.path.join(R, 'test/end2end/5000_media/5010_media_recognition')
+OUT = os.path.join(R, 'test/end2end/5000_whole_blocks/5010_media_recognition')
 os.makedirs(OUT, exist_ok=True)
 
 HEAD = '''<!doctype html>

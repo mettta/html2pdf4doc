@@ -22,7 +22,7 @@ class Test(BaseCase):
         #   before it (the last one of a chain); the rest of the chain stays.
         #   When the block already has the largest room it can get, under
         #   a no-hanging row that starts the page, it is reduced to fit there.
-        #   The same rule in the main flow is tested in 5000_media/5008_no_scale.
+        #   The same rule in the main flow is tested in 5000_whole_blocks/5008_no_scale.
 
         #   Blocks marked like_image stand in for images. "Not reduced" means
         #   drawn at their own height, 420px.

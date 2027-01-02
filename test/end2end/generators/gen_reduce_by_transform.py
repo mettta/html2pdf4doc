@@ -1,7 +1,7 @@
-"""Generates test/end2end/5000_media/5012_reduce_by_transform cases."""
+"""Generates test/end2end/5000_whole_blocks/5012_reduce_by_transform cases."""
 import os
 
-OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')), 'test/end2end/5000_media/5012_reduce_by_transform')
+OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')), 'test/end2end/5000_whole_blocks/5012_reduce_by_transform')
 
 HEAD = '''<!doctype html>
 <!--

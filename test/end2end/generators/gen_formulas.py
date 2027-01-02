@@ -1,12 +1,12 @@
 """End2end cases for formulas (MathJax, KaTeX, MathML): they are text, not pictures.
 The markup imitates what these libraries make; their scripts are not loaded.
-Usage: python3 -I test/end2end/generators/gen_formulas.py  (writes test/end2end/5000_media/5011_formulas,
+Usage: python3 -I test/end2end/generators/gen_formulas.py  (writes test/end2end/5000_whole_blocks/5011_formulas,
 and the cases with tall blocks in a row to
 test/end2end/6000_extreme_geometry/6040_tall_blocks_in_a_row)"""
 import os
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-OUT = os.path.join(R, 'test/end2end/5000_media/5011_formulas')
+OUT = os.path.join(R, 'test/end2end/5000_whole_blocks/5011_formulas')
 os.makedirs(OUT, exist_ok=True)
 # * The cases with several blocks in a row, each taller than a page.
 IN_A_ROW = {'10', '11'}

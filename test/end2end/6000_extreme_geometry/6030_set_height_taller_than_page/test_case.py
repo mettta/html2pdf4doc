@@ -35,7 +35,7 @@ class Test(BaseCase):
         #   it is reduced as a whole to fit one page. A cell of a table or a
         #   grid cannot be reduced on its own, so its set height is reduced
         #   instead, and the user is told (releaseTallCells). Blocks with a
-        #   set height that a page can hold are in 5000_media/5013_sized.
+        #   set height that a page can hold are in 5000_whole_blocks/5013_sized.
         #   The cases are made by test/end2end/generators/gen_sized.py.
 
     def assert_block_not_cut(self):

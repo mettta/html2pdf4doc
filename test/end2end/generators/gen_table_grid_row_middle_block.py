@@ -81,7 +81,7 @@ cases = {
     a block with a set height.
     Expected: the image on page 1, reduced; paragraph 7 on page 2.''',
     table('\n'.join([paras(1, 6),
-      '      <div><img data-testid="like_image" src="../../5000_media/assets/star600.png" width="480" height="480" alt="star"></div>',
+      '      <div><img data-testid="like_image" src="../../5000_whole_blocks/assets/star600.png" width="480" height="480" alt="star"></div>',
       paras(7, 10)]))),
   '07': ('Block in the middle of one of two table cells', '''
     The same content as case 01 in the first cell, and a long text in the

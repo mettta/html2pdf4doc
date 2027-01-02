@@ -70,7 +70,7 @@ def pusher(height):
 
 
 def image(height):
-    return (f'  <img class="keep-with-next" data-testid="target" src="../../5000_media/assets/star600.png" '
+    return (f'  <img class="keep-with-next" data-testid="target" src="../../5000_whole_blocks/assets/star600.png" '
             f'width="300" height="{height}" style="object-fit: contain" alt="star">')
 
 

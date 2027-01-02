@@ -107,8 +107,8 @@ TAIL = '''  <div data-testid="closer">Closer</div>
 </html>
 '''
 
-STAR = '../../5000_media/assets/star600.png'
-SVG_STAR = '../../5000_media/assets/star.svg'
+STAR = '../../5000_whole_blocks/assets/star600.png'
+SVG_STAR = '../../5000_whole_blocks/assets/star.svg'
 
 KINDS = {
     'height': ('an empty block with a set height',

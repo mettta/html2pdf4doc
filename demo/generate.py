@@ -194,7 +194,7 @@ case('reduced_a_little', 'Image reduced a little to stay',
       'for a small gain.',
       'The paragraphs after it start page 2.'],
      pusher(240) + f'    {img(300, 300)}\n' + after(),
-     tests=['test/end2end/5000_media/5007_reduce_into_half_page'])
+     tests=['test/end2end/5000_whole_blocks/5007_reduce_into_half_page'])
 
 case('reduced_into_half_page', 'Image reduced into half of a page',
      'An image of 480px with 350px left on the page, more than half of it.',
@@ -203,7 +203,7 @@ case('reduced_into_half_page', 'Image reduced into half of a page',
       'page is left. A smaller image is better than a half-empty page, so it '
       'is reduced and stays on page 1.'],
      pusher(150) + f'    {img(480, 480)}\n' + after(),
-     tests=['test/end2end/5000_media/5007_reduce_into_half_page'])
+     tests=['test/end2end/5000_whole_blocks/5007_reduce_into_half_page'])
 
 case('moves_on', 'Image moves to the next page',
      'An image of 300px with 150px left on the page, less than half of it.',
@@ -212,7 +212,7 @@ case('moves_on', 'Image moves to the next page',
       'half of the page is left. It moves to page 2 and keeps its size.',
       'Page 1 ends with the space under the gray block.'],
      pusher(350) + f'    {img(300, 300)}\n' + after(),
-     tests=['test/end2end/5000_media/5007_reduce_into_half_page'])
+     tests=['test/end2end/5000_whole_blocks/5007_reduce_into_half_page'])
 
 case('taller_than_page', 'Image taller than a page',
      'An image 200px wide and 600px tall, taller than a page of 500px, with 200px left.',
@@ -222,7 +222,7 @@ case('taller_than_page', 'Image taller than a page',
       'than half of the page is left, so it moves to page 2 and is reduced '
       'to the height of that page, keeping its proportions.'],
      pusher(300) + f'    {img(200, 600, src=STAR_TALL)}\n' + after(),
-     tests=['test/end2end/5000_media/5002_resize'])
+     tests=['test/end2end/5000_whole_blocks/5002_resize'])
 
 case('wider_than_page', 'Image wider than a page',
      'An image 900px wide and 300px tall; a page is 500px wide.',
@@ -230,7 +230,7 @@ case('wider_than_page', 'Image wider than a page',
      ['The image is reduced to the width of the page, keeping its '
       'proportions: it becomes 500px by 167px and fits on page 1.'],
      pusher(50) + f'    {img(900, 300, src=STAR_WIDE)}\n' + after(),
-     tests=['test/end2end/5000_media/5012_reduce_by_transform'])
+     tests=['test/end2end/5000_whole_blocks/5012_reduce_by_transform'])
 
 case('wider_than_page_reduced_more', 'Wide image reduced a little more to stay',
      'An image 900px by 300px, with 140px left on the page.',
@@ -239,7 +239,7 @@ case('wider_than_page_reduced_more', 'Wide image reduced a little more to stay',
       'be so on page 2 too. Only the reduction beyond that counts: in 140px '
       'it keeps 84% of 167px, more than 80%, so it stays on page 1.'],
      pusher(360) + f'    {img(900, 300, src=STAR_WIDE)}\n' + after(),
-     tests=['test/end2end/5000_media/5012_reduce_by_transform'])
+     tests=['test/end2end/5000_whole_blocks/5012_reduce_by_transform'])
 
 case('bigger_than_page', 'Image bigger than a page both ways',
      'An image 900px by 900px, wider and taller than a page of 500px by 500px, with 200px left.',
@@ -249,7 +249,7 @@ case('bigger_than_page', 'Image bigger than a page both ways',
       'of the page is left, so it moves to page 2 and is reduced to fit it, '
       'keeping its proportions.'],
      pusher(300) + f'    {img(900, 900, src=STAR_BIG)}\n' + after(),
-     tests=['test/end2end/5000_media/5002_resize'])
+     tests=['test/end2end/5000_whole_blocks/5002_resize'])
 
 case('size_set_by_document', 'Image whose size is set by the document',
      'The stylesheet of the document sets the height of the image with !important.',
@@ -259,7 +259,7 @@ case('size_set_by_document', 'Image whose size is set by the document',
       'is reduced to 350px and stays on page 1, without overflowing the page.'],
      pusher(150) + f'    {img(480, 480, cls="demo-image fixed-height")}\n' + after(),
      style='  <style>\n    .fixed-height {\n      display: block;\n      height: 480px !important;\n    }\n  </style>\n',
-     tests=['test/end2end/5000_media/5012_reduce_by_transform'])
+     tests=['test/end2end/5000_whole_blocks/5012_reduce_by_transform'])
 
 case('alignment', 'Reduced images keep their alignment',
      'Two images, one in the center and one at the right edge of the line.',
@@ -271,7 +271,7 @@ case('alignment', 'Reduced images keep their alignment',
       'line.'],
      pusher(150) + f'    <p style="text-align: center">{img(400, 400, cls="")}</p>\n'
      + pusher(150) + f'    <p style="text-align: right">{img(400, 400, cls="")}</p>\n' + after(),
-     tests=['test/end2end/5000_media/5012_reduce_by_transform'])
+     tests=['test/end2end/5000_whole_blocks/5012_reduce_by_transform'])
 
 case('inline_svg', 'SVG on its own and SVG in a line of text',
      'An SVG drawing that stands on its own, and a small SVG icon in a line of text.',
@@ -285,7 +285,7 @@ case('inline_svg', 'SVG on its own and SVG in a line of text',
      + '    <svg width="400" height="400" viewBox="0 0 10 10" style="display: block"><circle cx="5" cy="5" r="4.5" class="demo-svg-fill"/></svg>\n'
      + '    <p>A line with an icon <svg width="16" height="16" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" class="demo-svg-fill"/></svg> inside it.</p>\n'
      + after(),
-     tests=['test/end2end/5000_media/5009_inline_svg'])
+     tests=['test/end2end/5000_whole_blocks/5009_inline_svg'])
 
 case('image_with_margin', 'Image with a margin of its own',
      'An image of 400px with a top margin of 100px, with 300px left after the margin.',
@@ -293,7 +293,7 @@ case('image_with_margin', 'Image with a margin of its own',
      ['The image is drawn 100px below the gray block, its own margin, and '
       'ends at the bottom of page 1. The paragraphs after it start page 2.'],
      pusher(100) + '    ' + img(300, 400, " style='display: block; margin-top: 100px'") + '\n' + after(),
-     tests=['test/end2end/5000_media/5017_reduced_block_margins'])
+     tests=['test/end2end/5000_whole_blocks/5017_reduced_block_margins'])
 
 case('svg_with_margin', 'Inline SVG with a margin of its own',
      'An SVG of 400px with a top margin of 100px, with 300px left after the margin.',
@@ -303,7 +303,7 @@ case('svg_with_margin', 'Inline SVG with a margin of its own',
      pusher(100) + '    <svg class="demo-chart" style="display: block; margin-top: 100px" '
      'width="300" height="400" viewBox="0 0 3 4"><rect width="3" height="4" '
      'fill="currentColor"/></svg>\n' + after(),
-     tests=['test/end2end/5000_media/5017_reduced_block_margins'])
+     tests=['test/end2end/5000_whole_blocks/5017_reduced_block_margins'])
 
 case('figure_with_caption', 'Figure with its caption',
      'A figure: an image and a caption of two paragraphs, in the tags figure and figcaption.',
@@ -317,7 +317,7 @@ case('figure_with_caption', 'Figure with its caption',
      + f'    <figure style="margin: 0">{img(360, 360)}<figcaption><p>Figure 1. The caption of the image.</p>'
        '<p>A legend of the figure in a second paragraph.</p></figcaption></figure>\n'
      + after(),
-     tests=['test/end2end/5000_media/5010_media_recognition'])
+     tests=['test/end2end/5000_whole_blocks/5010_media_recognition'])
 
 case('figure_with_several_images', 'Figure with several images',
      'A figure of two images of the same size, one under another, and a caption after them; the caption does not fit under the second image.',
@@ -335,7 +335,7 @@ case('figure_with_several_images', 'Figure with several images',
      + f'    <figure style="margin: 0">{img(220, 220)}{img(220, 220)}'
        '<figcaption>Figure 3. Two stars of the same size, one under another.</figcaption></figure>\n'
      + after(),
-     tests=['test/end2end/5000_media/5015_figure_several_images'])
+     tests=['test/end2end/5000_whole_blocks/5015_figure_several_images'])
 
 INLINE = ' style="display: inline-block; vertical-align: top"'
 
@@ -352,7 +352,7 @@ case('figure_with_images_in_a_line', 'Figure with images side by side',
      + ' ' + img(171, 300, INLINE, cls='', src=STARS_VERTICAL)
      + '<figcaption>Figure 5. Two pictures side by side.</figcaption></figure>\n'
      + after(),
-     tests=['test/end2end/5000_media/5015_figure_several_images'])
+     tests=['test/end2end/5000_whole_blocks/5015_figure_several_images'])
 
 case('figure_cut_between_pages', 'Figure cut between pages',
      'A figure of four images of 245px, one under another, and a caption; it is taller than a page.',
@@ -366,7 +366,7 @@ case('figure_cut_between_pages', 'Figure cut between pages',
      f'    <figure style="margin: 0">{img(245, 245)}{img(245, 245)}{img(245, 245)}{img(245, 245)}'
      '<figcaption>Figure 4. Four stars of the same size.</figcaption></figure>\n'
      + after(),
-     tests=['test/end2end/5000_media/5015_figure_several_images'])
+     tests=['test/end2end/5000_whole_blocks/5015_figure_several_images'])
 
 case('caption_from_config', 'Caption listed in the config',
      'A block holds a paragraph, an image, a caption p.caption and more paragraphs; the config lists .caption in data-caption-selectors.',
@@ -384,7 +384,7 @@ case('caption_from_config', 'Caption listed in the config',
        f'{img(360, 360)}<p>A paragraph after the figure.</p></div>\n'
      + after(),
      config="\n    data-caption-selectors='.caption'",
-     tests=['test/end2end/5000_media/5014_media_config'])
+     tests=['test/end2end/5000_whole_blocks/5014_media_config'])
 
 case('no_scale', 'Image that must keep its size',
      'The config lists the image in data-no-scale-selectors.',
@@ -394,7 +394,7 @@ case('no_scale', 'Image that must keep its size',
       'page 2 instead.'],
      pusher(240) + f'    {img(300, 300, " data-keep")}\n' + after(),
      config="\n    data-no-scale-selectors='[data-keep]'",
-     tests=['test/end2end/5000_media/5008_no_scale'])
+     tests=['test/end2end/5000_whole_blocks/5008_no_scale'])
 
 # * ------------------------------------------------------------------
 section('whole_blocks', 'Blocks placed whole', '''Some blocks are not cut
@@ -416,7 +416,7 @@ case('box', 'Empty box with a set height',
      style='  <style>\n    .layers {\n      position: relative;\n    }\n\n    .layers > div {\n'
            '      position: absolute;\n      left: 20px;\n      width: 120px;\n      height: 50px;\n'
            '      background: var(--demo-layer);\n    }\n  </style>\n',
-     tests=['test/end2end/5000_media/5010_media_recognition'])
+     tests=['test/end2end/5000_whole_blocks/5010_media_recognition'])
 
 case('chart_with_legend', 'Chart with a legend in a block with a set height',
      'A block 360px tall holds a chart and a line of legend; 350px are left on the page.',
@@ -427,7 +427,7 @@ case('chart_with_legend', 'Chart with a legend in a block with a set height',
       'into more than half of a page, as an image would be. It moves to page 2 '
       'and keeps its size.'],
      pusher(150) + f'    <div class="demo-sized" style="height: 360px">{CHART}</div>\n' + after(),
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/5000_whole_blocks/5013_sized'])
 
 case('card', 'Card with text and a set height',
      'A card 300px tall with two paragraphs of text, with 200px left on the page.',
@@ -435,7 +435,7 @@ case('card', 'Card with text and a set height',
      ['The card is placed whole: its text is not cut between pages. It '
       'moves to page 2 and keeps its size.'],
      pusher(300) + f'    <div class="demo-sized" style="height: 300px">{text(2, 4)}</div>\n' + after(),
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/5000_whole_blocks/5013_sized'])
 
 case('frame_that_scrolls', 'Frame that scrolls',
      'A block 300px tall with overflow: auto, with more text than it shows.',
@@ -443,7 +443,7 @@ case('frame_that_scrolls', 'Frame that scrolls',
      ['The frame is placed whole and printed as the browser shows it: with '
       'the part of the text that is visible in it.'],
      pusher(350) + f'    <div class="demo-sized" style="height: 300px; overflow: auto">{text(6)}</div>\n' + after(),
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/5000_whole_blocks/5013_sized'])
 
 case('taller_than_page', 'Block with a set height taller than a page',
      'A block 700px tall with an image of 400px in it.',
@@ -460,7 +460,7 @@ case('wider_than_page', 'Block with a set height wider than a page',
      ['The block is reduced to the width of the page in any case, and then '
       'it is 188px tall, so it fits in the 250px left on page 1.'],
      pusher(250) + f'    <div class="demo-sized" style="height: 300px; width: 800px">{text(3, 5)}</div>\n' + after(),
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/5000_whole_blocks/5013_sized'])
 
 case('min_height', 'Minimum height: holds the block or not',
      'Two blocks with a minimum height: one with less text than that height, one with more.',
@@ -475,7 +475,7 @@ case('min_height', 'Minimum height: holds the block or not',
      + f'    <div class="demo-sized" style="min-height: 700px">{text(3)}</div>\n'
      + f'    <div class="demo-sized-loose" style="min-height: 40px">{text(10, 3)}</div>\n'
      + after(),
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/5000_whole_blocks/5013_sized'])
 
 case('protected', 'Block that the user does not allow to cut',
      'The config lists the block in data-no-break-selectors; it holds a long text.',
@@ -608,7 +608,7 @@ case('formula', 'Formula on its own line',
      style='  <style>\n    /* * As the MathJax stylesheet does for a formula on its own line. */\n'
            '    mjx-container[display="true"] {\n      display: block;\n      text-align: center;\n'
            '      margin: 0;\n    }\n  </style>\n',
-     tests=['test/end2end/5000_media/5011_formulas'])
+     tests=['test/end2end/5000_whole_blocks/5011_formulas'])
 
 case('listed_as_media', 'Block listed as media in the config',
      'A drawing made of lines of text in a div; the config lists it in data-media-selectors.',
@@ -622,7 +622,7 @@ case('listed_as_media', 'Block listed as media in the config',
      + ''.join(f'<p>Line {i} of a drawing made of text.</p>' for i in range(1, 16)) + '</div>\n'
      + after(),
      config="\n    data-media-selectors='.drawing'",
-     tests=['test/end2end/5000_media/5014_media_config'])
+     tests=['test/end2end/5000_whole_blocks/5014_media_config'])
 
 # * ------------------------------------------------------------------
 # * Blocks and lines taller than a page whose height does not come from a
@@ -645,7 +645,7 @@ case('set_height', 'Empty block with a set height of 800px',
       'block to compare the next cases with.'],
      pusher(150) + '    <div class="demo-tall" style="height: 800px"></div>\n' + after(),
      style=TALL_STYLE,
-     tests=['test/end2end/5000_media/5010_media_recognition'])
+     tests=['test/end2end/5000_whole_blocks/5010_media_recognition'])
 
 case('padding', 'Empty block 800px tall by its padding',
      'An empty block with a padding of 400px at the top and at the bottom, after a block of 150px.',
@@ -792,7 +792,7 @@ for slug, title, essence, block in DRAWN_KINDS:
           'printed.'],
          pusher(400) + f'    {block}\n',
          style=DRAWN_STYLE,
-         tests=['test/end2end/5000_media/5021_drawn_past_page'])
+         tests=['test/end2end/1500_vertical_overflow/1510_drawn_past_page'])
     case(f'{slug}_middle', f'{title}, in the middle of the document',
          f'{essence}, at the bottom of page 1, with paragraphs after it on page 2.',
          'Cut at the bottom of the body; nothing of it is printed on page 2.',
@@ -802,7 +802,7 @@ for slug, title, essence, block in DRAWN_KINDS:
           'and page 2 starts clean.'],
          pusher(400) + f'    {block}\n' + after(),
          style=DRAWN_STYLE,
-         tests=['test/end2end/5000_media/5021_drawn_past_page'])
+         tests=['test/end2end/1500_vertical_overflow/1510_drawn_past_page'])
 
 # * ------------------------------------------------------------------
 section('tables', 'Tables and grids', '''A table or a grid row is cut
@@ -853,7 +853,7 @@ case('framed_image_in_a_cell', 'Image in a frame in a table cell',
      + f'    <table><tr><td>{text(1)}<div {FRAME}>{img(420, 420)}</div>{text(2, 1)}</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/5000_media/5010_media_recognition'])
+     tests=['test/end2end/5000_whole_blocks/5010_media_recognition'])
 
 case('frame_at_the_end_of_a_part', 'Frame at the end of a part of a row',
      'A cell holds a paragraph, a note in a frame, and an image that does not fit under the note.',
@@ -880,7 +880,7 @@ case('card_in_a_cell', 'Card with a set height in a table cell',
      + f'    <table><tr><td>{text(1, 6)}<div class="demo-sized" style="height: 200px">{text(1, 4)}</div></td></tr></table>\n'
      + after(),
      style=TABLE_STYLE,
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/5000_whole_blocks/5013_sized'])
 
 case('tall_cell', 'Table cell set taller than a page',
      'A table cell is 700px tall by a stylesheet, with an image of 300px.',
@@ -1872,7 +1872,7 @@ case('open_host_tall', 'Shadow host taller than a page',
       'that the layout measures. Nothing goes past the bottom of a page.'],
      pusher(150) + '    <tall-open></tall-open>\n' + after(),
      style=COMPONENTS,
-     tests=['test/end2end/5000_media/5019_inline_reduced'])
+     tests=['test/end2end/5000_whole_blocks/5019_inline_reduced'])
 
 case('closed_host_no_break', 'Closed shadow host listed as not to split',
      'A custom element with a closed shadow root, 800px tall, listed in data-no-break-selectors, after a block of 150px.',
@@ -1884,7 +1884,7 @@ case('closed_host_no_break', 'Closed shadow host listed as not to split',
      pusher(150) + '    <tall-closed class="keep-whole"></tall-closed>\n' + after(),
      style=COMPONENTS,
      config="\n    data-no-break-selectors='.keep-whole'",
-     tests=['test/end2end/5000_media/5019_inline_reduced'])
+     tests=['test/end2end/5000_whole_blocks/5019_inline_reduced'])
 
 case('inline_span_no_break', 'Inline element listed as not to split',
      'A span that holds a block 800px tall, listed in data-no-break-selectors, after a block of 150px.',
@@ -1897,7 +1897,7 @@ case('inline_span_no_break', 'Inline element listed as not to split',
      pusher(150) + '    <span class="keep-whole"><div style="height: 800px; background: rgba(255, 120, 0, 0.25)">'
      'a block in a span</div></span>\n' + after(),
      config="\n    data-no-break-selectors='.keep-whole'",
-     tests=['test/end2end/5000_media/5019_inline_reduced'])
+     tests=['test/end2end/5000_whole_blocks/5019_inline_reduced'])
 
 case('children_not_drawn', 'Component whose children no slot takes',
      'A web component with a closed shadow root that draws a block 800px tall, with three paragraphs of data as its children, after a block of 150px.',
@@ -1908,7 +1908,7 @@ case('children_not_drawn', 'Component whose children no slot takes',
      pusher(150) + '    <data-chart>' + '<p>A line of the data of the component, which no slot takes.</p>' * 3
      + '</data-chart>\n' + after(),
      style=COMPONENTS,
-     tests=['test/end2end/5000_media/5020_not_drawn_children'])
+     tests=['test/end2end/1600_shadow_dom/1620_not_drawn_children'])
 
 case('slot_long_article', 'Shadow host with a long article in its slot',
      'A web component whose own children are a long article, drawn in the slot of its shadow tree inside a frame.',
@@ -1928,7 +1928,7 @@ case('slot_long_article', 'Shadow host with a long article in its slot',
      "          '<div style=\"border: 4px solid #789; padding: 8px\"><slot></slot></div>');\n"
      '      }\n'
      '    </script>\n' + after(),
-     tests=['test/end2end/1300_horizontal_overflow/1395_shadow_host'])
+     tests=['test/end2end/1600_shadow_dom/1610_host_is_one_piece'])
 
 # * ------------------------------------------------------------------
 section('smallest_piece', 'The smallest piece does not fit the room', """The

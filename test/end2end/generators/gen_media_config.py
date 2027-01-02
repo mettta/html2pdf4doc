@@ -1,11 +1,11 @@
 """End2end cases for media and captions listed in the config
 (data-media-selectors, data-caption-selectors).
 Usage: python3 -I test/end2end/generators/gen_media_config.py
-  (writes test/end2end/5000_media/5014_media_config)"""
+  (writes test/end2end/5000_whole_blocks/5014_media_config)"""
 import os
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-OUT = os.path.join(R, 'test/end2end/5000_media/5014_media_config')
+OUT = os.path.join(R, 'test/end2end/5000_whole_blocks/5014_media_config')
 os.makedirs(OUT, exist_ok=True)
 
 HEAD = '''<!doctype html>

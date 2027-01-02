@@ -26,7 +26,7 @@ class Test(BaseCase):
         #   hidden element, and the content of an iframe, which is drawn
         #   inside the box of the iframe.
         #   The case 007, a wide shadow root, is reduced with its host (see
-        #   1395_shadow_host). The case 009 is a table that
+        #   1610_host_is_one_piece). The case 009 is a table that
         #   the document reduces with zoom and that fits.
 
     def assert_not_reported(self, case_name):

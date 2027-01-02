@@ -1,10 +1,10 @@
-"""Generates test/end2end/5000_media/5013_sized cases, and the cases with a set
+"""Generates test/end2end/5000_whole_blocks/5013_sized cases, and the cases with a set
 height that a page cannot hold in
 test/end2end/6000_extreme_geometry/6030_set_height_taller_than_page.
 A page has 500px for content."""
 import os
 
-OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')), 'test/end2end/5000_media/5013_sized')
+OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')), 'test/end2end/5000_whole_blocks/5013_sized')
 
 HEAD = '''<!doctype html>
 <!--
@@ -381,7 +381,7 @@ for n, (title, comment, css, body) in CASES.items():
     out = OUT
     if n in TALLER_THAN_PAGE:
         out = EXTREME_OUT
-        body = body.replace('../assets/', '../../5000_media/assets/')
+        body = body.replace('../assets/', '../../5000_whole_blocks/assets/')
     with open(os.path.join(out, f'case_{n}.html'), 'w') as f:
         page = HEAD.format(title=title, comment=comment.strip('\n'), css=css, body=body.rstrip('\n'))
         # * The last TAIL is the one of the head, outside the container.

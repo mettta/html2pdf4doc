@@ -1,10 +1,10 @@
 """End2end cases that check how reduced blocks are printed to PDF.
 Usage: python3 -I test/end2end/generators/gen_print.py
-  (writes test/end2end/5000_media/5016_reduced_in_print)"""
+  (writes test/end2end/5000_whole_blocks/5016_reduced_in_print)"""
 import os
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-OUT = os.path.join(R, 'test/end2end/5000_media/5016_reduced_in_print')
+OUT = os.path.join(R, 'test/end2end/5000_whole_blocks/5016_reduced_in_print')
 os.makedirs(OUT, exist_ok=True)
 
 HEAD = '''<!doctype html>

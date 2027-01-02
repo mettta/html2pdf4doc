@@ -274,7 +274,7 @@ cases = {
     with a set height.
     Expected: the image on page 1, reduced.''',
     table(lines(paras(1, 6),
-      '      <div><img data-testid="like_image" src="../../5000_media/assets/star600.png" width="480" height="480" alt="star"></div>'))),
+      '      <div><img data-testid="like_image" src="../../5000_whole_blocks/assets/star600.png" width="480" height="480" alt="star"></div>'))),
   '24': ('Block at the end of a table cell, on the second page of the row', '''
     Twenty-two paragraphs, then a block of 480px, all in one cell. The
     paragraphs fill page 1 and go on on page 2, and the block is in the
