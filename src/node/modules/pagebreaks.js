@@ -697,6 +697,13 @@ export function findBlockEndingWithNoHanging(element) {
  * @this {Node}
  */
 export function findCellEndingWith(element, rootElement) {
+  // * Cheap exit first: most elements stand in no cell at all.
+  let cell = element;
+  while (cell && cell !== rootElement && this._DOM.getComputedStyle(cell).display !== 'table-cell') {
+    cell = this._DOM.getParentNode(cell);
+  }
+  if (!cell || cell === rootElement) return null;
+
   let current = element;
   while (current && current !== rootElement) {
     if (this._DOM.getComputedStyle(current).display === 'table-cell') return current;
