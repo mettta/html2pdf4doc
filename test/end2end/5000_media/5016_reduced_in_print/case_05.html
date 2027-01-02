@@ -10,7 +10,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Image taller than a page</title>
+  <title>Figure cut between pages</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -58,12 +58,14 @@
 
 <body>
   <!--
-    A tall image of 800px, taller than a page. It is reduced to fit a page.
-    When printed, it is drawn once.
-    Expected: the image printed whole.
+    A figure of four images of 245px and a caption, cut between its images.
+    The images on page 2 are reduced after the page is found, and image 3
+    starts that page. The page break must stay outside the wrapper of that
+    image: a break inside it printed an empty sheet. When printed, no sheet is
+    empty and no image is cut.
+    Expected: three pages; every image printed whole.
   -->
-  <div data-testid="pusher" filler style="height: 100px"></div>
-  <img data-testid="picture-1" src="../assets/stars_vertical.png" width="457" height="800" alt="star" style="display: block">
+  <figure style="margin: 0"><img data-testid="picture-1" src="../assets/star600.png" width="245" height="245" alt="star" style="display: block"><img data-testid="picture-2" src="../assets/star600.png" width="245" height="245" alt="star" style="display: block"><img data-testid="picture-3" src="../assets/star600.png" width="245" height="245" alt="star" style="display: block"><img data-testid="picture-4" src="../assets/star600.png" width="245" height="245" alt="star" style="display: block"><figcaption data-testid="caption">Figure 1. Stars.</figcaption></figure>
   <p data-testid="after">The paragraph after the block.</p>
   <div data-testid="closer">Closer</div>
 

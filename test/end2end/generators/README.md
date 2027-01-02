@@ -103,7 +103,7 @@ usage line at the top of such a generator describes it.
 | gen_sized.py | 5000_media/5013_sized, 6000_extreme_geometry/6030_set_height_taller_than_page |
 | gen_media_config.py | 5000_media/5014_media_config |
 | gen_figure_images.py | 5000_media/5015_figure_several_images |
-| gen_print.py | 5000_media/5016_print |
+| gen_print.py | 5000_media/5016_reduced_in_print |
 | gen_reduced_block_margins.py | 5000_media/5017_reduced_block_margins |
 
 Each generator writes only the cases in its table. A group can also hold

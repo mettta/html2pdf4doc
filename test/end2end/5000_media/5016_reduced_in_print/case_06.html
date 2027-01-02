@@ -10,7 +10,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Box reduced at the end of a table cell</title>
+  <title>Image taller than a page</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -58,24 +58,13 @@
 
 <body>
   <!--
-    Paragraphs and a box of 480px at the end of a table cell, with a second
-    cell of text. The box is reduced to fit the rest of the page. When
-    printed, it stays whole on page 1.
-    Expected: the box printed on page 1 only.
+    A tall image of 800px, taller than a page. It is reduced to fit a page,
+    in a wrapper of the reduced height. Without the wrapper Chrome prints four
+    sheets instead of two.
+    Expected: the image printed whole.
   -->
-  <table class="table"><tr><td>
-    <p data-testid="p-1">Paragraph 1.</p>
-    <p data-testid="p-2">Paragraph 2.</p>
-    <p data-testid="p-3">Paragraph 3.</p>
-    <p data-testid="p-4">Paragraph 4.</p>
-    <p data-testid="p-5">Paragraph 5.</p>
-    <p data-testid="p-6">Paragraph 6.</p>
-    <div class="blue" data-testid="block" style="width: 200px; height: 480px"></div>
-  </td><td>
-    <p data-testid="p-20">Paragraph 20.</p>
-    <p data-testid="p-21">Paragraph 21.</p>
-    <p data-testid="p-22">Paragraph 22.</p>
-  </td></tr></table>
+  <div data-testid="pusher" filler style="height: 100px"></div>
+  <img data-testid="picture-1" src="../assets/stars_vertical.png" width="457" height="800" alt="star" style="display: block">
   <p data-testid="after">The paragraph after the block.</p>
   <div data-testid="closer">Closer</div>
 

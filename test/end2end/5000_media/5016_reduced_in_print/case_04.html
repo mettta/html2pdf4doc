@@ -10,7 +10,7 @@
   <meta charset="utf-8" />
   <meta name="keywords" content="HTML2PDF4DOC, end2end" />
   <meta name="description" content="HTML2PDF4DOC end2end test" />
-  <title>Figure cut between pages</title>
+  <title>Box reduced at the end of a table cell</title>
   <link rel="stylesheet" href="../../../shared/css/main.css">
 
   <script
@@ -58,12 +58,25 @@
 
 <body>
   <!--
-    A figure of four images of 245px and a caption, cut between its images.
-    The images on page 2 are reduced after the page is found, and image 3
-    starts that page. When printed, no page is empty and no image is cut.
-    Expected: three pages; every image printed whole.
+    Paragraphs and a box of 480px at the end of a table cell, with a second
+    cell of text. The box is reduced to fit the rest of the page, in a
+    wrapper of the reduced height. Without the wrapper Chrome prints it cut
+    across two sheets.
+    Expected: the box printed on page 1 only.
   -->
-  <figure style="margin: 0"><img data-testid="picture-1" src="../assets/star600.png" width="245" height="245" alt="star" style="display: block"><img data-testid="picture-2" src="../assets/star600.png" width="245" height="245" alt="star" style="display: block"><img data-testid="picture-3" src="../assets/star600.png" width="245" height="245" alt="star" style="display: block"><img data-testid="picture-4" src="../assets/star600.png" width="245" height="245" alt="star" style="display: block"><figcaption data-testid="caption">Figure 1. Stars.</figcaption></figure>
+  <table class="table"><tr><td>
+    <p data-testid="p-1">Paragraph 1.</p>
+    <p data-testid="p-2">Paragraph 2.</p>
+    <p data-testid="p-3">Paragraph 3.</p>
+    <p data-testid="p-4">Paragraph 4.</p>
+    <p data-testid="p-5">Paragraph 5.</p>
+    <p data-testid="p-6">Paragraph 6.</p>
+    <div class="blue" data-testid="block" style="width: 200px; height: 480px"></div>
+  </td><td>
+    <p data-testid="p-20">Paragraph 20.</p>
+    <p data-testid="p-21">Paragraph 21.</p>
+    <p data-testid="p-22">Paragraph 22.</p>
+  </td></tr></table>
   <p data-testid="after">The paragraph after the block.</p>
   <div data-testid="closer">Closer</div>
 

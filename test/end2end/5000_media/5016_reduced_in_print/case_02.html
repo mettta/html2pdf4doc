@@ -59,7 +59,8 @@
 <body>
   <!--
     An image of 420px with more than half of the page left: it is reduced
-    into that space. When printed, it is drawn once, on page 1.
+    into that space, in a wrapper of the reduced height. Without the wrapper
+    Chrome prints it on the second sheet and adds a sheet.
     Expected: the image printed whole; two pages.
   -->
   <div data-testid="pusher" filler style="height: 150px"></div>
