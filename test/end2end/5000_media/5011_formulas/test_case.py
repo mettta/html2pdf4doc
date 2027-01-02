@@ -100,23 +100,3 @@ class Test(BaseCase):
         self.helper.assert_element_on_the_page(FORMULA, 2)
         # * An inline container is as tall as its line: the drawing is checked.
         self.helper.assert_element_height_between(f'{FORMULA}/*[name()="svg"]', 199, 201)
-
-    def test_10(self):
-        # * A formula that starts a page and is taller than it is reduced too,
-        # * not only the first of the tall blocks.
-        self.helper.open_case(path_to_this_test_file_folder, '10')
-        self.helper.assert_html2pdf4doc_success()
-        for number in (1, 2, 3):
-            self.helper.assert_element_on_the_page(tid(f'formula-{number}'), number)
-            self.helper.assert_element_height_between(tid(f'formula-{number}'), 470, 501)
-        self.helper.assert_element_on_the_page(tid('after'), 4)
-        self.helper.assert_document_has_pages(4)
-
-    def test_11(self):
-        # * The same after an image that is taller than a page.
-        self.helper.open_case(path_to_this_test_file_folder, '11')
-        self.helper.assert_html2pdf4doc_success()
-        self.helper.assert_element_on_the_page(tid('image'), 1)
-        self.helper.assert_element_on_the_page(FORMULA, 2)
-        self.helper.assert_element_height_between(FORMULA, 470, 501)
-        self.helper.assert_document_has_pages(3)

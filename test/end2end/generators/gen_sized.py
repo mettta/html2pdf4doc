@@ -1,4 +1,7 @@
-"""Generates test/end2end/5000_media/5013_sized cases. A page has 500px for content."""
+"""Generates test/end2end/5000_media/5013_sized cases, and the cases with a set
+height that a page cannot hold in
+test/end2end/6000_extreme_geometry/6030_set_height_taller_than_page.
+A page has 500px for content."""
 import os
 
 OUT = os.path.join(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')), 'test/end2end/5000_media/5013_sized')
@@ -368,10 +371,19 @@ CASES = {
            '  <div class="page">\n' + in_a_container(pusher(230) + BARE_IMG) + '  </div>\n'),
 }
 
+# * The cases where the set height is more than a page can hold.
+TALLER_THAN_PAGE = {'05', '06', '09', '12', '13', '14', '21', '24', '25', '26', '27', '28', '29', '30', '31'}
+EXTREME_OUT = os.path.join(OUT, '../../6000_extreme_geometry/6030_set_height_taller_than_page')
+
 os.makedirs(OUT, exist_ok=True)
+os.makedirs(EXTREME_OUT, exist_ok=True)
 for n, (title, comment, css, body) in CASES.items():
-    with open(os.path.join(OUT, f'case_{n}.html'), 'w') as f:
+    out = OUT
+    if n in TALLER_THAN_PAGE:
+        out = EXTREME_OUT
+        body = body.replace('../assets/', '../../5000_media/assets/')
+    with open(os.path.join(out, f'case_{n}.html'), 'w') as f:
         page = HEAD.format(title=title, comment=comment.strip('\n'), css=css, body=body.rstrip('\n'))
         # * The last TAIL is the one of the head, outside the container.
         f.write(''.join(page.rsplit(TAIL, 1)) if '<div html2pdf4doc>' in body else page)
-print(len(CASES), 'cases in', os.path.abspath(OUT))
+print(len(CASES), 'cases in', os.path.abspath(OUT), 'and', os.path.abspath(EXTREME_OUT))

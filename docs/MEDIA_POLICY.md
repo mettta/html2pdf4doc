@@ -118,7 +118,7 @@ A block is media, or a box, when:
   height comes from elsewhere, such as its padding, its border, a
   `::before` element or a shadow tree, is a box too: where the height
   comes from does not change that there is nothing to cut (done:
-  `hasDrawnHeight`, tests in `test/end2end/5000_media/5018_nothing_to_split`,
+  `hasDrawnHeight`, tests in `test/end2end/6000_extreme_geometry/6020_nothing_to_split`,
   see [OVERFLOW.md](OVERFLOW.md)). A block with a set
   height and content is a sized block (done: `isSizedBlock`, tests in
   `test/end2end/5000_media/5013_sized`). Only a height
@@ -139,7 +139,8 @@ A block is media, or a box, when:
   follow it; such a wrapper does not, it keeps its height around the
   reduced image and runs past the bottom of the page. So the block is
   placed whole and reduced as a whole, with the wrapper in it (done:
-  `holdsHeightAroundMedia`, tests in `5013_sized`, cases 21-23).
+  `holdsHeightAroundMedia`, tests in `5013_sized`, cases 22-23, and
+  `6030_set_height_taller_than_page`, case 21).
   The height from a stylesheet is read with `computedStyleMap()`; a browser
   without it (Firefox) checks only the `style` attribute.
   A height or a minimum height in units of the screen or of a container
@@ -191,7 +192,8 @@ A block is media, or a box, when:
   the last row. The splitter of the table or the grid, which knows that
   room exactly, changes such a height before the split, and the user is
   told (done: `_fitSetHeightsToParts` in rowSplitter.js, tests in
-  `5013_sized` cases 12-14 and 24-27, `2120_table_tfoot` case 12):
+  `6030_set_height_taller_than_page` cases 12-14 and 24-27,
+  `2120_table_tfoot` case 12):
   - when the set height holds the row, it is reduced to a share of the
     room of a part (`_setHeightPartShare`, half of it). A whole part would
     leave the row alone on its page; half keeps the row tall, as its
@@ -240,7 +242,8 @@ Other content that is not cut:
   in a block before the layout, since a MathML element, like an SVG one,
   has no layout offsets. A formula inside a line of text is part of the
   line (done: `isFormula`, `wrapBlockMathFormulas`; tests in
-  `test/end2end/5000_media/5011_formulas`). Temporary: formulas are found
+  `test/end2end/5000_media/5011_formulas`, and several tall blocks in a row
+  in `test/end2end/6000_extreme_geometry/6040_tall_blocks_in_a_row`). Temporary: formulas are found
   by the outer elements these libraries make (`mjx-container`,
   `.katex-display`, `.katex`, `math`).
 - A short table inside a table cell is not cut into rows but kept whole
@@ -312,7 +315,9 @@ fitted to the width is reduced only to the width, also in a document
 shorter than a page and inside a block that fits as a whole
 (`_fitWideAtomicElements`). Tests:
 `test/end2end/5000_media/5012_reduce_by_transform` and
-`test/end2end/5000_media/5013_sized`.
+`test/end2end/5000_media/5013_sized`. Blocks with a set height that a page
+cannot hold are tested in
+`test/end2end/6000_extreme_geometry/6030_set_height_taller_than_page`.
 
 The two conditions do different jobs. The 80% limit keeps a small block
 from moving on and leaving a gap for the sake of a small reduction: an

@@ -1,11 +1,17 @@
 """End2end cases for formulas (MathJax, KaTeX, MathML): they are text, not pictures.
 The markup imitates what these libraries make; their scripts are not loaded.
-Usage: python3 -I test/end2end/generators/gen_formulas.py  (writes test/end2end/5000_media/5011_formulas)"""
+Usage: python3 -I test/end2end/generators/gen_formulas.py  (writes test/end2end/5000_media/5011_formulas,
+and the cases with tall blocks in a row to
+test/end2end/6000_extreme_geometry/6040_tall_blocks_in_a_row)"""
 import os
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 OUT = os.path.join(R, 'test/end2end/5000_media/5011_formulas')
 os.makedirs(OUT, exist_ok=True)
+# * The cases with several blocks in a row, each taller than a page.
+IN_A_ROW = {'10', '11'}
+EXTREME_OUT = os.path.join(R, 'test/end2end/6000_extreme_geometry/6040_tall_blocks_in_a_row')
+os.makedirs(EXTREME_OUT, exist_ok=True)
 
 HEAD = '''<!doctype html>
 <!--
@@ -186,6 +192,7 @@ cases = {
 }
 
 for name, (title, comment, body) in cases.items():
-    with open(os.path.join(OUT, f'case_{name}.html'), 'w') as f:
+    out = EXTREME_OUT if name in IN_A_ROW else OUT
+    with open(os.path.join(out, f'case_{name}.html'), 'w') as f:
         f.write(HEAD.format(title=title) + f'  <!--{comment}\n  -->\n' + body + TAIL)
 print(len(cases), 'cases in', OUT)

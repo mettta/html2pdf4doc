@@ -452,7 +452,7 @@ case('taller_than_page', 'Block with a set height taller than a page',
       'is reduced as a whole, with its image, to the height of page 2.',
       'Planned: such a block is to be cut the way a printer would cut it.'],
      pusher(100) + f'    <div class="demo-sized" style="height: 700px">{img(400, 400)}</div>\n' + after(),
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/6000_extreme_geometry/6030_set_height_taller_than_page'])
 
 case('wider_than_page', 'Block with a set height wider than a page',
      'A block 800px wide and 300px tall, with 250px left on the page.',
@@ -727,7 +727,7 @@ for slug, title, essence, what, rest, wrapper_style in [
          + '    </div>\n'
          + after(),
          style=TALL_STYLE,
-         tests=['test/end2end/5000_media/5022_wrapper_edge'])
+         tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 for slug, title, essence, body_html in [
     ('image_only_wrapper', 'Image in a block with a padding taller than a page',
@@ -747,7 +747,7 @@ for slug, title, essence, body_html in [
           'size. The status panel has a note with the number of the page.'],
          pusher(150) + body_html + after(),
          style=TALL_STYLE,
-         tests=['test/end2end/5000_media/5022_wrapper_edge'])
+         tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 # * ------------------------------------------------------------------
 # * Content drawn outside the box of its element. The layout places the box;
@@ -893,7 +893,7 @@ case('tall_cell', 'Table cell set taller than a page',
      + f'    <table><tr><td class="tall">{img(300, 300)}</td><td>Text in the second cell.</td></tr></table>\n'
      + after(),
      style=TABLE_STYLE.replace('  </style>', '\n    td.tall {\n      height: 700px;\n    }\n  </style>'),
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/6000_extreme_geometry/6030_set_height_taller_than_page'])
 
 case('tall_grid_item', 'Grid item set taller than a page',
      'An item of a grid is 700px tall by a stylesheet, with a paragraph of text.',
@@ -906,7 +906,7 @@ case('tall_grid_item', 'Grid item set taller than a page',
      style='  <style>\n    .demo-grid {\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n'
            '      gap: 4px;\n    }\n\n    .demo-grid > * {\n      border: 1px solid var(--demo-line);\n    }\n\n'
            '    .demo-grid > .tall {\n      height: 700px;\n    }\n  </style>\n',
-     tests=['test/end2end/5000_media/5013_sized'])
+     tests=['test/end2end/6000_extreme_geometry/6030_set_height_taller_than_page'])
 
 GRID_CUT_STYLE = ('  <style>\n    .demo-grid {\n      display: grid;\n      grid-template-columns: 120px minmax(0, 1fr);\n'
                   '      gap: 4px;\n      border: 3px solid var(--demo-line);\n      padding: 6px;\n'
@@ -1973,7 +1973,7 @@ sp_case('c1_top_fits', 'C1. Padding and the first line fit a page',
         'the padding and the first line take 500px: the block moves to page 2 and is split by its paragraphs as usual.',
         'the same.',
         pusher(40) + sp_block('padding-top: 480px'),
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c2_heading_padding_page', 'C2. A heading and a padding on a page without content',
         'A heading of 40px, then a block with padding-top 441px and 40 paragraphs, after a block of 40px.',
@@ -1988,7 +1988,7 @@ sp_case('c2_heading_overflow', 'C2. A heading, a padding and the first line go p
         'the padding and the first line do not fit a page, so the padding is cut off into a separate piece. More than half of page 1 is left under the heading, so the piece is reduced into it. The status panel has a note.',
         'the same.',
         pusher(40) + sp_headings(1) + sp_block('padding-top: 499px'),
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c2_chain_overflow', 'C2. A chain of headings before a block',
         'Ten headings of 40px, then a block with padding-top 450px and 40 paragraphs, after a block of 40px.',
@@ -2003,7 +2003,7 @@ sp_case('c3_padding_page', 'C3. The padding fits a page, the first line does not
         'the padding and the first line take 501px, so the padding is cut off into a separate piece and reduced into the space left on page 1. The status panel has a note.',
         'the same.',
         pusher(40) + sp_block('padding-top: 481px'),
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c3_padding_and_margin', 'C3. A padding and a margin of the first child',
         'A block with padding-top 300px whose first paragraph has margin-top 190px, after a block of 40px.',
@@ -2019,7 +2019,7 @@ sp_case('c4_exactly_a_page', 'C4. A padding of exactly a page',
         'the padding is cut off into a separate piece and reduced into the space left on page 1. The status panel has a note.',
         'the same.',
         pusher(40) + sp_block('padding-top: 500px'),
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c4_stacked_edges', 'C4. The paddings of two wrappers add up to a page',
         'A block with padding-top 250px around a block with padding-top 250px and 40 paragraphs, after a block of 40px.',
@@ -2028,7 +2028,7 @@ sp_case('c4_stacked_edges', 'C4. The paddings of two wrappers add up to a page',
         'the same.',
         pusher(40) + '    <div class="sp" style="padding-top: 250px">\n    <div class="sp-in" style="padding-top: 250px">\n'
         + sp_paras(40) + '    </div>\n    </div>\n',
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c4_padding_taller', 'C4. A padding taller than a page',
         'A block with padding-top 501px and 40 paragraphs, after a block of 40px.',
@@ -2036,7 +2036,7 @@ sp_case('c4_padding_taller', 'C4. A padding taller than a page',
         'the padding is cut off into a separate piece and reduced into the space left on page 1. The paragraphs are split as usual.',
         'the same.',
         pusher(40) + sp_block('padding-top: 501px'),
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c4_padding_taller_chain', 'C4. A padding taller than a page after a chain of headings',
         'Ten headings of 40px, then a block with padding-top 501px and 40 paragraphs, after a block of 40px.',
@@ -2044,7 +2044,7 @@ sp_case('c4_padding_taller_chain', 'C4. A padding taller than a page after a cha
         'the padding is cut off into a separate piece. The headings would take most of its page, so they stay: geometry first.',
         'the same.',
         pusher(40) + sp_headings(10) + sp_block('padding-top: 501px'),
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c5_bottom_fits', 'C5. The last line and a bottom padding fit a page',
         'A block with 40 paragraphs and padding-bottom 472px, after a block of 40px.',
@@ -2059,7 +2059,7 @@ sp_case('c5_bottom_overflow', 'C5. The last line and a bottom padding go past th
         'the last line, its margin and the padding take 501px, so the padding is cut off into a separate piece. The status panel has a note.',
         'the same.',
         pusher(40) + sp_block('padding-bottom: 473px'),
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c5_bottom_padding_page', 'C5. A bottom padding on a page of its own',
         'A block with 40 paragraphs and padding-bottom 492px, after a block of 40px.',
@@ -2067,7 +2067,7 @@ sp_case('c5_bottom_padding_page', 'C5. A bottom padding on a page of its own',
         'the padding is cut off into a separate piece. The status panel has a note.',
         'the same.',
         pusher(40) + sp_block('padding-bottom: 492px'),
-        tests=['test/end2end/5000_media/5022_wrapper_edge'])
+        tests=['test/end2end/6000_extreme_geometry/6010_edge_taller_than_page'])
 
 sp_case('c6_fraction', 'C6. Lines of exactly a page, with a fraction',
         'A paragraph of three lines with line-height 166.667px (500px in all), after a block of 150px.',
