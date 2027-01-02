@@ -222,7 +222,7 @@ case('taller_than_page', 'Image taller than a page',
       'than half of the page is left, so it moves to page 2 and is reduced '
       'to the height of that page, keeping its proportions.'],
      pusher(300) + f'    {img(200, 600, src=STAR_TALL)}\n' + after(),
-     tests=['test/end2end/5000_whole_blocks/5002_resize'])
+     tests=['test/end2end/5000_whole_blocks/5007_reduce_into_half_page'])
 
 case('wider_than_page', 'Image wider than a page',
      'An image 900px wide and 300px tall; a page is 500px wide.',
@@ -249,7 +249,7 @@ case('bigger_than_page', 'Image bigger than a page both ways',
       'of the page is left, so it moves to page 2 and is reduced to fit it, '
       'keeping its proportions.'],
      pusher(300) + f'    {img(900, 900, src=STAR_BIG)}\n' + after(),
-     tests=['test/end2end/5000_whole_blocks/5002_resize'])
+     tests=['test/end2end/5000_whole_blocks/5007_reduce_into_half_page'])
 
 case('size_set_by_document', 'Image whose size is set by the document',
      'The stylesheet of the document sets the height of the image with !important.',

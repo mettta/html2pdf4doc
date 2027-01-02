@@ -369,10 +369,19 @@ CASES = {
     Expected: the image is reduced on page 1.''',
            '\n  .page {\n    display: grid;\n  }\n\n  .layout {\n    height: 400px;\n  }',
            '  <div class="page">\n' + in_a_container(pusher(230) + BARE_IMG) + '  </div>\n'),
+    '34': ('Empty block with a set height taller than a page', '''
+    A block 2000px tall by a stylesheet, with nothing in it: only its
+    background is seen. 200px are left on page 1, less than half of a page. There is nothing to cut
+    it by, so it is reduced as a whole to fit one page.
+    Expected: the block moves to page 2, is reduced to the height of the
+    page, and the text after it follows on page 3. Nothing goes past the
+    bottom of a page.''',
+           '\n  .block {\n    height: 2000px;\n  }',
+           pusher(300) + '  <div class="block" data-testid="block"></div>\n'),
 }
 
 # * The cases where the set height is more than a page can hold.
-TALLER_THAN_PAGE = {'05', '06', '09', '12', '13', '14', '21', '24', '25', '26', '27', '28', '29', '30', '31'}
+TALLER_THAN_PAGE = {'05', '06', '09', '12', '13', '14', '21', '24', '25', '26', '27', '28', '29', '30', '31', '34'}
 EXTREME_OUT = os.path.join(OUT, '../../6000_extreme_geometry/6030_set_height_taller_than_page')
 
 os.makedirs(OUT, exist_ok=True)

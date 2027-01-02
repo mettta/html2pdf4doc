@@ -11,11 +11,17 @@ wr2 = '//*[@data-testid="wr2"]'
 wr3 = '//*[@data-testid="wr3"]'
 last_p = '//*[@data-testid="last-p"]'
 
-# T011_forced_page_break
 class Test(BaseCase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.helper = Helper(self)
+
+        #   The purpose of this group of tests is to check the page break
+        #   before an image inside an inline wrapper (a span). The box of a
+        #   span is only as high as a line of text, much lower than the image
+        #   in it. The page must start above the whole image, or the top of
+        #   the image stays on the page before and the next page goes past
+        #   its bottom.
 
     def test_001_inline_wrapper_starts(self):
         self.helper.open_case(path_to_this_test_file_folder, 'inline_wrapper_starts')
