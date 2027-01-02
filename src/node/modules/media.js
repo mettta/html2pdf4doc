@@ -625,17 +625,11 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
 
   // * The text of the innermost wrapper, or a table or a grid in it.
   const { wrapper, style: wrapperStyle } = chain.at(-1);
-  // * Measuring the text changes the document and costs a layout. Most edges
-  // * are a few pixels: then even the most lines that a split keeps together,
-  // * counted from the styles, fit next to them. A `normal` line height is
-  // * less than twice the font size.
-  // TODO(perf-review): the estimate counts the line height of the wrapper,
-  // * as getLineHeight does. Twice the font size for `normal` is an
-  // * assumption about fonts, not a rule.
+  // * Most edges are a few pixels: then even the most lines that a split
+  // * keeps together fit next to them (see getMostTextHeight).
   // * The part that getSmallestText returns is never taller than these lines,
   // * for a text as for a table or a grid.
-  const lineHeight = parseFloat(wrapperStyle.lineHeight) || 2 * parseFloat(wrapperStyle.fontSize);
-  if (space + lineHeight * this._paragraph._minParagraphBreakableLines <= room) {
+  if (space + getMostTextHeight.call(this, wrapperStyle) <= room) {
     return null;
   }
   const { height: smallest, isShort } = getSmallestText.call(this, wrapper, wrapperStyle, content);
@@ -649,6 +643,23 @@ export function findEdgeToCut(element, { side, room, fullWidth, root }) {
     return null;
   }
   return { wrappers, unsplittable: isOnlyContent && isShort };
+}
+
+/**
+ * A height that getSmallestText does not exceed, counted from the styles
+ * alone. Measuring the text changes the document and costs a layout, so this
+ * is asked first: when even this height fits, the text is not measured.
+ * A `normal` line height is less than twice the font size.
+ * TODO(perf-review): the estimate counts the line height of the wrapper,
+ * as getLineHeight does. Twice the font size for `normal` is an
+ * assumption about fonts, not a rule.
+ *
+ * @this {Node}
+ * @returns {number}
+ */
+function getMostTextHeight(style) {
+  const lineHeight = parseFloat(style.lineHeight) || 2 * parseFloat(style.fontSize);
+  return lineHeight * this._paragraph._minParagraphBreakableLines;
 }
 
 /**
@@ -681,9 +692,12 @@ function getSmallestText(wrapper, style, content) {
  * @this {Node}
  * @param {Element} element
  * @param {Element} root
+ * @param {Object} [options]
+ * @param {boolean} [options.atMost] - give a bottom that the first piece
+ *   does not go below, without measuring its text (see getMostTextHeight)
  * @returns {number|null}
  */
-export function getFirstPieceBottom(element, root) {
+export function getFirstPieceBottom(element, root, { atMost = false } = {}) {
   for (let current = element; ;) {
     const style = this._DOM.getComputedStyle(current);
     if (this.getAtomicType(current) || !holdsOwnHeight.call(this, current, style) || this.isFlexRow(current, style)) {
@@ -697,8 +711,9 @@ export function getFirstPieceBottom(element, root) {
     }
     const firstDisplay = this._DOM.isElementNode(first) && this._DOM.getComputedStyle(first).display;
     if (!firstDisplay || firstDisplay === 'inline' || firstDisplay === 'contents') {
-      return this.getTop(current, root) + getEdge(style, 'top')
-        + getSmallestText.call(this, current, style, null).height;
+      return this.getTop(current, root) + getEdge(style, 'top') + (atMost
+        ? getMostTextHeight.call(this, style)
+        : getSmallestText.call(this, current, style, null).height);
     }
     current = first;
   }

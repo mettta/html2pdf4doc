@@ -728,10 +728,13 @@ export default class Pages {
    * @param {number} params.height - the height of the element as it is
    * @param {number} params.width - its width
    * @param {number} params.room - the height of the new page for it
-   * @returns {number|null} the height to keep free under the element, or
-   *   null when the no-hanging rule gives no reason to move the element: it
-   *   is not no-hanging, it already starts its page, or it would be the last
-   *   element on the new page too
+   * @returns {((freeSpace: number) => number)|null} null when the no-hanging
+   *   rule gives no reason to move the element: it is not no-hanging, it
+   *   already starts its page, or it would be the last element on the new
+   *   page too. Otherwise a function that gives the height to keep free under
+   *   the element, for the space that is free under it on the new page at its
+   *   own height. The text after the element is measured only when that space
+   *   may be too small for it.
    */
   _getRoomToKeepUnderNoHanging({ element, nextElement, height, width, room }) {
     if (!this._node.isNoHanging(element) || this.pages.at(-1).pageStart === element || !nextElement) {
@@ -739,7 +742,14 @@ export default class Pages {
     }
     const pageHeight = Math.min(height, room);
     const bottom = this._node.getBottom(element, this._root);
-    let start;
+    const canMoveWith = start => pageHeight + start <= room || this._node.canReduceBlockIntoSpace({
+      space: room - start,
+      height,
+      fullWindow: room,
+      width,
+      fullWidth: this._referenceWidth,
+      element,
+    });
     if (this._node.getAtomicType(nextElement)) {
       const gap = this._node.getTop(nextElement, this._root) - bottom;
       const nextHeight = this._DOM.getElementOffsetHeight(nextElement);
@@ -750,27 +760,27 @@ export default class Pages {
         fullWindow: room,
         element: nextElement,
       })) {
-        return 0;
+        return () => 0;
       }
-      start = gap + nextHeight;
-    } else {
-      const firstPieceBottom = this._node.getFirstPieceBottom(nextElement, this._root);
-      if (firstPieceBottom === null) {
-        return pageHeight < room ? 0 : null;
-      }
-      start = firstPieceBottom - bottom;
+      const start = gap + nextHeight;
+      return canMoveWith(start) ? () => start : null;
     }
-    if (pageHeight + start <= room) {
-      return start;
+
+    const most = this._node.getFirstPieceBottom(nextElement, this._root, { atMost: true });
+    if (most === null) {
+      return pageHeight < room ? () => 0 : null;
     }
-    return this._node.canReduceBlockIntoSpace({
-      space: room - start,
-      height,
-      fullWindow: room,
-      width,
-      fullWidth: this._referenceWidth,
-      element,
-    }) ? start : null;
+    const mostStart = most - bottom;
+    let measured;
+    const measure = () => measured ??= this._node.getFirstPieceBottom(nextElement, this._root) - bottom;
+    // * Even the most room that the start can take fits under the element, so
+    // * the element moves. The text is measured only if the space under the
+    // * element turns out smaller, such as under headings that move with it.
+    if (pageHeight + mostStart <= room) {
+      return freeSpace => freeSpace >= mostStart ? 0 : measure();
+    }
+    const start = measure();
+    return canMoveWith(start) ? () => start : null;
   }
 
   /**
@@ -987,7 +997,8 @@ export default class Pages {
     // * A no-hanging block leaves room under itself for the start of the
     // * content after it (see _getRoomToKeepUnderNoHanging).
     const nextPageFactor = Math.min(
-      (roomOnNextPage - part.fixed - (roomToKeepUnder || 0)) / part.height,
+      (roomOnNextPage - part.fixed
+        - (roomToKeepUnder?.(roomOnNextPage - part.fixed - part.height) || 0)) / part.height,
       widthFactor,
     );
     let note = null;
@@ -2125,7 +2136,7 @@ export default class Pages {
         const fullPageImageNodeSpace = nextPageBottom - currentImageTop - Math.max(
           imgGapBelow,
           tailBottomEdge - currentImageBottom,
-          roomToKeepUnder || 0
+          roomToKeepUnder?.(nextPageBottom - currentImageTop - currentImageHeight) || 0
         );
 
         // and avoid page overflow if the picture is too big to fit on the page as a whole
