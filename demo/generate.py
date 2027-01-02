@@ -515,7 +515,7 @@ case('no_break_table_moves', 'Table that the user does not allow to cut',
      pusher(150) + KEPT_TABLE + after(),
      style=KEPT,
      config="\n    data-no-break-selectors='.keep-whole'",
-     tests=['test/end2end/5000_media/5023_kept_whole'])
+     tests=['test/end2end/3000_page_break_rules/3010_no_break'])
 
 case('no_break_grid_moves', 'Grid that the user does not allow to cut',
      'A grid 400px tall, listed in data-no-break-selectors, with 350px left on the page.',
@@ -525,7 +525,7 @@ case('no_break_grid_moves', 'Grid that the user does not allow to cut',
      pusher(150) + kept_grid('demo-kept-grid keep-whole') + after(),
      style=KEPT,
      config="\n    data-no-break-selectors='.keep-whole'",
-     tests=['test/end2end/5000_media/5023_kept_whole'])
+     tests=['test/end2end/3000_page_break_rules/3010_no_break'])
 
 case('unsupported_grid_moves', 'Grid whose layout is not supported yet',
      'A grid 400px tall whose rows have heights set with grid-template-rows, with 350px left on the page.',
@@ -534,7 +534,7 @@ case('unsupported_grid_moves', 'Grid whose layout is not supported yet',
       'The grid holds text, so it is not made smaller. The whole grid is on page 2, and the panel says that its layout is not supported.'],
      pusher(150) + kept_grid('demo-kept-grid set-rows', items=4) + after(),
      style=KEPT,
-     tests=['test/end2end/5000_media/5023_kept_whole'])
+     tests=['test/end2end/3000_page_break_rules/3010_no_break'])
 
 STAR_CONTAIN = ' style="object-fit: contain"'
 
@@ -552,7 +552,7 @@ case('no_hanging_sized_block_moves', 'No-hanging block with a set height',
      pusher(300) + f'    <div class="demo-sized keep-with-next" style="height: 300px">{text(2, 4)}</div>\n'
      + AFTER_LINES,
      config=NO_HANGING,
-     tests=['test/end2end/5000_media/5023_kept_whole'])
+     tests=['test/end2end/3000_page_break_rules/3020_no_hanging'])
 
 case('no_hanging_image_room_for_text_moves', 'No-hanging image that moves',
      'An image 440px tall that must not be the last element on a page, with 350px left on the page.',
@@ -562,7 +562,7 @@ case('no_hanging_image_room_for_text_moves', 'No-hanging image that moves',
      pusher(150) + f'    {img(300, 440, STAR_CONTAIN, cls='demo-image keep-with-next')}\n'
      + AFTER_LINES,
      config=NO_HANGING,
-     tests=['test/end2end/5000_media/5023_kept_whole'])
+     tests=['test/end2end/3000_page_break_rules/3020_no_hanging'])
 
 case('no_hanging_image_reduced_for_text_moves', 'No-hanging image that moves and gets smaller',
      'An image 470px tall that must not be the last element on a page, with 350px left on the page.',
@@ -572,7 +572,7 @@ case('no_hanging_image_reduced_for_text_moves', 'No-hanging image that moves and
      pusher(150) + f'    {img(300, 470, STAR_CONTAIN, cls="demo-image keep-with-next")}\n'
      + AFTER_LINES,
      config=NO_HANGING,
-     tests=['test/end2end/5000_media/5023_kept_whole'])
+     tests=['test/end2end/3000_page_break_rules/3020_no_hanging'])
 
 case('no_hanging_box_page_tall_moves', 'No-hanging box as tall as a page',
      'An empty box 500px tall that must not be the last element on a page, with 350px left on the page.',
@@ -582,7 +582,7 @@ case('no_hanging_box_page_tall_moves', 'No-hanging box as tall as a page',
      pusher(150) + '    <div class="demo-box keep-with-next" style="height: 500px; width: 300px"></div>\n'
      + AFTER_LINES,
      config=NO_HANGING,
-     tests=['test/end2end/5000_media/5023_kept_whole'])
+     tests=['test/end2end/3000_page_break_rules/3020_no_hanging'])
 
 case('no_hanging_image_no_room_for_next_block_stays', 'No-hanging image that stays',
      'An image 450px tall that must not be the last element on a page, followed by a block of 300px that must not be cut.',
@@ -592,7 +592,7 @@ case('no_hanging_image_no_room_for_next_block_stays', 'No-hanging image that sta
      pusher(150) + f'    {img(300, 450, STAR_CONTAIN, cls="demo-image keep-with-next")}\n'
      + f'    <div class="demo-protected keep-whole" style="height: 300px">{text(2)}</div>\n',
      config=NO_HANGING + "\n    data-no-break-selectors='.keep-whole'",
-     tests=['test/end2end/5000_media/5023_kept_whole'])
+     tests=['test/end2end/3000_page_break_rules/3020_no_hanging'])
 
 case('formula', 'Formula on its own line',
      'A MathJax formula of 200px with 175px left on the page.',

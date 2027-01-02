@@ -1,12 +1,13 @@
-"""Generates test/end2end/5000_media/5023_kept_whole cases. A page has 500px
-for content."""
+"""Generates the cases of the no-break and no-hanging rules, in
+test/end2end/3000_page_break_rules: 3010_no_break and 3020_no_hanging.
+A page has 500px for content."""
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import BODY_STYLE, REPO, head
 
-OUT = os.path.join(REPO, 'test/end2end/5000_media/5023_kept_whole')
+OUT = os.path.join(REPO, 'test/end2end/3000_page_break_rules')
 
 SCRIPT_ATTRS = '''
     data-no-break-selectors='.keep-whole'
@@ -69,7 +70,7 @@ def pusher(height):
 
 
 def image(height):
-    return (f'  <img class="keep-with-next" data-testid="target" src="../assets/star600.png" '
+    return (f'  <img class="keep-with-next" data-testid="target" src="../../5000_media/assets/star600.png" '
             f'width="300" height="{height}" style="object-fit: contain" alt="star">')
 
 
@@ -176,13 +177,16 @@ it starts page 2.''',
         pusher(150), image(450) + '\n  <div class="keep-whole framed" data-testid="after">Block after.</div>'),
 }
 
-os.makedirs(OUT, exist_ok=True)
 for name, (title, comment, before, target) in CASES.items():
-    page = (head('gen_kept_whole.py', title, SCRIPT_ATTRS)
+    page = (head('gen_page_break_rules.py', title, SCRIPT_ATTRS)
             + '<style>\n' + BODY_STYLE + STYLE + '</style>\n\n'
             + f'<body>\n<!--\n{comment}\n-->\n{before}\n{target}\n'
             + ('' if 'data-testid="after"' in target else f'{AFTER}\n')
             + '</body>\n\n</html>\n')
-    with open(os.path.join(OUT, f'case_{name}.html'), 'w') as f:
+    # * The names of the cases of a grid that the library cannot split and of
+    # * the no-break cases say which rule they are about.
+    group = '3020_no_hanging' if name.startswith('no_hanging') else '3010_no_break'
+    os.makedirs(os.path.join(OUT, group), exist_ok=True)
+    with open(os.path.join(OUT, group, f'case_{name}.html'), 'w') as f:
         f.write(page)
 print(len(CASES), 'cases in', OUT)

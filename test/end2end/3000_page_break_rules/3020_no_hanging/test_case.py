@@ -10,13 +10,9 @@ TARGET = '//*[@data-testid="target"]'
 AFTER = '//*[@data-testid="after"]'
 
 #   The tests in this group check where a block goes when it does not fit into
-#   the space left at the bottom of a page, and the config does not allow to
-#   cut it (no-break) or to leave it as the last element of a page (no-hanging).
-#   See docs/MEDIA_POLICY.md and docs/KEEP_TOGETHER.md.
+#   the space left at the bottom of a page and must not be the last element of
+#   a page (no-hanging). See docs/KEEP_TOGETHER.md.
 #
-#   - A no-break block that holds text is never made smaller to fit into the
-#     space left. It moves to the next page. This is the same when the library
-#     itself does not allow the cut, as for a grid that it cannot split.
 #   - A block with a set height is placed as one piece, also when it is
 #     no-hanging.
 #   - A no-hanging image or box moves to the next page, so that the content
@@ -26,7 +22,7 @@ AFTER = '//*[@data-testid="after"]'
 #     the start of the content after it does not fit even under a smaller one.
 #
 #   Every page of these cases holds 500px of content.
-#   The cases are made by test/end2end/generators/gen_kept_whole.py.
+#   The cases are made by test/end2end/generators/gen_page_break_rules.py.
 
 class Test(BaseCase):
     def __init__(self, *args, **kwargs):
@@ -53,20 +49,6 @@ class Test(BaseCase):
         self.helper.assert_element_height_between(TARGET, 340, 351)
         self.helper.assert_element_on_the_page(AFTER, 2)
         self.assert_no_overflow()
-
-    # * A table of 400px with text, no-break, with 350px left: it moves.
-    def test_no_break_table_moves(self):
-        self.assert_moved_whole('no_break_table_moves', 400)
-
-    # * A grid of 400px with text, no-break, with 350px left: it moves.
-    def test_no_break_grid_moves(self):
-        self.assert_moved_whole('no_break_grid_moves', 400)
-
-    # * The library cannot split a grid with rows of set heights, so it moves
-    # * the whole grid and tells the user.
-    def test_unsupported_grid_moves(self):
-        self.assert_moved_whole('unsupported_grid_moves', 400)
-        self.helper.assert_layout_issue_recorded('unsupportedGridLayout', count=1)
 
     # * A no-hanging block with a set height of 300px, with 200px left: it is
     # * not cut between its paragraphs, it moves with the paragraph after it.
